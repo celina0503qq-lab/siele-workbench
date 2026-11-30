@@ -249,6 +249,8 @@
     renderBanner();
     try { if (typeof renderNav === 'function') renderNav(); } catch (e) { try { console.warn('[guest] renderNav', e); } catch (_e) {} }
     try { if (typeof renderMain === 'function') renderMain(); } catch (e) { try { console.warn('[guest] renderMain', e); } catch (_e) {} }
+    /* 声明搬家配套：进游客即触发语法前置拉包（游客通道 getGuestBundle），首访无缓存时包到即补齐语法数据 */
+    try { if (typeof window.__grammarFetchNow === 'function') window.__grammarFetchNow(); } catch (e) {}
     if (!resume && typeof toast === 'function') toast('👀 已进入游客模式，进度只保存在这台设备上', 'ok');
     return true;
   }

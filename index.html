@@ -931,12 +931,155 @@ body{background:linear-gradient(160deg,#FFF3E4 0%,#FFFDF6 42%,#FFF 100%) fixed}
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', oralInject); else oralInject();
 }catch(e){}})();
 </script>
-<script src="grammar_data.js" defer></script>
-<script src="grammar_quiz_map.js" defer></script>
+<script>
+/* ===== 语法数据声明（2026-11-30 声明搬家：自 grammar_data.js / grammar_quiz_map.js 迁入内联）=====
+   四全局（GDATA/GFLAT/GRAMMAR_EXTRA/GRAMMAR_DETAIL）＋重点注册表 GRAMMAR_KEY＋GFLAT 构建/合并逻辑
+   在此声明；数据本体只来自云端包，不再保留文件字面量兜底：
+   ①开页由上方「缓存预置」同步灌入 window.__BUNDLE_GRAMMAR / __BUNDLE_GRAMMAR_QUIZ_MAP，命中即同步建好；
+   ②无缓存（首访）时先以空结构占位——页面不崩、其他模块照常，启动即前置拉包
+   （登录 getDataBundle／游客 getGuestBundle，与 _wbBundleRefresh 同通道同缓存 key），
+   包到后 __grammarApply 重建四全局并重渲染当前页（限首页/语法页，不打断其他模块）。
+   管理员编辑覆盖走 _grammarEdits() 读时应用，与数据来源无关，重建后自动生效。
+   grammar_data.js / grammar_quiz_map.js 自本版起退出加载链（文件本体于后续发版删除）。 */
+let GDATA = [];
+let GFLAT = [];
+let GRAMMAR_EXTRA = [];
+let GRAMMAR_DETAIL = {};
+const GRAMMAR_KEY = new Set([
+  // A1 高频
+  'Ser vs. Estar', 'Presente de indicativo', 'Artículos definidos', 'Hay vs. Está(n)', 'Verbos regulares -ar',
+  // A2 高频
+  'Por vs. Para', 'Pretérito perfecto', 'Pretérito indefinido', 'Pretérito imperfecto', 'Gustar y similares',
+  // B1 高频
+  'Indefinido vs. Imperfecto', 'Subjuntivo presente', 'Estilo indirecto', 'Imperativo afirmativo', 'Doble pronombre',
+  // B2 高频
+  'Subjuntivo pasado', 'Condicionales irreales', 'Usos de se', 'Estilo indirecto: preguntas', 'Conectores discursivos',
+  // 用户补充的新语法点（见 GRAMMAR_EXTRA 扩充）
+  '¿Cuál vs ¿Qué', 'Hace + tiempo', 'Aunque: indicativo vs subjuntivo', 'Subjuntivo: expresiones y casos especiales',
+  'Oraciones modales: como si', 'Oraciones condicionales: tipos', 'lo que vs lo cual', 'que vs quien', 'cuyo', 'suyo: posesivos'
+]);
+window.__grammarLoaded = false;
+/* 由一份语法包（{GDATA, GRAMMAR_EXTRA, GRAMMAR_DETAIL}）重建四全局；构建顺序与原 grammar_data.js
+   完全一致：先拍平 GDATA 得 GFLAT，再把 GRAMMAR_EXTRA 逐条合并进 GDATA/GFLAT（同名覆盖、新名按级追加）。 */
+window.__grammarApply = function(bundle){
+  try{
+    if(!bundle || !Array.isArray(bundle.GDATA) || !Array.isArray(bundle.GRAMMAR_EXTRA) || !bundle.GRAMMAR_DETAIL || typeof bundle.GRAMMAR_DETAIL !== 'object') return false;
+    GDATA = bundle.GDATA;
+    GFLAT = [];
+    GDATA.forEach(function(g){ g.items.forEach(function(it){ GFLAT.push(Object.assign({lvl:g.lvl}, it)); }); });
+    GRAMMAR_EXTRA = bundle.GRAMMAR_EXTRA;
+    GRAMMAR_EXTRA.forEach(function(it){
+      let replaced = false;
+      for (const group of GDATA) {
+        const dupIdx = group.items.findIndex(function(x){ return x.t === it.t; });
+        if (dupIdx >= 0) { group.items[dupIdx] = it; replaced = true; break; }
+      }
+      if (!replaced) {
+        const group = GDATA.find(function(g){ return g.lvl === it.lvl; });
+        if (group) group.items.push(it);
+      }
+      const gIdx = GFLAT.findIndex(function(x){ return x.t === it.t; });
+      if (gIdx >= 0) {
+        const origLvl = GFLAT[gIdx].lvl;
+        GFLAT[gIdx] = Object.assign({}, it, { lvl: origLvl });
+      } else {
+        GFLAT.push(it);
+      }
+    });
+    GRAMMAR_DETAIL = bundle.GRAMMAR_DETAIL;
+    window.__grammarLoaded = true;
+    return true;
+  }catch(e){ return false; }
+};
+/* 测验图包应用：只放数据。合并进 GRAMMAR_PRACTICE 是 renderGrammar 内的惰性逻辑（__gqmMerged 幂等标记），
+   数据缺席时不置空对象占位，保证迟到的数据仍能被合并。 */
+window.__grammarQuizApply = function(map){
+  try{
+    if(!map || typeof map !== 'object' || Array.isArray(map)) return false;
+    window.GRAMMAR_QUIZ_MAP = map;
+    return true;
+  }catch(e){ return false; }
+};
+/* 包到后重渲染：仅当用户正停在首页/语法页时刷新；语法页重渲前清合并标记，让迟到的测验图补合并
+   （合并本身有每点 8 题上限，重跑无副作用）。 */
+window.__grammarRerender = function(){
+  try{
+    if(typeof renderMain === 'function' && typeof currentPage !== 'undefined' && (currentPage === 'dash' || currentPage === 'grammar')){
+      if(currentPage === 'grammar') window.__gqmMerged = false;
+      renderMain();
+    }
+  }catch(e){}
+};
+/* 把一份已解析的包数据按 key 应用（供拉包回调与 _wbBundleRefresh 共用） */
+window.__grammarApplyKey = function(key, parsed){
+  try{
+    if(!parsed) return;
+    if(key === 'grammar'){ if(window.__grammarApply(parsed)) window.__grammarRerender(); }
+    else if(key === 'grammar_quiz_map'){ if(window.__grammarQuizApply(parsed)) window.__grammarRerender(); }
+  }catch(e){}
+};
+/* 首访前置拉包：缺哪包拉哪包；拉到即写缓存＋立即应用，不等下次打开。
+   无会话且游客未激活时静默（登录走整页重载、进游客由 guest-mode.js enterGuest 钩子再触发）。 */
+window.__grammarFetchNow = function(){
+  try{
+    if(window.__grammarLoaded && window.GRAMMAR_QUIZ_MAP) return;
+    if(typeof window._deleCloudCall !== 'function') return;
+    var logged = !!(window._deleGetSessionToken && window._deleGetSessionToken());
+    if(!logged && !window.__guestActive) return;
+    /* 在途防重入；但桥接挂死时不能永久堵死重试——在途标记超过 30 秒视为失效，允许再拉 */
+    if(window.__grammarFetching && (Date.now() - (window.__grammarFetchingAt || 0) < 30000)) return;
+    window.__grammarFetching = true;
+    window.__grammarFetchingAt = Date.now();
+    var pending = 0;
+    var fin = function(){ if(--pending <= 0){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; } };
+    ['grammar','grammar_quiz_map'].forEach(function(key){
+      if(key === 'grammar' && window.__grammarLoaded) return;
+      if(key === 'grammar_quiz_map' && window.GRAMMAR_QUIZ_MAP) return;
+      pending++;
+      if(logged){
+        window._deleCloudCall('getDataBundle', {key: key}).then(function(resp){
+          try{
+            if(resp && resp.ok && typeof resp.data === 'string' && resp.data){
+              try{ localStorage.setItem('siele_bundle_v1_' + key, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+              var parsed = null; try{ parsed = JSON.parse(resp.data); }catch(e){}
+              window.__grammarApplyKey(key, parsed);
+            }
+          }catch(e){}
+        }).catch(function(){}).then(fin);
+      } else {
+        var lsKey = 'siele_guest_bundle_v1_' + key;
+        var cur = null;
+        try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+        window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+          try{
+            if(resp && resp.ok && typeof resp.data === 'string' && resp.data){
+              try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+              var parsed = null; try{ parsed = JSON.parse(resp.data); }catch(e){}
+              window.__grammarApplyKey(key, parsed);
+              return;
+            }
+            /* 服务端未变更（不回数据）：本地游客缓存即现行包，直接应用 */
+            if(cur && typeof cur.data === 'string' && cur.data){
+              var cached = null; try{ cached = JSON.parse(cur.data); }catch(e){}
+              window.__grammarApplyKey(key, cached);
+            }
+          }catch(e){}
+        }).catch(function(){}).then(fin);
+      }
+    });
+    if(pending === 0){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; }
+  }catch(e){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; }
+};
+/* 开页即建：缓存预置命中时同步建好（与原文件行为一致）；未命中保持空占位，等前置拉包补齐 */
+if(window.__BUNDLE_GRAMMAR) window.__grammarApply(window.__BUNDLE_GRAMMAR);
+if(window.__BUNDLE_GRAMMAR_QUIZ_MAP) window.__grammarQuizApply(window.__BUNDLE_GRAMMAR_QUIZ_MAP);
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ try{ window.__grammarFetchNow(); }catch(e){} });
+else { try{ window.__grammarFetchNow(); }catch(e){} }
+</script>
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.25-202611241612';
+window.swVer = 'v98.26-202611301343';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -17805,6 +17948,10 @@ window._wbBundleRefresh = function(){
             if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
             if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
             try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+            /* 声明搬家配套：语法两包若本页尚缺（首访无缓存），拉到即应用，不等下次打开；已有数据仍按下次打开生效 */
+            if((key === 'grammar' && !window.__grammarLoaded) || (key === 'grammar_quiz_map' && !window.GRAMMAR_QUIZ_MAP)){
+              try{ window.__grammarApplyKey(key, JSON.parse(resp.data)); }catch(e){}
+            }
           }catch(e){}
         }).catch(function(){});
       });
@@ -17819,6 +17966,10 @@ window._wbBundleRefresh = function(){
           try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
           if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
           try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+          /* 声明搬家配套：语法两包若本页尚缺（首访无缓存），拉到即应用，不等下次打开；已有数据仍按下次打开生效 */
+          if((key === 'grammar' && !window.__grammarLoaded) || (key === 'grammar_quiz_map' && !window.GRAMMAR_QUIZ_MAP)){
+            try{ window.__grammarApplyKey(key, JSON.parse(resp.data)); }catch(e){}
+          }
         }catch(e){}
       }).catch(function(){});
     });
