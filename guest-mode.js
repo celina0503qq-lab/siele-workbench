@@ -240,6 +240,8 @@
     var r = ensureRec();
     r.active = true; saveRec(r);
     window.__guestActive = true; // 渲染层游客开关（renderNav/renderMain 的无会话拦截据此放行）
+    /* 状态隔离（案 A）：渲染前先把内存 ST 换成游客独立桶，账号进度原样留在账号桶 */
+    try { if (typeof window._stEnterGuestBucket === 'function') window._stEnterGuestBucket(); } catch (e) {}
     syncPolicyFromCloud();
     applyGuestFlags();
     try { if (typeof window._wbLandingHide === 'function') window._wbLandingHide(); } catch (e) {}
@@ -258,6 +260,8 @@
     var r = ensureRec();
     r.active = false; saveRec(r);
     window.__guestActive = false;
+    /* 状态隔离（案 A）：刷新前把游客 ST 落回游客桶、内存换回账号桶 */
+    try { if (typeof window._stExitGuestBucket === 'function') window._stExitGuestBucket(); } catch (e) {}
     restoreFlags();
     renderBanner();
     try { location.reload(); } catch (e) {}
@@ -266,6 +270,8 @@
     window._guestLoginIntent = Date.now();
     window.__guestActive = false;
     var r = loadRec(); if (r) { r.active = false; saveRec(r); }
+    /* 状态隔离（案 A）：去登录前先换回账号桶，登录激活只见账号态 */
+    try { if (typeof window._stExitGuestBucket === 'function') window._stExitGuestBucket(); } catch (e) {}
     restoreFlags();
     renderBanner();
     try { location.reload(); } catch (e) {}
