@@ -1478,7 +1478,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.33-202612031240';
+window.swVer = 'v98.34-202612040140';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -2989,7 +2989,7 @@ const NAV = [
   {s:'备考', items:[
     {id:'planner', icon:'📅', label:'学习计划'},
     {id:'errors', icon:'🚨', label:'错题集'},
-    {id:'reading', icon:'📰', label:'外刊阅读'},
+    {id:'reading', icon:'📰', label:'外刊阅读', adminOnly:true}, /* 2026-12-04 外刊阅读对非管理员下线：仅管理员可见（renderNav 既有 adminOnly 过滤） */
     {id:'refine', icon:'📚', label:'外刊精炼', reqFlag:'refinePack'},
   ]}, /* FEAT-1: 考试结构移除独立页面,并入仪表盘 */
   {s:'DELE', items:[
@@ -3066,6 +3066,11 @@ function go(page){
     // v57: 资料地图仅管理员可见
     if(_pg==='netdisk' && !isAdmin){
       if(typeof toast==='function') toast('🔒 资料地图仅管理员可见（入口已移至后台管理）','err',5000);
+      currentPage='dash'; renderNav(); renderMain(); window.scrollTo(0,0); return;
+    }
+    // 2026-12-04 外刊阅读对非管理员下线：非管理员直达/跳转一律挡回仪表盘（与 netdisk 同式）
+    if(_pg==='reading' && !isAdmin){
+      if(typeof toast==='function') toast('🔒 外刊阅读仅管理员可见','err',5000);
       currentPage='dash'; renderNav(); renderMain(); window.scrollTo(0,0); return;
     }
     if(_need && typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed(_need)){
@@ -3204,7 +3209,7 @@ function renderMain(){
     case 'siele': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('sieleSpecial')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderSiele(); break;
     case 'netdisk': h += (function(){try{var _s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return !!(_s&&(_s.role==='admin'||_s.role==='owner'));}catch(e){return false;}})() ? renderNetdisk() : (typeof window._renderNoAccess==='function'?window._renderNoAccess():''); break;
     case 'errors': h += renderErrors(); break;
-    case 'reading': h += renderReading(); break;
+    case 'reading': h += (function(){try{var _s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return !!(_s&&(_s.role==='admin'||_s.role==='owner'));}catch(e){return false;}})() ? renderReading() : (typeof window._renderNoAccess==='function'?window._renderNoAccess():''); break; /* 2026-12-04 外刊阅读仅管理员（与 netdisk case 同式，挡 hash 直达） */
     case 'refine': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('refinePack')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderRefine(); break;
     case 'dele': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('deleSpecial')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderDeleHub(); break;
     case 'deleA1': case 'deleA2': case 'deleB1': case 'deleB2':
@@ -7209,6 +7214,7 @@ function _wExamPassageHtml(t){
       + '<div style="font-size:12.5px;line-height:1.75;white-space:pre-wrap;font-family:var(--serif)">'+esc(_short)+'</div>'
       + (_wc > 70 ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:11px;color:#1d4ed8">查看完整原文（'+_wc+' 词 · 拓展精读用）</summary><div style="font-size:12px;line-height:1.7;margin-top:5px;white-space:pre-wrap;font-family:var(--serif);max-height:260px;overflow:auto">'+esc(_txt)+'</div></details>' : '')
       + (t.fuente?'<div style="font-size:10px;color:var(--soft);margin-top:5px">'+esc(t.fuente)+'</div>':'')
+      + '<div style="font-size:10px;color:#64748b;margin-top:5px">根据考生回忆整理，非官方原题</div>'
       + '</div>';
   }catch(e){ return ''; }
 }
@@ -7838,7 +7844,7 @@ function selectWriting(i, fromClick){
   if(!t) return;
   let _passageHtml = '';
   if(t.passage){ /* v94.4: T2 阅读材料 */
-    _passageHtml = `<details style="margin-top:8px;background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:#1d4ed8">📰 阅读材料（先读后写 · ${t.words? '对应范文 '+t.words+' 词':''}）</summary><div style="font-size:12.5px;line-height:1.7;margin-top:6px;white-space:pre-wrap;font-family:var(--serif)">${esc(t.passage)}</div><div style="font-size:10px;color:var(--soft);margin-top:5px">${esc(t.fuente||'')}</div></details>`;
+    _passageHtml = `<details style="margin-top:8px;background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:#1d4ed8">📰 阅读材料（先读后写 · ${t.words? '对应范文 '+t.words+' 词':''}）</summary><div style="font-size:12.5px;line-height:1.7;margin-top:6px;white-space:pre-wrap;font-family:var(--serif)">${esc(t.passage)}</div><div style="font-size:10px;color:var(--soft);margin-top:5px">${esc(t.fuente||'')}</div>${t.tarea==='T2'?'<div style="font-size:10px;color:#64748b;margin-top:3px">根据考生回忆整理，非官方原题</div>':''}</details>`;
   }
   const _wsSel = (ST.writingScores||{})[t.id];
   const _histSel = (_wsSel && _wsSel.history) ? _wsSel.history : [];
@@ -8543,14 +8549,14 @@ SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
     Object.keys(A4).forEach(function(k){
       var it = A4[k];
       add.push({ lvl:'B2', cat:'SIELE T4', topic: it.title + ' 〔AB 双版本〕',
-        zh: '生态/社会议题 · 真题素材版 + 题库版可选',
-        prep:'含两版范文，可在 SIELE 专项中切换（推荐 ' + (it.recommend==='B'?'题库版':'真题素材版') + '）', ab:1 });
+        zh: '生态/社会议题 · 回忆版练习 + 题库版可选',
+        prep:'含两版范文，可在 SIELE 专项中切换（推荐 ' + (it.recommend==='B'?'题库版':'回忆版练习') + '）', ab:1 });
     });
     Object.keys(A5).forEach(function(k){
       var it = A5[k];
       add.push({ lvl:'B2', cat:'SIELE T5', topic: it.title + ' 〔AB 双版本〕',
-        zh: (it.zh||'') + ' · 真题素材版 + 题库版可选',
-        prep:'含两版范文，可在 SIELE 专项中切换（推荐 ' + (it.recommend==='B'?'题库版':'真题素材版') + '）', ab:1 });
+        zh: (it.zh||'') + ' · 回忆版练习 + 题库版可选',
+        prep:'含两版范文，可在 SIELE 专项中切换（推荐 ' + (it.recommend==='B'?'题库版':'回忆版练习') + '）', ab:1 });
     });
     /* 幂等追加（按 topic 文本判重） */
     var seen = {}; SPEAKING_TOPICS.forEach(function(t){ seen[String((t&&t.topic)||'').trim()] = 1; });
@@ -8669,7 +8675,7 @@ SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
         var item4 = {
           id: id, topic: topicKey, cat45: cat45, title: it.title, esTitle: it.title,
           zh: it.zh || '', q: qFull, keys: [], sec: sec, model: mFull,
-          outline: null, extsrc: '真题素材版'
+          outline: null, extsrc: '回忆版练习'
         };
         if(sqs) item4.subqs = sqs;
         if(fx && fx.passage){ item4.passage = fx.passage; item4.passageZh = fx.passageZh || ''; item4.passageSrc = fx.passageSrc || ''; }
@@ -8679,7 +8685,7 @@ SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
         var essay = it.essay || '';
         var item5 = {
           id: id, topic: topicKey, cat45: cat45, title: tieTitle(it), esTitle: it.es_title || it.title,
-          zh: it.zh || '', keys: [], sec: sec, extsrc: '真题素材版'
+          zh: it.zh || '', keys: [], sec: sec, extsrc: '回忆版练习'
         };
         if(fx && fx.a && fx.b){
           var stA = { statement: fx.a.statement || '', keys: fx.a.keys || [], outline: fx.a.outline || null, model: fx.a.model || essay, gen: (fx.a._src === 'ai') };
@@ -8884,7 +8890,7 @@ SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
     if(!x || !x.ab) return '';
     var cur = window._sieleABCur(x), rec = x.ab.recommend || 'A';
     var va = x.ab.verA || {}, vb = x.ab.verB || {};
-    function lbl(v, w){ return (w === 'A' ? 'A版 · ' : 'B版 · ') + (v.src || (w === 'A' ? '真题素材版' : '题库版')); }
+    function lbl(v, w){ return (w === 'A' ? 'A版 · ' : 'B版 · ') + (v.src || (w === 'A' ? '回忆版练习' : '题库版')); }
     function btn(w){
       var on = (cur === w) ? ' on' : '';
       var star = (rec === w) ? ' ★推荐' : '';
@@ -8892,9 +8898,10 @@ SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
         JSON.stringify(x.baseId || x.id).replace(/"/g,'&quot;') + ',\'' + w + '\')">' + lbl(w === 'A' ? va : vb, w) + star + '</button>';
     }
     var note = x.ab.note ? ' <span class="so-ab-note">' + x.ab.note + '</span>' : '';
-    var recTxt = (rec === 'A' ? '推荐使用 A 版（真题素材版）' : '推荐使用 B 版（题库版）');
+    var recTxt = (rec === 'A' ? '推荐使用 A 版（回忆版练习）' : '推荐使用 B 版（题库版）');
     return '<div class="so-ab-bar"><span class="so-ab-title">📚 版本：</span>' + btn('A') + btn('B') +
-      '<span class="so-ab-rec">' + recTxt + '</span>' + note + '</div>';
+      '<span class="so-ab-rec">' + recTxt + '</span>' + note +
+      '<div style="flex-basis:100%;font-size:10px;color:var(--soft)">A 版：根据考生回忆整理，非官方原题</div></div>';
   };
 })();
 
@@ -11867,7 +11874,7 @@ function _sieleEffectiveItem(q){
 }
 // T4→T5 门禁：解锁模式下，含三问结构的题须答完 3 问
 function _sieleT45RelClick(dir){
-  try{ var _bx=getSieleOralViewBank()[_sieleOralIdx]; if(_bx && _bx.ab && typeof window._sieleABCur==='function' && window._sieleABCur(_bx)==='A' && _bx.abSrc){ toast('当前为 A 版（真题素材版），无同题配对；切至 B 版（题库版）后可联动'); return; } }catch(e){}
+  try{ var _bx=getSieleOralViewBank()[_sieleOralIdx]; if(_bx && _bx.ab && typeof window._sieleABCur==='function' && window._sieleABCur(_bx)==='A' && _bx.abSrc){ toast('当前为 A 版（回忆版练习），无同题配对；切至 B 版（题库版）后可联动'); return; } }catch(e){}
   if(dir===5 && _sieleOralTarea===4 && !_sieleIsFreeMode()){
     var base=getSieleOralViewBank()[_sieleOralIdx];
     if(base && _sieleT4SqsOf(base)){
@@ -13288,7 +13295,7 @@ function renderSieleOralTrainer(){if(window._sieleOralOverview&&typeof isContent
 // ===== PAGE: SIELE SPECIAL =====
 function renderSiele(){
   if(ST.sieleOralProgress&&ST.sieleOralProgress.tarea&&!renderSiele._restored){_sieleOralTarea=ST.sieleOralProgress.tarea;renderSiele._restored=true;if(typeof _sieleRestoreIdxForTarea==='function')_sieleRestoreIdxForTarea(_sieleOralTarea);else if(typeof _sieleRestoreIdx==='function')_sieleRestoreIdx();}
-  let h = `<div class="tb"><div><h2>SIELE 专项训练${renderModuleAccentToggle('siele')}</h2><div class="d">口语 Tarea 1-5 · 音频先行 · 录音评分 · 答后范例 · 基于回忆版真题资料</div></div></div>`;
+  let h = `<div class="tb"><div><h2>SIELE 专项训练${renderModuleAccentToggle('siele')}</h2><div class="d">口语 Tarea 1-5 · 音频先行 · 录音评分 · 答后范例 · 基于回忆版资料整理</div></div></div>`;
 
   if(isContentAdmin()){
     h += `<div class="card" style="border-left:4px solid var(--tr);padding:8px 12px;margin-bottom:10px"><span class="sub" style="font-size:11px">题库增删改请用每题卡片上方的管理工具条（➕加题 / ✕删题 / ✎ 编辑各字段）；完整题库编辑器待后续版本。</span></div>`;
@@ -23217,7 +23224,7 @@ window._wbInsertLanding = function(){
   '<div class="stats"><div class="in">'+
     '<div class="stat"><b data-ln-count="4815">4,815</b><span>分级词汇</span></div>'+
     '<div class="stat"><b data-ln-count="6000">6,000</b><span>分级题库</span></div>'+
-    '<div class="stat"><b data-ln-count="316">316</b><span>口语真题</span></div>'+
+    '<div class="stat"><b data-ln-count="316">316</b><span>口语练习题</span></div>'+
     '<div class="stat"><b data-ln-count="111">111</b><span>语法点</span></div>'+
     '<div class="stat"><b data-ln-count="30" data-ln-suffix=" 期">30 期</b><span>外刊已更新</span></div>'+
     '<div class="stat"><b>∞</b><span>云同步</span></div>'+
@@ -25490,13 +25497,14 @@ window.addEventListener('beforeunload',function(){if(AU){clearTimeout(pushT);doP
 window._wbQuickPool=[
   {id:'flash',ic:'🃏',label:'背单词'},{id:'quiz',ic:'✏️',label:'做测验'},{id:'grammar',ic:'📐',label:'学语法'},
   {id:'shadow',ic:'🎤',label:'跟读'},{id:'errors',ic:'🚨',label:'错题集'},{id:'planner',ic:'📅',label:'学习计划'},
-  {id:'resources',ic:'🔗',label:'资源推荐'},{id:'reading',ic:'📰',label:'外刊'},{id:'dele',ic:'📝',label:'DELE',flag:'deleSpecial'},
+  {id:'resources',ic:'🔗',label:'资源推荐'},{id:'reading',ic:'📰',label:'外刊',adminOnly:true},{id:'dele',ic:'📝',label:'DELE',flag:'deleSpecial'},
   {id:'siele',ic:'🎯',label:'SIELE专项',flag:'sieleSpecial'},{id:'writing',ic:'✍️',label:'写作练习',flag:'writingEnabled'},
   {id:'speaking',ic:'🗣',label:'口语话题',flag:'oralEnabled'},{id:'refine',ic:'📚',label:'外刊精炼',flag:'refinePack'},
   {id:'vocab',ic:'📚',label:'词汇库'}
 ];
 window._wbQuickDefaults=['flash','quiz','grammar','shadow'];
 window._wbQuickAllowed=function(it){
+  try{ if(it && it.adminOnly) return (typeof window._wbIsAdmin==='function') ? window._wbIsAdmin() : false; }catch(e){}
   try{ if(it && it.flag && typeof window._wbFlagsAllowed==='function') return window._wbFlagsAllowed(it.flag); }catch(e){}
   return true;
 };
@@ -25536,7 +25544,9 @@ window._wbQuickTogglePicker=function(){
   }
   if(box.style.display==='flex'){ box.style.display='none'; return; }
   var sel=window._wbQuickGet();
-  var rows=window._wbQuickPool.map(function(it){
+  var rows=window._wbQuickPool.filter(function(it){ /* 2026-12-04 adminOnly 项（如外刊阅读）对非管理员整行不渲染；授权类仍带锁展示（既有行为） */
+    return !(it && it.adminOnly) || (typeof window._wbIsAdmin==='function' && window._wbIsAdmin());
+  }).map(function(it){
     var ok=window._wbQuickAllowed(it), on=sel.indexOf(it.id)>=0;
     return '<label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:'+(ok?(on?'#C2410C':'#1c1917'):'#c9beae')+';cursor:'+(ok?'pointer':'not-allowed')+';background:'+(on?'#FFF3E8':'#fff')+';border:1px solid '+(on?'#F3D9C8':'#eee7dc')+';border-radius:10px;padding:8px 11px">'
       +'<input type="checkbox" data-wqk="'+it.id+'"'+(on?' checked':'')+(ok?'':' disabled')+'> '+it.label+(ok?'':' 🔒')+'</label>';
