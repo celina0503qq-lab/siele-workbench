@@ -1478,7 +1478,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.32-202612031108';
+window.swVer = 'v98.33-202612031240';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -3159,14 +3159,22 @@ function renderMain(){
      <video> 节点被销毁重建（全屏元素脱离 DOM 自动退全屏、新元素暂停归零，站长实报＋本地实测复现）。
      修法：全屏/画中画中无条件顺延本次重渲；普通播放中仅顺延「无近期用户手势」的后台重渲，
      用户点按触发的重渲照常执行、不拖慢任何交互。顺延的重渲 3 秒后重试，视频停下/退出全屏/用户动手即放行；
-     同步数据本身照常合并落盘，只是界面晚刷一拍。 */
+     同步数据本身照常合并落盘，只是界面晚刷一拍。
+     移动端补修（v98.32 后站长安卓实报仍中招）：renderFlash 同时渲染横屏槽（.fc-video-slot-d，DOM 在前）
+     与竖屏槽（.fc-video-slot-m，页底）两个 <video>，窄屏下横屏槽 display:none、其 video 永不播放——
+     旧守卫只查 querySelector 命中的第一个（横屏槽）video，手机上恒判「未播放/未全屏」而放行重渲。
+     改查 #main 内全部 .fcv-video：任一在全屏（含 iOS webkitDisplayingFullscreen）/画中画/播放中即按同规顺延。 */
   try{
-    var _pv = main.querySelector('.fcv-video');
-    if(_pv){
-      var _fsEl = document.fullscreenElement;
-      var _inFs = !!_fsEl && (_fsEl === _pv || (typeof _fsEl.contains === 'function' && _fsEl.contains(_pv)));
-      var _inPip = false; try{ _inPip = document.pictureInPictureElement === _pv; }catch(_pe){}
-      var _playing = !_pv.paused && !_pv.ended;
+    var _pvs = main.querySelectorAll('.fcv-video');
+    if(_pvs.length){
+      var _fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+      var _inFs = false, _inPip = false, _playing = false;
+      _pvs.forEach(function(_pv){
+        if(_fsEl && (_fsEl === _pv || (typeof _fsEl.contains === 'function' && _fsEl.contains(_pv)))) _inFs = true;
+        if(_pv.webkitDisplayingFullscreen) _inFs = true;
+        try{ if(document.pictureInPictureElement === _pv) _inPip = true; }catch(_pe){}
+        if(!_pv.paused && !_pv.ended) _playing = true;
+      });
       if(_inFs || _inPip || (_playing && (Date.now() - (window._wbLastGestureAt || 0) > 900))){
         if(!window._rmPlayerDeferT){
           window._rmPlayerDeferT = setTimeout(function(){ window._rmPlayerDeferT = null; try{ renderMain(); }catch(_re){} }, 3000);
@@ -4890,6 +4898,21 @@ function _fcVideoSlotHTML(cls,withList){
   return h + '</section>';
 }
 function _fcvChapterIdx(t){ var idx=0; for(var i=0;i<FCV_CHAPTERS.length;i++){ if(t>=FCV_CHAPTERS[i].t-0.05) idx=i; } return idx; }
+/* 播放器状态自保（兜底第二层）：renderMain 守卫已拦住已知重渲链，但任何漏网的整页重渲仍会销毁 <video>。
+   播放中持续把 {进度, 播放态, 全屏意图} 记到 window._fcvSavedState；新节点 _fcvInit 时若该状态还新鲜
+   （5 秒内——销毁与重建同在一拍 renderMain 内完成）即自动恢复续播，重建不再清零。
+   仅播放器作用域内读写；从未起播（进度≈0 且暂停）不记，播完（ended）即清。 */
+function _fcvSaveState(v,box){
+  try{
+    if(!v || v.ended) return;
+    if(!v.isConnected) return; /* 已被重渲销毁的旧节点：其异步 pause/timeupdate 不许回写覆盖新状态 */
+    var t = v.currentTime || 0;
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+    var fs = !!((fsEl && (fsEl === box || (typeof fsEl.contains === 'function' && fsEl.contains(v)))) || v.webkitDisplayingFullscreen);
+    if(t <= 0.05 && v.paused && !fs) return;
+    window._fcvSavedState = { t: t, playing: !v.paused && !v.ended, fs: fs, at: Date.now() };
+  }catch(e){}
+}
 function _fcvSeekChapter(box,i){
   var v=box.querySelector('.fcv-video'); if(!v) return;
   if(box._fcvLoad) box._fcvLoad();
@@ -4966,6 +4989,11 @@ function _fcvInit(box){
   v.addEventListener('pause',updToggle);
   v.addEventListener('loadedmetadata',updTime);
   v.addEventListener('timeupdate',updTime);
+  /* 状态自保：播放全程持续记录（timeupdate 约 4Hz＋play/pause 补点），播完清账 */
+  v.addEventListener('timeupdate',function(){ _fcvSaveState(v,box); });
+  v.addEventListener('play',function(){ _fcvSaveState(v,box); });
+  v.addEventListener('pause',function(){ _fcvSaveState(v,box); });
+  v.addEventListener('ended',function(){ window._fcvSavedState=null; });
   v.addEventListener('ended',function(){ if(replay) replay.hidden=false; updToggle(); updTime(); });
   box.querySelector('[data-act="prev"]').addEventListener('click',function(){
     load(); var c=v.currentTime||0, idx=_fcvChapterIdx(c);
@@ -4984,6 +5012,29 @@ function _fcvInit(box){
     track.addEventListener('pointerup',function(){ drag=false; });
     track.addEventListener('pointercancel',function(){ drag=false; });
   }
+  /* 状态自保恢复：本节点是重建后的新节点、且留有新鲜的前任播放状态时，续上进度/播放/全屏意图并消费该状态。
+     只恢复到当前可见的槽（横竖屏各有一个槽，隐藏槽 display:none 不接）；全屏重入需用户手势，
+     浏览器拒绝时静默降级为行内续播（进度与播放态仍保住，不再清零）。 */
+  try{
+    var _sv = window._fcvSavedState;
+    if(_sv && (Date.now() - _sv.at < 5000) && _sv.t > 0.05 && box.getClientRects().length){
+      window._fcvSavedState = null;
+      load();
+      try{ v.load(); }catch(e){} /* preload=none 下仅设 src 不触发抓取，须显式 load() 才会来 loadedmetadata */
+      var _fcvRestore = function(){
+        try{ v.currentTime = _sv.t; }catch(e){}
+        if(cover) cover.hidden = true;
+        if(_sv.playing){ var _pp = v.play(); if(_pp && _pp.catch) _pp.catch(function(){}); }
+        if(_sv.fs){
+          if(box.requestFullscreen){ var _fr = box.requestFullscreen(); if(_fr && _fr.catch) _fr.catch(function(){}); }
+          else if(v.webkitEnterFullscreen){ try{ v.webkitEnterFullscreen(); }catch(e){} }
+        }
+        updToggle(); updTime();
+      };
+      if(v.readyState >= 1) _fcvRestore();
+      else v.addEventListener('loadedmetadata', function _fcvRh(){ v.removeEventListener('loadedmetadata', _fcvRh); _fcvRestore(); });
+    }
+  }catch(e){}
   updToggle(); updTime();
 }
 function _fcvInitAll(root){
