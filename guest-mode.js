@@ -381,9 +381,92 @@
       return orig.apply(this, arguments);
     };
   }
-  wrapCount('rateFlash', 'cards');       // 单词卡评级
   wrapCount('answerQuiz', 'quiz');       // 题库答题
   wrapCount('scoreShadow', 'shadow');    // 跟读评分（录音走云识别时另有 asr 开关，游客为关）
+  // checkFlashAnswer 不走 wrapCount：练习按题去重计费，包装在下方 wrapFlashCards 里（consumePracticeOnce）
+
+  /* ---------- 单词卡·翻牌记忆：同一张卡当日只计一次（2026-12-04 口径修复） ----------
+   * 站长实测原口径漏洞：只有评级扣 cards，「下一个」不扣 → 只翻不评可无限看卡。
+   * 定版口径：评级计 1 次；未评级点「下一个」离开该卡也计 1 次；同一张卡当日不重复计
+   * （评级后再点下一个不二次扣；已计过的卡回头重评/再离开免费）。
+   * 计数标记借 countedDates（ensureRec 按日重置，与 refine 的 'refine:<日期>' 同机制）
+   * 存 'card:<词>'；扣额仍走 consume('cards') 单一入口，上报/弹墙/横幅口径不变。
+   * 练习模式不在此计（走下方 consumePracticeOnce 按题去重）。 */
+  function currentFlipWord() {
+    try {
+      if (typeof getFlashPool !== 'function' || typeof syncFlashPosition !== 'function') return '';
+      if (typeof ST === 'undefined' || !ST) return '';
+      var pool = syncFlashPosition(getFlashPool());
+      var v = pool && pool[ST.flashIdx];
+      return (v && v.es) ? String(v.es) : '';
+    } catch (e) { return ''; }
+  }
+  function consumeCardOnce() {
+    if (!isActive()) return true;
+    var word = currentFlipWord();
+    if (!word) return consume('cards'); // 取不到当前卡身份 → 退回逐次计数（旧口径），不放水
+    var r = ensureRec();
+    if (r.countedDates['card:' + word]) return true; // 这张卡今日已计过
+    if (!consume('cards')) return false;             // 额度不足：consume 内已弹墙并拦截
+    r = ensureRec(); r.countedDates['card:' + word] = 1; saveRec(r);
+    return true;
+  }
+
+  /* ---------- 单词卡·中西对应练习：每道题当日只计一次（2026-12-04 01:13 站长裁定续改） ----------
+   * 定版口径：练习每题计 1 次——被答（checkFlashAnswer）或被跳过（点「下一题」离开未答的题）
+   * 二者取其一，先发生者扣，后者不重复扣。答完 1.4s 自动跳题走同一个 nextFlash，
+   * 已答题已标记、跳过时不再扣（防双扣是本次续改的前提）。点「上一题」回看不计
+   * （prevFlash 本就不包装）；回到未计的题再答/再跳时计一次。
+   * 题目身份与练习本体同口径：pool[_praIdxOf(pool)].es（checkFlashAnswer 内部取的正是它）；
+   * 去重标记存 countedDates 的 'pra:<词>'（按日重置，与 'card:<词>' 同机制、不同命名空间，
+   * 翻牌与练习互不抵扣）；扣额仍走 consume('cards')，额度耗尽时答题/跳题同被现有额度墙拦。 */
+  function currentPracticeWord() {
+    try {
+      if (typeof getFlashPool !== 'function' || typeof _praIdxOf !== 'function') return '';
+      var pool = getFlashPool();
+      if (!pool || !pool.length) return '';
+      var v = pool[_praIdxOf(pool)];
+      return (v && v.es) ? String(v.es) : '';
+    } catch (e) { return ''; }
+  }
+  function consumePracticeOnce() {
+    if (!isActive()) return true;
+    var word = currentPracticeWord();
+    if (!word) return consume('cards'); // 取不到题目身份 → 退回逐次计数（旧口径），不放水
+    var r = ensureRec();
+    if (r.countedDates['pra:' + word]) return true; // 这道题今日已计过（答过或跳过）
+    if (!consume('cards')) return false;            // 额度不足：consume 内已弹墙并拦截
+    r = ensureRec(); r.countedDates['pra:' + word] = 1; saveRec(r);
+    return true;
+  }
+  (function wrapFlashCards() {
+    var origRate = window.rateFlash;
+    if (typeof origRate === 'function') {
+      window.rateFlash = function () {
+        if (isActive() && !consumeCardOnce()) return undefined;
+        return origRate.apply(this, arguments);
+      };
+    } else { try { console.warn('[guest] 未找到计数点', 'rateFlash'); } catch (e) {} }
+    var origCheck = window.checkFlashAnswer;
+    if (typeof origCheck === 'function') {
+      window.checkFlashAnswer = function () {
+        if (isActive() && !consumePracticeOnce()) return undefined;
+        return origCheck.apply(this, arguments);
+      };
+    } else { try { console.warn('[guest] 未找到计数点', 'checkFlashAnswer'); } catch (e) {} }
+    var origNext = window.nextFlash;
+    if (typeof origNext === 'function') {
+      window.nextFlash = function () {
+        if (isActive()) {
+          var mode = '';
+          try { mode = (typeof ST !== 'undefined' && ST) ? ST.flashMode : ''; } catch (e) {}
+          if (mode === 'practice') { if (!consumePracticeOnce()) return undefined; } // 离开当前练习题：未答跳过计一次，已答不双扣
+          else if (!consumeCardOnce()) return undefined;
+        }
+        return origNext.apply(this, arguments);
+      };
+    } else { try { console.warn('[guest] 未找到计数点', 'nextFlash'); } catch (e) {} }
+  })();
 
   // 外刊精炼：按「期（日期）」计数——选新日期 / 首次渲染未计数的日期时扣 1
   var origSelectRefineDate = window.selectRefineDate;
