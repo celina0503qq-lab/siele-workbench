@@ -124,8 +124,13 @@
    * 策略：进入游客模式时经桥拉 getGuestPolicy；成功才覆盖 global.quotas 并置
    * window.__GUEST_AUDIO_CLOUD（TTS 云开关读取点）；失败/超时保持内置默认
    * （评审裁定：拉取失败回落内置默认值，不用旧缓存策略）。
-   * 上报：consume 成功后按 kind 累积，20 秒批量 flush 一次 guestReportUsage；
-   * 纯观测用途，失败一律静默，绝不影响游客功能。 */
+   * 上报：consume 成功后按 kind 累积，3 秒批量 flush 一次 guestReportUsage；
+   * flush 先把缓冲并入 localStorage 待发箱（独立键 siele_guest_usage_pending_v1），
+   * 逐 kind 发送、成功才从待发箱扣减，失败留存待下次 flush／进页／pagehide 补发，
+   * 不再先清后发、失败静默丢弃（2026-12-04 修复：二期上线以来上报零落库的根源）。
+   * 进入游客模式成功即发一条 kind='visit' 到访登记（并入待发箱＋立即 flush），
+   * 让后台「游客数」表示当天来过的设备（函数侧按 anon 哈希去重，visit 不进
+   * 五类功能计数）。纯观测用途，失败一律静默，绝不影响游客功能。 */
   var _policySynced = false;
   function syncPolicyFromCloud() {
     if (_policySynced) return;
@@ -146,34 +151,87 @@
       }).catch(function () {});
     } catch (e) {}
   }
+  var USAGE_PENDING_KEY = 'siele_guest_usage_pending_v1';
   var _usageBuf = {};
   var _usageTimer = null;
+  var _usageFlushing = false;
+  function loadUsagePending() {
+    try {
+      var p = JSON.parse(localStorage.getItem(USAGE_PENDING_KEY) || 'null');
+      if (p && typeof p === 'object' && !Array.isArray(p)) return p;
+    } catch (e) {}
+    return {};
+  }
+  function saveUsagePending(p) {
+    try {
+      var has = Object.keys(p).some(function (k) { return Math.floor(Number(p[k]) || 0) > 0; });
+      if (has) localStorage.setItem(USAGE_PENDING_KEY, JSON.stringify(p));
+      else localStorage.removeItem(USAGE_PENDING_KEY);
+    } catch (e) {}
+  }
+  function stashUsage(map) {
+    var p = loadUsagePending();
+    Object.keys(map).forEach(function (k) {
+      var n = Math.floor(Number(map[k]) || 0);
+      if (n > 0) p[k] = Math.floor(Number(p[k]) || 0) + n;
+    });
+    saveUsagePending(p);
+  }
   function reportUsage(kind) {
     _usageBuf[kind] = (_usageBuf[kind] || 0) + 1;
     if (_usageTimer) return;
-    _usageTimer = setTimeout(flushUsage, 20000);
+    _usageTimer = setTimeout(flushUsage, 3000);
+  }
+  /* 到访登记：进游客成功即调用——visit 并入待发箱并立即 flush（不走 3 秒缓冲） */
+  function reportVisit() {
+    stashUsage({ visit: 1 });
+    flushUsage();
   }
   function flushUsage() {
-    _usageTimer = null;
-    var buf = _usageBuf; _usageBuf = {};
-    try {
-      if (typeof window._deleCloudCall !== 'function') return;
-      var r = loadRec(); var anon = r ? r.guestId : '';
-      Object.keys(buf).forEach(function (kind) {
-        try {
-          var p = window._deleCloudCall('guestReportUsage', { kind: kind, n: buf[kind], anon: anon });
-          if (p && p.catch) p.catch(function () {});
-        } catch (e) {}
-      });
-    } catch (e) {}
+    if (_usageTimer) { clearTimeout(_usageTimer); _usageTimer = null; }
+    if (Object.keys(_usageBuf).length) { stashUsage(_usageBuf); _usageBuf = {}; }
+    if (_usageFlushing) return;
+    var out = loadUsagePending();
+    var kinds = Object.keys(out).filter(function (k) { return Math.floor(Number(out[k]) || 0) > 0; });
+    if (!kinds.length) return;
+    if (typeof window._deleCloudCall !== 'function') return; /* 桥未就绪：存货留在待发箱，下次触发补发 */
+    _usageFlushing = true;
+    var r = loadRec(); var anon = r ? r.guestId : '';
+    var left = kinds.length;
+    var anyFail = false;
+    kinds.forEach(function (kind) {
+      var n = Math.floor(Number(out[kind]) || 0);
+      var done = function (okSend) {
+        if (okSend) {
+          var p = loadUsagePending();
+          if (p[kind]) {
+            p[kind] = Math.floor(Number(p[kind]) || 0) - n;
+            if (p[kind] <= 0) delete p[kind];
+            saveUsagePending(p);
+          }
+        } else { anyFail = true; }
+        if (--left === 0) {
+          _usageFlushing = false;
+          /* 本轮全送达但待发箱又有新存货（多为 flush 期间新进的），或缓冲有新数据，
+           * 再排一次；本轮有失败时不死循环重试，留待下次触发（consume／进页／pagehide）补发。 */
+          var pendLeft = Object.keys(loadUsagePending()).length > 0;
+          if (((!anyFail && pendLeft) || Object.keys(_usageBuf).length) && !_usageTimer) {
+            _usageTimer = setTimeout(flushUsage, 3000);
+          }
+        }
+      };
+      try {
+        var pr = window._deleCloudCall('guestReportUsage', { kind: kind, n: n, anon: anon });
+        if (pr && typeof pr.then === 'function') pr.then(function (resp) { done(!!(resp && resp.ok)); }, function () { done(false); });
+        else done(false); /* 无 Promise 返回视为未送达，留存待发箱 */
+      } catch (e) { done(false); }
+    });
   }
   try {
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden' && Object.keys(_usageBuf).length) {
-        if (_usageTimer) { clearTimeout(_usageTimer); _usageTimer = null; }
-        flushUsage();
-      }
+      if (document.visibilityState === 'hidden') flushUsage();
     });
+    window.addEventListener('pagehide', function () { flushUsage(); });
   } catch (e) {}
 
   /* ---------- 额度墙 ---------- */
@@ -253,6 +311,8 @@
     try { if (typeof renderMain === 'function') renderMain(); } catch (e) { try { console.warn('[guest] renderMain', e); } catch (_e) {} }
     /* 声明搬家配套：进游客即触发语法前置拉包（游客通道 getGuestBundle），首访无缓存时包到即补齐语法数据 */
     try { if (typeof window.__grammarFetchNow === 'function') window.__grammarFetchNow(); } catch (e) {}
+    /* 到访登记（2026-12-04）：进游客成功即发 visit，让后台「游客数」记准（函数侧按设备去重，同日重复进不重复计） */
+    try { reportVisit(); } catch (e) {}
     if (!resume && typeof toast === 'function') toast('👀 已进入游客模式，进度只保存在这台设备上', 'ok');
     return true;
   }
@@ -622,6 +682,11 @@
     injectButtons();
     var r = loadRec();
     if (r && r.active && !hasRealSession()) enterGuest(true);
+    else if (Object.keys(loadUsagePending()).length) {
+      /* 上次没发出去的用量存货：进页先排一次补发（桥就绪需一点时间，稍延后） */
+      if (_usageTimer) clearTimeout(_usageTimer);
+      _usageTimer = setTimeout(flushUsage, 2500);
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
