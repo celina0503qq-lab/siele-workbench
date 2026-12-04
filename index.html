@@ -2379,7 +2379,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.51-202612050021';
+window.swVer = 'v98.52-202612050053';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -25752,6 +25752,14 @@ window._wbLandingHide = function(){
   try{ window._wbSyncChipGate&&window._wbSyncChipGate(); }catch(e){}
 };
 
+/* ===== 阶段 C 总开关（主站侧，与 admin.html 同名常量须同改，2026-12-05）=====
+   关（false）时：登录罩不显示认领入口、认领视图不弹出；登录/注册由后台页开关同步回退老通道。
+   本机调试可用 localStorage 键 swa_stage_c 覆盖（'0'=关 / '1'=开），不设则以本常量为准。 */
+var SIELE_STAGE_C_ENABLED=true;
+function stageCEnabled(){
+  try{ var o=localStorage.getItem('swa_stage_c'); if(o==='0')return false; if(o==='1')return true; }catch(e){}
+  return !!SIELE_STAGE_C_ENABLED;
+}
 function showLoginOverlay(){
   /* v97.20 未登录落地页：先展示落地页（纯展示层），点「登录/免费注册」回到本表单 */
   try{
@@ -25788,7 +25796,7 @@ function showLoginOverlay(){
     '<button class="btn-login" type="submit">登 录</button>'+
     '<div class="links" style="display:flex;justify-content:space-between"><span><a href="javascript:void(0)" id="wbForgotPwd">忘记密码？</a></span><span>没有账号？<a href="javascript:void(0)" id="wbGoReg">去注册 &rarr;</a></span></div>'+
     '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #E9DFCC;font-size:11px;color:#8A7968;text-align:center;line-height:1.6">本工作台采用邀请制 · 邀请码由管理员发放<br>点上方「去注册」查看邀请码获取方式</div>'+
-    '<div style="margin-top:12px"><a href="javascript:void(0)" id="wbGoClaim" style="display:block;text-align:center;padding:11px;border:1px solid #DCCFB4;border-radius:10px;color:#2B2118;font-size:14px;font-weight:600;text-decoration:none;background:#fff">老账号迁移 / 认领平台账号</a></div>'+
+    (stageCEnabled()?'<div style="margin-top:12px"><a href="javascript:void(0)" id="wbGoClaim" style="display:block;text-align:center;padding:11px;border:1px solid #DCCFB4;border-radius:10px;color:#2B2118;font-size:14px;font-weight:600;text-decoration:none;background:#fff">老账号迁移 / 认领平台账号</a></div>':'')+
     '</form></div></div>';
   document.body.appendChild(ov);
   /* UI 预览（登录块）：✕ 关闭回落地页（复用 _wbLandingShow）＋密码显隐眼睛（只切换 type） */
@@ -25877,6 +25885,7 @@ async function wbDoLogin(e){
 
 /* 阶段 C 第 3 步（2026-11-23）：平台登录未认领 → 认领视图（老用户名+老密码，经后台桥调 claimAccount） */
 function showClaimView(platformEmail){
+  if(!stageCEnabled())return; /* 阶段 C 开关关：认领视图不弹 */
   var ov=document.getElementById('wbLoginOverlay');
   if(!ov){ showLoginOverlay(); ov=document.getElementById('wbLoginOverlay'); }
   if(!ov)return;
