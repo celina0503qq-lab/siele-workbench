@@ -455,7 +455,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="btn blk" type="submit">登录并进入学苑</button>
     </form>
     <div style="margin-top:8px;text-align:center">
-      <button class="btn-link" type="button" onclick="openClaimView('create')" style="border:1px solid #DCCFB4;border-radius:10px;color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;padding:7px 12px;background:#fff">老账号迁移 / 认领平台账号</button>
+      <button class="btn-link" type="button" id="claimEntryBtn" onclick="openClaimView('create')" style="border:1px solid #DCCFB4;border-radius:10px;color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;padding:7px 12px;background:#fff">老账号迁移 / 认领平台账号</button>
     </div>
     <form id="regForm" class="hide" onsubmit="return doRegisterEntry(event)">
       <div class="reg-steps"><span class="rs done">✓ 第 1 步 · 邀请确认</span><span class="rs-arrow">→</span><span class="rs on">第 2 步 · 填写注册</span></div>
@@ -1114,6 +1114,22 @@ const SIELE_CLOUDBASE_CONFIG={
   region:"ap-shanghai",
   accessKey:"eyJhbGciOiJSUzI1NiIsImtpZCI6IjlkMWRjMzFlLWI0ZDAtNDQ4Yi1hNzZmLWIwY2M2M2Q4MTQ5OCJ9.eyJpc3MiOiJodHRwczovL3NpZWxlLXByb2QtZDJnMTV3M3VnNjU3OTZmNDcuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6InNpZWxlLXByb2QtZDJnMTV3M3VnNjU3OTZmNDciLCJleHAiOjQwODk0NDU3NDMsImlhdCI6MTc4NTc2MjU0Mywibm9uY2UiOiJzbkplcmpiS1JUdVRkcHl6UUhpclR3IiwiYXRfaGFzaCI6InNuSmVyamJLUlR1VGRweXpRSGlyVHciLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoic2llbGUtcHJvZC1kMmcxNXczdWc2NTc5NmY0NyIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJ1c2VyX3R5cGUiOiIiLCJjbGllbnRfdHlwZSI6ImNsaWVudF91c2VyIiwiaXNfc3lzdGVtX2FkbWluIjpmYWxzZX0.BiKjKmGUXl5qSoqSeZUhoJ7WDbHH1xr1rk8pZtwbw7gBtte9JQuwn7pWaOaLkS-mjvLhF2n9isMoLW8Xegj629sAoGPLXjtKOY_h-nSITV1re6UzRZINKL9xcmIerZMWuL6xf52do3RD3T95stUKWJiP1cmFk8gFQVvjRpOI3lbjNJ9bRaBZBNbUGzQAs0EEmh8gRXgSIsc6cd1rOJv9ujPtZJRDp-KkojDun1O90OrsjOqlxS5p_9UwHUoynBwI38uWAf04G6r2VGSid2FdpCaAnp8IIAGBH2cLW3CECcAg4KgqnW5GEhbicKnm7axeApmpoKChPvjNY-S6vP8yyg"
 };
+/* ===== 阶段 C 总开关（2026-12-05 施工）：回滚预案 =====
+   SIELE_STAGE_C_ENABLED=false 时回到阶段 C 之前的登录形态：登录直走老通道（doLogin）、
+   注册回老注册（doRegister）、认领入口隐藏且认领消息不受理；老账号与学习数据零影响。
+   本机调试可用 localStorage 键 swa_stage_c 覆盖（'0'=关 / '1'=开），不设则以本常量为准。 */
+var SIELE_STAGE_C_ENABLED=true;
+function stageCEnabled(){
+  try{ var o=localStorage.getItem('swa_stage_c'); if(o==='0')return false; if(o==='1')return true; }catch(e){}
+  return !!SIELE_STAGE_C_ENABLED;
+}
+function applyStageCGate(){
+  if(stageCEnabled())return;
+  var b=document.getElementById('claimEntryBtn'); if(b)b.style.display='none';
+  var re=document.getElementById('f_re'); if(re)re.style.display='none';
+  var rc=document.getElementById('f_rc'); if(rc)rc.style.display='none';
+}
+try{ applyStageCGate(); }catch(e){}
 window.__sieleCloudBaseReady=(async function(){
   try{
     if(!window.cloudbase){
@@ -1770,6 +1786,7 @@ function _applyLoginSuccess(result,credentials){
 }
 async function doLoginEntry(e,credentials){
   if(e&&e.preventDefault)e.preventDefault();
+  if(!stageCEnabled()) return doLogin(e,credentials); /* 阶段 C 开关关：直走老通道 */
   const u=credentials&&credentials.username!=null?String(credentials.username).trim():$('loginUser').value.trim();
   const p=credentials&&credentials.password!=null?String(credentials.password):$('loginPass').value;
   let ok=fldErr('f_lu',!u);ok=fldErr('f_lp',!p)&&ok;
@@ -1816,6 +1833,7 @@ async function doLoginEntry(e,credentials){
 // ---- 账号迁移认领 ----
 var _claimVerificationId='';
 function openClaimView(mode){
+  if(!stageCEnabled()){ toast('账号迁移通道暂未开放，请用原方式登录','info'); return; } /* 阶段 C 开关关：认领不受理 */
   $('authView').classList.add('hide');
   var pv=$('authPasswdView'); if(pv)pv.classList.add('hide');
   $('claimView').classList.remove('hide');
@@ -1924,6 +1942,7 @@ async function doSendRegCode(){
   }catch(e){ toast('无法连接账号服务，请检查网络或稍后再试','err'); if(btn)btn.disabled=false; }
 }
 async function doRegisterEntry(e){
+  if(!stageCEnabled()) return doRegister(e); /* 阶段 C 开关关：回老注册 */
   e.preventDefault();
   const u=$('regUser').value.trim(),p=$('regPass').value,p2=$('regPass2').value,iv=$('regInvite').value.trim().toUpperCase();
   const email=($('regEmail').value||'').trim(),code=($('regCode').value||'').trim();
@@ -4557,10 +4576,12 @@ async function transferIn(code){
       return;
     }
     if(ev.data.type==='siele-cloud-open-claim'){
+      if(!stageCEnabled())return; /* 阶段 C 开关关：不受理认领打开请求 */
       openClaimView('create');
       return;
     }
     if(ev.data.type==='siele-cloud-claim'){
+      if(!stageCEnabled()){ if(window.parent&&window.parent!==window)window.parent.postMessage({type:'siele-claim-failed',code:'STAGE_C_OFF'},location.origin); return; } /* 阶段 C 开关关 */
       (async function(){
         try{
           var result=await callSieleAuth({action:'claimAccount',platformAccessToken:ev.data.platformAccessToken,username:ev.data.username,password:ev.data.password});
