@@ -2280,7 +2280,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.45-202612042042';
+window.swVer = 'v98.46-202612042145';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4033,8 +4033,7 @@ function renderMain(){
       }
       break;
   }
-  var _dsx = (typeof window._dataShortfall === 'function') ? window._dataShortfall() : { short: false, vN: 0, qN: 0 };
-  var _dsBanner = _dsx.short ? ('<div style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:8px 12px;border-radius:9px;margin-bottom:10px;font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>📴 离线精简模式</b><span>题库 ' + _dsx.qN + '/6000 · 词汇 ' + _dsx.vN + '/4815 —— 登录联网后自动加载完整库</span><button class="btn xs pr" onclick="location.reload()">🔄 重新加载</button></div>') : '';
+  var _dsBanner = (typeof window._dsBannerHtml === 'function') ? window._dsBannerHtml() : ''; /* v98.46: 状态化横幅（加载/重连中与精简兜底分开） */
   try{ window._syncHealthEval(); }catch(e){}
   var _syncB = '';
   try{
@@ -5376,6 +5375,37 @@ window._dataShortfall = function(){
     var qN = (typeof QDATA !== 'undefined' && Array.isArray(QDATA)) ? QDATA.length : 0;
     return { short: (vN < 1000 || qN < 500), vN: vN, qN: qN };
   }catch(e){ return { short: false, vN: 0, qN: 0 }; }
+};
+/* v98.46: 精简横幅状态化——题库云端加载/自动重连未 settle 时明示进度（不静默装没事），
+   全部尝试结束仍缩水才落原「离线精简模式」兜底横幅（文案与手动重新加载入口不变） */
+window._dsBannerHtml = function(){
+  try{
+    var s = window._dataShortfall();
+    var st = window._wbDataLoadState;
+    var sty = 'background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:8px 12px;border-radius:9px;margin-bottom:10px;font-size:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+    /* 加载未 settle 且（仍精简 或 已进入重试）→ 明示进度；已拉满且未发生重试时不打扰 */
+    if (st && !st.settled && (s.short || (st.maxAttempt || 1) > 1)){
+      var att = st.maxAttempt || 1;
+      var t = att > 1 ? ('⏳ 正在重新加载完整题库（第 ' + att + ' 次尝试）') : '⏳ 正在加载完整题库';
+      return '<div id="__ds_banner" style="' + sty + '"><b>' + t + '</b><span>当前先用精简库（题库 ' + s.qN + '/6000 · 词汇 ' + s.vN + '/4815），加载完成会自动换成完整库，请稍候</span></div>';
+    }
+    if (!s.short) return '';
+    return '<div id="__ds_banner" style="' + sty + '"><b>📴 离线精简模式</b><span>题库 ' + s.qN + '/6000 · 词汇 ' + s.vN + '/4815 —— 登录联网后自动加载完整库</span><button class="btn xs pr" onclick="location.reload()">🔄 重新加载</button></div>';
+  }catch(e){ return ''; }
+};
+/* v98.46: 加载状态变化时原地刷新横幅（不整页重渲，不打扰正在做的题） */
+window._dsBannerSync = function(){
+  try{
+    var html = window._dsBannerHtml();
+    var el = document.getElementById('__ds_banner');
+    if (el){
+      if (html) el.outerHTML = html;
+      else if (el.parentNode) el.parentNode.removeChild(el);
+    } else if (html){
+      var m = document.getElementById('main');
+      if (m) m.insertAdjacentHTML('afterbegin', html);
+    }
+  }catch(e){}
 };
 /* v95.43: flipRated 按级别聚合（方案②拍板 2026-10-29）——各级进度=该级已评词数（单一事实来源，消灭游标/评价双源错位）；水线逻辑与 _flipRatedN 原实现一致 */
 window._flipRatedByLevel = function(){
@@ -11095,6 +11125,9 @@ window._wbData = {
     });
   }
 };
+/* v98.46: 题库云端加载状态——renderMain 横幅据此区分「正在加载/自动重连」与「重试全败后的精简兜底」；
+   _wbDataCloudInject 负责推进（单集退避重试），此处仅给初值（注入开始时重置） */
+window._wbDataLoadState = { settled: false, pending: 4, failed: [], maxAttempt: 1 };
 /* ===== v94.19 R4: 云识别引擎（腾讯云一句话识别，长音频自动分段拼接） ===== */
 window._wbAsrCloudOn = function(){ return !!(window._wbFlags && window._wbFlags.asrCloudEnabled); };
 window._wbAsrPick = function(){
@@ -24509,22 +24542,48 @@ window.addEventListener('DOMContentLoaded', () => {
   try{ tryInjectNuevoB1M4(35); }catch(e){}
 
   /* v94.20: 云端数据二次注入（回调内定义，闭包可达 tryReplaceXQuiz） */
+  /* v98.46: 拉取韧性——单集失败只重试该集（退避 1.5s/4s、共 3 次尝试；_deleCloudCall 自带 20s 超时，
+     挂死也会 reject 触发重试），不连累已成功的集；状态写入 _wbDataLoadState 并同步横幅：
+     重试期间明示「正在重新加载」，3 次全败才落精简兜底（兜底行为本身不变） */
+  function _wbDataSetSettle(){
+    var st = window._wbDataLoadState;
+    if (!st) return;
+    st.pending--;
+    if (st.pending <= 0) st.settled = true;
+    try{ if (typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){}
+  }
+  function _wbDataLoadSet(cfg, attempt){
+    return Promise.resolve().then(function(){ return window._wbData.require(cfg[0]); }).then(function(data){
+      try{
+        window[cfg[1]] = data;
+        cfg[2](0); /* 幂等重跑：先删后加 */
+        console.log('[数据后端] ' + cfg[0] + ' 云端数据已注入 ' + data.length + ' 题');
+      }catch(e){ console.warn('[数据后端] 注入失败 ' + cfg[0], e && e.message); }
+      _wbDataSetSettle();
+    }).catch(function(e){
+      if (attempt < 3){
+        var wait = (attempt === 1) ? 1500 : 4000;
+        var st = window._wbDataLoadState;
+        if (st && attempt + 1 > st.maxAttempt) st.maxAttempt = attempt + 1;
+        console.log('[数据后端] ' + cfg[0] + ' 拉取失败，' + wait + 'ms 后第 ' + (attempt + 1) + ' 次重试：', e && e.message);
+        try{ if (typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(_e){}
+        return new Promise(function(res){ setTimeout(res, wait); }).then(function(){ return _wbDataLoadSet(cfg, attempt + 1); });
+      }
+      console.log('[数据后端] ' + cfg[0] + ' 云端拉取失败（3 次尝试均失败），保持本地数据：', e && e.message);
+      if (window._wbDataLoadState) window._wbDataLoadState.failed.push(cfg[0]);
+      _wbDataSetSettle();
+    });
+  }
   window._wbDataCloudInject = function(){
     if (window._wbDataInjected) return;
     window._wbDataInjected = true;
+    window._wbDataLoadState = { settled: false, pending: 4, failed: [], maxAttempt: 1 };
+    try{ if (typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){}
     var sets = [['qdata_a1','QDATA_A1_REPLACE',tryReplaceA1Quiz],
                 ['qdata_a2','QDATA_A2_REPLACE',tryReplaceA2Quiz],
                 ['qdata_b1','QDATA_B1_REPLACE',tryReplaceB1Quiz],
                 ['qdata_b2','QDATA_B2_REPLACE',tryReplaceB2Quiz]];
-    sets.forEach(function(cfg){
-      window._wbData.require(cfg[0]).then(function(data){
-        try{
-          window[cfg[1]] = data;
-          cfg[2](0); /* 幂等重跑：先删后加 */
-          console.log('[数据后端] ' + cfg[0] + ' 云端数据已注入 ' + data.length + ' 题');
-        }catch(e){ console.warn('[数据后端] 注入失败 ' + cfg[0], e && e.message); }
-      }).catch(function(e){ console.log('[数据后端] ' + cfg[0] + ' 云端拉取失败，保持本地数据：', e && e.message); });
-    });
+    sets.forEach(function(cfg){ _wbDataLoadSet(cfg, 1); });
   };
   try{ window._wbDataCloudInject(); }catch(e){}
 
