@@ -2541,7 +2541,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.57-202612050347';
+window.swVer = 'v98.58-202612050358';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -3738,9 +3738,12 @@ window._ttsPlayMp3 = function(text, accent, rate){
       /* 音源策略：注册用户云优先；游客默认 GitHub 优先，后台「游客音频走腾讯云」开关
          （游客策略 guestAudioCloud，guest-mode 拉取后置 window.__GUEST_AUDIO_CLOUD）打开才云优先。 */
       var _hasSession = false; try{ _hasSession = !!localStorage.getItem('swa_cloud_session_v1'); }catch(e){}
-      var _useCloud = !!window.__TTS_CLOUD_ENABLED && (_hasSession || window.__GUEST_AUDIO_CLOUD === true);
+      /* manifest 值 'c' = 该条仅云存储有文件（仓库未收录，如 2026-11-20 期补录 60 段）：
+         本地文件不存在，故恒走云端直链（不受云优先开关/会话态影响），且加载失败不回落本地（回落必 404）。 */
+      var _cloudOnly = (mset[k] === 'c');
+      var _useCloud = _cloudOnly || (!!window.__TTS_CLOUD_ENABLED && (_hasSession || window.__GUEST_AUDIO_CLOUD === true));
       var a = new Audio(_useCloud ? (window.__TTS_CLOUD_BASE + acc + '/' + k + '.mp3') : _localSrc);
-      if(_useCloud){
+      if(_useCloud && !_cloudOnly){
         a.addEventListener('error', function _ttsFb(){
           a.removeEventListener('error', _ttsFb);
           if(!a._fellBack){ a._fellBack = 1; a.src = _localSrc; var _p2 = a.play(); if(_p2 && _p2.catch) _p2.catch(function(){}); }
