@@ -1316,7 +1316,8 @@ body{background:var(--c-bg)}
 #wbLanding .ln-playbtn{width:66px;height:66px;border-radius:50%;background:linear-gradient(180deg,#D9502A,#B93A16);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;padding-left:4px;box-shadow:0 10px 28px rgba(185,58,22,.45),0 0 0 6px rgba(255,255,255,.35);transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
 #wbLanding .ln-vidcover:hover .ln-playbtn{transform:scale(1.08)}
 #wbLanding .ln-car{position:relative;width:100%;flex:0 0 100%;border-radius:16px;overflow:hidden;box-shadow:0 16px 38px rgba(62,46,32,.22);border:5px solid #FFFDF8;background:#000;aspect-ratio:16/9}
-#wbLanding .ln-car-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;cursor:pointer}
+#wbLanding .ln-car-v{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;cursor:pointer}
+#wbLanding .ln-car-v:fullscreen{object-fit:contain;background:#000}
 #wbLanding .ln-car-v.on{opacity:1;visibility:visible;transition:opacity .45s ease;z-index:1}
 #wbLanding .ln-car-zone{position:absolute;top:0;bottom:0;width:16%;z-index:3;background:transparent;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #wbLanding .ln-car-zone.prev{left:0}
@@ -2477,7 +2478,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.55-202612050256';
+window.swVer = 'v98.56-202612050303';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -25574,7 +25575,8 @@ window._wbInsertLanding = function(){
   });
   /* 落地页宣传片三片轮播（预览）：每 5 秒自动切下一支（循环），切走的暂停、新片从头播；
      圆点与片身两侧点选手动切换；默认静音自动播，点片身中央进入听声模式（去静音＋原生控制＋停轮播），
-     播完自动回轮播并切下一支——沿用原封面「点开听声、播完回位」的既有行为 */
+     播完自动回轮播并切下一支——沿用原封面「点开听声、播完回位」的既有行为；
+     听声模式下按原生暂停或退全屏同样算退出（恢复静音轮播与手动切换），视频 object-fit:contain 防横屏/全屏裁字幕 */
   (function(){
     var car=document.getElementById('lnCar'); if(!car) return;
     var vids=Array.prototype.slice.call(car.querySelectorAll('.ln-car-v'));
@@ -25631,6 +25633,22 @@ window._wbInsertLanding = function(){
     vids.forEach(function(v){
       v.addEventListener('click', function(){ if(!sound && v.classList.contains('on')) enterSound(); });
       v.addEventListener('ended', function(){ if(sound) exitSound(true); });
+      /* 真机修复：听声模式下用户按原生暂停即视为退出——原先只有播完(ended)才退出，
+         暂停后 .sound 不撤、圆点/两侧区一直 pointer-events:none，再也切不动。
+         退出后恢复静音自动播＋圆点/两侧手动切换＋5 秒轮播；播完的路径仍由 ended 接管切下一支 */
+      v.addEventListener('pause', function(){
+        if(!sound || v!==vids[cur] || document.hidden) return;
+        if(v.ended || (v.duration && v.currentTime>=v.duration-0.05)) return;
+        exitSound(false);
+        try{ var p=v.play(); if(p&&p.catch)p.catch(function(){}); }catch(e){}
+      });
+    });
+    /* 退出全屏时若片子处于暂停态，同样视为退出听声模式（部分机型全屏退出不触发 pause） */
+    document.addEventListener('fullscreenchange', function(){
+      if(document.fullscreenElement || !sound) return;
+      var v=vids[cur]; if(!v || !v.paused || v.ended) return;
+      exitSound(false);
+      try{ var p=v.play(); if(p&&p.catch)p.catch(function(){}); }catch(e){}
     });
     dots.forEach(function(d,j){ d.addEventListener('click', function(ev){ ev.stopPropagation(); show(j); }); });
     var pv=document.getElementById('lnCarPrev'), nx=document.getElementById('lnCarNext');
