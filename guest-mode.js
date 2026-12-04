@@ -61,11 +61,12 @@
     var r = loadRec();
     var now = Date.now();
     if (!r) {
-      r = { guestId: newGuestId(), firstSeen: now, lastSeen: now, active: false, day: todayStr(), counters: {}, countedDates: {}, keyed: {} };
+      r = { guestId: newGuestId(), firstSeen: now, lastSeen: now, active: false, day: todayStr(), counters: {}, countedDates: {}, keyed: {}, refineUnlocked: {} };
     }
     r.lastSeen = now;
     if (r.day !== todayStr()) { r.day = todayStr(); r.counters = {}; r.countedDates = {}; r.keyed = {}; }
     if (!r.keyed) r.keyed = {};
+    if (!r.refineUnlocked) r.refineUnlocked = {}; // 已解锁期号集：跨日不重置（点过即永久解锁，2026-12-04 站长定）
     saveRec(r);
     return r;
   }
@@ -449,7 +450,7 @@
    * 站长实测原口径漏洞：只有评级扣 cards，「下一个」不扣 → 只翻不评可无限看卡。
    * 定版口径：评级计 1 次；未评级点「下一个」离开该卡也计 1 次；同一张卡当日不重复计
    * （评级后再点下一个不二次扣；已计过的卡回头重评/再离开免费）。
-   * 计数标记借 countedDates（ensureRec 按日重置，与 refine 的 'refine:<日期>' 同机制）
+   * 计数标记借 countedDates（ensureRec 按日重置）
    * 存 'card:<词>'；扣额仍走 consume('cards') 单一入口，上报/弹墙/横幅口径不变。
    * 练习模式不在此计（走下方 consumePracticeOnce 按题去重）。 */
   function currentFlipWord() {
@@ -528,15 +529,16 @@
     } else { try { console.warn('[guest] 未找到计数点', 'nextFlash'); } catch (e) {} }
   })();
 
-  // 外刊精炼：按「期（日期）」计数——选新日期 / 首次渲染未计数的日期时扣 1
+  // 外刊精炼（2026-12-04 站长改定）：点过即永久解锁——首次打开某期才扣当日限额并写入 refineUnlocked；
+  // 已解锁的期任意日复学免费、不计数；每日限额只限「新开」一期，新开第二期走 consume 的限额提示。
   var origSelectRefineDate = window.selectRefineDate;
   if (typeof origSelectRefineDate === 'function') {
     window.selectRefineDate = function (d) {
       if (isActive()) {
         var r = ensureRec();
-        if (!r.countedDates['refine:' + d]) {
+        if (!r.refineUnlocked[d]) {
           if (!consume('refine')) return undefined;
-          r = ensureRec(); r.countedDates['refine:' + d] = 1; saveRec(r);
+          r = ensureRec(); r.refineUnlocked[d] = 1; saveRec(r);
         }
       }
       return origSelectRefineDate.apply(this, arguments);
@@ -549,8 +551,8 @@
       try {
         if (isActive() && typeof currentRefineDate !== 'undefined' && currentRefineDate) {
           var r = ensureRec();
-          if (!r.countedDates['refine:' + currentRefineDate]) {
-            if (remaining('refine') > 0) { consume('refine'); r = ensureRec(); r.countedDates['refine:' + currentRefineDate] = 1; saveRec(r); }
+          if (!r.refineUnlocked[currentRefineDate]) {
+            if (remaining('refine') > 0) { consume('refine'); r = ensureRec(); r.refineUnlocked[currentRefineDate] = 1; saveRec(r); }
           }
         }
       } catch (e) { try { console.warn('[guest] refine 计数', e); } catch (_e) {} }
