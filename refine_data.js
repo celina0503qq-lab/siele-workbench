@@ -30,6 +30,19 @@
 // 5) 2026-09-02 第 17 期 — 主题：超市购物 · 图书馆与阅读文化 · 极端高温冲击欧洲经济 · 大学可负担住房与机会平等
 // 6) 2026-08-28 第 16 期 — 主题：药店买药 · 弗拉门戈文化 · 就业流动趋势 · 马略卡过度旅游争议
 window.REFINE_PACKS = {
+  "2026-12-04": {
+    date: "2026-12-04",
+    weekday: "五",
+    issue: 31,
+    theme: "去面包店买面包 · 西班牙圣诞市场 · 西班牙太阳能光伏创纪录 · 巴塞罗那旅游公寓税争议",
+    sources: [
+      { level: "A1", source: "DELE Ahora", sourceUrl: "https://deleahora.com/actividades/comprension-de-lectura", topic: "En la panadería de Andrés" },
+      { level: "A2", source: "DELE Ahora", sourceUrl: "https://deleahora.com/actividades/comprension-de-lectura", topic: "Los mercadillos navideños en España" },
+      { level: "B1", source: "Renovables Verdes", sourceUrl: "https://www.renovablesverdes.com/la-energia-solar-fotovoltaica-alcanza-un-nuevo-record-y-lidera-el-mix-electrico-en-espana/", topic: "El auge de la energía solar fotovoltaica en España" },
+      { level: "B2", source: "elDiario.es", sourceUrl: "https://www.eldiario.es/catalunya/barcelona-aprueba-subir-ibi-pisos-turisticos-150-nuevo-decreto-vivienda_1_13575081.html", topic: "La subida del IBI a los pisos turísticos en Barcelona" }
+    ]
+  },
+
   "2026-11-27": {
     date: "2026-11-27",
     weekday: "五",
