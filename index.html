@@ -499,6 +499,26 @@
 .rf2-vid-frame.lv-b1 .rf2-vid-meta b{color:var(--rf-b1d)}
 .rf2-vid-frame.lv-b2 .rf2-vid-meta b{color:var(--rf-b2d)}
 .rf2-vid-meta span{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* —— 本篇视频位·收放（v98.49 站长令「不用的情况下视频就收起来」）：默认收起一条窄卡（封面缩略＋标题/时长＋看视频钮）；点开才在原位展开完整播放器，点播放才创建 <video> 加载本体——收起态与待播态零视频流量；展开后有收起钮 —— */
+.rf2-vid-bar{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:rgba(255,253,248,.82);border:1px solid rgba(255,255,255,.55);border-radius:14px;padding:7px 10px;cursor:pointer;font-family:inherit;-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:0 6px 16px rgba(120,60,40,.08)}
+.rf2-vid-thumb{position:relative;flex:none;width:96px;height:54px;border-radius:9px;overflow:hidden}
+.rf2-vid-thumb.lv-a1{background:linear-gradient(135deg,var(--rf-a1g1),var(--rf-a1g2))}
+.rf2-vid-thumb.lv-a2{background:linear-gradient(135deg,var(--rf-a2g1),var(--rf-a2g2))}
+.rf2-vid-thumb.lv-b1{background:linear-gradient(135deg,var(--rf-b1g1),var(--rf-b1g2))}
+.rf2-vid-thumb.lv-b2{background:linear-gradient(135deg,var(--rf-b2g1),var(--rf-b2g2))}
+.rf2-vid-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rf2-vid-thumb i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:rgba(255,253,248,.94);border:1.2px solid var(--tr);display:flex;align-items:center;justify-content:center}
+.rf2-vid-thumb i::after{content:'';width:0;height:0;border-left:8px solid var(--tr);border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+.rf2-vid-bar-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rf2-vid-bar-meta b{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:.3px}
+.rf2-vid-bar-meta span{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf2-vid-open{flex:none;font-size:12px;font-weight:700;color:var(--tr);border:1.2px solid var(--tr);border-radius:999px;padding:5px 12px;background:rgba(255,253,248,.9)}
+.rf2-vid-stage{margin-top:8px}
+.rf2-vid-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.rf2-vid-video{position:absolute;inset:0;width:100%;height:100%;background:#000;display:block}
+.rf2-vid-play{cursor:pointer}
+.rf2-vid-close{margin-top:7px;margin-left:auto;display:block;background:none;border:none;font-family:inherit;font-size:12px;font-weight:700;color:var(--tr);cursor:pointer;padding:2px 4px}
+.rf2-vidwrap:has(.rf2-vid.is-collapsed) .rf2-floats{position:relative;height:78px;margin-top:6px}
 /* —— 双语段落 —— */
 .rf2-scope .refine-bilingual{background:transparent;border:none;border-radius:0;padding:0;margin:8px 0 4px}
 .rf2-scope .refine-para-row{grid-template-columns:57% 43%;gap:18px;padding:13px 2px;border-top:1px solid rgba(233,223,204,.65)}
@@ -2324,7 +2344,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.48-202612042231';
+window.swVer = 'v98.49-202612042325';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -17923,17 +17943,39 @@ async function renderRefineBody(){
     };
 
     /* 本篇视频位（AI 生成视频）：数据驱动 —— 该篇数据带视频地址（a.video / a.videoUrl）才渲染，
-       地址挂在 .rf2-vid-frame 的 data-video 上待接播放器；没有地址就不占位（返回空串）。
-       没有地址就不占位（返回空串）。 */
+       没有地址就不占位（返回空串）。v98.49 起收放形态：默认收起窄卡（封面缩略＋标题/时长＋
+       「看视频」钮），点开才展开完整播放器，点播放才创建 <video> 加载本体（__rfVidPlay），
+       收起/待播全程零视频流量；封面/时长取 a.videoPoster / a.videoDuration（可缺省）。 */
     const buildVideo = (a, lv, lvKey, src) => {
       const vUrl = (a && (a.video || a.videoUrl)) || '';
       if(!vUrl && !RF2_PREVIEW_VIDEO) return '';
       const topic = esc((src && src.topic) || a.title || '');
-      return `<div class="rf2-vid" data-rfvid="${lvKey}">
-        <div class="rf2-vid-frame lv-${lvKey}"${vUrl ? ` data-video="${esc(vUrl)}"` : ''}>
+      if(!vUrl){
+        return `<div class="rf2-vid" data-rfvid="${lvKey}">
+        <div class="rf2-vid-frame lv-${lvKey}">
           <span class="rf2-vid-chip"><span class="rf2-lvchip lv-${lvKey}">${lv}</span></span>
           <span class="rf2-vid-play"><i></i></span>
-          <span class="rf2-vid-meta"><b>${vUrl ? '本篇讲解视频' : '视频位 · 待生成'}</b>${topic ? `<span>${topic}</span>` : ''}</span>
+          <span class="rf2-vid-meta"><b>视频位 · 待生成</b>${topic ? `<span>${topic}</span>` : ''}</span>
+        </div>
+      </div>`;
+      }
+      const poster = esc((a && a.videoPoster) || '');
+      const dur = esc((a && a.videoDuration) || '');
+      const sub = [topic, dur].filter(Boolean).join(' · ');
+      return `<div class="rf2-vid is-collapsed" data-rfvid="${lvKey}" data-video="${esc(vUrl)}"${poster ? ` data-poster="${poster}"` : ''}>
+        <button type="button" class="rf2-vid-bar" onclick="__rfVidToggle(this)" aria-expanded="false">
+          <span class="rf2-vid-thumb lv-${lvKey}">${poster ? `<img src="${poster}" alt="" loading="lazy">` : ''}<i></i></span>
+          <span class="rf2-vid-bar-meta"><b>本篇讲解视频</b>${sub ? `<span>${sub}</span>` : ''}</span>
+          <span class="rf2-vid-open">看视频</span>
+        </button>
+        <div class="rf2-vid-stage" hidden>
+          <div class="rf2-vid-frame lv-${lvKey}">
+            ${poster ? `<img class="rf2-vid-poster" src="${poster}" alt="">` : ''}
+            <span class="rf2-vid-chip"><span class="rf2-lvchip lv-${lvKey}">${lv}</span></span>
+            <button type="button" class="rf2-vid-play" onclick="__rfVidPlay(this)" aria-label="播放本篇讲解视频"><i></i></button>
+            <span class="rf2-vid-meta"><b>本篇讲解视频</b>${topic ? `<span>${topic}</span>` : ''}</span>
+          </div>
+          <button type="button" class="rf2-vid-close" onclick="__rfVidToggle(this)">收起视频</button>
         </div>
       </div>`;
     };
@@ -18202,6 +18244,40 @@ function __rfFloatFlip(btn){
   btn.classList.remove('hop');
   void btn.offsetWidth;
   btn.classList.add('hop');
+}
+/* 本篇视频位收放（v98.49）：展开只亮出封面播放器壳、不加载视频本体；点播放才建 <video> 并赋 src（__rfVidPlay）；收起时停播并销毁 <video> 节点，回到零流量收起态。 */
+function __rfVidToggle(btn){
+  const root = btn && btn.closest ? btn.closest('.rf2-vid') : null;
+  if(!root) return;
+  const stage = root.querySelector('.rf2-vid-stage');
+  const bar = root.querySelector('.rf2-vid-bar');
+  const willOpen = root.classList.contains('is-collapsed');
+  if(!willOpen){
+    const v = root.querySelector('video.rf2-vid-video');
+    if(v){ try{ v.pause(); }catch(e){} v.removeAttribute('src'); try{ v.load(); }catch(e){} v.remove(); }
+  }
+  root.classList.toggle('is-collapsed', !willOpen);
+  if(stage) stage.hidden = !willOpen;
+  if(bar){ bar.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); bar.style.display = willOpen ? 'none' : ''; }
+}
+function __rfVidPlay(btn){
+  const root = btn && btn.closest ? btn.closest('.rf2-vid') : null;
+  if(!root) return;
+  const frame = root.querySelector('.rf2-vid-frame');
+  const url = root.getAttribute('data-video') || '';
+  if(!frame || !url) return;
+  if(frame.querySelector('video.rf2-vid-video')) return;
+  const v = document.createElement('video');
+  v.className = 'rf2-vid-video';
+  v.setAttribute('controls', '');
+  v.setAttribute('playsinline', '');
+  v.setAttribute('preload', 'auto');
+  const poster = root.getAttribute('data-poster');
+  if(poster) v.setAttribute('poster', poster);
+  v.src = url;
+  frame.appendChild(v);
+  const p = v.play && v.play();
+  if(p && p.catch) p.catch(() => {});
 }
 function __rfToggleWord(mainEl, ev){
   if(ev && ev.target && ev.target.closest && ev.target.closest('.refine-speak-btn')) return;
