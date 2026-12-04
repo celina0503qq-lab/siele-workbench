@@ -1331,8 +1331,9 @@ body:has(.fc-cols){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 38%,#FFF
 .qrt-item:hover{border-color:var(--tr);transform:translateY(-1px);box-shadow:0 3px 8px rgba(130,95,45,.08)}
 .qrt-top{display:flex;align-items:center;gap:7px;min-width:0}
 .qrt-no{flex:0 0 auto;font-size:11px;font-weight:800;color:#8E1414;background:#F9E0D8;border-radius:5px;padding:1px 6px;font-variant-numeric:tabular-nums}
-.qrt-stem{display:block;flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qrt-ans{display:block;margin-top:3px;font-size:11.5px;color:#256628;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrt-stem{display:block;flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--ink)}
+.qrt-tag{display:block;margin-top:3px;font-size:11px;color:var(--soft)}
+.qrt-ans{display:block;margin-top:3px;font-size:11.5px;color:#256628}
 .qrt-pager{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .qrt-pager button{padding:5px 11px;border:1px solid var(--line);border-radius:8px;background:#FFFDF8;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;transition:.15s}
 .qrt-pager button:hover:not(:disabled){border-color:var(--tr);color:var(--tr)}
@@ -1728,7 +1729,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.36-202612041530';
+window.swVer = 'v98.37-202612041648';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6828,6 +6829,23 @@ function _quizSideRender(){
 }
 /* ===== 待巩固错题面板·主栏渲染（2026-12-04 站长裁定：自右栏挪入主栏、反馈区正下方，填横屏左下空；竖屏随主栏出镜） =====
    渲染进主栏 #quizSum 之后的 #quizWrong；数据源/分页/跳题/背题口径与原右栏版完全一致，仅落点变更。 */
+/* v98.37 补丁：题目→语法点反查（把 _quizGrammarData 的 byPoint 索引反转、按数据对象缓存）；
+   仅 GRAMMAR_QUIZ_MAP 命中的题才有语法点（全池约 552 题），未命中返回空数组、条目不硬凑。 */
+function _quizGrammarPointsFor(qk){
+  var data = _quizGrammarData();
+  if(!data || !qk) return [];
+  var rev = window._gqRevCache;
+  if(!rev || rev.data !== data){
+    rev = { data: data, byKey: {} };
+    data.order.forEach(function(name){
+      (data.byPoint[name].all || []).forEach(function(k){
+        (rev.byKey[k] = rev.byKey[k] || []).push(name);
+      });
+    });
+    window._gqRevCache = rev;
+  }
+  return rev.byKey[qk] || [];
+}
 function _quizWrongRender(){
   var host = document.getElementById('quizWrong');
   if(!host) return;
@@ -6870,7 +6888,7 @@ function _quizWrongRender(){
         letter = rtL[q.ans];
         if(!ctext && q.opts) ctext = String(q.opts[q.ans] || '');
       }
-      wrongs.push({ i: idx, stem: String(e.question || (q && q.q) || ''), letter: letter, ctext: ctext });
+      wrongs.push({ i: idx, stem: String(e.question || (q && q.q) || ''), letter: letter, ctext: ctext, lvl: (q && q.lvl) || '', type: (q && q.type) || '', pts: q ? _quizGrammarPointsFor(quizQuestionKey(q)) : [] });
     });
     wrongs.sort(function(a, b){ return a.i - b.i; });
     if(!wrongs.length){
@@ -6882,8 +6900,14 @@ function _quizWrongRender(){
       h += '<div class="qside-sub" style="margin-bottom:8px">共 ' + wrongs.length + ' 题 · 点条目跳回该题复看</div>';
       wrongs.slice((rtPage - 1) * RT_PER, rtPage * RT_PER).forEach(function(w){
         var ansTxt = w.letter ? (w.letter + (w.ctext ? ' · ' + w.ctext : '')) : w.ctext;
+        var tagBits = [];
+        if(w.lvl) tagBits.push(String(w.lvl).toUpperCase());
+        if(w.type) tagBits.push(typeLabel(w.type));
+        var tagTxt = tagBits.join(' · ');
+        if(w.pts && w.pts.length) tagTxt += (tagTxt ? ' · ' : '') + '语法点：' + w.pts.slice(0, 2).join('、');
         h += '<button type="button" class="qrt-item" onclick="_quizNavGo(' + w.i + ')" title="' + esc(w.stem) + '">'
           + '<span class="qrt-top"><span class="qrt-no">第 ' + (w.i + 1) + ' 题</span><span class="qrt-stem">' + esc(w.stem) + '</span></span>'
+          + (tagTxt ? '<span class="qrt-tag">' + esc(tagTxt) + '</span>' : '')
           + '<span class="qrt-ans">正确答案 ' + esc(ansTxt) + '</span></button>';
       });
       if(rtPages > 1){
@@ -7338,7 +7362,9 @@ function renderQuizQuestion(){
     var _isCor = opts[questionState.selected] && opts[questionState.selected].correct;
     feedback = (_isCor ? '<span class="qfb-st">✓ 正确！</span>'+(_ansTag?' 答案：'+_ansTag+' ✅':'') : '<span class="qfb-st">✗ 不正确。正确答案已标绿。</span>'+(_ansTag?' 答案：'+_ansTag:'')) + (_fbRest?' <b>解析：</b>'+linkify(esc(_fbRest)):'');
   } else if(hist){
-    feedback = '<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--soft);font-size:12px">上次作答：' + (hist.correct ? '✓ 正确' : '✗ 错误') + '（本题已做过，仍可重新作答）——点击展开解析</summary><div style="margin-top:5px">'+(_ansTag?'<b>答案：</b>'+_ansTag+'<br>':'') + (_fbRest?'<b>解析：</b>'+linkify(esc(_fbRest)):'') + '</div></details>';
+    /* v98.37 补丁：复看分支改与作答分支同构（.qfb-st 状态行＋答案＋解析），交 fbd2 拆段器统一加工出气泡讲评；
+       原 <details> 折叠平铺块无 .qfb-st 被 scan() 拒收、RAE 停在裸链接——取消折叠、展开直出。 */
+    feedback = '<span class="qfb-st">上次作答：' + (hist.correct ? '✓ 正确' : '✗ 错误') + '</span>' + (_ansTag?' 答案：'+_ansTag+(hist.correct?' ✅':''):'') + (_fbRest?' <b>解析：</b>'+linkify(esc(_fbRest)):'');
   }
   // BUG-3: 已做过的题(hist)也要显示解析容器（按历史对错着色）
   const _fbShowCls = questionState.answered
