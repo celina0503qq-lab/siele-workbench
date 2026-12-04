@@ -518,6 +518,20 @@
 .rf2-vid-video{position:absolute;inset:0;width:100%;height:100%;background:#000;display:block}
 .rf2-vid-play{cursor:pointer}
 .rf2-vid-close{margin-top:7px;margin-left:auto;display:block;background:none;border:none;font-family:inherit;font-size:12px;font-weight:700;color:var(--tr);cursor:pointer;padding:2px 4px}
+/* 精炼目录预告位（站长 2026-12-05 定：目录最上方放模板片＋提示词，让用户知道有视频功能）：与单篇视频位同语言，收起态用放大版（封面 144×81、整条约 104px 高——70px 版站长点过太小） */
+#rfIntroSlot:empty{display:none}
+.rf2-intro{margin:10px 0 0}
+.rf2-vid-intro .rf2-vid-bar{padding:11px 14px;border-radius:16px;gap:13px}
+.rf2-vid-intro .rf2-vid-thumb{width:144px;height:81px;border-radius:11px}
+.rf2-vid-intro .rf2-vid-thumb i{width:34px;height:34px}
+.rf2-vid-intro .rf2-vid-thumb i::after{border-left-width:10px;border-top-width:6px;border-bottom-width:6px}
+.rf2-vid-intro .rf2-vid-bar-meta b{font-size:15px}
+.rf2-vid-intro .rf2-vid-bar-meta span{font-size:12.5px}
+.rf2-vid-intro .rf2-vid-open{font-size:13px;padding:7px 16px}
+.rf2-intro-foot{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:7px}
+.rf2-intro-hint{font-size:12px;color:var(--soft)}
+.rf2-intro-go{margin-left:auto;background:none;border:none;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--tr);cursor:pointer;padding:2px 4px;white-space:nowrap}
+@media(max-width:760px){.rf2-vid-intro .rf2-vid-thumb{width:120px;height:68px}.rf2-vid-intro .rf2-vid-bar-meta b{font-size:14px}.rf2-intro-go{margin-left:0}.rf2-intro-topic{display:none}.rf2-vid-intro .rf2-vid-bar-meta span{white-space:normal;overflow:visible}}
 .rf2-vidwrap:has(.rf2-vid.is-collapsed) .rf2-floats{position:relative;height:78px;margin-top:6px}
 /* —— 双语段落 —— */
 .rf2-scope .refine-bilingual{background:transparent;border:none;border-radius:0;padding:0;margin:8px 0 4px}
@@ -2365,7 +2379,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.50-202612050011';
+window.swVer = 'v98.51-202612050021';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -17933,6 +17947,7 @@ function renderRefine(){
 
   return `<div class="rf2-scope"><div class="tb"><div><h2>📚 外刊精炼${renderModuleAccentToggle('refine')}</h2><div class="d">每周精选外刊 · 15 个高频词 + 4 篇分级精读 · Word 下载 + 在线阅读</div></div></div>
     ${renderModuleCheckinBar ? renderModuleCheckinBar('refine','外刊精炼',icf('open-book')) : ''}
+    <div id="rfIntroSlot"></div>
     ${datePicker}
     ${staleTip}
     ${theme}
@@ -18430,6 +18445,52 @@ function __rfVidPlay(btn){
   frame.appendChild(v);
   const p = v.play && v.play();
   if(p && p.catch) p.catch(() => {});
+}
+/* 精炼目录预告位（站长 2026-12-05 定）：目录最上方放模板片让用户知道有讲解视频。
+   模板片＝第 25 期（2026-10-23）A1 篇，数据驱动——只读该期数据文件的 video 字段（articles/data/2026-10-23.js），
+   无 video 则整位撤除不留痕。加载该期数据会覆盖全局 ARTICLES/WORDS/__REFINE_DATE__，故加载前后快照还原，不扰动当前期正文；
+   播放只走 __rfVidToggle/__rfVidPlay、不经 selectRefineDate/renderRefineBody，游客播放不耗精炼限额；
+   「去看这一期」走既有 selectRefineDate（开期口径与目录卡一致）。收放形态与单篇视频位同语言、收起态放大版。 */
+const RF_INTRO_DATE = '2026-10-23';
+function __rfIntroMount(){
+  const slot = document.getElementById('rfIntroSlot');
+  if(!slot || slot.getAttribute('data-done')) return;
+  slot.setAttribute('data-done', '1');
+  if(!window.loadRefineData){ slot.remove(); return; }
+  const keepA = window.ARTICLES, keepW = window.WORDS, keepD = window.__REFINE_DATE__;
+  const restore = () => { window.ARTICLES = keepA; window.WORDS = keepW; window.__REFINE_DATE__ = keepD; };
+  window.loadRefineData(RF_INTRO_DATE).then(data => {
+    restore();
+    const cur = document.getElementById('rfIntroSlot');
+    if(!cur) return;
+    const a = data && data.ARTICLES && data.ARTICLES.a1;
+    if(!a || !a.video){ cur.remove(); return; }
+    const pack = (window.REFINE_PACKS && window.REFINE_PACKS[RF_INTRO_DATE]) || {};
+    const srcA1 = (pack.sources || []).filter(s => s.level === 'A1')[0] || {};
+    const topic = esc(srcA1.topic || '');
+    const poster = esc(a.videoPoster || '');
+    const dur = esc(a.videoDuration || '');
+    const sub = '第 ' + (pack.issue || 25) + ' 期 · A1' + (topic ? `<span class="rf2-intro-topic"> · ${topic}</span>` : '') + (dur ? ' · ' + dur : '');
+    cur.innerHTML = `<div class="rf2-intro">
+      <div class="rf2-vid rf2-vid-intro is-collapsed" data-rfvid="intro" data-video="${esc(a.video)}"${poster ? ` data-poster="${poster}"` : ''}>
+        <button type="button" class="rf2-vid-bar" onclick="__rfVidToggle(this)" aria-expanded="false">
+          <span class="rf2-vid-thumb lv-a1">${poster ? `<img src="${poster}" alt="" loading="lazy">` : ''}<i></i></span>
+          <span class="rf2-vid-bar-meta"><b>🎬 讲解视频抢先看</b><span>${sub}</span></span>
+          <span class="rf2-vid-open">看视频</span>
+        </button>
+        <div class="rf2-vid-stage" hidden>
+          <div class="rf2-vid-frame lv-a1">
+            ${poster ? `<img class="rf2-vid-poster" src="${poster}" alt="">` : ''}
+            <span class="rf2-vid-chip"><span class="rf2-lvchip lv-a1">A1</span></span>
+            <button type="button" class="rf2-vid-play" onclick="__rfVidPlay(this)" aria-label="播放讲解视频"><i></i></button>
+            <span class="rf2-vid-meta"><b>本篇讲解视频</b>${topic ? `<span>${topic}</span>` : ''}</span>
+          </div>
+          <button type="button" class="rf2-vid-close" onclick="__rfVidToggle(this)">收起视频</button>
+        </div>
+      </div>
+      <div class="rf2-intro-foot"><span class="rf2-intro-hint">每期精炼配 1 分钟讲解视频 · 先看片，再读双语精读</span><button type="button" class="rf2-intro-go" onclick="selectRefineDate('${RF_INTRO_DATE}')">去看这一期 →</button></div>
+    </div>`;
+  }).catch(() => { restore(); const cur = document.getElementById('rfIntroSlot'); if(cur) cur.remove(); });
 }
 function __rfToggleWord(mainEl, ev){
   if(ev && ev.target && ev.target.closest && ev.target.closest('.refine-speak-btn')) return;
@@ -19613,6 +19674,7 @@ function selectRefineLevel(l){
 // Auto-load body after the main shell renders (used by renderMain when refine is first opened)
 function _refineAutoLoad(){
   if(typeof currentPage === 'string' && currentPage === 'refine'){
+    if(typeof __rfIntroMount === 'function'){ try{ __rfIntroMount(); }catch(e){} }
     setTimeout(window.renderRefineBody, 60);
   }
 }
