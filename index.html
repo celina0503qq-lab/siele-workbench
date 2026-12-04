@@ -660,6 +660,25 @@
 .rf2-scope [data-sec="a2"] .refine-para-es mark,.rf2-scope [data-sub="a2"] .refine-para-es mark{background:rgba(223,166,60,.15);color:inherit;box-shadow:inset 0 -2px 0 rgba(143,94,12,.5);border-radius:2px;padding:0 1px}
 .rf2-scope [data-sec="b1"] .refine-para-es mark,.rf2-scope [data-sub="b1"] .refine-para-es mark{background:rgba(74,171,153,.13);color:inherit;box-shadow:inset 0 -2px 0 rgba(30,114,99,.5);border-radius:2px;padding:0 1px}
 .rf2-scope [data-sec="b2"] .refine-para-es mark,.rf2-scope [data-sub="b2"] .refine-para-es mark{background:rgba(125,132,198,.14);color:inherit;box-shadow:inset 0 -2px 0 rgba(73,77,156,.5);border-radius:2px;padding:0 1px}
+.rf2-scope .refine-para-es mark.rf2-hwmark{cursor:pointer}
+/* —— v98.43：右侧回顶/到底悬浮钮（仅精炼页，滚动超约一屏出现） —— */
+.rf2-jumpbtns{position:fixed;right:12px;top:64%;z-index:880;display:flex;flex-direction:column;gap:8px;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s}
+.rf2-jumpbtns.show{opacity:1;pointer-events:auto;transform:none}
+.rf2-jump{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);box-shadow:0 8px 20px rgba(120,60,40,.13);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;font-family:inherit;transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.rf2-jump:hover{transform:translateY(-2px)}
+.rf2-jump:active{transform:scale(.94)}
+/* —— v98.43：难词悬浮解释卡 —— */
+.rf2-hwpop{position:fixed;z-index:950;max-width:min(290px,86vw);display:flex;align-items:flex-start;gap:9px;background:rgba(255,253,248,.85);-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);border:1px solid rgba(255,255,255,.65);border-radius:16px;box-shadow:0 14px 34px rgba(120,60,40,.16);padding:10px 12px;opacity:0;transform:translateY(4px) scale(.98);transition:opacity .18s,transform .18s cubic-bezier(.34,1.56,.64,1)}
+.rf2-hwpop[hidden]{display:none}
+.rf2-hwpop.on{opacity:1;transform:none}
+.rf2-hwpop.lv-a1{background:linear-gradient(135deg,rgba(247,178,193,.5),rgba(255,253,248,.88))}
+.rf2-hwpop.lv-a2{background:linear-gradient(135deg,rgba(249,203,133,.5),rgba(255,253,248,.88))}
+.rf2-hwpop.lv-b1{background:linear-gradient(135deg,rgba(148,219,203,.5),rgba(255,253,248,.88))}
+.rf2-hwpop.lv-b2{background:linear-gradient(135deg,rgba(181,188,239,.5),rgba(255,253,248,.88))}
+.rf2-hwpop-w{font-size:14.5px;color:var(--ink);margin-right:7px}
+.rf2-hwpop-m{font-size:12.5px;color:var(--soft);line-height:1.55}
+.rf2-hwpop-spk{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--rf-line,#E9DFCC);background:#FFFDF8;cursor:pointer;font-size:13px;line-height:1;font-family:inherit;transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.rf2-hwpop-spk:hover{transform:scale(1.12)}
 /* —— 4. 关中文单栏：西语栏 68ch 封顶居中（开中文双栏维持 57:43） —— */
 .rf2-scope .refine-article-card.nozh .rf2-flow{grid-template-columns:1fr}
 .rf2-scope .refine-article-card.nozh .rf2-flow-zh{display:none}
@@ -2073,7 +2092,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.42-202612041845';
+window.swVer = 'v98.43-202612041857';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -17537,18 +17556,13 @@ async function renderRefineBody(){
     /* ---------- 功能片段构建器（标记与钩子与基线一致，只换外层呈现） ---------- */
     /* ---------- 段落构建（v4 排版专项：组内句子连排成自然段；每句保留独立 .refine-para-es 元素与 #refp 钩子，通读高亮/跟读定位契约不变；🔊/🎤 移到段末按段归组） ---------- */
     const buildParas = (a, lvKey) => {
+      const markHw = (html, v) => html.replace(new RegExp('\\b(' + String(v.w || '').replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b','gi'), '<mark class="rf2-hwmark" data-hww="' + esc(v.w || '') + '" data-hwm="' + esc(v.m || '') + '" title="' + esc(v.m || '') + '">$1</mark>');
       const sents = (a.paragraphs||[]).map((p,i) => {
         let esHtml = esc(p.es);
         if (p.vocab && p.vocab.length) {
-          p.vocab.forEach(v => {
-            const re = new RegExp('\\b(' + v.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b','gi');
-            esHtml = esHtml.replace(re,'<mark title="${esc(v.m||"")}">$1</mark>');
-          });
+          p.vocab.forEach(v => { esHtml = markHw(esHtml, v); });
         } else if (a.hardWords && a.hardWords.length) {
-          a.hardWords.forEach(v => {
-            const re = new RegExp('\\b(' + v.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b','gi');
-            esHtml = esHtml.replace(re,'<mark title="${esc(v.m||"")}">$1</mark>');
-          });
+          a.hardWords.forEach(v => { esHtml = markHw(esHtml, v); });
         }
         return { i, esHtml, zh: esc(p.zh||'') };
       });
@@ -17803,9 +17817,11 @@ async function renderRefineBody(){
         </div></section>`;
       });
 
-    const bodyHtml = navHtml + overview + sections;
+    const jumpHtml = `<div class="rf2-jumpbtns" id="rf2JumpBtns"><button type="button" class="rf2-jump" onclick="__rfJumpTop()" aria-label="回到顶部" title="回到顶部">↑</button><button type="button" class="rf2-jump" onclick="__rfJumpBottom()" aria-label="去底部" title="去底部">↓</button></div><div class="rf2-hwpop" id="rf2HwPop" hidden></div>`;
+    const bodyHtml = navHtml + overview + sections + jumpHtml;
     el.innerHTML = bodyHtml;
     if(typeof __rf2Init === 'function') __rf2Init();
+    if(typeof __rfJumpUpd === 'function') __rfJumpUpd();
 
     // Track first quiz time when user starts（做题记录持久化到 ST，跨设备同步）
     window.__refineQuizState = window.__refineQuizState || {};
@@ -17837,6 +17853,80 @@ async function renderRefineBody(){
 function __rfToggleSec(headEl){
   const sec = headEl && headEl.closest ? headEl.closest('.rf2-sec') : null;
   if(sec) sec.classList.toggle('open');
+}
+// —— v98.43：右侧回顶/到底悬浮钮（仅精炼页；滚动超约一屏出现，回顶部附近自动隐藏） ——
+function __rfScrollEl(){ return window.__rf2Scroller || null; }
+function __rfJumpTop(){
+  const sc = __rfScrollEl();
+  if(sc){ sc.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const scope = document.querySelector('.rf2-scope');
+  if(!scope) return;
+  const tn = document.querySelector('header.topnav');
+  const th = tn ? tn.offsetHeight : 110;
+  const y = scope.getBoundingClientRect().top + window.scrollY - th - 4;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+function __rfJumpBottom(){
+  const sc = __rfScrollEl();
+  if(sc){ sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); return; }
+  const body = document.getElementById('refineBody');
+  if(!body) return;
+  const y = body.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 28;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+function __rfJumpUpd(){
+  const btns = document.getElementById('rf2JumpBtns');
+  if(!btns) return;
+  const sc = __rfScrollEl();
+  const scrolled = sc ? sc.scrollTop : (window.scrollY || 0);
+  btns.classList.toggle('show', scrolled > window.innerHeight * 0.9);
+}
+// —— v98.43：下划线难词点开悬浮解释卡（点别处/滚动收起，点另一个词切换，再点同词收起） ——
+function __rfHwPopClose(){
+  const pop = document.getElementById('rf2HwPop');
+  if(pop && !pop.hidden){ pop.hidden = true; pop.classList.remove('on'); }
+  window.__rfHwCur = null;
+}
+function __rfHwPop(mk){
+  const pop = document.getElementById('rf2HwPop');
+  if(!pop || !mk) return;
+  if(window.__rfHwCur === mk && !pop.hidden){ __rfHwPopClose(); return; }
+  const w = mk.getAttribute('data-hww') || mk.textContent || '';
+  const m = mk.getAttribute('data-hwm') || '';
+  window.__rfHwCur = mk;
+  const sec = mk.closest ? mk.closest('[data-sec]') : null;
+  const lv = sec ? sec.getAttribute('data-sec') : '';
+  pop.className = 'rf2-hwpop' + (lv ? ' lv-' + lv : '');
+  pop.innerHTML = '<div class="rf2-hwpop-main"><b class="rf2-hwpop-w"></b><span class="rf2-hwpop-m"></span></div><button type="button" class="rf2-hwpop-spk" title="朗读这个词" onclick="__rfHwSpeak(this)">🔊</button>';
+  pop.querySelector('.rf2-hwpop-w').textContent = w;
+  pop.querySelector('.rf2-hwpop-m').textContent = m;
+  pop.dataset.word = w;
+  pop.hidden = false;
+  const r = mk.getBoundingClientRect();
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - pw - 8));
+  const top = (window.innerHeight - r.bottom >= ph + 14) ? (r.bottom + 8) : Math.max(8, r.top - ph - 8);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  requestAnimationFrame(() => pop.classList.add('on'));
+}
+function __rfHwSpeak(btn){
+  const pop = document.getElementById('rf2HwPop');
+  const w = pop ? (pop.dataset.word || '') : '';
+  if(w){ try { speak(w, btn); } catch(e){} }
+}
+if(!window.__rf2ToolsBound){
+  window.__rf2ToolsBound = true;
+  document.addEventListener('scroll', () => { __rfJumpUpd(); __rfHwPopClose(); }, true);
+  window.addEventListener('resize', () => { __rfJumpUpd(); __rfHwPopClose(); });
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if(!t || !t.closest) return;
+    const mk = t.closest('mark.rf2-hwmark');
+    if(mk){ __rfHwPop(mk); return; }
+    const pop = document.getElementById('rf2HwPop');
+    if(pop && !pop.hidden && !t.closest('#rf2HwPop')) __rfHwPopClose();
+  });
 }
 function __rfToggleZh(input, lvKey){
   const card = document.getElementById('refine-' + lvKey);
