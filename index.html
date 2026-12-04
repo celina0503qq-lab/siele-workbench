@@ -1478,7 +1478,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.34-202612040140';
+window.swVer = 'v98.35-202612040922';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4143,6 +4143,83 @@ function setDictAutoOff(off){
   try{if(off)localStorage.setItem('wb_dict_auto_off_v1','1');else localStorage.removeItem('wb_dict_auto_off_v1');}catch(e){}
   requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
 }
+/* 2026-12-04：站内自绘确认弹窗 _wbConfirm（替代原生 window.confirm）
+   背景：原生 confirm 会被自动化浏览器吞掉（等效点取消），按钮看着像死了（「重置翻牌记忆」实测中招）；
+   改自绘弹窗后真机与自动化行为一致。_wbConfirm(msg) 返回 Promise<boolean>：
+   确定=true；取消 / 点遮罩 / ESC=false。文案按纯文本渲染（\n 换行），排队逐个显示。 */
+var _wbConfirmStyleDone=false;
+function _wbConfirmEnsureStyle(){
+  if(_wbConfirmStyleDone)return; _wbConfirmStyleDone=true;
+  var st=document.createElement('style'); st.id='wbConfirmStyle';
+  st.textContent='.wbc-overlay{position:fixed;inset:0;background:rgba(43,33,24,.45);z-index:1000001;display:flex;align-items:center;justify-content:center;padding:18px;animation:fade .18s ease}'
+  +'.wbc-box{background:#FFFDF8;border:1px solid #E9DFCC;border-radius:14px;box-shadow:0 12px 34px rgba(120,60,40,.18);max-width:430px;width:100%;padding:20px 20px 16px;color:var(--ink)}'
+  +'.wbc-msg{font-size:13.5px;line-height:1.65;white-space:pre-line;word-break:break-word;max-height:55vh;overflow-y:auto}'
+  +'.wbc-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}'
+  +'.wbc-btn{padding:8px 20px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:var(--ink)}'
+  +'.wbc-btn:hover{border-color:var(--tr);color:var(--tr)}'
+  +'.wbc-btn.primary{background:var(--tr);border-color:var(--tr);color:#fff}'
+  +'.wbc-btn.primary:hover{background:var(--trd);color:#fff}';
+  document.head.appendChild(st);
+}
+var _wbConfirmQueue=[];
+var _wbConfirmBusy=false;
+function _wbConfirm(msg){
+  return new Promise(function(resolve){
+    _wbConfirmQueue.push({msg:msg,resolve:resolve});
+    _wbConfirmNext();
+  });
+}
+function _wbConfirmNext(){
+  if(_wbConfirmBusy)return;
+  var item=_wbConfirmQueue.shift();
+  if(!item)return;
+  _wbConfirmBusy=true;
+  try{ _wbConfirmEnsureStyle(); }catch(e){}
+  var ov=document.createElement('div');
+  ov.className='wbc-overlay';
+  var box=document.createElement('div');
+  box.className='wbc-box';
+  var m=document.createElement('div');
+  m.className='wbc-msg';
+  m.textContent=String(item.msg==null?'':item.msg);
+  var act=document.createElement('div');
+  act.className='wbc-actions';
+  var bCancel=document.createElement('button');
+  bCancel.type='button'; bCancel.className='wbc-btn'; bCancel.textContent='取消';
+  var bOk=document.createElement('button');
+  bOk.type='button'; bOk.className='wbc-btn primary'; bOk.textContent='确定';
+  act.appendChild(bCancel); act.appendChild(bOk);
+  box.appendChild(m); box.appendChild(act);
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  var done=false;
+  function finish(v){
+    if(done)return; done=true;
+    document.removeEventListener('keydown',onKey,true);
+    try{ov.remove();}catch(e){}
+    _wbConfirmBusy=false;
+    item.resolve(v);
+    _wbConfirmNext();
+  }
+  function onKey(e){
+    if(e.key==='Escape'){ e.preventDefault(); finish(false); }
+    else if(e.key==='Enter'){ e.preventDefault(); finish(true); }
+  }
+  document.addEventListener('keydown',onKey,true);
+  ov.addEventListener('mousedown',function(e){ if(e.target===ov) finish(false); });
+  bCancel.addEventListener('click',function(){ finish(false); });
+  bOk.addEventListener('click',function(){ finish(true); });
+  try{ bOk.focus(); }catch(e){}
+}
+/* 同步设置里的「🗑️ 重置数据」：原为模板字符串内联 onclick+原生 confirm，抽成具名函数走 _wbConfirm（逻辑与原内联一致） */
+window._wbResetAllData=function(){
+  _wbConfirm('⚠️ 确定清除所有本地学习数据？\n此操作不可恢复！\n建议先导出备份。').then(function(ok){
+    if(!ok)return;
+    ST=getDefaultState(); save(); saveBackup();
+    if(typeof renderMain==='function')renderMain();
+    closeSyncSettings();
+  });
+};
 // v63：词卡域就地清空（重置/纪元传播共用）——只动 ST 域+floor 键，MIR/ADB/云同步由调用方处理
 function _vocabWipeLocal(now){
   ST.vocabMastery={};ST.flashMastery={};
@@ -4169,9 +4246,9 @@ function _vocabWipeLocal(now){
   try{localStorage.setItem('swa_vocab_reset_floor_v1',String(now));}catch(e){}
   try{if(typeof ADB!=='undefined'&&ADB&&ADB.wb&&ADB.wb.data){['flashIdx','flashIdxByLevel','flashProgressByLevel','flashCurrentWord','flashLastPositionTs','flipRated','flashCurrentWordLvl'].forEach(function(k){delete ADB.wb.data[k];});ADB.wb.data.vocabResetAt=now;ADB.wb.ts=now;}}catch(e){}
 }
-function resetFlashProgress(){
+async function resetFlashProgress(){
   var msg='\u26a0\ufe0f \u5c06\u6e05\u7a7a\u7ffb\u724c\u8bb0\u5fc6\u7684\u5b66\u4e60\u8fdb\u5ea6\uff1a\n\n\u00b7 \u638c\u63e1\u661f\u7ea7\uff08\u6210\u957f\u6811\u5f52\u96f6\uff09\n\u00b7 \u9ed8\u5199\u5bf9\u9519\u8bb0\u5f55\u4e0e\u9519\u8bcd\u5e93\n\u00b7 \u7ffb\u724c\u4f4d\u7f6e\u4e0e\u590d\u4e60\u8ba1\u6570\n\n\u26a0 \u4e0d\u5f71\u54cd\u300c\u4e2d\u897f\u5bf9\u5e94\u7ec3\u4e60\u300d\u7684\u7b54\u5bf9/\u7b54\u9519\u7edf\u8ba1\u4e0e\u7ec3\u4e60\u6e38\u6807\uff08\u8bf7\u7528\u7ec3\u4e60\u533a\u7684\u300c\u91cd\u7f6e\u7ec3\u4e60\u300d\uff09\n\n\u4e91\u7aef\u540c\u6b65\u6570\u636e\u4e00\u5e76\u91cd\u7f6e\uff0c\u65e0\u6cd5\u6062\u590d\u3002\n\u91cd\u7f6e\u540e\u8bf7\u6682\u52ff\u5728\u5176\u4ed6\u8bbe\u5907\u6253\u5f00\u5355\u8bcd\u5361\u7247\uff08\u65e7\u8bbe\u5907\u7a0d\u540e\u540c\u6b65\u4f1a\u628a\u8fdb\u5ea6\u5199\u56de\uff09\u3002\n\n\u786e\u5b9a\u91cd\u7f6e\u5417\uff1f';
-  if(!window.confirm(msg))return;
+  if(!(await _wbConfirm(msg)))return;
   var now=Date.now();
   _vocabWipeLocal(now);
   try{
@@ -5402,10 +5479,10 @@ function celebrate(level){
 }
 function cry(){ try{celebrate(0);}catch(e){} }
 
-function resetPraStats(){
-  /* 预览四修4（站长裁定）：与「重置翻牌记忆」同款原生确认框，确认后才执行；取消则什么都不动 */
+async function resetPraStats(){
+  /* 预览四修4（站长裁定）：与「重置翻牌记忆」同款确认框（2026-12-04 起改站内自绘弹窗 _wbConfirm），确认后才执行；取消则什么都不动 */
   var _praMsg='⚠️ 将清空「中西对应练习」的学习数据：\n\n· 答对 / 答错 / 连击统计\n· 练习游标（各等级进度回到起点）\n\n· 不影响「翻牌记忆」的掌握星级、默写记录与错词库\n\n云端同步数据一并重置，无法恢复。\n\n确定重置吗？';
-  if(!window.confirm(_praMsg))return;
+  if(!(await _wbConfirm(_praMsg)))return;
   ST.flashPraStats = {correct:0, wrong:0, streak:0, bestStreak:0, _ts: Date.now()}; /* v95.31: _ts 使云端旧值（max 合并）不再拉回 */
   ST.flashPraIdx = 0; ST.flashPraIdxByLevel = {}; // v95.4: 练习游标分级化，重置统计时全等级清
   /* v95.69 批次 D：游标时间戳一并推进到当下——否则云端旧游标（时间戳更晚）会把重置后的空游标覆盖回来
@@ -5680,8 +5757,8 @@ window._grammarAdd = function(lvl){
   renderMain();
 };
 // 删除语法点
-window._grammarDel = function(t){
-  if(!confirm('确定删除语法点「'+t+'」？')) return;
+window._grammarDel = async function(t){
+  if(!(await _wbConfirm('确定删除语法点「'+t+'」？'))) return;
   const ed = _grammarEdits();
   const deleted = (ed.deleted || []).slice();
   if(deleted.indexOf(t) < 0) deleted.push(t);
@@ -7430,13 +7507,13 @@ function _wWritingRecordsHtml(){
   h += '</div></section>';
   return h;
 }
-window._wClearAllRecords = function(){
+window._wClearAllRecords = async function(){
   try{
     var recs = ST.writingScores || {};
     var n = 0;
     Object.keys(recs).forEach(function(k){ n += ((recs[k] && recs[k].history) || []).length; });
     if(!n){ if(window.toast) toast('暂无记录','ok'); return; }
-    if(!confirm('清空全部 '+n+' 条写作记录？（不影响错题集、不影响已保存的作文正文）此操作云同步，无法恢复。')) return;
+    if(!(await _wbConfirm('清空全部 '+n+' 条写作记录？（不影响错题集、不影响已保存的作文正文）此操作云同步，无法恢复。'))) return;
     /* v95.57: 逐条写入删除表，防止云同步把清空的记录合并回来 */
     try{
       ST.writingScoresDel = ST.writingScoresDel || {};
@@ -7456,9 +7533,9 @@ window._wClearAllRecords = function(){
     renderMain();
   }catch(e){ if(window.toast) toast('清空失败','err'); }
 };
-window._wDelRecord = function(wid, ts){
+window._wDelRecord = async function(wid, ts){
   try{
-    if(!confirm('删除这条写作记录？（不影响错题集，错题集需到「错题集」页单独删除）')) return;
+    if(!(await _wbConfirm('删除这条写作记录？（不影响错题集，错题集需到「错题集」页单独删除）'))) return;
     var rec = (ST.writingScores||{})[wid];
     if(!rec || !rec.history || !rec.history.length) return;
     /* v95.57: 必须写入删除表 writingScoresDel —— 否则云同步 pull 时远端旧记录会被合并回来（删了又出现） */
@@ -7631,10 +7708,10 @@ window._wExamPick = function(c){
   try{ if(window._wExamPickIv){ clearInterval(window._wExamPickIv); window._wExamPickIv = null; }
     ST.wexam.choice = c; window._wExamStage('t2write'); }catch(e){}
 };
-window._wExamExit = function(){
+window._wExamExit = async function(){
   try{
     var _isResult = (ST.wexam && ST.wexam.stage === 'result');
-    if(_isResult || confirm('结束考试？已写内容将保留为草稿（不计分）。')){
+    if(_isResult || (await _wbConfirm('结束考试？已写内容将保留为草稿（不计分）。'))){
       if(window._wExamIv){ clearInterval(window._wExamIv); window._wExamIv = null; }
       if(window._wExamPickIv){ clearInterval(window._wExamPickIv); window._wExamPickIv = null; }
       window._wExamActive = false;
@@ -8093,12 +8170,12 @@ function nextBandTip(band, g){
   return tips[band] || '';
 }
 /* ===== v94.4: 写作做题记录辅助（单条删除 + 模版骨架演示 + 云同步合并） ===== */
-function _writingDelOne(wid, idx){
+async function _writingDelOne(wid, idx){
   try{
     const _e = (ST.writingScores||{})[wid];
     if(!_e || !_e.history || !_e.history[idx]) return;
     const _h = _e.history[idx];
-    if(!confirm('确定删除这条记录吗？（'+(_h.date||'')+' · '+(_h.score||0)+'分）删除后跨设备同步。')) return;
+    if(!(await _wbConfirm('确定删除这条记录吗？（'+(_h.date||'')+' · '+(_h.score||0)+'分）删除后跨设备同步。'))) return;
     const _rk = String(_h.ts || _h.date || '');
     if(_rk){ ST.writingScoresDel = ST.writingScoresDel || {}; const _arr = ST.writingScoresDel[wid] = ST.writingScoresDel[wid] || []; if(_arr.indexOf(_rk)<0) _arr.push(_rk); if(_arr.length>200) _arr.splice(0,_arr.length-200); }
     _e.history.splice(idx, 1);
@@ -8286,12 +8363,12 @@ function editEssay(taskIdx){
   showRelatedEssay(taskIdx);
 }
 // 恢复原文
-function resetEssay(taskIdx){
+async function resetEssay(taskIdx){
   const t = getWritingTasks()[taskIdx];
   const taskId = (t && t.id) ? t.id : ('wt' + taskIdx);
   const userEditKey = 'writing_essay_edit_' + taskId;
   if(!ST[userEditKey]) return;
-  if(!confirm('确定要恢复为默认范文吗?你的编辑会丢失。')) return;
+  if(!(await _wbConfirm('确定要恢复为默认范文吗?你的编辑会丢失。'))) return;
   delete ST[userEditKey];
   save();
   showRelatedEssay(taskIdx);
@@ -8387,9 +8464,9 @@ function addWritingTask(){
   _wadmTasks.push({id:'wt_new_'+Date.now().toString(36), lvl:'B1', task:'', tips:''});
   renderWritingAdmin(true);
 }
-function delWritingTask(i){
+async function delWritingTask(i){
   if(!_wadmTasks) return;
-  if(!confirm('确定删除任务 '+(i+1)+'？保存后对所有用户生效，可在后台「编辑留痕」撤回。')) return;
+  if(!(await _wbConfirm('确定删除任务 '+(i+1)+'？保存后对所有用户生效，可在后台「编辑留痕」撤回。'))) return;
   window._wadmDelIds = window._wadmDelIds || [];
   var _removed = _wadmTasks[i];
   if(_removed && _removed.id && window._wadmDelIds.indexOf(_removed.id) < 0) window._wadmDelIds.push(_removed.id);
@@ -8977,9 +9054,9 @@ function addSpeakingTopic(){
   _sadmTopics.push({lvl:'B1', cat:'', topic:'', zh:'', prep:''});
   renderSpeakingTopicsAdmin(true);
 }
-function delSpeakingTopic(ti){
+async function delSpeakingTopic(ti){
   if(!_sadmTopics) return;
-  if(!confirm('确定删除话题 '+(ti+1)+'？')) return;
+  if(!(await _wbConfirm('确定删除话题 '+(ti+1)+'？'))) return;
   _sadmTopics.splice(ti,1);
   renderSpeakingTopicsAdmin(true);
 }
@@ -9090,7 +9167,7 @@ window._matchEssayForTopic = function(topic){
   }catch(e){ try{ console.warn('[essay] 匹配失败', e); }catch(_e){} return null; }
 };
 /* 批量补齐：先 dry-run 预览，用户确认后才写入编辑器草稿（仍需手动「保存并同步」落云端） */
-window._sadmBatchImportEssays = function(){
+window._sadmBatchImportEssays = async function(){
   try{
     if(!_sadmTopics || !_sadmTopics.length){ if(window.toast) toast('无话题可处理','err'); return; }
     var plan = [], skipHas = 0, skipNoMatch = 0;
@@ -9114,7 +9191,7 @@ window._sadmBatchImportEssays = function(){
       + lines.join('\n') + more
       + '\n\n已跳过：已有范文 ' + skipHas + ' 个；未标注 Tarea 或找不到可靠来源 ' + skipNoMatch + ' 个（保持空白，需人工补）。'
       + '\n\n确认后写入编辑器草稿，**还需点「💾 保存并同步给所有用户」才真正生效**。是否继续？';
-    if(!confirm(msg)) return;
+    if(!(await _wbConfirm(msg))) return;
     var filled = 0;
     toFill.forEach(function(x){
       var txt = String(x.hit.q.model || '').trim();
@@ -9130,7 +9207,7 @@ window._sadmBatchImportEssays = function(){
     if(window.toast) toast('已填 ' + filled + ' 个话题范文（草稿）——请检查后点「保存并同步」','ok');
   }catch(e){ if(window.toast) toast('批量引用失败：' + String(e && e.message || e).slice(0, 60), 'err'); }
 };
-window._sadmImportEssay = function(ti){
+window._sadmImportEssay = async function(ti){
   try{
     var cur = (_sadmTopics || [])[ti];
     if(!cur) return;
@@ -9153,7 +9230,7 @@ window._sadmImportEssay = function(ti){
     var best = scored[0].q;
     var ta = document.getElementById('sadm_essay_' + ti);
     if(!ta){ if(window.toast) toast('编辑框未找到','err'); return; }
-    if(ta.value.trim() && !confirm('该话题已有范文内容，确定用题库范文覆盖？（可先复制保存）')) return;
+    if(ta.value.trim() && !(await _wbConfirm('该话题已有范文内容，确定用题库范文覆盖？（可先复制保存）'))) return;
     ta.value = String(best.model).trim();
     var src = best.title || best.esTitle || best.id || '';
     if(window.toast) toast('已引用题库范文：' + String(src).slice(0, 20) + '（请按本题改写后保存）','ok');
@@ -9298,12 +9375,12 @@ function _speakHistHtml(t){
     return `<details style="margin-top:8px" open><summary style="cursor:pointer;font-size:12px;font-weight:800;color:#0d9488">🎙 我的做题记录（${_h.length} 次 · 最高 ${_e.bestScore||0} 分 · 云同步）</summary><div style="margin-top:6px">${_cards}</div></details>`;
   }catch(e){ try{console.warn('_speakHistHtml',e);}catch(e2){} return ''; }
 }
-function _speakDelOne(key, idx){
+async function _speakDelOne(key, idx){
   try{
     const _e = (ST.speakScores||{})[key];
     if(!_e || !_e.history || !_e.history[idx]) return;
     const _h = _e.history[idx];
-    if(!confirm('确定删除这条记录吗？（'+(_h.date||'')+' · '+(_h.score||0)+'分）删除后跨设备同步。')) return;
+    if(!(await _wbConfirm('确定删除这条记录吗？（'+(_h.date||'')+' · '+(_h.score||0)+'分）删除后跨设备同步。'))) return;
     const _rk = String(_h.ts || _h.date || '');
     if(_rk){ ST.speakScoresDel = ST.speakScoresDel || {}; const _arr = ST.speakScoresDel[key] = ST.speakScoresDel[key] || []; if(_arr.indexOf(_rk)<0) _arr.push(_rk); if(_arr.length>200) _arr.splice(0,_arr.length-200); }
     _e.history.splice(idx, 1);
@@ -11015,8 +11092,8 @@ window._bankInlineAdd = function(){
   toast('✅ 已添加新题，可点 ✏️ 编辑内容','ok');
   renderMain();
 };
-window._bankInlineDel = function(){
-  if(!confirm('确定删除当前这道题？')) return;
+window._bankInlineDel = async function(){
+  if(!(await _wbConfirm('确定删除当前这道题？'))) return;
   var bank = _bankEditClone();
   try{ var _dq=(getSieleOralBank()[_sieleOralTarea]||[])[_sieleOralIdx]; if(_dq){ _bankHistPush('del',[{tarea:_sieleOralTarea,idx:_sieleOralIdx,id:_dq.id,field:'__DELETE__',before:JSON.stringify(_dq)}]); } }catch(_he){}
   bank[_sieleOralTarea].splice(_sieleOralIdx, 1);
@@ -11048,10 +11125,10 @@ function _bankAdminTools(){
   '</div>';
 }
 // S9: 清除云端 oralbank 覆盖，恢复代码内置最新题库（覆盖写为 {bank:null}，双分支自动回退；审计留痕可撤销）
-window._bankResetCloud = function(){
+window._bankResetCloud = async function(){
   if(!isContentAdmin()) return;
   var msg = '确认清除云端 oralbank 覆盖数据？\n\n清除后所有用户立即使用代码内置最新题库（T1 32 / T2 142 / T3 73 / T4 34 / T5 34 题）。\n此操作会写入审计日志，可在内容编辑历史中撤销。';
-  if(!confirm(msg)) return;
+  if(!(await _wbConfirm(msg))) return;
   try{
     window._deleSyncContentEdits('oralbank', {bank: null});
     window._contentEdits.oralbank = {bank: null};
@@ -11204,9 +11281,9 @@ window._ovBatchApply=function(field){
   ids.forEach(function(id){ var q=(bank[window._ovTab]||[]).find(function(x){return x.id===id;}); if(!q)return; if(field==='freq'){ if(v)q.freq=v; else delete q.freq; } else { q.cat=v; } });
   _ovSel={}; _ovWriteBank(bank,'批量更新 '+ids.length+' 题');
 };
-window._ovBatchDel=function(){
+window._ovBatchDel=async function(){
   var ids=Object.keys(_ovSel).filter(function(k){return _ovSel[k];}); if(!ids.length){alert('先勾选题目');return;}
-  if(!confirm('确定删除选中的 '+ids.length+' 道题？（留史可回滚）'))return;
+  if(!(await _wbConfirm('确定删除选中的 '+ids.length+' 道题？（留史可回滚）')))return;
   var bank=_bankEditClone();
   bank[window._ovTab]=(bank[window._ovTab]||[]).filter(function(x){return ids.indexOf(x.id)<0;});
   _ovSel={}; _ovEdit=-1; _ovWriteBank(bank,'已删除 '+ids.length+' 题');
@@ -11669,11 +11746,11 @@ function _sieleT3BloqueHtml(){
   }catch(e){}
 })();
 /* ===== v92.6: 口语练习记录删除（三层）===== */
-function _sieleDelOne(itemId, idx){
+async function _sieleDelOne(itemId, idx){
   try{
     var S=ST.sieleOralScores||{}; var o=S[itemId]; if(!o) return;
     var hist=(o.history||[]).slice(); if(idx<0||idx>=hist.length) return;
-    if(typeof confirm==='function' && !confirm('删除这条记录？')) return;
+    if(!(await _wbConfirm('删除这条记录？'))) return;
     /* v92.8: 记下被删单条的键（ts||date），防止云端并集把该条并回 */
     var _rm=(o.history||[])[idx]||{}; var _rk=String(_rm.ts||_rm.date||'');
     hist.splice(idx,1);
@@ -11692,9 +11769,9 @@ function _sieleDelOne(itemId, idx){
     if(typeof toast==='function') toast('已删除该条记录','ok');
   }catch(e){ if(typeof toast==='function') toast('删除失败：'+e.message,'err'); }
 }
-function _sieleClearOne(itemId){
+async function _sieleClearOne(itemId){
   try{
-    if(typeof confirm==='function' && !confirm('清空本题的全部练习记录？（不可撤销）')) return;
+    if(!(await _wbConfirm('清空本题的全部练习记录？（不可撤销）'))) return;
     if(ST.sieleOralScores && ST.sieleOralScores[itemId]) delete ST.sieleOralScores[itemId];
     /* v92.7: 写删除墓碑，防止云端并集合并复活 */
     ST.sieleOralScoresTomb=ST.sieleOralScoresTomb||{}; ST.sieleOralScoresTomb[itemId]=Date.now();
@@ -11703,12 +11780,12 @@ function _sieleClearOne(itemId){
     if(typeof toast==='function') toast('已清空本题记录','ok');
   }catch(e){}
 }
-function _sieleClearAllScores(){
+async function _sieleClearAllScores(){
   try{
     var n=Object.keys(ST.sieleOralScores||{}).length;
     if(!n){ if(typeof toast==='function') toast('当前没有记录','ok'); return; }
-    if(typeof confirm==='function' && !confirm('确认清空全部口语练习记录？（共 '+n+' 题）此操作不可撤销')) return;
-    if(typeof confirm==='function' && !confirm('再次确认：清空后所有题目历史成绩将丢失，继续？')) return;
+    if(!(await _wbConfirm('确认清空全部口语练习记录？（共 '+n+' 题）此操作不可撤销'))) return;
+    if(!(await _wbConfirm('再次确认：清空后所有题目历史成绩将丢失，继续？'))) return;
     ST.sieleOralScores={}; ST.sieleOralScoresTomb={}; ST.sieleOralScoresDel={}; ST.sieleOralScoresWipeAt=Date.now(); save(); renderMain();
     if(typeof toast==='function') toast('已清空全部口语记录','ok');
   }catch(e){}
@@ -12232,7 +12309,7 @@ function _sieleMockSaveHistory(flat){
     try{ console.log('[mock] 回忆库已收录，累计', ST.sieleMockHistory.length, '次'); }catch(e){}
   }catch(e){ console.warn('[mock] 回忆库保存失败', e); }
 }
-function _sieleMockHistClear(){ try{ if(!confirm('确认清空模考回忆库？')) return; ST.sieleMockHistory=[]; save(); renderMain(); if(typeof toast==='function') toast('已清空模考回忆库','ok'); }catch(e){} }
+async function _sieleMockHistClear(){ try{ if(!(await _wbConfirm('确认清空模考回忆库？'))) return; ST.sieleMockHistory=[]; save(); renderMain(); if(typeof toast==='function') toast('已清空模考回忆库','ok'); }catch(e){} }
 function _sieleMockHistHtml(){
   try{
     var H=(ST.sieleMockHistory||[]).slice().reverse();
@@ -12617,9 +12694,9 @@ window._bankShowHistory=function(){
   ov.innerHTML='<div style="background:#fff;border-radius:14px;padding:18px;width:min(560px,92vw);max-height:80vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>🕘 题库编辑历史（最近 10 版）</b><button class="btn xs" onclick="document.getElementById(\'bankHistOv\').remove()">关闭</button></div>'+rows+'<div class="sub" style="font-size:10px;color:#64748b;margin-top:6px">回滚 = 把该版记录的改动恢复为编辑前的值；回滚本身也会留史。</div></div>';
   document.body.appendChild(ov);
 };
-window._bankRollback=function(k){
+window._bankRollback=async function(k){
   var h=getSieleOralHist(); var rec=(h.hist||[])[k]; if(!rec){ toast('记录不存在'); return; }
-  if(!confirm('回滚 '+new Date(rec.ts).toLocaleString()+' 的改动？')) return;
+  if(!(await _wbConfirm('回滚 '+new Date(rec.ts).toLocaleString()+' 的改动？'))) return;
   var bank=_bankEditClone(); var applied=0;
   (rec.changes||[]).forEach(function(c){
     if(!c||!c.field||c.field==='__ROLLBACK__') return;
@@ -12946,8 +13023,8 @@ function saveT2ModelChanges(id) {
   var box = document.getElementById('soModelEditBox');
   if (box) box.style.display = 'none';
 }
-function confirmResetT2Model(id) {
-  if (confirm('恢复默认范文将丢弃当前自定义内容，确定继续？\n¿Restaurar el modelo por defecto?')) {
+async function confirmResetT2Model(id) {
+  if (await _wbConfirm('恢复默认范文将丢弃当前自定义内容，确定继续？\n¿Restaurar el modelo por defecto?')) {
     resetT2Model(id);
     flashToast('已恢复默认范文 / Modelo restaurado');
   }
@@ -14071,8 +14148,8 @@ window._oralInlineAdd = function(ti, kind){
   var path = (kind==='questions') ? ('q:'+newIdx+':q') : ('sc:'+newIdx+':scenario');
   _oralInlineEdit(ti, path, '✏️ 请填写新加的题（题目内容）');
 };
-window._oralInlineDel = function(ti, kind, qi){
-  if(!confirm('确定删除这道题？')) return;
+window._oralInlineDel = async function(ti, kind, qi){
+  if(!(await _wbConfirm('确定删除这道题？'))) return;
   var tareas = _oralEditTareas();
   var t = tareas[ti];
   if(t && t[kind]){ t[kind].splice(qi,1); }
@@ -14132,9 +14209,9 @@ function addTareaCard(){
   _tadmTareas.push({num:_tadmTareas.length+1, name:'Nueva TAREA', dur:'', desc:'', tips:[], template:[]});
   renderTareasAdmin();
 }
-function delTareaCard(ti){
+async function delTareaCard(ti){
   if(!_tadmTareas) return;
-  if(!confirm('确定删除 TAREA '+(ti+1)+'？')) return;
+  if(!(await _wbConfirm('确定删除 TAREA '+(ti+1)+'？'))) return;
   _tadmTareas.splice(ti,1);
   renderTareasAdmin();
 }
@@ -14242,9 +14319,9 @@ function addOralTarea(){
   _oadmTareas.push({id:'t_new_'+Date.now().toString(36), name:'新 Tarea', duration:'', desc:'', questions:[{lvl:'B1', type:'问答', q:'', model:''}]});
   renderOralAdmin(true);
 }
-function delOralTarea(ti){
+async function delOralTarea(ti){
   if(!_oadmTareas) return;
-  if(!confirm('确定删除 Tarea '+(ti+1)+'？')) return;
+  if(!(await _wbConfirm('确定删除 Tarea '+(ti+1)+'？'))) return;
   _oadmTareas.splice(ti,1);
   renderOralAdmin(true);
 }
@@ -14441,9 +14518,9 @@ function addEssay(){
   _eadmList.push({id:'e_new_'+Date.now().toString(36), tarea:'Tarea 1 · 私人信件', type:'informal', topic:'', words:120, score_range:'', text:'', highlights:[], common_problems:[]});
   renderEssayAdmin();
 }
-function delEssay(i){
+async function delEssay(i){
   if(!_eadmList) return;
-  if(!confirm('确定删除范文 '+(i+1)+'？')) return;
+  if(!(await _wbConfirm('确定删除范文 '+(i+1)+'？'))) return;
   _eadmList.splice(i,1);
   renderEssayAdmin();
 }
@@ -16654,8 +16731,8 @@ window.restoreRefineQuizUI = function(levelKey, attempt){
 };
 
 // Redo: reset quiz for current level
-window.redoRefineQuiz = function(levelKey){
-  if(!confirm('确定要重新做题吗？之前的答题记录会保留在历史中。')) return;
+window.redoRefineQuiz = async function(levelKey){
+  if(!(await _wbConfirm('确定要重新做题吗？之前的答题记录会保留在历史中。'))) return;
   try { if(typeof RefineQuizDB!=='undefined') RefineQuizDB.resetQuiz(currentRefineDate, levelKey); } catch(e){}
   // Reset in-memory state
   if(window.__refineQuizState && window.__refineQuizState[levelKey]){
@@ -20098,8 +20175,8 @@ window._deleClearProgressForTarea = function(modelo, prueba, tarea){
   });
   _deleSaveProgress();
 };
-window._deleRedoTarea = function(modelo, prueba, tarea){
-  if (!confirm('确定要重做 Tarea '+tarea+' 的所有题目吗？此操作会清除该大题下所有答题记录。')) return;
+window._deleRedoTarea = async function(modelo, prueba, tarea){
+  if (!(await _wbConfirm('确定要重做 Tarea '+tarea+' 的所有题目吗？此操作会清除该大题下所有答题记录。'))) return;
   _deleClearProgressForTarea(modelo, prueba, tarea);
   _deleRefreshCurrentTarea();
   if (window.toast) window.toast('已重置 Tarea '+tarea+' 的答题状态');
@@ -21483,8 +21560,8 @@ window._verbUsageAdd = function(){
   renderMain();
 };
 // 词汇库删除词条
-window._verbUsageDel = function(key){
-  if(!confirm('确定删除词条「'+key+'」？')) return;
+window._verbUsageDel = async function(key){
+  if(!(await _wbConfirm('确定删除词条「'+key+'」？'))) return;
   const clone = JSON.parse(JSON.stringify(getVerbUsage()));
   delete clone[key];
   window._deleSyncContentEdits('verbUsage', {list: clone});
@@ -21608,8 +21685,8 @@ window._conjAddVerb = function(){
   toast('✅ 已添加动词占位，请编辑中文释义','ok');
   renderMain();
 };
-window._conjDelVerb = function(v){
-  if(!confirm('确定删除动词「'+v+'」的要点信息？（变位仍由引擎生成）')) return;
+window._conjDelVerb = async function(v){
+  if(!(await _wbConfirm('确定删除动词「'+v+'」的要点信息？（变位仍由引擎生成）'))) return;
   const clone = JSON.parse(JSON.stringify(getConjEdits() || {}));
   delete clone[v];
   window._deleSyncContentEdits('verbConj', {list: clone});
@@ -22357,11 +22434,11 @@ window.renderErrorBook = function(){
   ov.innerHTML=h;document.body.appendChild(ov);
 };
 window.closeErrorBook = function(){ var ov=document.getElementById('errBookOverlay'); if(ov)ov.remove(); };
-window.clearErrorBank = function(which){
+window.clearErrorBank = async function(which){
   /* v95.67: 清空也要逐条写墓碑，否则云端旧快照会把整池拉回来 */
   var _now = Date.now();
   if(which==='vocab'){
-    if(!confirm('确定清空全部词汇错题？此操作同步到所有设备。'))return;
+    if(!(await _wbConfirm('确定清空全部词汇错题？此操作同步到所有设备。')))return;
     try{
       ST.vocabErrorBankDel = ST.vocabErrorBankDel || {};
       Object.keys(ST.vocabErrorBank||{}).forEach(function(es){
@@ -22372,7 +22449,7 @@ window.clearErrorBank = function(which){
     }catch(e){ try{ console.warn('[errTomb] 清空词汇错题墓碑失败', e); }catch(_e){} }
     ST.vocabErrorBank={};
   } else {
-    if(!confirm('确定清空全部变位错题？此操作同步到所有设备。'))return;
+    if(!(await _wbConfirm('确定清空全部变位错题？此操作同步到所有设备。')))return;
     try{
       ST.conjErrorBankDel = ST.conjErrorBankDel || {};
       (ST.conjErrorBank||[]).forEach(function(x){
@@ -22491,8 +22568,8 @@ function addVerbUsageAdmin(){
   _vuadmKeys.push('nuevo_'+Date.now().toString(36));
   renderVerbUsageAdmin(true);
 }
-function delVerbUsageAdmin(i){
-  if(!confirm('确定删除词条 '+(i+1)+'？')) return;
+async function delVerbUsageAdmin(i){
+  if(!(await _wbConfirm('确定删除词条 '+(i+1)+'？'))) return;
   _vuadmKeys.splice(i,1);
   renderVerbUsageAdmin(true);
 }
@@ -22554,8 +22631,8 @@ function addGrammarAdmin(){
   _gadmItems.push({lvl:'B1', t:'nuevo_'+Date.now().toString(36), d:'', ex:'', detail:'', ref:''});
   renderGrammarAdmin(true);
 }
-function delGrammarAdmin(i){
-  if(!confirm('确定删除语法点 '+(i+1)+'？')) return;
+async function delGrammarAdmin(i){
+  if(!(await _wbConfirm('确定删除语法点 '+(i+1)+'？'))) return;
   _gadmItems.splice(i,1);
   renderGrammarAdmin(true);
 }
@@ -22980,6 +23057,58 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 <script>
 /* Register service worker for offline / installable PWA (only over http(s), not file://) */
+/* 新版刷新让路（2026-12-04 站长裁定）：单词讲解视频正在播/全屏/画中画时不整页刷新，
+   等播完或暂停再刷——v98.34 上线当天，站长开着旧版标签页看讲解视频，播约 15 秒被这次
+   自动刷新打断、落回门户页。判定口径与 renderMain 播放器保活守卫一致：查全页全部
+   .fcv-video，任一忙（播放中/全屏含 iOS webkitDisplayingFullscreen/画中画）即让路。
+   挂起后双路复查：视频 ended/pause 事件 + 每 5 秒轮询，任一确认全页无忙即执行原刷新；
+   挂起期间只保留一个待刷标记（_swReloadPending），新 SW 再激活不重复挂起。
+   无视频忙时与原行为完全一致：立即刷新。本让路只管下面这一处 SW 更新刷新，
+   storage 事件（跨标签登录）与手动按钮的 reload 不在此列。 */
+window._swReloadPending = false;
+window._swReloadTimer = null;
+window._swPendingVer = '';
+function _fcvAnyBusy(){
+  try{
+    var vs = document.querySelectorAll('.fcv-video');
+    if(!vs.length) return false;
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+    for(var i = 0; i < vs.length; i++){
+      var v = vs[i];
+      if(fsEl && (fsEl === v || (typeof fsEl.contains === 'function' && fsEl.contains(v)))) return true;
+      if(v.webkitDisplayingFullscreen) return true;
+      try{ if(document.pictureInPictureElement === v) return true; }catch(_pe){}
+      if(!v.paused && !v.ended && v.readyState > 2) return true;
+    }
+  }catch(_ge){}
+  return false;
+}
+function _swDoReload(){
+  window._swReloadPending = false;
+  if(window._swReloadTimer){ clearInterval(window._swReloadTimer); window._swReloadTimer = null; }
+  console.log('[sw] 新版本已激活，自动刷新 ('+window._swPendingVer+')');
+  window.location.reload();
+}
+function _swReloadOrDefer(ver){
+  window._swPendingVer = ver;
+  if(!_fcvAnyBusy()){ _swDoReload(); return; }
+  if(window._swReloadPending) return; /* 已挂起：只更新版本号，不重复挂起 */
+  window._swReloadPending = true;
+  console.log('[sw] 新版本已激活，但视频播放中——推迟刷新，播完再刷 ('+ver+')');
+  var _recheck = function(){
+    setTimeout(function(){ if(window._swReloadPending && !_fcvAnyBusy()) _swDoReload(); }, 300);
+  };
+  try{
+    document.querySelectorAll('.fcv-video').forEach(function(v){
+      v.addEventListener('ended', _recheck);
+      v.addEventListener('pause', _recheck);
+    });
+  }catch(_ae){}
+  window._swReloadTimer = setInterval(function(){
+    if(!window._swReloadPending){ clearInterval(window._swReloadTimer); window._swReloadTimer = null; return; }
+    if(!_fcvAnyBusy()) _swDoReload();
+  }, 5000);
+}
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){
     // 带版本号的 SW 注册：sw2.js 为新文件名，强制浏览器获取（旧 sw.js 注册被替换退役）
@@ -22992,8 +23121,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         if(!nw) return;
         nw.addEventListener('statechange', function(){
           if(nw.state === 'activated' && _hadSw){
-            console.log('[sw] 新版本已激活，自动刷新 ('+swVer+')');
-            window.location.reload();
+            _swReloadOrDefer(swVer); /* 视频播放中先让路，播完再刷（见上方让路门） */
           }
         });
       });
@@ -24875,9 +25003,9 @@ function handleCloudKick(message){
 
 // 2026-09-27 v37 会话打通：工作台主动退出登录（保留本机学习数据与云同步配置，仅清会话态）。
 // 触发路径：① 仪表盘「🚪 退出登录」按钮；② admin iframe 退出时经 'siele-workbench-logout' 联动（silent）。
-function wbLogout(silent){
+async function wbLogout(silent){
   if(!AU)return;
-  if(!silent&&!confirm('确定退出登录「'+AU+'」？\n本机学习数据会保留，重新登录后可继续。'))return;
+  if(!silent&&!(await _wbConfirm('确定退出登录「'+AU+'」？\n本机学习数据会保留，重新登录后可继续。')))return;
   closeAdminPanel();
   _wbResetTopUser();
   try{localStorage.removeItem(LSS);}catch(e){}
@@ -25122,8 +25250,8 @@ function wbPlanBump(id,n){
     if(p.done>=p.target) toast('🎉 计划「'+p.title+'」已达成！','ok');
   }catch(e){ toast('操作失败：'+(e.message||e),'err'); }
 }
-function wbPlanDel(id){
-  if(!confirm('删除该复习计划？（后台管理中也会同步移除）'))return;
+async function wbPlanDel(id){
+  if(!(await _wbConfirm('删除该复习计划？（后台管理中也会同步移除）')))return;
   try{
     ADB.plans=ADB.plans.filter(function(x){return x.id!==id;}); ADB.trash[id]=Date.now();
     try{ ADB.meta=ADB.meta||{}; ADB.meta.rev=(ADB.meta.rev||0)+1; if(typeof lss==='function'&&typeof dataKey==='function'&&typeof AU!=='undefined'&&AU){ lss(dataKey(AU),ADB); } }catch(e){}
@@ -26009,7 +26137,7 @@ function openSyncSettings(){
         '<button class="btn ol" onclick="exportData_()">📥 导出备份</button>'+
         '<button class="btn ol" title="把云端快照全量补齐到本机（先上传本机进度，再清镜像重载）" onclick="deleRestoreFromCloud(this)">☁️ 从云端恢复本机进度</button>'+
         '<button class="btn ol" onclick="importDataPrompt_()">📤 导入备份</button>'+
-        '<button class="btn ol" onclick="if(confirm(\'⚠️ 确定清除所有本地学习数据？\\n此操作不可恢复！\\n建议先导出备份。\')){ST=getDefaultState();save();saveBackup();if(typeof renderMain===\'function\')renderMain();closeSyncSettings();}" style="color:var(--bad);border-color:var(--bad)">🗑️ 重置数据</button>'+
+        '<button class="btn ol" onclick="_wbResetAllData()" style="color:var(--bad);border-color:var(--bad)">🗑️ 重置数据</button>'+
       '</div>'+
       '<div class="sp-log" id="syncLog" style="display:none"></div>'+
     '</div></div>';
@@ -26023,9 +26151,9 @@ function openSyncSettings(){
 /* 2026-09-26 新增：从云端恢复本机进度（修 66 卡死态）
    顺序不可颠倒：必须先 push 把本机已有进度写进云端（顺带把 MIR 置新），
    再清 MIR 并重载 —— 这样重载后 hydrate 只会"补缺失"，不会把本地较新的值退回旧值。 */
-window.deleRestoreFromCloud=function(btn){
+window.deleRestoreFromCloud=async function(btn){
   if(!AU){alert('请先登录后再使用该功能。');return;}
-  if(!confirm('将从云端把全部学习进度补齐到本机。\n\n本机当前进度会先自动上传到云端（不会丢失），随后页面自动刷新。\n\n确定继续？'))return;
+  if(!(await _wbConfirm('将从云端把全部学习进度补齐到本机。\n\n本机当前进度会先自动上传到云端（不会丢失），随后页面自动刷新。\n\n确定继续？')))return;
   if(btn){btn.disabled=true;btn.textContent='⏳ 正在上传本机进度…';}
   // 仅在"本机进度已成功上传"之后才清镜像 + 重载，保证本机较新的值不会被退回
   function doClearMirrorAndReload(){
