@@ -2503,6 +2503,59 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
     }catch(e){}
   };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', oralInject); else oralInject();
+  /* 题库包（阶段B·题库迁移 v98.63）：四级各一包（qbank_a1/a2/b1/b2），存变换前源数据快照。
+     整包校验——schemaVersion=1、数据体 FNV-1a 与 meta.sourceHash 对齐、counts 逐项断言
+     （各级 bank items 数／dele_total_items／REPLACE 1500＝grammar 750＋word 750）、结构断言；
+     任一不过整包不用、静默回落仓库文件原数据。校验与灌入函数挂 window，供后台刷新到货时复用。 */
+  window.__QBANK_KEYS = {
+    a1: ['bank_a1','bank_a1_nuevo_m1','qdata_a1_replace'],
+    a2: ['bank_a2','bank_a2_nuevo_m1','bank_a2_nuevo_m2','bank_a2_nuevo_m3','bank_a2_nuevo_m4','qdata_a2_replace'],
+    b1: ['bank_b1','bank_b1_nuevo_m1','bank_b1_nuevo_m2','bank_b1_nuevo_m3','bank_b1_nuevo_m4','qdata_b1_replace'],
+    b2: ['bank_b2','bank_b2_nuevo_m1','qdata_b2_replace']
+  };
+  window.__qbankValidate = function(b, low){
+    try{
+      if(!b || !b.meta || b.meta.schemaVersion !== 1 || !b.meta.counts || typeof b.meta.sourceHash !== 'string') return false;
+      var keys = window.__QBANK_KEYS[low]; if(!keys) return false;
+      var quizKey = 'qdata_' + low + '_replace', total = 0;
+      for(var i = 0; i < keys.length; i++){
+        var k = keys[i];
+        if(k === quizKey){
+          if(!Array.isArray(b[k]) || b[k].length !== 1500 || b.meta.counts[quizKey] !== 1500) return false;
+          var g = 0, w = 0;
+          for(var j = 0; j < b[k].length; j++){ var t = b[k][j] && b[k][j].type; if(t === 'grammar') g++; else if(t === 'word') w++; }
+          if(g !== 750 || w !== 750) return false;
+          if(b.meta.counts['qdata_' + low + '_grammar'] !== 750 || b.meta.counts['qdata_' + low + '_word'] !== 750) return false;
+        } else {
+          if(!b[k] || !Array.isArray(b[k].items)) return false;
+          if(b.meta.counts['dele_' + k + '_items'] !== b[k].items.length) return false;
+          total += b[k].items.length;
+        }
+      }
+      if(b.meta.counts.dele_total_items !== total) return false;
+      var d = {};
+      Object.keys(b).forEach(function(k){ if(k !== 'meta') d[k] = b[k]; });
+      var s = JSON.stringify(d), h = 0x811c9dc5;
+      for(var x = 0; x < s.length; x++){ h ^= s.charCodeAt(x); h = Math.imul(h, 0x01000193) >>> 0; }
+      return ('0000000' + h.toString(16)).slice(-8) === b.meta.sourceHash;
+    }catch(e){ return false; }
+  };
+  /* 把一份已校验的题库包还原成同名全局（bank_* → DELE_BANK_*、qdata_*_replace → QDATA_*_REPLACE）；
+     下游注入器/tryReplace 轮询与重跑都读这些全局，变换链一字不改。 */
+  window.__qbankSetGlobals = function(b, low){
+    var LV = low.toUpperCase(), keys = window.__QBANK_KEYS[low], quizKey = 'qdata_' + low + '_replace';
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      if(k !== quizKey) window['DELE_' + k.toUpperCase()] = b[k];
+    }
+    window['QDATA_' + LV + '_REPLACE'] = b[quizKey];
+    window.__QBANK_FROM_BUNDLE = window.__QBANK_FROM_BUNDLE || {};
+    window.__QBANK_FROM_BUNDLE[low] = true;
+  };
+  ['a1','a2','b1','b2'].forEach(function(low){
+    var qb = load('qbank_' + low);
+    if(qb && window.__qbankValidate(qb, low)){ window['__BUNDLE_QBANK_' + low.toUpperCase()] = qb; window.__qbankSetGlobals(qb, low); }
+  });
 }catch(e){}})();
 </script>
 <script>
@@ -2653,7 +2706,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.62-202612051243';
+window.swVer = 'v98.63-202612051316';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -11737,9 +11790,9 @@ window._wbData = {
     });
   }
 };
-/* v98.46: 题库云端加载状态——renderMain 横幅据此区分「正在加载/自动重连」与「重试全败后的精简兜底」；
-   _wbDataCloudInject 负责推进（单集退避重试），此处仅给初值（注入开始时重置） */
-window._wbDataLoadState = { settled: false, pending: 4, failed: [], maxAttempt: 1 };
+/* 题库加载状态（renderMain 横幅用）：v98.63 起题库云端源走 content_bundles 包通道、无 getData 注入推进，
+   初值即 settled；数据缩水时横幅仍走 _dataShortfall 的离线精简兜底（退役空转的 _wbDataCloudInject 同置此值） */
+window._wbDataLoadState = { settled: true, pending: 0, failed: [], maxAttempt: 1 };
 /* ===== v94.19 R4: 云识别引擎（腾讯云一句话识别，长音频自动分段拼接） ===== */
 window._wbAsrCloudOn = function(){ return !!(window._wbFlags && window._wbFlags.asrCloudEnabled); };
 window._wbAsrPick = function(){
@@ -21275,6 +21328,17 @@ window._deleCloudCall = function(action, params){
 // ===== 阶段B SWR 加载器·后台刷新 v2（2026-11-22）=====
 // 登录态下经桥拉取云端数据包：updatedAt 与本地缓存不同才写入缓存（每包独立 key），下次打开生效。
 // 未登录/游客/拉取失败一律静默——本地文件与缓存兜底，绝不影响页面功能。
+/* 题库包到货应用（v98.63）：校验通过才灌全局；刷题侧与原 getData 覆写同语义——全局就位后
+   幂等重跑 tryReplace（先删后加，经主脚本闭包钩子 __qbankRerunReplace 执行）；
+   DELE 侧注入器已在开页时以同内容建好 _deleBank，只刷新全局、不重跑注入（防重复追加）。 */
+window.__qbankApplyBundle = function(b, low){
+  try{
+    if(!b || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(b, low)) return false;
+    window.__qbankSetGlobals(b, low);
+    if(typeof window.__qbankRerunReplace === 'function') window.__qbankRerunReplace(low);
+    return true;
+  }catch(e){ return false; }
+};
 window._wbBundleRefresh = function(){
   try{
     if(typeof window._deleCloudCall !== 'function') return;
@@ -21282,7 +21346,7 @@ window._wbBundleRefresh = function(){
       /* 游客分支（2026-11-22 函数批配套）：无会话且游客模式激活时走 getGuestBundle 公开读，
          带 knownUpdatedAt 让服务端未变更校验（不计次）；游客缓存独立 key，不与登录缓存混存。 */
       if(!window.__guestActive) return;
-      ['grammar','grammar_quiz_map','vocab'].forEach(function(key){
+      ['grammar','grammar_quiz_map','vocab','qbank_a1','qbank_a2','qbank_b1','qbank_b2'].forEach(function(key){
         var lsKey = 'siele_guest_bundle_v1_' + key;
         var cur = null;
         try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
@@ -21290,17 +21354,26 @@ window._wbBundleRefresh = function(){
           try{
             if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
             if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
+            /* 题库包先校验后落缓存：校验不过整包不写、不应用，文件通道兜底（防坏包污染缓存） */
+            if(key.indexOf('qbank_') === 0){
+              var _qbg = null; try{ _qbg = JSON.parse(resp.data); }catch(e){}
+              if(!_qbg || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(_qbg, key.slice(6))) return;
+            }
             try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
             /* 声明搬家配套：语法两包若本页尚缺（首访无缓存），拉到即应用，不等下次打开；已有数据仍按下次打开生效 */
             if((key === 'grammar' && !window.__grammarLoaded) || (key === 'grammar_quiz_map' && !window.GRAMMAR_QUIZ_MAP)){
               try{ window.__grammarApplyKey(key, JSON.parse(resp.data)); }catch(e){}
+            }
+            /* 题库包（v98.63）：校验通过即应用，与登录态同口径；函数游客白名单未含 qbank 时 resp 不 ok、上方已 return，不会触发 */
+            if(key.indexOf('qbank_') === 0){
+              try{ window.__qbankApplyBundle(JSON.parse(resp.data), key.slice(6)); }catch(e){}
             }
           }catch(e){}
         }).catch(function(){});
       });
       return;
     }
-    ['grammar','grammar_quiz_map','vocab','siele_oral'].forEach(function(key){
+    ['grammar','grammar_quiz_map','vocab','siele_oral','qbank_a1','qbank_a2','qbank_b1','qbank_b2'].forEach(function(key){
       window._deleCloudCall('getDataBundle', {key: key}).then(function(resp){
         try{
           if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
@@ -21308,10 +21381,19 @@ window._wbBundleRefresh = function(){
           var cur = null;
           try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
           if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
+          /* 题库包先校验后落缓存：校验不过整包不写、不应用，文件通道兜底（防坏包污染缓存） */
+          if(key.indexOf('qbank_') === 0){
+            var _qbg2 = null; try{ _qbg2 = JSON.parse(resp.data); }catch(e){}
+            if(!_qbg2 || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(_qbg2, key.slice(6))) return;
+          }
           try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
           /* 声明搬家配套：语法两包若本页尚缺（首访无缓存），拉到即应用，不等下次打开；已有数据仍按下次打开生效 */
           if((key === 'grammar' && !window.__grammarLoaded) || (key === 'grammar_quiz_map' && !window.GRAMMAR_QUIZ_MAP)){
             try{ window.__grammarApplyKey(key, JSON.parse(resp.data)); }catch(e){}
+          }
+          /* 题库包（v98.63）：校验通过即应用（灌全局＋幂等重跑 tryReplace，与原 getData 覆写同语义） */
+          if(key.indexOf('qbank_') === 0){
+            try{ window.__qbankApplyBundle(JSON.parse(resp.data), key.slice(6)); }catch(e){}
           }
         }catch(e){}
       }).catch(function(){});
@@ -25264,49 +25346,19 @@ window.addEventListener('DOMContentLoaded', () => {
   try{ tryInjectNuevoB1M3(35); }catch(e){}
   try{ tryInjectNuevoB1M4(35); }catch(e){}
 
-  /* v94.20: 云端数据二次注入（回调内定义，闭包可达 tryReplaceXQuiz） */
-  /* v98.46: 拉取韧性——单集失败只重试该集（退避 1.5s/4s、共 3 次尝试；_deleCloudCall 自带 20s 超时，
-     挂死也会 reject 触发重试），不连累已成功的集；状态写入 _wbDataLoadState 并同步横幅：
-     重试期间明示「正在重新加载」，3 次全败才落精简兜底（兜底行为本身不变） */
-  function _wbDataSetSettle(){
-    var st = window._wbDataLoadState;
-    if (!st) return;
-    st.pending--;
-    if (st.pending <= 0) st.settled = true;
-    try{ if (typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){}
-  }
-  function _wbDataLoadSet(cfg, attempt){
-    return Promise.resolve().then(function(){ return window._wbData.require(cfg[0]); }).then(function(data){
-      try{
-        window[cfg[1]] = data;
-        cfg[2](0); /* 幂等重跑：先删后加 */
-        console.log('[数据后端] ' + cfg[0] + ' 云端数据已注入 ' + data.length + ' 题');
-      }catch(e){ console.warn('[数据后端] 注入失败 ' + cfg[0], e && e.message); }
-      _wbDataSetSettle();
-    }).catch(function(e){
-      if (attempt < 3){
-        var wait = (attempt === 1) ? 1500 : 4000;
-        var st = window._wbDataLoadState;
-        if (st && attempt + 1 > st.maxAttempt) st.maxAttempt = attempt + 1;
-        console.log('[数据后端] ' + cfg[0] + ' 拉取失败，' + wait + 'ms 后第 ' + (attempt + 1) + ' 次重试：', e && e.message);
-        try{ if (typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(_e){}
-        return new Promise(function(res){ setTimeout(res, wait); }).then(function(){ return _wbDataLoadSet(cfg, attempt + 1); });
-      }
-      console.log('[数据后端] ' + cfg[0] + ' 云端拉取失败（3 次尝试均失败），保持本地数据：', e && e.message);
-      if (window._wbDataLoadState) window._wbDataLoadState.failed.push(cfg[0]);
-      _wbDataSetSettle();
-    });
-  }
+  /* v98.63 题库迁移：getData 的 qdata 四集前端注入退役（v94.20 云端二次注入＋v98.46 单集退避重试整套停用）。
+     题库云端源改走 content_bundles 包通道：开页缓存预置同步灌入全局（__qbankSetGlobals），
+     后台刷新到货经 __qbankApplyBundle 校验后应用；仓库文件通道＋qdata_pdf_fallback 两层兜底不变。
+     函数侧 qdata 数据集本体不动、不删。_wbDataCloudInject 保留为空转（置 settled），兼容旧引用。 */
+  window.__qbankRerunReplace = function(low){
+    var m = { a1: tryReplaceA1Quiz, a2: tryReplaceA2Quiz, b1: tryReplaceB1Quiz, b2: tryReplaceB2Quiz };
+    var f = m[low];
+    if (typeof f === 'function'){ try{ f(0); }catch(e){} }
+  };
   window._wbDataCloudInject = function(){
-    if (window._wbDataInjected) return;
     window._wbDataInjected = true;
-    window._wbDataLoadState = { settled: false, pending: 4, failed: [], maxAttempt: 1 };
+    window._wbDataLoadState = { settled: true, pending: 0, failed: [], maxAttempt: 1 };
     try{ if (typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){}
-    var sets = [['qdata_a1','QDATA_A1_REPLACE',tryReplaceA1Quiz],
-                ['qdata_a2','QDATA_A2_REPLACE',tryReplaceA2Quiz],
-                ['qdata_b1','QDATA_B1_REPLACE',tryReplaceB1Quiz],
-                ['qdata_b2','QDATA_B2_REPLACE',tryReplaceB2Quiz]];
-    sets.forEach(function(cfg){ _wbDataLoadSet(cfg, 1); });
   };
   try{ window._wbDataCloudInject(); }catch(e){}
 
