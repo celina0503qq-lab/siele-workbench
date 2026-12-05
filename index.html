@@ -2835,7 +2835,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.70-202612052030';
+window.swVer = 'v98.71-202612052138';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8552,6 +8552,8 @@ function renderQuizQuestion(){
     });
     bh += `</div>`;
     bh += `<div class="qfb show ok qfb-back"><span class="qfb-st" style="color:#b45309">背题模式</span> · 正确答案：${(q.ans>=0&&q.ans<4)?letters[q.ans]:''} <b>解析：</b>${linkify(esc(q.fb))}</div>`;
+    /* v98.71 AI 答疑（背题解析区同享入口）：上下文取原始选项序 */
+    bh += (window._aiPanelHtmlForQuiz ? window._aiPanelHtmlForQuiz(q, q.opts.map(function(t,i){return {text:t, correct:i===q.ans};}), {answered:false, selected:-1}) : '');
     bh += `<div class="qnav"><span class="qscore" style="color:#b45309">背题中（不计分）</span>
       <div class="qnav-btns">
         <button class="btn sm ol" onclick="prevQuiz()" ${ST.quizIdx===0?'disabled':''}>← 上一题</button>
@@ -8625,6 +8627,8 @@ function renderQuizQuestion(){
     ? ' show ' + (opts[questionState.selected] && opts[questionState.selected].correct ? 'ok' : 'no')
     : (hist ? ' show ' + (hist.correct ? 'ok' : 'no') : '');
   h += `<div class="qfb${_fbShowCls}" id="quizFb">${feedback}</div>`;
+  /* v98.71 AI 答疑：解析区下方嵌答疑面板（答后/回看已做题才出现，与解析同显隐） */
+  if(_fbShowCls && window._aiPanelHtmlForQuiz) h += window._aiPanelHtmlForQuiz(q, opts, questionState);
   h += `<div class="qnav"><span class="qscore">得分：${ST.quizScore}/${ST.quizAnswered}</span>
     <div class="qnav-btns">
       <button class="btn sm ol" onclick="prevQuiz()" ${ST.quizIdx===0?'disabled':''}>← 上一题</button>
@@ -9070,6 +9074,7 @@ function answerQuiz(optIdx, isCorrect){
   if(_qsc) _qsc.textContent = '得分：' + ST.quizScore + '/' + ST.quizAnswered;
   _quizSideRender(); /* 右栏得分＋题下导航格态即时刷新（与得分行同链） */
   _quizSumRender(); /* 本轮小结横条即时刷新（已答/正确率/连对） */
+  try{ if(window._aiMountQuizPanel) window._aiMountQuizPanel(); }catch(e){} /* v98.71 AI 答疑：刚答完即在解析下挂面板（整页未重渲时补挂） */
   document.getElementById('nextBtn').style.display = 'inline-flex';
 }
 
@@ -12011,7 +12016,7 @@ window._wbCloudAsrRun = async function(blob, opts){
     if(r && r.ok){ texts.push(String((r.data && r.data.text) || r.text || '').trim()); }
     else{
       var code = (r && r.code) || 'ASR_ERROR';
-      var msg = { ASR_DAILY_LIMIT: '今日云识别额度已用完（200 次/天）', ASR_NOT_ENABLED: '云识别未开通，请联系管理员', ASR_NOT_CONFIGURED: '服务端密钥未配置', ASR_AUDIO_TOO_LARGE: '音频过大', NET_CLIENT_ERROR: '无法连接云端——若开启了加速器/代理，请关闭后重试（代理会干扰国内云服务连接）' }[code] || ('云识别失败（' + code + '）');
+      var msg = { ASR_DAILY_LIMIT: '今日跟读识别次数已用完，明天再来', ASR_DISABLED_BY_ADMIN: '口语识别已被管理员关闭，去问问管理员', ASR_NOT_ENABLED: '云识别未开通，请联系管理员', ASR_NOT_CONFIGURED: '服务端密钥未配置', ASR_AUDIO_TOO_LARGE: '音频过大', NET_CLIENT_ERROR: '无法连接云端——若开启了加速器/代理，请关闭后重试（代理会干扰国内云服务连接）' }[code] || ('云识别失败（' + code + '）');
       throw new Error(msg);
     }
   }
@@ -15528,7 +15533,7 @@ function renderSieleOralTrainer(){if(window._sieleOralOverview&&typeof isContent
       }
     }catch(e){}
     topics+='<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:7px">'+_forder.map(function(g){var cnt=_b45.filter(function(q){return _g45Of(q)===g;}).length;return '<button class="so-topic '+(_fcur===g?'on':'')+'" style="font-size:11px" onclick="setSieleOralFilter(\''+g+'\')">'+g+' '+cnt+'</button>';}).join('')+'<button class="so-topic '+(!_fcur?'on':'')+'" style="font-size:11px" onclick="setSieleOralFilter(null)">全部 '+_b45.length+'</button><button class="so-topic '+(_sieleOralABOnly?'on':'')+'" style="font-size:11px" onclick="setSieleABOnly('+(!_sieleOralABOnly)+')">AB 双版本 '+_sieleABCountIn(_sieleOralTarea)+'</button></div><div style="margin-bottom:7px">'+(typeof _sieleRelBtnHtml==='function'?_sieleRelBtnHtml(x,_sieleOralTarea):'<button class="btn ol" style="font-size:12px;padding:5px 12px" onclick="_sieleT45RelClick('+(_sieleOralTarea===4?5:4)+')">'+(_sieleOralTarea===4?_sieleT45BtnLabel():'← 经验同题 (T4)')+'</button>')+(x&&x.topic?' <span class="sub" style="font-size:10px;color:#64748b">同题 '+esc(x.topic)+'</span>':'')+'</div>'+(_sieleOralTarea===4?_sieleT45ModeBar():_sieleT4T5Badge());}var stats=getOralPracticeStats(x.id);var statBadge='';if(stats&&stats.count>0){statBadge=' <span class="pr-badge">练过'+stats.count+'次 · '+stats.avgScore+'分</span>';}else{statBadge=' <span class="pr-badge new">新题</span>';}var _t4AudioOnly=(Number(_sieleOralTarea)===4 && typeof _sieleIsStrict==='function' && _sieleIsStrict());
-  var prompt=(_sieleOralShown && !_t4AudioOnly)?'<div id="soPrompt" class="so-question">'+_sieleEscQ(x.q)+((x.zhExplain&&_sieleZhShown)?'<div class="so-zhexp" id="soZhExp">'+esc(x.zhExplain)+'</div>':'')+'</div>':'<div id="soPrompt" class="so-hidden">'+(Number(_sieleOralTarea)===4 ? '🎧 音频题：本问只听音频（官方 T4 不提供文字）。点上方「▶ 听第 N 问」开始，听完直接作答。' : '题目文字已隐藏。先听录音，准备好后再主动显示。')+'</div>';var score=saved?renderSieleScore(saved,x):'<div class="so-empty">完成录音后显示五维评分与改进建议。</div>';var photo=renderSielePhoto(x);var t45ui=((_sieleOralTarea===4)?_sieleT4PassageHtml(x):'')+_sieleT45StageUi(x);var history=saved?renderSieleHistory(saved):'';return '<section class="card" style="padding:12px">'+tabs+_wbMemoHtml(x)+mockui+themes+freqChips+mergeBtn+catList+((typeof _sieleABBarHtml==='function')?_sieleABBarHtml(x):'')+'<div class="so-stage"><div class="so-console"><div class="so-kicker">Tarea '+_sieleOralTarea+(getSieleOralFilterCat()?'（'+esc(getSieleOralFilterCat())+'）':'')+' · '+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos(),g=getSieleT2Groups();return '图 '+(a.gi+1)+' / '+g.length+(g[a.gi].items.length>1?'（'+g[a.gi].items.length+' 种解读）':'');})():((_sieleOralIdx+1)+' / '+bank.length))+((_sieleOralTarea===2&&typeof getT2Theme==='function')?' · <span style="color:var(--teal)">'+esc(getT2Theme(x))+'</span>':'')+'</div>'+_bankAdminTools()+'<h3>'+esc(_sieleOralTarea===3?((x.esTitle||x.q||x.title)||'Pregunta oral'):(x.title||'Pregunta oral'))+(_sieleOralTarea===3?(' <span style="display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;vertical-align:2px;'+(window._sieleT3DomainOf(x.id)==='c'?'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc':'background:#fce7f3;color:#be185d;border:1px solid #f9a8d4')+'">'+(window._sieleT3DomainOf(x.id)==='c'?'公':'私')+'</span>'):'')+(x.abSrc?'<span class="so-ab-tag">'+esc(x.abSrc)+'</span>':'')+'</h3>'+(_sieleOralTarea===3&&x.title?'<div class="so-zh-sub">'+esc(x.title)+'</div>':'')+'<div class="so-meta">'+(function(){try{var _om=window.__ORAL_TTS_MANIFEST;if(!_om)return '';var _ok=!!_om[(typeof _ttsMp3Key==='function')?_ttsMp3Key(x.q||''):''];return _ok?'<span class="so-cat" style="color:#059669;background:#ecfdf5;border:1px solid #a7f3d0">🎙 已生成</span> · ':'<span class="so-cat" style="color:#b45309;background:#fffbeb;border:1px solid #fde68a">🎙 待更新</span> · ';}catch(e){return '';}})()+(x.cat?'<span class="so-cat">'+esc(x.cat)+'</span> · ':'')+(x.freq?'<span class="so-cat" style="color:#b45309">'+_sieleFreqLabel(x.freq)+'</span> · ':'')+esc(getSieleTareas()[_sieleOralTarea-1].dur)+' · '+(saved?'已练 '+(saved.count||1)+' 次 · 最高 '+(saved.bestScore||saved.score)+'分':'尚未作答')+statBadge+'</div>'+variants+photo+t45ui+'<div class="so-prompt">'+prompt+'</div><div class="so-actions"><button class="btn ol" onclick="playSielePrompt()">播放题目</button>'+'<button class="btn ol" id="soAudioSrcBtn" onclick="toggleOralAudio()">'+(((Number(_sieleOralTarea)===4)?!(ST&&ST._t4AudioOff):!!(ST&&ST.oralAudioMp3))?'🎛 音源:Dalia':'🎛 音源:在线')+'</button>'+(_showPrep?'<button class="btn ol" id="soPrepBtn" onclick="startSielePrep()">⏱ 开始准备</button>':'')+(_showSkipPrep?'<button class="btn ol" style="font-size:11px" onclick="skipSielePrep()">跳过准备，直接录音</button>':'')+(_showReveal?'<button class="btn ol" id="soReveal" onclick="revealSielePrompt()">显示文字</button>':'')+(_showModel?'<button class="btn ol" id="soModelBtn" onclick="showSieleModel()">看范例</button>':'')+(_showZh?'<button class="btn ol" id="soZhBtn" onclick="toggleSieleZh()">看中文</button>':'')+'<button class="rb idle" id="soRecBtn" onclick="toggleSieleOralRecord()">录音回答</button>'+(_showSwap?'<button class="btn gh" onclick="smartSieleOral()">智能换题</button>':'')+'<span class="so-prep-hint" id="soPrepHint" style="font-size:10px;color:#7c3aed;flex-basis:100%"></span><span class="so-timer" id="soTimer">'+String(Math.floor(x.sec/60)).padStart(2,'0')+':'+String(x.sec%60).padStart(2,'0')+'</span></div>'+(window._wbAsrPickerHtml?window._wbAsrPickerHtml():'')+'<div class="so-recognized" id="soRecognized">识别文本将在录音时显示。</div></div><aside class="so-side">'+topics+'<div class="card so-history" id="soHistoryBox">'+history+_sieleLegacyHistNote(x)+'</div><div class="card" id="soScoreBox">'+score+'</div><div class="so-model" id="soModel"><b>参考答案 / Respuesta modelo</b>'+((x.modelSrc==='ai')?' <span style="font-size:10px;color:#7c3aed;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:0 6px;font-weight:700">✎ AI 参考范文</span>':'')+(x.outline&&x.outline.length?_sieleOutlineHtml(x.outline):'')+'<div style="margin-top:7px" id="soModelText">'+(function(){captureOriginalModel(x);var um=getUserT2Model(x.id);return um||(window._T4_MODEL_SEGMENTS&&window._T4_MODEL_SEGMENTS[x.id])||x.model;})()+'</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="speak(document.getElementById(\'soModelText\').innerText,this,\'es\')">朗读范例</button><button class="btn sm" id="soCopyModelBtn" onclick="copyT2Model(document.getElementById(\'soModelText\').innerText)">复制范文</button><button class="btn sm" onclick="editT2Model(\''+x.id+'\',\''+esc(x.model||'').replace(/'/g,"\\'")+'\')">编辑范文</button></div><div id="soModelEditBox" style="display:none"></div></div><div class="note"><b>评分说明：</b>当前为浏览器端训练评分，依据内容覆盖、词数、词汇多样度、连接词和任务时长给出即时反馈；正式 SIELE 成绩仍由认证评分员判定。</div></aside></div><div class="so-source">题源：用户提供的 2026 回忆版真题、Tarea 2 场景库、Tarea 3 高频范文；训练题经整理与纠错，不冒充官方原题。</div><div class="so-nav"><button class="btn sm ol" onclick="prevSieleOral()">← '+(_mergeOn?'上一图':'上一题')+'</button><span class="so-nav-pos">'+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos();return '图 '+(a.gi+1)+' / '+getSieleT2Groups().length;})():((_sieleOralIdx+1)+' / '+bank.length))+'</span><button class="btn sm" onclick="nextSieleOral()">'+(_mergeOn?'下一图':'下一题')+' →</button></div></section>';
+  var prompt=(_sieleOralShown && !_t4AudioOnly)?'<div id="soPrompt" class="so-question">'+_sieleEscQ(x.q)+((x.zhExplain&&_sieleZhShown)?'<div class="so-zhexp" id="soZhExp">'+esc(x.zhExplain)+'</div>':'')+'</div>':'<div id="soPrompt" class="so-hidden">'+(Number(_sieleOralTarea)===4 ? '🎧 音频题：本问只听音频（官方 T4 不提供文字）。点上方「▶ 听第 N 问」开始，听完直接作答。' : '题目文字已隐藏。先听录音，准备好后再主动显示。')+'</div>';var score=saved?renderSieleScore(saved,x):'<div class="so-empty">完成录音后显示五维评分与改进建议。</div>';var photo=renderSielePhoto(x);var t45ui=((_sieleOralTarea===4)?_sieleT4PassageHtml(x):'')+_sieleT45StageUi(x);var history=saved?renderSieleHistory(saved):'';return '<section class="card" style="padding:12px">'+tabs+_wbMemoHtml(x)+mockui+themes+freqChips+mergeBtn+catList+((typeof _sieleABBarHtml==='function')?_sieleABBarHtml(x):'')+'<div class="so-stage"><div class="so-console"><div class="so-kicker">Tarea '+_sieleOralTarea+(getSieleOralFilterCat()?'（'+esc(getSieleOralFilterCat())+'）':'')+' · '+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos(),g=getSieleT2Groups();return '图 '+(a.gi+1)+' / '+g.length+(g[a.gi].items.length>1?'（'+g[a.gi].items.length+' 种解读）':'');})():((_sieleOralIdx+1)+' / '+bank.length))+((_sieleOralTarea===2&&typeof getT2Theme==='function')?' · <span style="color:var(--teal)">'+esc(getT2Theme(x))+'</span>':'')+'</div>'+_bankAdminTools()+'<h3>'+esc(_sieleOralTarea===3?((x.esTitle||x.q||x.title)||'Pregunta oral'):(x.title||'Pregunta oral'))+(_sieleOralTarea===3?(' <span style="display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;vertical-align:2px;'+(window._sieleT3DomainOf(x.id)==='c'?'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc':'background:#fce7f3;color:#be185d;border:1px solid #f9a8d4')+'">'+(window._sieleT3DomainOf(x.id)==='c'?'公':'私')+'</span>'):'')+(x.abSrc?'<span class="so-ab-tag">'+esc(x.abSrc)+'</span>':'')+'</h3>'+(_sieleOralTarea===3&&x.title?'<div class="so-zh-sub">'+esc(x.title)+'</div>':'')+'<div class="so-meta">'+(function(){try{var _om=window.__ORAL_TTS_MANIFEST;if(!_om)return '';var _ok=!!_om[(typeof _ttsMp3Key==='function')?_ttsMp3Key(x.q||''):''];return _ok?'<span class="so-cat" style="color:#059669;background:#ecfdf5;border:1px solid #a7f3d0">🎙 已生成</span> · ':'<span class="so-cat" style="color:#b45309;background:#fffbeb;border:1px solid #fde68a">🎙 待更新</span> · ';}catch(e){return '';}})()+(x.cat?'<span class="so-cat">'+esc(x.cat)+'</span> · ':'')+(x.freq?'<span class="so-cat" style="color:#b45309">'+_sieleFreqLabel(x.freq)+'</span> · ':'')+esc(getSieleTareas()[_sieleOralTarea-1].dur)+' · '+(saved?'已练 '+(saved.count||1)+' 次 · 最高 '+(saved.bestScore||saved.score)+'分':'尚未作答')+statBadge+'</div>'+variants+photo+t45ui+'<div class="so-prompt">'+prompt+'</div><div class="so-actions"><button class="btn ol" onclick="playSielePrompt()">播放题目</button>'+'<button class="btn ol" id="soAudioSrcBtn" onclick="toggleOralAudio()">'+(((Number(_sieleOralTarea)===4)?!(ST&&ST._t4AudioOff):!!(ST&&ST.oralAudioMp3))?'🎛 音源:Dalia':'🎛 音源:在线')+'</button>'+(_showPrep?'<button class="btn ol" id="soPrepBtn" onclick="startSielePrep()">⏱ 开始准备</button>':'')+(_showSkipPrep?'<button class="btn ol" style="font-size:11px" onclick="skipSielePrep()">跳过准备，直接录音</button>':'')+(_showReveal?'<button class="btn ol" id="soReveal" onclick="revealSielePrompt()">显示文字</button>':'')+(_showModel?'<button class="btn ol" id="soModelBtn" onclick="showSieleModel()">看范例</button>':'')+(_showZh?'<button class="btn ol" id="soZhBtn" onclick="toggleSieleZh()">看中文</button>':'')+'<button class="rb idle" id="soRecBtn" onclick="toggleSieleOralRecord()">录音回答</button>'+(_showSwap?'<button class="btn gh" onclick="smartSieleOral()">智能换题</button>':'')+'<span class="so-prep-hint" id="soPrepHint" style="font-size:10px;color:#7c3aed;flex-basis:100%"></span><span class="so-timer" id="soTimer">'+String(Math.floor(x.sec/60)).padStart(2,'0')+':'+String(x.sec%60).padStart(2,'0')+'</span></div>'+(window._wbAsrPickerHtml?window._wbAsrPickerHtml():'')+'<div class="so-recognized" id="soRecognized">识别文本将在录音时显示。</div></div><aside class="so-side">'+topics+'<div class="card so-history" id="soHistoryBox">'+history+_sieleLegacyHistNote(x)+'</div><div class="card" id="soScoreBox">'+score+'</div><div class="so-model" id="soModel"><b>参考答案 / Respuesta modelo</b>'+((x.modelSrc==='ai')?' <span style="font-size:10px;color:#7c3aed;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:0 6px;font-weight:700">✎ AI 参考范文</span>':'')+(x.outline&&x.outline.length?_sieleOutlineHtml(x.outline):'')+'<div style="margin-top:7px" id="soModelText">'+(function(){captureOriginalModel(x);var um=getUserT2Model(x.id);return um||(window._T4_MODEL_SEGMENTS&&window._T4_MODEL_SEGMENTS[x.id])||x.model;})()+'</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="speak(document.getElementById(\'soModelText\').innerText,this,\'es\')">朗读范例</button><button class="btn sm" id="soCopyModelBtn" onclick="copyT2Model(document.getElementById(\'soModelText\').innerText)">复制范文</button><button class="btn sm" onclick="editT2Model(\''+x.id+'\',\''+esc(x.model||'').replace(/'/g,"\\'")+'\')">编辑范文</button></div><div id="soModelEditBox" style="display:none"></div></div>' + '<div class="note"><b>评分说明：</b>当前为浏览器端训练评分，依据内容覆盖、词数、词汇多样度、连接词和任务时长给出即时反馈；正式 SIELE 成绩仍由认证评分员判定。</div></aside></div><div class="so-source">题源：用户提供的 2026 回忆版真题、Tarea 2 场景库、Tarea 3 高频范文；训练题经整理与纠错，不冒充官方原题。</div><div class="so-nav"><button class="btn sm ol" onclick="prevSieleOral()">← '+(_mergeOn?'上一图':'上一题')+'</button><span class="so-nav-pos">'+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos();return '图 '+(a.gi+1)+' / '+getSieleT2Groups().length;})():((_sieleOralIdx+1)+' / '+bank.length))+'</span><button class="btn sm" onclick="nextSieleOral()">'+(_mergeOn?'下一图':'下一题')+' →</button></div></section>';
 }
 
 // ===== PAGE: SIELE SPECIAL =====
@@ -18057,6 +18062,7 @@ function renderErrors(){
           <button onclick="toggleErrorReviewed(${realIdx})">${e.reviewed?'已掌握':'标记已掌握'}</button>
           <button class="danger" onclick="deleteError(${realIdx})">删除</button>
         </div>
+        ${(e.type==='quiz'||e.type==='refineQuiz') && window._aiPanelHtmlForError ? window._aiPanelHtmlForError(e) : ''}
       </div>`;
     });
   }
@@ -18952,7 +18958,7 @@ function __rfHwPop(mk){
   const sec = mk.closest ? mk.closest('[data-sec]') : null;
   const lv = sec ? sec.getAttribute('data-sec') : '';
   pop.className = 'rf2-hwpop' + (lv ? ' lv-' + lv : '');
-  pop.innerHTML = '<div class="rf2-hwpop-main"><b class="rf2-hwpop-w"></b><span class="rf2-hwpop-m"></span></div><button type="button" class="rf2-hwpop-spk" title="朗读这个词" onclick="__rfHwSpeak(this)">🔊</button>';
+  pop.innerHTML = '<div class="rf2-hwpop-main"><b class="rf2-hwpop-w"></b><span class="rf2-hwpop-m"></span></div><button type="button" class="rf2-hwpop-spk" title="朗读这个词" onclick="__rfHwSpeak(this)">🔊</button><button type="button" class="rf2-hwpop-ai" title="AI 讲解这个词（计 1 次额度）" onclick="__rfHwAi(this)">🤖 AI 讲解</button><div class="rf2-hwpop-aires" hidden></div>';
   pop.querySelector('.rf2-hwpop-w').textContent = w;
   pop.querySelector('.rf2-hwpop-m').textContent = m;
   pop.dataset.word = w;
@@ -29335,5 +29341,505 @@ window.importDataPrompt_ = importDataPrompt_;
 })();
 
 </script>
-<div id="wbSyncChip" title="打开后台管理系统查看同步详情" aria-live="polite" style="position: fixed; bottom: 14px; right: 14px; z-index: 99999; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 22px; cursor: pointer; box-shadow: rgba(0, 0, 0, 0.18) 0px 4px 16px; user-select: none; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: 0.25s; max-width: calc(100vw - 28px); white-space: normal; word-break: break-word; line-height: 1.45; background: rgb(239, 246, 255); color: rgb(29, 78, 216);">🔄 正在读取同步状态…</div><script src="guest-mode.js"></script></body>
+<div id="wbSyncChip" title="打开后台管理系统查看同步详情" aria-live="polite" style="position: fixed; bottom: 14px; right: 14px; z-index: 99999; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 22px; cursor: pointer; box-shadow: rgba(0, 0, 0, 0.18) 0px 4px 16px; user-select: none; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: 0.25s; max-width: calc(100vw - 28px); white-space: normal; word-break: break-word; line-height: 1.45; background: rgb(239, 246, 255); color: rgb(29, 78, 216);">🔄 正在读取同步状态…</div><script>
+/* ===== siele-ai 前端接线（v98.71）：AI 答疑面板（刷题／错题集／SIELE 专项）＋精炼难词 AI 讲解＋精炼逐句析句 =====
+   传输：经既有 admin 桥（wbAdminCloudBridge）以 siele-ai-request 消息调云函数 siele-ai（admin 侧动作白名单转发）；
+   登录态由 _delePostToBridge 自动附 sessionToken，游客附 anon（游客设备号 guestId）。
+   问答记录（站长追加口径）：登录用户经 siele-ai v2.2 动作 saveAiRecord/listAiRecords/deleteAiRecord 存云端跨设备同步；
+   游客不调云端存读、只存本机 localStorage（siele_ai_records_v1），面板明示登录后跨设备同步。
+   保存失败一律静默，绝不阻塞答案展示。 */
+(function(){
+'use strict';
+var AI_LS_KEY = 'siele_ai_records_v1';
+var _aiPanels = {};
+var _aiSeq = 0;
+var _aiPending = {};
+
+/* ---------- 基础工具 ---------- */
+function aiEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function aiHasSession(){ try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); return !!(s && s.sessionToken); }catch(e){ return false; } }
+function aiAnon(){ try{ var r = JSON.parse(localStorage.getItem('siele_guest_v1') || 'null'); return (r && r.guestId) || ''; }catch(e){ return ''; } }
+function aiModelName(id){
+  var m = { 'doubao-seed-2-1-turbo-260628': '豆包 Turbo', 'glm-5-3-flash-260828': 'GLM-5.3 Flash', 'deepseek-v4-pro-ga-260813': 'DeepSeek Pro' };
+  return m[id] || (id ? String(id) : 'AI');
+}
+function aiFmtTime(ts){ try{ var d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }catch(e){ return ''; } }
+function aiErrText(r){
+  var code = r && r.code;
+  switch(code){
+    case 'AI_DAILY_LIMIT': return '今天的 AI 额度已用完' + (r.limit ? '（每天最多 ' + r.limit + ' 次）' : '') + '，明天再来问吧。这次没扣次数。';
+    case 'AI_MONTHLY_CAP': return '你本月的 AI 费用封顶已到，这个月先歇一歇，下个月再试。这次没扣次数。';
+    case 'AI_GLOBAL_DAILY_CAP': return '今天全站的 AI 用量已到上限，请明天再试。这次没扣次数。';
+    case 'AI_GLOBAL_MONTHLY_CAP': return '本月全站的 AI 用量已到上限，请下个月再试。这次没扣次数。';
+    case 'AI_DISABLED_BY_ADMIN': return '你的账号暂未开通 AI 功能（已被管理员禁用），请联系管理员。这次没扣次数。';
+    case 'AI_MODEL_NOT_ALLOWED': return '所选模型不在你的可用范围内，请换一个可用模型再试。这次没扣次数。';
+    case 'AI_FEATURE_OFF': return 'AI 功能暂未开放（额度设为 0），请联系管理员。';
+    case 'AI_DISABLED': return 'AI 功能目前已关闭，请稍后再试。';
+    case 'AI_NOT_CONFIGURED': return 'AI 服务还没配置好，请联系管理员。';
+    case 'AI_UPSTREAM_ERROR': return 'AI 刚才没答上来，没扣次数，稍后再点一次试试。';
+    case 'UNAUTHORIZED': case 'SESSION_REVOKED': case 'USER_DISABLED': return '登录状态已失效，请重新登录后再用 AI 答疑。';
+    case 'INVALID_INPUT': return '问题没写完整，补上后再试。';
+    case 'AI_TIMEOUT': return '等得太久没等到回答，没扣次数，稍后再试。';
+    default: return '这次没成功' + (code ? '（' + code + '）' : '') + '，没扣次数，稍后再试。';
+  }
+}
+/* 与 quizQuestionKey 同算法的哈希（错题集按 sourceKey 反推同题 qkey，与刷题页记录互通） */
+function aiHashQkey(ex, type, stem){
+  var s = (ex || '') + '::' + (type || '') + '::' + (stem || '');
+  var h = 0;
+  for(var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; }
+  return 'qh' + Math.abs(h).toString(36);
+}
+function aiQuizQkey(q){
+  try{ if(typeof quizQuestionKey === 'function') return quizQuestionKey(q); }catch(e){}
+  return aiHashQkey(q && q.ex, q && q.type, q && q.q);
+}
+
+/* ---------- 样式（纸面风＋单色暖系玻璃透明渐变气泡；无左侧竖线；品牌红只作点缀） ---------- */
+var AI_CSS = [
+'.ai-panel{margin-top:10px;background:linear-gradient(165deg,rgba(255,253,248,.96),rgba(250,246,238,.9) 52%,rgba(255,138,101,.1) 82%,rgba(247,178,193,.12));border:1px solid rgba(233,223,204,.9);border-radius:16px;padding:8px 12px 10px;box-shadow:0 10px 28px rgba(120,60,40,.06)}',
+'.ai-toggle{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:var(--tr,#C2410C);padding:2px 0;text-align:left}',
+'.ai-quota{margin-left:auto;font-size:11px;color:#A08B6D;font-weight:600}',
+'.ai-caret{color:#B8A888;font-weight:400}',
+'.ai-body{margin-top:4px}',
+'.ai-history{display:flex;flex-direction:column;gap:12px;max-height:48vh;overflow:auto;padding:2px 0}',
+'.ai-history:empty{display:none}',
+'.ai-turn .ai-q{align-self:flex-end;background:linear-gradient(135deg,rgba(255,176,138,.10),rgba(255,156,118,.09) 55%,rgba(243,134,96,.085));border:1px solid rgba(226,140,95,.13);border-radius:16px 16px 5px 16px;padding:6px 11px;font-size:12.5px;line-height:1.6;color:var(--ink,#3d2b1f);max-width:92%;margin-left:auto;width:fit-content;box-shadow:0 4px 14px rgba(194,65,12,.03)}',
+'.ai-turn{display:flex;flex-direction:column;gap:5px}',
+'.ai-a{background:linear-gradient(120deg,rgba(255,231,199,.07),rgba(255,199,163,.06) 52%,rgba(255,170,140,.055)),linear-gradient(rgba(255,253,248,.42),rgba(255,253,248,.42));border:1px solid rgba(226,164,120,.13);border-radius:16px 16px 16px 5px;padding:7px 11px;box-shadow:0 4px 14px rgba(194,65,12,.02)}',
+'.ai-a-meta{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}',
+'.ai-badge{font-size:10px;font-weight:800;color:#fff;background:var(--tr,#C2410C);border-radius:5px;padding:1px 6px;letter-spacing:.5px}',
+'.ai-model{font-size:10.5px;color:#A08B6D;font-weight:700}',
+'.ai-ts{font-size:10.5px;color:#B8A888}',
+'.ai-a-text{font-size:12.5px;line-height:1.7;color:var(--ink,#3d2b1f)}',
+'.ai-quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}',
+'.ai-quick-btn{font:inherit;font-size:11.5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(233,223,204,.9);background:linear-gradient(135deg,rgba(255,253,248,.88),rgba(249,203,133,.2));color:#8A6D4A;cursor:pointer;box-shadow:0 2px 8px rgba(120,60,40,.05)}',
+'.ai-quick-btn:hover{border-color:rgba(194,65,12,.45);color:var(--tr,#C2410C);background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.34))}',
+'.ai-askrow{display:flex;gap:8px;align-items:flex-end}',
+'.ai-askrow textarea{flex:1;font:inherit;font-size:12.5px;line-height:1.55;border:1px solid rgba(233,223,204,.95);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,253,248,.88));color:var(--ink,#3d2b1f);padding:7px 10px;resize:vertical;min-height:38px}',
+'.ai-send{font:inherit;font-size:12.5px;font-weight:700;border:0;border-radius:12px;background:linear-gradient(135deg,#D2542C,var(--tr,#C2410C));color:#fff;padding:9px 16px;cursor:pointer;flex:none;box-shadow:0 6px 16px rgba(194,65,12,.24)}',
+'.ai-send:disabled{opacity:.55;cursor:wait}',
+'.ai-err{margin-top:7px;font-size:12px;line-height:1.6;color:#A83A24;background:linear-gradient(135deg,rgba(214,90,70,.1),rgba(214,90,70,.04));border:1px solid rgba(214,90,70,.25);border-radius:12px;padding:6px 10px}',
+'.ai-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:10.5px;color:#B8A888}',
+'.ai-guest-note{color:#A08B6D}',
+'.ai-clear{margin-left:auto;font:inherit;font-size:10.5px;background:none;border:0;color:#B8A888;cursor:pointer;text-decoration:underline;padding:0}',
+'.ai-loading{font-size:12.5px;color:#A08B6D;padding:4px 0}',
+'.rf2-hwpop{flex-wrap:wrap}',
+'.rf2-hwpop-ai{flex:none;height:30px;border-radius:999px;border:1px solid rgba(233,223,204,.9);background:linear-gradient(135deg,rgba(255,253,248,.88),rgba(249,203,133,.22));cursor:pointer;font-size:11.5px;font-weight:700;color:var(--tr,#C2410C);padding:0 11px;font-family:inherit;box-shadow:0 2px 8px rgba(120,60,40,.06)}',
+'.rf2-hwpop-aires{flex:1 1 100%;max-height:38vh;overflow:auto;font-size:12.5px;line-height:1.65;color:var(--ink,#3d2b1f)}',
+'.rf2-hwpop-aires .ai-a{margin-top:6px}',
+'.ai-sent-sel{background:linear-gradient(120deg,rgba(249,203,133,.4),rgba(255,227,206,.4))!important;border-radius:4px;box-shadow:0 0 0 2px rgba(249,203,133,.35)}',
+'.ai-analyze-btn{position:fixed;z-index:960;border:0;border-radius:999px;background:linear-gradient(135deg,#D2542C,var(--tr,#C2410C));color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;cursor:pointer;box-shadow:0 8px 22px rgba(194,65,12,.28)}',
+'.ai-inline{margin:8px 0 6px;background:linear-gradient(120deg,rgba(255,231,199,.08),rgba(255,199,163,.07) 52%,rgba(255,170,140,.06)),linear-gradient(rgba(255,253,248,.42),rgba(255,253,248,.42));border:1px solid rgba(226,164,120,.18);border-radius:14px;padding:7px 11px 9px;box-shadow:0 4px 14px rgba(194,65,12,.03)}',
+'.ai-inline-head{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--ink,#3d2b1f);padding:2px 0;text-align:left}',
+'.ai-inline-head .ai-badge{margin-left:0}',
+'.ai-inline-head .ai-caret{margin-left:auto}',
+'.ai-inline-body{margin-top:5px}',
+'.ai-inline-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:10.5px;color:#A08B6D}',
+'.ai-inline-again{font:inherit;font-size:11px;font-weight:700;padding:3px 11px;border-radius:999px;border:1px solid rgba(233,223,204,.9);background:linear-gradient(135deg,rgba(255,253,248,.9),rgba(249,203,133,.26));color:var(--tr,#C2410C);cursor:pointer}',
+'.ai-inline-again:disabled{opacity:.55;cursor:wait}'
+].join('\n');
+try{ var _aiSt = document.createElement('style'); _aiSt.id = 'aiWireStyle'; _aiSt.textContent = AI_CSS; document.head.appendChild(_aiSt); }catch(e){}
+
+/* ---------- 传输层：经 admin 桥调 siele-ai ---------- */
+window.addEventListener('message', function(e){
+  try{ if(typeof window._sieleOriginOk === 'function' && !window._sieleOriginOk(e.origin)) return; }catch(err){}
+  var d = e.data;
+  if(!d || d.type !== 'siele-ai-result') return;
+  var p = _aiPending[d.reqId];
+  if(!p) return;
+  delete _aiPending[d.reqId];
+  p.resolve(d.result || { ok:false, code:'BRIDGE_ERROR' });
+});
+window._aiCall = function(action, params, timeoutMs){
+  return new Promise(function(resolve){
+    var reqId = 'ai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    _aiPending[reqId] = { resolve: resolve };
+    setTimeout(function(){ if(_aiPending[reqId]){ delete _aiPending[reqId]; resolve({ ok:false, code:'AI_TIMEOUT' }); } }, timeoutMs || 90000);
+    try{
+      if(typeof window._deleCloudBridgeInit === 'function') window._deleCloudBridgeInit();
+      window._delePostToBridge({ type:'siele-ai-request', reqId:reqId, action:action, params:params || {} });
+    }catch(e){
+      delete _aiPending[reqId];
+      resolve({ ok:false, code:'BRIDGE_ERROR' });
+    }
+  });
+};
+
+/* ---------- 问答记录：云端（登录）／本机（游客） ---------- */
+function aiLocalAll(){ try{ return JSON.parse(localStorage.getItem(AI_LS_KEY) || '{}'); }catch(e){ return {}; } }
+function aiLocalSave(qkey, kind, context, turn){
+  var all = aiLocalAll();
+  var rec = all[qkey] || { qkey:qkey, kind:kind, context:context, turns:[] };
+  rec.turns.push(turn);
+  if(rec.turns.length > 20) rec.turns = rec.turns.slice(-20);
+  rec.updatedAt = Date.now();
+  all[qkey] = rec;
+  var keys = Object.keys(all);
+  if(keys.length > 50){
+    keys.sort(function(a, b){ return (all[a].updatedAt || 0) - (all[b].updatedAt || 0); });
+    keys.slice(0, keys.length - 50).forEach(function(k){ delete all[k]; });
+  }
+  try{ localStorage.setItem(AI_LS_KEY, JSON.stringify(all)); }catch(e){}
+}
+function aiLoadTurns(qkey){
+  if(aiHasSession()){
+    return window._aiCall('listAiRecords', { qkey:qkey }, 30000).then(function(r){
+      if(r && r.ok && Array.isArray(r.records) && r.records.length){
+        var t = [];
+        r.records.forEach(function(rec){ (rec.turns || []).forEach(function(x){ t.push(x); }); });
+        return t;
+      }
+      return [];
+    }).catch(function(){ return []; });
+  }
+  var rec = aiLocalAll()[qkey];
+  return Promise.resolve(rec ? (rec.turns || []) : []);
+}
+function aiSaveTurn(panel, turn){
+  if(aiHasSession()){
+    try{ window._aiCall('saveAiRecord', { qkey:panel.qkey, kind:panel.kind, context:panel.context, turn:turn }, 30000).catch(function(){}); }catch(e){}
+  } else {
+    aiLocalSave(panel.qkey, panel.kind, panel.context, turn);
+  }
+}
+/* 析句专用覆盖口径：新结果回来后旧记录整条换掉，只留最新一条（ask 多轮累积不用这个） */
+function aiLocalReplace(qkey, kind, context, turn){
+  var all = aiLocalAll();
+  all[qkey] = { qkey:qkey, kind:kind, context:context, turns:[turn], updatedAt:Date.now() };
+  try{ localStorage.setItem(AI_LS_KEY, JSON.stringify(all)); }catch(e){}
+}
+function aiSaveTurnOverwrite(panel, turn){
+  if(aiHasSession()){
+    aiDeleteRecords(panel).then(function(){ aiSaveTurn(panel, turn); }, function(){ aiSaveTurn(panel, turn); });
+  } else {
+    aiLocalReplace(panel.qkey, panel.kind, panel.context, turn);
+  }
+}
+function aiDeleteRecords(panel){
+  if(aiHasSession()) return window._aiCall('deleteAiRecord', { qkey:panel.qkey }, 30000);
+  var all = aiLocalAll();
+  delete all[panel.qkey];
+  try{ localStorage.setItem(AI_LS_KEY, JSON.stringify(all)); }catch(e){}
+  return Promise.resolve({ ok:true });
+}
+
+/* ---------- 面板组件（刷题／错题集共用） ---------- */
+function aiTurnsHtml(turns){
+  return (turns || []).map(function(t){
+    return '<div class="ai-turn"><div class="ai-q">' + aiEsc(t.q) + '</div>'
+      + '<div class="ai-a"><div class="ai-a-meta"><span class="ai-badge">AI 生成</span><span class="ai-model">' + aiEsc(aiModelName(t.model)) + '</span>'
+      + (t.ts ? '<span class="ai-ts">' + aiFmtTime(t.ts) + '</span>' : '') + '</div>'
+      + '<div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div></div></div>';
+  }).join('');
+}
+window._aiPanelHtml = function(cfg){
+  var id = 'p' + (++_aiSeq) + Math.random().toString(36).slice(2, 5);
+  _aiPanels[id] = { id:id, qkey:cfg.qkey, kind:cfg.kind || 'ask', context:cfg.context || {},
+    quick:cfg.quick || ['为什么选这个', '这个语法点讲讲', '给个例句'],
+    turns:[], loaded:false, open:false, busy:false };
+  var quick = _aiPanels[id].quick.map(function(q){
+    return '<button type="button" class="ai-quick-btn" onclick="_aiQuick(\'' + id + '\',this)">' + aiEsc(q) + '</button>';
+  }).join('');
+  return '<div class="ai-panel" id="aip-' + id + '">'
+    + '<button type="button" class="ai-toggle" onclick="_aiTogglePanel(\'' + id + '\')"><span>🤖 AI 答疑</span><span class="ai-quota" id="aiq-' + id + '"></span><span class="ai-caret" id="aic-' + id + '">▾</span></button>'
+    + '<div class="ai-body" id="aib-' + id + '" hidden>'
+    + '<div class="ai-history" id="aih-' + id + '"></div>'
+    + '<div class="ai-quick">' + quick + '</div>'
+    + '<div class="ai-askrow"><textarea id="aii-' + id + '" rows="2" maxlength="500" placeholder="想问这道题的什么？写下来点提问（每次提问计 1 次）"></textarea><button type="button" class="ai-send" id="ais-' + id + '" onclick="_aiSend(\'' + id + '\')">提问</button></div>'
+    + '<div class="ai-err" id="aie-' + id + '" hidden></div>'
+    + '<div class="ai-foot"><span>回答由 AI 生成，仅供参考</span>'
+    + (aiHasSession() ? '' : '<span class="ai-guest-note">登录后问答记录会跨设备同步</span>')
+    + '<button type="button" class="ai-clear" id="aicl-' + id + '" onclick="_aiClear(\'' + id + '\')" hidden>清空本题记录</button></div>'
+    + '</div></div>';
+};
+function aiRenderHistory(p){
+  var el = document.getElementById('aih-' + p.id);
+  if(el) el.innerHTML = aiTurnsHtml(p.turns);
+  var cl = document.getElementById('aicl-' + p.id);
+  if(cl) cl.hidden = !(p.turns && p.turns.length);
+}
+window._aiTogglePanel = function(id){
+  var p = _aiPanels[id]; if(!p) return;
+  var body = document.getElementById('aib-' + id); if(!body) return;
+  p.open = !p.open;
+  body.hidden = !p.open;
+  var c = document.getElementById('aic-' + id);
+  if(c) c.textContent = p.open ? '▴' : '▾';
+  if(p.open && !p.loaded){
+    p.loaded = true;
+    aiLoadTurns(p.qkey).then(function(turns){ p.turns = turns || []; aiRenderHistory(p); });
+  }
+};
+window._aiQuick = function(id, btn){
+  var ta = document.getElementById('aii-' + id);
+  if(ta && btn) ta.value = btn.textContent || '';
+  window._aiSend(id);
+};
+window._aiSend = function(id){
+  var p = _aiPanels[id]; if(!p || p.busy) return;
+  var ta = document.getElementById('aii-' + id);
+  var q = ((ta && ta.value) || '').trim();
+  var err = document.getElementById('aie-' + id);
+  var showErr = function(t){ if(err){ err.textContent = t; err.hidden = !t; } };
+  if(!q){ showErr('先写下你的问题，或点上面的快捷问法。'); if(ta) ta.focus(); return; }
+  showErr('');
+  p.busy = true;
+  var btn = document.getElementById('ais-' + id);
+  if(btn){ btn.disabled = true; btn.textContent = '思考中…'; }
+  var hist = [];
+  p.turns.slice(-3).forEach(function(t){ hist.push({ role:'user', content:t.q }); hist.push({ role:'assistant', content:t.a }); });
+  var params = { context:p.context, question:q, history:hist };
+  if(!aiHasSession()) params.anon = aiAnon();
+  window._aiCall('ask', params, 90000).then(function(r){
+    p.busy = false;
+    if(btn){ btn.disabled = false; btn.textContent = '提问'; }
+    if(r && r.ok && r.code === 'AI_ANSWER'){
+      var turn = { q:q, a:r.answer || '', model:r.model || '', ts:Date.now() };
+      p.turns.push(turn);
+      aiRenderHistory(p);
+      if(ta) ta.value = '';
+      if(r.quota){ var qe = document.getElementById('aiq-' + id); if(qe) qe.textContent = '今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次'; }
+      aiSaveTurn(p, turn);
+      var h = document.getElementById('aih-' + id);
+      if(h) h.scrollTop = h.scrollHeight;
+    } else {
+      showErr(aiErrText(r));
+    }
+  });
+};
+window._aiClear = function(id){
+  var p = _aiPanels[id]; if(!p) return;
+  aiDeleteRecords(p).then(function(){ p.turns = []; aiRenderHistory(p); });
+};
+
+/* ---------- 落点 1：刷题页 ---------- */
+window._aiQuizContext = function(q, opts, questionState){
+  var letters = ['A', 'B', 'C', 'D'];
+  var optText = '', correct = '', mine = '';
+  (opts || []).forEach(function(o, i){
+    optText += (optText ? '\n' : '') + letters[i] + '. ' + o.text;
+    if(o.correct) correct = letters[i] + '. ' + o.text;
+  });
+  var sel = questionState ? questionState.selected : -1;
+  if(sel >= 0 && opts && opts[sel]){
+    mine = letters[sel] + '. ' + opts[sel].text;
+    mine = (questionState.answered ? '我的答案：' : '上次答案：') + mine;
+  }
+  return { stem:String(q.q || ''), options:optText,
+    userAnswer:mine,
+    correctAnswer: correct ? ('正确答案：' + correct) : '',
+    analysis: q.fb ? ('原解析：' + String(q.fb)) : '' };
+};
+window._aiPanelHtmlForQuiz = function(q, opts, questionState){
+  return window._aiPanelHtml({ qkey:aiQuizQkey(q), kind:'ask', context:window._aiQuizContext(q, opts, questionState) });
+};
+window._aiMountQuizPanel = function(){
+  var fb = document.getElementById('quizFb');
+  if(!fb || !fb.parentNode) return;
+  if(fb.parentNode.querySelector('.ai-panel')) return;
+  var q = (typeof ST !== 'undefined' && ST.quizSession && ST.quizSession[ST.quizIdx]) || null;
+  if(!q) return;
+  var opts = (typeof _quizOpts !== 'undefined' && _quizOpts && _quizOpts.length) ? _quizOpts
+    : (q.opts || []).map(function(t, i){ return { text:t, correct:i === q.ans }; });
+  var qs = (typeof ST !== 'undefined' && ST.quizQuestionState && ST.quizQuestionState[ST.quizIdx]) || { answered:true, selected:-1 };
+  var div = document.createElement('div');
+  div.innerHTML = window._aiPanelHtmlForQuiz(q, opts, qs);
+  fb.parentNode.insertBefore(div, fb.nextSibling);
+};
+
+/* ---------- 落点 2：错题集 ---------- */
+window._aiPanelHtmlForError = function(e){
+  var parts = String(e.sourceKey || '').split('::');
+  var optsTxt = '';
+  if(parts.length >= 5 && parts[4]){
+    optsTxt = parts[4].split('|').map(function(t, i){ return ['A', 'B', 'C', 'D'][i] + '. ' + t; }).join('\n');
+  }
+  var qkey = (parts.length >= 4 && parts[3]) ? aiHashQkey(parts[0], parts[2], parts[3]) : ('err:' + e.id);
+  return window._aiPanelHtml({ qkey:qkey, kind:'ask', context:{
+    stem:String(e.question || e.title || ''), options:optsTxt,
+    userAnswer: e.myAnswer ? ('我的答案：' + e.myAnswer) : '',
+    correctAnswer: e.correctAnswer ? ('正确答案：' + e.correctAnswer) : '',
+    analysis: e.note ? ('原解析：' + e.note) : '' } });
+};
+
+/* ---------- 落点 3：精炼难词弹卡 AI 讲解 ---------- */
+var AI_WORD_QUESTION = '请讲解这个词的词性、常见用法和易错点，并给一个带中文翻译的例句。';
+window.__rfHwAi = function(btn){
+  var pop = document.getElementById('rf2HwPop');
+  if(!pop) return;
+  var box = pop.querySelector('.rf2-hwpop-aires');
+  if(!box) return;
+  if(!box.hidden){ box.hidden = true; return; }
+  var w = pop.dataset.word || '';
+  var mEl = pop.querySelector('.rf2-hwpop-m');
+  var m = mEl ? (mEl.textContent || '') : '';
+  var qkey = 'word:' + String(w).toLowerCase();
+  var panel = { qkey:qkey, kind:'ask', context:{ stem:'生词：' + w + (m ? ('（文中释义：' + m + '）') : ''), options:'', userAnswer:'', correctAnswer:'', analysis:'' } };
+  box.hidden = false;
+  box.innerHTML = '<div class="ai-loading">正在读取记录…</div>';
+  aiLoadTurns(qkey).then(function(turns){
+    var render = function(list, quotaTxt){
+      box.innerHTML = aiTurnsHtml(list)
+        + '<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><button type="button" class="rf2-hwpop-ai" onclick="__rfHwAiAgain(this)">' + (list.length ? '再讲一次' : '开始讲解') + '</button>'
+        + (quotaTxt ? '<span style="font-size:10.5px;color:#A08B6D">' + aiEsc(quotaTxt) + '</span>' : '')
+        + (aiHasSession() ? '' : '<span style="font-size:10.5px;color:#A08B6D">登录后问答记录会跨设备同步</span>') + '</div>';
+      box._aiPanel = panel;
+      box._aiTurns = list;
+    };
+    box._aiRender = render;
+    render(turns || [], '');
+    if(!turns || !turns.length) window.__rfHwAiAgain(btn);
+  });
+};
+window.__rfHwAiAgain = function(btn){
+  var pop = document.getElementById('rf2HwPop');
+  if(!pop) return;
+  var box = pop.querySelector('.rf2-hwpop-aires');
+  if(!box || !box._aiPanel) return;
+  var panel = box._aiPanel;
+  var list = box._aiTurns || [];
+  box.innerHTML = aiTurnsHtml(list) + '<div class="ai-loading">AI 讲解中…</div>';
+  var params = { context:panel.context, question:AI_WORD_QUESTION, history:[] };
+  if(!aiHasSession()) params.anon = aiAnon();
+  window._aiCall('ask', params, 90000).then(function(r){
+    if(r && r.ok && r.code === 'AI_ANSWER'){
+      var turn = { q:AI_WORD_QUESTION, a:r.answer || '', model:r.model || '', ts:Date.now() };
+      list.push(turn);
+      aiSaveTurn(panel, turn);
+      if(box._aiRender) box._aiRender(list, r.quota ? ('今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次') : '');
+    } else {
+      box.innerHTML = aiTurnsHtml(list) + '<div class="ai-err">' + aiEsc(aiErrText(r)) + '</div>';
+    }
+  });
+};
+
+/* ---------- 落点 4：精炼逐句析句（点选句 → 高亮 → 浮钮 → 句下就地可折叠卡；再析覆盖旧记录） ---------- */
+var _aiSelSent = null;
+function aiAnalyzeBtn(){
+  var b = document.getElementById('aiAnalyzeBtn');
+  if(!b){
+    b = document.createElement('button');
+    b.id = 'aiAnalyzeBtn';
+    b.type = 'button';
+    b.className = 'ai-analyze-btn';
+    b.textContent = '🤖 AI 析句';
+    b.hidden = true;
+    b.addEventListener('click', function(ev){ ev.stopPropagation(); aiRunAnalyze(); });
+    document.body.appendChild(b);
+  }
+  return b;
+}
+/* 析句就地卡：状态按 qkey 存；卡片插在被点句子所在行（.refine-para-row）之后，随正文流排布 */
+var _aiInline = {};
+function aiInlineId(qkey){ return 'aian-' + String(qkey).replace(/[^a-zA-Z0-9_-]/g, '_'); }
+function aiInlineCard(info){
+  var card = document.getElementById(aiInlineId(info.qkey));
+  if(card) return card;
+  var row = info.rowId ? document.getElementById(info.rowId) : null;
+  if(!row && info.rowEl && info.rowEl.parentNode) row = info.rowEl;
+  if(!row || !row.parentNode) return null;
+  card = document.createElement('div');
+  card.className = 'ai-inline';
+  card.id = aiInlineId(info.qkey);
+  row.parentNode.insertBefore(card, row.nextSibling);
+  return card;
+}
+function aiRenderInline(qkey){
+  var st = _aiInline[qkey]; if(!st) return;
+  var card = document.getElementById(aiInlineId(qkey)); if(!card) return;
+  var t = st.turn;
+  var head = '<span>🤖 AI 析句</span>'
+    + (t ? '<span class="ai-badge">AI 生成</span><span class="ai-model">' + aiEsc(aiModelName(t.model)) + '</span>' + (t.ts ? '<span class="ai-ts">' + aiFmtTime(t.ts) + '</span>' : '') : '')
+    + '<span class="ai-caret">' + (st.open ? '▴' : '▾') + '</span>';
+  var body = '';
+  if(st.busy) body = '<div class="ai-loading">AI 析句中…</div>';
+  else if(st.err) body = '<div class="ai-err">' + aiEsc(st.err) + '</div>' + (t ? '<div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div>' : '');
+  else if(t) body = '<div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div>';
+  var quota = st.quota ? ('今日剩余 ' + st.quota.remaining + '/' + st.quota.limit + ' 次') : '';
+  card.innerHTML = '<button type="button" class="ai-inline-head">' + head + '</button>'
+    + '<div class="ai-inline-body"' + (st.open ? '' : ' hidden') + '>' + body
+    + '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + (st.busy ? ' disabled' : '') + '>再析一次（计 1 次）</button>'
+    + (quota ? '<span>' + aiEsc(quota) + '</span>' : '')
+    + (aiHasSession() ? '' : '<span>登录后问答记录会跨设备同步</span>') + '</div></div>';
+  var hb = card.querySelector('.ai-inline-head');
+  if(hb) hb.addEventListener('click', function(){ window._aiInlineToggle(qkey); });
+  var ab = card.querySelector('.ai-inline-again');
+  if(ab) ab.addEventListener('click', function(){ window._aiInlineAgain(qkey); });
+}
+window._aiInlineToggle = function(qkey){
+  var st = _aiInline[qkey]; if(!st) return;
+  st.open = !st.open;
+  aiRenderInline(qkey);
+};
+window._aiInlineAgain = function(qkey){
+  var st = _aiInline[qkey]; if(!st || st.busy) return;
+  aiRunAnalyze(st.info);
+};
+function aiClearSentSel(hideBtn){
+  var olds = document.querySelectorAll('.ai-sent-sel');
+  for(var i = 0; i < olds.length; i++) olds[i].classList.remove('ai-sent-sel');
+  _aiSelSent = null;
+  if(hideBtn !== false){ var b = document.getElementById('aiAnalyzeBtn'); if(b) b.hidden = true; }
+}
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if(!t || !t.closest) return;
+  if(t.closest('#aiAnalyzeBtn') || t.closest('.ai-inline') || t.closest('#rf2HwPop')) return;
+  var es = t.closest('.refine-para-es');
+  if(!es){ aiClearSentSel(); return; }
+  if(t.closest('mark.rf2-hwmark')) return; /* 难词弹卡优先，析句不抢 */
+  var sentence = (es.textContent || '').trim();
+  if(!sentence) return;
+  var row = es.closest('.refine-para-row');
+  var mm = /^refp-(.+)-(\d+)$/.exec((row && row.id) || '');
+  var lvKey = mm ? mm[1] : '';
+  var idx = mm ? mm[2] : '';
+  var date = '';
+  try{ date = window.__REFINE_DATE__ || (typeof currentRefineDate !== 'undefined' ? currentRefineDate : '') || ''; }catch(e2){}
+  aiClearSentSel(false);
+  _aiSelSent = { qkey:'rf:' + date + ':' + lvKey + ':' + idx, sentence:sentence, rowId:(row && row.id) || '', rowEl:row || null,
+    source:'精炼 ' + date + (lvKey ? (' · ' + lvKey) : '') + (idx !== '' ? (' · 第 ' + (Number(idx) + 1) + ' 句') : '') };
+  es.classList.add('ai-sent-sel');
+  var b = aiAnalyzeBtn();
+  var r = es.getBoundingClientRect();
+  b.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 116)) + 'px';
+  b.style.top = Math.max(8, r.top - 42) + 'px';
+  b.hidden = false;
+});
+document.addEventListener('scroll', function(){
+  var b = document.getElementById('aiAnalyzeBtn');
+  if(b && !b.hidden) b.hidden = true;
+}, true);
+function aiRunAnalyze(infoArg){
+  var info = infoArg || _aiSelSent;
+  var b = document.getElementById('aiAnalyzeBtn');
+  if(b) b.hidden = true;
+  if(!info) return;
+  var st = _aiInline[info.qkey] || (_aiInline[info.qkey] = { info:info, turn:null, open:true, busy:false, err:'', quota:null });
+  st.info = info;
+  if(!aiInlineCard(info)) return;
+  st.busy = true; st.err = ''; st.open = true;
+  aiRenderInline(info.qkey);
+  var panel = { qkey:info.qkey, kind:'analyze', context:{ sentence:info.sentence, source:info.source } };
+  var params = { sentence:info.sentence };
+  if(!aiHasSession()) params.anon = aiAnon();
+  window._aiCall('analyze', params, 90000).then(function(r){
+    st.busy = false;
+    if(r && r.ok && r.code === 'AI_ANSWER'){
+      var turn = { q:'（析句）' + info.sentence, a:r.answer || '', model:r.model || '', ts:Date.now() };
+      st.turn = turn;
+      st.err = '';
+      if(r.quota) st.quota = r.quota;
+      aiSaveTurnOverwrite(panel, turn);
+    } else {
+      st.err = aiErrText(r);
+    }
+    aiRenderInline(info.qkey);
+  });
+}
+})();
+</script>
+
+<script src="guest-mode.js"></script></body>
 </html>
