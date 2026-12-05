@@ -90,14 +90,18 @@
     return !!(r && r.active) && !hasRealSession();
   }
 
-  /* ---------- 服务端额度裁定（v98.68 前端配合，契约待 r14 对齐） ----------
+  /* ---------- 服务端额度裁定（v98.68 前端配合；v98.69 与 r14 定版契约对齐） ----------
    * 背景：五类定量原只在本地计数，清缓存/换浏览器即归零（站长 2026-12-05 亲测指出）。
-   * r14 起改由服务端按 IP 记账执法：guestReportUsage 某 kind 当日到顶时回 LIMIT 类标记。
-   * 【预接契约（待 r14 定版对齐）】回包命中任一形状即视为到顶：code 字符串含 'LIMIT'
-   * （如 GUEST_USAGE_LIMIT），或 limit===true，或 exceeded===true，或 allowed===false。
-   * 前端收到即把该 kind 记入 rec.srvBlocked（按日持久化、随日重置）：此后 consume 先查
-   * 服务端裁定，本地计数退为横幅展示与服务端无回音时的兜底。r13 现行回包 {ok:true}
-   * 不带上述标记，行为与旧版完全一致（向后兼容）。 */
+   * r14 起改由服务端按 IP 记账执法。【r14 定版契约（DEPLOY-HANDOFF-r14 接口契约节）】
+   * guestReportUsage 成功回 { ok:true, code:"USAGE_RECORDED", day, kind, used, limit }
+   * （used/limit 均为数字）；超限回 { ok:false, code:"GUEST_LIMIT_REACHED", day, kind,
+   * used, limit }。前端只认 code==="GUEST_LIMIT_REACHED" 为到顶裁定——不得用子串
+   * 匹配 'LIMIT'：同函数的节流回码 RATE_LIMITED 含 "LIMIT" 子串却是临时节流
+   * （30 次/15 分钟/IP），误判会把功能整日误封并把未落账的上报当已送达扣减。
+   * 前端收到裁定即记入 rec.srvBlocked（按日持久化、随日重置）：普通 kind 按 kind 名
+   * 记，SIELE 按 Tarea 分键记（键 'siele:T<n>'，与 consumeKey 的 key 同形）；此后
+   * consume/consumeKey 先查服务端裁定，本地计数退为横幅展示与服务端无回音时的兜底。
+   * r13 回包不带该回码，行为与旧版完全一致（向后兼容）。 */
   var SRV_LIMIT_KINDS = { cards: 1, quiz: 1, shadow: 1, refine: 1, sielePerTarea: 1 };
   function srvBlocked(feature) {
     var r = loadRec();
@@ -105,18 +109,23 @@
     return r.srvBlocked[feature] === todayStr();
   }
   function markSrvBlocked(feature) {
-    if (!SRV_LIMIT_KINDS[feature]) return; // visit 等非定量 kind 不入裁定
+    var isSieleKey = String(feature).indexOf('siele:') === 0;
+    if (!SRV_LIMIT_KINDS[feature] && !isSieleKey) return; // visit 等非定量 kind 不入裁定
     var r = ensureRec();
     if (!r.srvBlocked) r.srvBlocked = {};
     var first = r.srvBlocked[feature] !== todayStr();
     r.srvBlocked[feature] = todayStr();
     saveRec(r);
-    if (first && isActive()) { showWall(feature); try { renderBanner(); } catch (e) {} }
+    if (first && isActive()) {
+      if (isSieleKey) showWall(null, 'SIELE 专项'); else showWall(feature);
+      try { renderBanner(); } catch (e) {}
+    }
   }
   function respIsLimit(resp) {
     if (!resp || typeof resp !== 'object') return false;
+    if (resp.code === 'GUEST_LIMIT_REACHED') return true; // r14 定版超限回码（精确匹配）
     if (resp.limit === true || resp.exceeded === true || resp.allowed === false) return true;
-    return String(resp.code || '').indexOf('LIMIT') >= 0;
+    return false;
   }
 
   /* ---------- 额度计数器（单一入口，二期搬服务端） ---------- */
@@ -142,13 +151,16 @@
   /* 分键计数（如 SIELE 每种 Tarea 各自计数）：key 任意字符串，cap 为每日上限 */
   function consumeKey(key, cap, wallLabel) {
     if (!isActive()) return true;
-    /* v98.68：SIELE 分键计数同归 sielePerTarea 服务端裁定（上报 kind 即 sielePerTarea） */
-    if (String(key).indexOf('siele:') === 0 && srvBlocked('sielePerTarea')) { showWall(null, wallLabel); return false; }
+    /* v98.68：SIELE 分键计数同归 sielePerTarea 服务端裁定（上报 kind 即 sielePerTarea）
+     * v98.69：裁定按 Tarea 分键查（srvBlocked(key)），v98.68 记下的整 kind 裁定兼容续查 */
+    if (String(key).indexOf('siele:') === 0 && (srvBlocked(key) || srvBlocked('sielePerTarea'))) { showWall(null, wallLabel); return false; }
     var r = ensureRec();
     if ((r.keyed[key] || 0) >= cap) { showWall(null, wallLabel); return false; }
     r.keyed[key] = (r.keyed[key] || 0) + 1;
     saveRec(r);
-    if (String(key).indexOf('siele:') === 0) reportUsage('sielePerTarea');
+    /* v98.69：r14 契约——sielePerTarea 上报须带 sub=Tarea 键（key 去 'siele:' 前缀），
+     * 服务端按 Tarea 分别执法；不带 sub 时服务端退回 kind 总量执法（各 Tarea 共用一份额）。 */
+    if (String(key).indexOf('siele:') === 0) reportUsage('sielePerTarea', String(key).slice(6));
     renderBanner();
     return true;
   }
@@ -166,8 +178,8 @@
    * 进入游客模式成功即发一条 kind='visit' 到访登记（并入待发箱＋立即 flush），
    * 让后台「游客数」表示当天来过的设备（函数侧按 anon 哈希去重，visit 不进
    * 五类功能计数）。纯观测用途，失败一律静默，绝不影响游客功能。
-   * v98.68 续：flush 回包若带 LIMIT 类标记（r14 按 IP 执法，契约待对齐，形状见
-   * srvBlocked 处注释），即记服务端裁定并停用对应功能，本地计数退为展示/兜底。 */
+   * v98.68 续：flush 回包若为超限裁定（r14 按 IP 执法，定版契约见 srvBlocked 处
+   * 注释），即记服务端裁定并停用对应功能，本地计数退为展示/兜底。 */
   var _policySynced = false;
   function syncPolicyFromCloud() {
     if (_policySynced) return;
@@ -214,8 +226,12 @@
     });
     saveUsagePending(p);
   }
-  function reportUsage(kind) {
-    _usageBuf[kind] = (_usageBuf[kind] || 0) + 1;
+  /* v98.69：sub 为可选分键（仅 sielePerTarea 用，值=Tarea 键如 'T1'）；缓冲/待发箱
+   * 以复合键 'kind#sub' 存，flush 时拆回 kind＋sub 发出。无 sub 的旧待发条目照旧
+   * 按 kind 发（服务端对 sielePerTarea 无 sub 时按 kind 总量执法，兼容）。 */
+  function reportUsage(kind, sub) {
+    var bk = sub ? kind + '#' + sub : kind;
+    _usageBuf[bk] = (_usageBuf[bk] || 0) + 1;
     if (_usageTimer) return;
     _usageTimer = setTimeout(flushUsage, 3000);
   }
@@ -257,11 +273,19 @@
           }
         }
       };
+      /* v98.69：复合键 'kind#sub' 拆回 kind＋sub（r14 契约 sielePerTarea 必带 sub）；
+       * 裁定落点：带 sub 的记到该 Tarea 分键 'siele:<sub>'，不带 sub 的记 kind 本名 */
+      var hashAt = kind.indexOf('#');
+      var sendKind = hashAt >= 0 ? kind.slice(0, hashAt) : kind;
+      var sendSub = hashAt >= 0 ? kind.slice(hashAt + 1) : '';
+      var blockName = sendSub ? 'siele:' + sendSub : sendKind;
       try {
-        var pr = window._deleCloudCall('guestReportUsage', { kind: kind, n: n, anon: anon });
+        var payload = { kind: sendKind, n: n, anon: anon };
+        if (sendSub) payload.sub = sendSub;
+        var pr = window._deleCloudCall('guestReportUsage', payload);
         if (pr && typeof pr.then === 'function') pr.then(function (resp) {
-          /* v98.68：服务端回 LIMIT 类标记 = 已送达且该 kind 当日到顶——记裁定并按已送达扣减待发箱，不重发 */
-          if (respIsLimit(resp)) { markSrvBlocked(kind); done(true); return; }
+          /* v98.68/v98.69：服务端回 GUEST_LIMIT_REACHED = 已送达且当日到顶——记裁定并按已送达扣减待发箱，不重发 */
+          if (respIsLimit(resp)) { markSrvBlocked(blockName); done(true); return; }
           done(!!(resp && resp.ok));
         }, function () { done(false); });
         else done(false); /* 无 Promise 返回视为未送达，留存待发箱 */
