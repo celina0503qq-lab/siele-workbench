@@ -36,7 +36,7 @@
     overrides: {} // { guestId: { flags:{...}, quotas:{...} } } —— 二期由后台下发
   };
 
-  var FEATURE_LABEL = { cards: '单词卡', quiz: '题库', shadow: '跟读', refine: '外刊精炼' };
+  var FEATURE_LABEL = { cards: '单词卡', quiz: '题库', shadow: '跟读', refine: '外刊精炼', sielePerTarea: 'SIELE 专项' };
 
   /* ---------- 游客记录 ---------- */
   function todayStr() {
@@ -64,8 +64,9 @@
       r = { guestId: newGuestId(), firstSeen: now, lastSeen: now, active: false, day: todayStr(), counters: {}, countedDates: {}, keyed: {}, refineUnlocked: {} };
     }
     r.lastSeen = now;
-    if (r.day !== todayStr()) { r.day = todayStr(); r.counters = {}; r.countedDates = {}; r.keyed = {}; }
+    if (r.day !== todayStr()) { r.day = todayStr(); r.counters = {}; r.countedDates = {}; r.keyed = {}; r.srvBlocked = {}; }
     if (!r.keyed) r.keyed = {};
+    if (!r.srvBlocked) r.srvBlocked = {}; // v98.68：服务端额度裁定（按日，见 srvBlocked/markSrvBlocked）
     if (!r.refineUnlocked) r.refineUnlocked = {}; // 已解锁期号集：跨日不重置（点过即永久解锁，2026-12-04 站长定）
     saveRec(r);
     return r;
@@ -89,8 +90,38 @@
     return !!(r && r.active) && !hasRealSession();
   }
 
+  /* ---------- 服务端额度裁定（v98.68 前端配合，契约待 r14 对齐） ----------
+   * 背景：五类定量原只在本地计数，清缓存/换浏览器即归零（站长 2026-12-05 亲测指出）。
+   * r14 起改由服务端按 IP 记账执法：guestReportUsage 某 kind 当日到顶时回 LIMIT 类标记。
+   * 【预接契约（待 r14 定版对齐）】回包命中任一形状即视为到顶：code 字符串含 'LIMIT'
+   * （如 GUEST_USAGE_LIMIT），或 limit===true，或 exceeded===true，或 allowed===false。
+   * 前端收到即把该 kind 记入 rec.srvBlocked（按日持久化、随日重置）：此后 consume 先查
+   * 服务端裁定，本地计数退为横幅展示与服务端无回音时的兜底。r13 现行回包 {ok:true}
+   * 不带上述标记，行为与旧版完全一致（向后兼容）。 */
+  var SRV_LIMIT_KINDS = { cards: 1, quiz: 1, shadow: 1, refine: 1, sielePerTarea: 1 };
+  function srvBlocked(feature) {
+    var r = loadRec();
+    if (!r || !r.srvBlocked) return false;
+    return r.srvBlocked[feature] === todayStr();
+  }
+  function markSrvBlocked(feature) {
+    if (!SRV_LIMIT_KINDS[feature]) return; // visit 等非定量 kind 不入裁定
+    var r = ensureRec();
+    if (!r.srvBlocked) r.srvBlocked = {};
+    var first = r.srvBlocked[feature] !== todayStr();
+    r.srvBlocked[feature] = todayStr();
+    saveRec(r);
+    if (first && isActive()) { showWall(feature); try { renderBanner(); } catch (e) {} }
+  }
+  function respIsLimit(resp) {
+    if (!resp || typeof resp !== 'object') return false;
+    if (resp.limit === true || resp.exceeded === true || resp.allowed === false) return true;
+    return String(resp.code || '').indexOf('LIMIT') >= 0;
+  }
+
   /* ---------- 额度计数器（单一入口，二期搬服务端） ---------- */
   function remaining(feature) {
+    if (srvBlocked(feature)) return 0; // v98.68：服务端已裁定到顶，展示归零
     var r = ensureRec();
     var pol = policyFor(r.guestId);
     var cap = pol.quotas[feature];
@@ -99,6 +130,7 @@
   }
   function consume(feature) {
     if (!isActive()) return true; // 非游客不拦
+    if (srvBlocked(feature)) { showWall(feature); return false; } // v98.68：服务端裁定优先于本地计数
     if (remaining(feature) <= 0) { showWall(feature); return false; }
     var r = ensureRec();
     r.counters[feature] = (r.counters[feature] || 0) + 1;
@@ -110,6 +142,8 @@
   /* 分键计数（如 SIELE 每种 Tarea 各自计数）：key 任意字符串，cap 为每日上限 */
   function consumeKey(key, cap, wallLabel) {
     if (!isActive()) return true;
+    /* v98.68：SIELE 分键计数同归 sielePerTarea 服务端裁定（上报 kind 即 sielePerTarea） */
+    if (String(key).indexOf('siele:') === 0 && srvBlocked('sielePerTarea')) { showWall(null, wallLabel); return false; }
     var r = ensureRec();
     if ((r.keyed[key] || 0) >= cap) { showWall(null, wallLabel); return false; }
     r.keyed[key] = (r.keyed[key] || 0) + 1;
@@ -131,7 +165,9 @@
    * 不再先清后发、失败静默丢弃（2026-12-04 修复：二期上线以来上报零落库的根源）。
    * 进入游客模式成功即发一条 kind='visit' 到访登记（并入待发箱＋立即 flush），
    * 让后台「游客数」表示当天来过的设备（函数侧按 anon 哈希去重，visit 不进
-   * 五类功能计数）。纯观测用途，失败一律静默，绝不影响游客功能。 */
+   * 五类功能计数）。纯观测用途，失败一律静默，绝不影响游客功能。
+   * v98.68 续：flush 回包若带 LIMIT 类标记（r14 按 IP 执法，契约待对齐，形状见
+   * srvBlocked 处注释），即记服务端裁定并停用对应功能，本地计数退为展示/兜底。 */
   var _policySynced = false;
   function syncPolicyFromCloud() {
     if (_policySynced) return;
@@ -223,7 +259,11 @@
       };
       try {
         var pr = window._deleCloudCall('guestReportUsage', { kind: kind, n: n, anon: anon });
-        if (pr && typeof pr.then === 'function') pr.then(function (resp) { done(!!(resp && resp.ok)); }, function () { done(false); });
+        if (pr && typeof pr.then === 'function') pr.then(function (resp) {
+          /* v98.68：服务端回 LIMIT 类标记 = 已送达且该 kind 当日到顶——记裁定并按已送达扣减待发箱，不重发 */
+          if (respIsLimit(resp)) { markSrvBlocked(kind); done(true); return; }
+          done(!!(resp && resp.ok));
+        }, function () { done(false); });
         else done(false); /* 无 Promise 返回视为未送达，留存待发箱 */
       } catch (e) { done(false); }
     });
