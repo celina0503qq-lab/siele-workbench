@@ -728,6 +728,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="ns admin-only hide">系统管理</div>
     <button class="ni admin-only hide" data-p="users" onclick="go('users')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-busts-in-silhouette"></use></svg></span>用户管理</button>
     <button class="ni admin-only hide" data-p="guest" onclick="go('guest')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-eyes"></use></svg></span>游客数据</button>
+    <button class="ni admin-only hide" data-p="aiusage" onclick="go('aiusage')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-bullseye"></use></svg></span>API 用量</button>
     <div class="ns">学习</div>
     <button class="ni" onclick="returnToWorkbench()"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-house"></use></svg></span>进入学习工作台</button>
   </nav>
@@ -1093,6 +1094,183 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   </div>
 </section>
 
+<!-- ===== API 用量（仅管理员，v98.71；数据与配置走云函数 siele-ai） ===== -->
+<section class="page" id="pg-aiusage">
+  <div class="tb">
+    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-bullseye"></use></svg> API 用量</h2><div class="d">站内 AI 答疑／析句与口语识别的调用账与管控：AI 答疑页签看近 7 日用量（按真实 token 记账、按模型价目折算成元），并管理可用模型、额度与封顶；口语识别页签管 ASR 用量与每日上限（配置仅站长可改）。</div></div>
+    <div class="acts"><button class="btn sm ol" onclick="renderAiUsagePage()">↻ 刷新</button></div>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:13px">
+    <button class="btn sm" id="aiuTabAi" type="button" onclick="aiuTab('ai')">AI 答疑</button>
+    <button class="btn sm ol" id="aiuTabAsr" type="button" onclick="aiuTab('asr')">口语识别</button>
+  </div>
+
+  <div id="aiuPaneAi">
+  <div class="g g4" style="margin-bottom:13px" id="aiuTotals">
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="aiuTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总 token（入＋出）</div><div id="aiuTTokens" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(255,138,101,.18),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日折算金额</div><div id="aiuTCost" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(249,203,133,.22),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日游客调用</div><div id="aiuTGuests" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+  </div>
+  <div class="g g2" style="margin-bottom:13px">
+    <div class="card" style="text-align:center"><div style="font-size:12px;color:var(--soft)">今日全站（调用／金额）</div><div id="aiuGDay" style="font-size:20px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center"><div style="font-size:12px;color:var(--soft)">本月全站（调用／金额）</div><div id="aiuGMonth" style="font-size:20px;font-weight:800;margin-top:4px">–</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">📈</span>近 7 日 · 按天 × 按模型</h3>
+    <div class="tblwrap"><div class="tscroll"><table class="vt" id="aiuDayTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">格内为「调用次数 · 折算元」。金额按模型池价目折算（先烧免费包时账面会比实际账单偏严，月末可对火山账单校准）。</div>
+  </div>
+
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">👥</span>近 7 日 · 按用户</h3>
+    <div class="tblwrap"><div class="tscroll"><table class="vt" id="aiuUserTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">点某位注册用户行的「AI 设置」可单独给 ta 设可用模型、每日次数与每月封顶。<b>个人设置盖过全局</b>：给某人单独设到的项按 ta 个人的来，没设到的项才回落到下面档位默认值。</div>
+  </div>
+
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">🔎</span>按用户设置（全部注册用户）</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="aiuUserPickQ" type="text" placeholder="按用户名搜索" style="flex:1;min-width:140px" oninput="aiuRenderUserPick()">
+      <select id="aiuUserPick" style="flex:2;min-width:180px"><option value="">正在读取用户列表…</option></select>
+      <button class="btn sm" type="button" onclick="aiuOpenPickedUser()">打开 AI 设置</button>
+    </div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">上面用量表里只有近 7 日用过的人；没用过的人从这里选——选中点「打开 AI 设置」，在下方同一张卡里给 ta 设可用模型、每日次数与每月封顶。</div>
+  </div>
+
+  <div class="card" id="aiuUserCard" style="margin-bottom:13px;display:none">
+    <h3><span class="ic">🎛️</span>单用户 AI 设置 · <span id="aiuUserName">—</span></h3>
+    <div id="aiuUserEff" style="font-size:12px;color:var(--soft);line-height:1.7;margin-bottom:10px">正在读取…</div>
+    <fieldset id="aiuUserFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>可用模型</label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:4px">
+          <label style="font-weight:400"><input type="radio" name="aiuMode" value="inherit" style="width:auto" onchange="aiUserModeChange()"> 继承档位</label>
+          <label style="font-weight:400"><input type="radio" name="aiuMode" value="custom" style="width:auto" onchange="aiUserModeChange()"> 自定义模型集</label>
+          <label style="font-weight:400"><input type="radio" name="aiuMode" value="disable" style="width:auto" onchange="aiUserModeChange()"> 禁用 API</label>
+        </div>
+      </div>
+      <div id="aiuUserChain" style="margin:6px 0 10px"></div>
+      <div class="g g2">
+        <div class="fld"><label>每日次数（留空＝继承档位）</label><input id="aiuUserDaily" type="number" min="0" max="10000" step="1" placeholder="继承档位"></div>
+        <div class="fld"><label>每月封顶·元（留空＝继承档位）</label><input id="aiuUserCap" type="number" min="0" max="100000" step="0.1" placeholder="继承档位"></div>
+        <div class="fld"><label>思考模式</label>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:6px">
+            <label style="font-weight:400"><input type="radio" name="aiuThink" value="inherit" style="width:auto" checked> 继承档位</label>
+            <label style="font-weight:400"><input type="radio" name="aiuThink" value="on" style="width:auto"> 开</label>
+            <label style="font-weight:400"><input type="radio" name="aiuThink" value="off" style="width:auto"> 关</label>
+          </div>
+          <div style="font-size:11.5px;color:var(--soft);margin-top:4px">开思考会变慢、也更贵</div>
+        </div>
+        <div class="fld"><label>上下文条数（留空＝继承档位）</label><input id="aiuUserHist" type="number" min="0" max="12" step="1" placeholder="继承档位"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">追问时带最近几条对话（0–12）</div></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <button class="btn" type="button" onclick="aiUserSave()">保存个人设置</button>
+        <button class="btn ol" type="button" onclick="aiUserClear()">清除全部个人设置</button>
+      </div>
+    </fieldset>
+    <div class="hint" id="aiuUserOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改个人设置。</div>
+  </div>
+
+  <div class="card" id="aiuCfgCard">
+    <h3><span class="ic">⚙️</span>AI 配置（模型池 · 档位 · 全站上限）</h3>
+    <fieldset id="aiuCfgFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="aiuEnabled" type="checkbox" style="width:auto"> 启用站内 AI（关掉后所有人不可用）</label></div>
+      <div class="fld"><label>模型池（可用模型与价目，元／百万 token；档位与个人设置只能从池里选）</label><div id="aiuPool"></div>
+      <button class="btn sm ol" type="button" onclick="aiPoolAdd()">＋ 加一个模型</button></div>
+      <div class="fld"><label>档位策略（模型链顺序＝主力 → 兜底，链建议 ≤3 个）</label><div id="aiuTiers"></div></div>
+      <div class="g g2">
+        <div class="fld"><label>全站每日上限·元（0＝不限）</label><input id="aiuGDayCap" type="number" min="0" max="100000" step="0.1"></div>
+        <div class="fld"><label>全站每月上限·元（0＝不限）</label><input id="aiuGMonthCap" type="number" min="0" max="100000" step="0.1"></div>
+        <div class="fld"><label>答疑单次最大输出 token</label><input id="aiuMaxAsk" type="number" min="100" max="8000" step="50"></div>
+        <div class="fld"><label>析句单次最大输出 token</label><input id="aiuMaxAna" type="number" min="100" max="8000" step="50"></div>
+      </div>
+      <button class="btn blk" type="button" onclick="aiCfgSave()" style="margin-top:6px">保存配置</button>
+    </fieldset>
+    <div class="hint" id="aiuCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">优先级：<b>个人设置 ＞ 全局档位</b>。某人被单独设过模型／次数／封顶的，按个人的来；没设到的项回落到其所在档位（游客／注册未满 7 天／注册满 7 天）。把某档每日次数设为 0 ＝ 该档关闭 AI；把某人模型设为「禁用 API」＝ 该用户不可用。</div>
+  </div>
+
+  <div class="card" id="aiuPromptCard" style="margin-top:13px">
+    <h3><span class="ic">📝</span>提示词（答疑 · 析句）</h3>
+    <div class="hint" style="font-size:12px;color:var(--soft);line-height:1.7;margin-bottom:10px">改完保存立即生效，不用重新发版；析句的字数上限就写在析句提示词里。</div>
+    <fieldset id="aiuPromptFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>答疑提示词（ask）<span id="aiuPromptAskDef" style="font-size:11.5px;color:var(--soft);margin-left:8px"></span></label>
+        <textarea id="aiuPromptAsk" rows="9" style="width:100%;line-height:1.6" oninput="aiuPromptCount()"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span id="aiuPromptAskCnt" style="font-size:11.5px;color:var(--soft)">0 / 4000</span><button class="btn sm ol" type="button" onclick="aiPromptRestore('ask')">恢复默认</button></div>
+      </div>
+      <div class="fld"><label>析句提示词（analyze）<span id="aiuPromptAnaDef" style="font-size:11.5px;color:var(--soft);margin-left:8px"></span></label>
+        <textarea id="aiuPromptAna" rows="9" style="width:100%;line-height:1.6" oninput="aiuPromptCount()"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span id="aiuPromptAnaCnt" style="font-size:11.5px;color:var(--soft)">0 / 4000</span><button class="btn sm ol" type="button" onclick="aiPromptRestore('analyze')">恢复默认</button></div>
+      </div>
+      <button class="btn blk" type="button" onclick="aiPromptSave()">保存提示词</button>
+    </fieldset>
+    <div class="hint" id="aiuPromptOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改提示词，管理员可查看。</div>
+  </div>
+  </div><!-- /aiuPaneAi -->
+
+  <div id="aiuPaneAsr" hidden>
+  <div class="g g2" style="margin-bottom:13px">
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="asrTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总时长</div><div id="asrTSec" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">📈</span>近 7 日 · 按天</h3>
+    <div class="tblwrap"><div class="tscroll"><table class="vt" id="asrDayTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">格底色按当日调用量相对深浅（热力感），只作直观提示。</div>
+  </div>
+
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">👥</span>近 7 日 · 按用户</h3>
+    <div class="tblwrap"><div class="tscroll"><table class="vt" id="asrUserTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">点某位注册用户行的「ASR 设置」可单独给 ta 设每日识别上限或禁用。<b>个人设置盖过全局</b>：设到的按个人的来，没设到的回落到下方全局默认每日上限。调用数按相对高低着色：高＝品牌红、中＝琥珀、低＝中性。</div>
+  </div>
+
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">🔎</span>按用户设置（全部注册用户）</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="asrUserPickQ" type="text" placeholder="按用户名搜索" style="flex:1;min-width:140px" oninput="asrRenderUserPick()">
+      <select id="asrUserPick" style="flex:2;min-width:180px"><option value="">正在读取用户列表…</option></select>
+      <button class="btn sm" type="button" onclick="asrOpenPickedUser()">打开 ASR 设置</button>
+    </div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">没用过口语识别的人不在用量表里，从这里选人先行设置，打开的是下方同一张 ASR 设置卡。</div>
+  </div>
+
+  <div class="card" id="asrUserCard" style="margin-bottom:13px;display:none">
+    <h3><span class="ic">🎛️</span>单用户 ASR 设置 · <span id="asrUserName">—</span></h3>
+    <div id="asrUserEff" style="font-size:12px;color:var(--soft);line-height:1.7;margin-bottom:10px">正在读取…</div>
+    <fieldset id="asrUserFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>每日识别上限</label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:4px">
+          <label style="font-weight:400"><input type="radio" name="asrMode" value="inherit" style="width:auto" onchange="asrUserModeChange()"> 继承全局默认</label>
+          <label style="font-weight:400"><input type="radio" name="asrMode" value="custom" style="width:auto" onchange="asrUserModeChange()"> 自定义每日上限</label>
+          <label style="font-weight:400"><input type="radio" name="asrMode" value="disable" style="width:auto" onchange="asrUserModeChange()"> 禁用口语识别</label>
+        </div>
+      </div>
+      <div class="fld" id="asrUserDailyWrap"><label>每日上限·次（自定义时填）</label><input id="asrUserDaily" type="number" min="1" max="100000" step="1" placeholder="例如 200"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+        <button class="btn" type="button" onclick="asrUserSave()">保存个人设置</button>
+        <button class="btn ol" type="button" onclick="asrUserClear()">清除全部个人设置</button>
+      </div>
+    </fieldset>
+    <div class="hint" id="asrUserOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改个人设置。</div>
+  </div>
+
+  <div class="card" id="asrCfgCard">
+    <h3><span class="ic">⚙️</span>口语识别全局配置</h3>
+    <fieldset id="asrCfgFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrEnabled" type="checkbox" style="width:auto"> 启用口语识别（云识别）（关掉后所有人不可用）</label></div>
+      <div class="fld"><label>注册用户默认每日上限·次（0＝不限）</label><input id="asrDefDaily" type="number" min="0" max="100000" step="1"></div>
+      <button class="btn blk" type="button" onclick="asrCfgSave()" style="margin-top:6px">保存配置</button>
+    </fieldset>
+    <div class="hint" id="asrCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">优先级：<b>个人设置 ＞ 全局默认</b>。游客跟读走游客额度口径，不受此处注册用户上限影响。</div>
+  </div>
+  </div><!-- /aiuPaneAsr -->
+</section>
+
 <!-- ===== 云同步 ===== -->
 <section class="page" id="pg-sync">
   <div class="tb"><div><h2><svg class="icn" aria-hidden="true"><use href="#ic-cloud"></use></svg> 云同步</h2><div class="d">跨设备同步学习进度：电脑背的单词，手机上接着复习。注意两条链路相互独立：主站工作台进度走「账号登录」自动云同步；后台数据走本页「独立同步令牌」同步，与登录密码不复用</div></div></div>
@@ -1294,6 +1472,14 @@ async function callSieleAuth(data){
     err.code='USER_DISABLED';
     throw err;
   }
+  return payload;
+}
+/* v98.71：云函数 siele-ai 通道（与 callSieleAuth 同式；AI 侧回包不触发强制下线逻辑） */
+async function callSieleAi(data){
+  const app=await window.__sieleCloudBaseReady;
+  const result=await app.callFunction({name:'siele-ai',data:data});
+  const payload=result&&result.result!==undefined?result.result:result;
+  if(!payload||typeof payload!=='object')throw new Error('服务返回格式异常');
   return payload;
 }
 function cloudSession(){return lsGet(CLOUD_SESSION_KEY,null)||lsGet(WORKBENCH_SESSION_KEY,null);}
@@ -2523,6 +2709,7 @@ function go(p){
   if(p==='users')switchAdminTab('users');
   if(p==='passwd'){renderPasswdPage();renderPasswdEmailState();}
   if(p==='guest')renderGuestPage();
+  if(p==='aiusage')renderAiUsagePage();
   if(p==='emailbind')renderEmailBindPage();
   window.scrollTo({top:0});
 }
@@ -2658,6 +2845,28 @@ window.addEventListener('message',function(ev){
         lResult = {ok:false, code:lCode, message: (e && e.message) || String(e)};
       }
       try { window.parent.postMessage({type:'siele-learning-result', reqId: lReqId, result: lResult}, location.origin); } catch(e) {}
+    })();
+  }
+  // === siele-ai 前端接线（v98.71）：主站 AI 面板经桥调云函数 siele-ai（动作白名单；登录态附 token，游客免 token 由函数侧按 anon 分桶） ===
+  if(ev.data&&ev.data.type==='siele-ai-request'){
+    var aReqId = ev.data.reqId || '';
+    var aAct = ev.data.action || '';
+    var aToken = ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken);
+    (async function(){
+      var aResult = {ok:false, code:'BRIDGE_ERROR'};
+      try {
+        var AI_BRIDGE_ACTIONS = {ask:1, analyze:1, saveAiRecord:1, listAiRecords:1, deleteAiRecord:1};
+        if(!AI_BRIDGE_ACTIONS[aAct]){
+          aResult = {ok:false, code:'UNKNOWN_BRIDGE_ACTION'};
+        } else {
+          var aData = Object.assign({}, ev.data.params || {}, {action: aAct});
+          if(aToken) aData.sessionToken = aToken;
+          aResult = await callSieleAi(aData);
+        }
+      } catch(e) {
+        aResult = {ok:false, code:'BRIDGE_ERROR', message: (e && e.message) || String(e)};
+      }
+      try { window.parent.postMessage({type:'siele-ai-result', reqId: aReqId, result: aResult}, location.origin); } catch(e) {}
     })();
   }
   // === 管理员内容编辑同步（写作练习 / SIELE 口语，content_edits 集合，按 namespace 分文档） ===
@@ -4736,6 +4945,533 @@ async function transferIn(code){
 })();
 
 </script>
+<script>
+/* ===== API 用量页（v98.71）：统计展示＋模型池/档位/全站配置＋单用户设置，数据走云函数 siele-ai ===== */
+var _aiCfg = null;        /* getAiConfig 回包 config */
+var _aiStats = null;      /* getAiStats 回包 */
+var _aiUserSel = null;    /* 当前编辑的用户 {uid, username} */
+var _aiUserChain = [];    /* 单用户自定义模型集（编辑态） */
+var AI_TIER_LABELS = { guest:'游客', user:'注册未满 7 天', user7d:'注册满 7 天' };
+function aiuIsOwner(){ try{ return cloudIsOwnerSes(cloudSession()); }catch(e){ return false; } }
+function aiuToken(){ var s = cloudSession(); return (s && s.sessionToken) || ''; }
+function aiuModelName(id){
+  if(_aiCfg && Array.isArray(_aiCfg.models)){ var m = _aiCfg.models.find(function(x){ return x.id === id; }); if(m) return m.name || id; }
+  return id;
+}
+function aiuFmtTok(n){ n = Number(n || 0); return n >= 10000 ? (Math.round(n / 100) / 10) + ' 万' : String(n); }
+function aiuFmtYuan(n){ return '¥' + (Math.round(Number(n || 0) * 1000) / 1000); }
+
+async function renderAiUsagePage(){
+  var tok = aiuToken();
+  /* ---- 统计 ---- */
+  try{
+    var r = await callSieleAi({ action:'getAiStats', sessionToken: tok });
+    if(r && r.ok){ _aiStats = r; aiuRenderStats(); }
+    else { $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
+  }catch(e){ $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+  /* ---- 配置（admin 可读；写仅 owner） ---- */
+  try{
+    var c = await callSieleAi({ action:'getAiConfig', sessionToken: tok });
+    if(c && c.ok && c.config){ _aiCfg = c.config; aiuRenderCfgForm(); if(_aiStats) aiuRenderStats(); }
+  }catch(e){}
+  var owner = aiuIsOwner();
+  var fs = $('aiuCfgFs'); if(fs) fs.disabled = !owner;
+  var note = $('aiuCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
+  var pfs = $('aiuPromptFs'); if(pfs) pfs.disabled = !owner;
+  var pnote = $('aiuPromptOwnerNote'); if(pnote) pnote.style.display = owner ? 'none' : '';
+  /* 全员名单（甲）＋口语识别页签数据预加载（失败不挡 AI 页签） */
+  try{ await aiuLoadAllUsers(); aiuRenderUserPick(); }catch(e){}
+  try{ renderAsrPane(); }catch(e){}
+}
+function aiuRenderStats(){
+  var r = _aiStats; if(!r) return;
+  var t = r.totals || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
+  $('aiuTCalls').textContent = t.calls;
+  $('aiuTTokens').textContent = aiuFmtTok((t.inTokens || 0) + (t.outTokens || 0));
+  $('aiuTCost').textContent = aiuFmtYuan(t.costYuan);
+  $('aiuTGuests').textContent = (r.guests && r.guests.calls) || 0;
+  var gd = r.globalToday || {}, gm = r.globalMonth || {};
+  $('aiuGDay').textContent = (gd.count || 0) + ' 次 · ' + aiuFmtYuan(gd.costYuan);
+  $('aiuGMonth').textContent = (gm.count || 0) + ' 次 · ' + aiuFmtYuan(gm.costYuan);
+  /* 按天×模型 */
+  var models = [];
+  var byDay = r.byDayModel || {};
+  Object.keys(byDay).forEach(function(d){ Object.keys(byDay[d] || {}).forEach(function(m){ if(models.indexOf(m) < 0) models.push(m); }); });
+  var maxCell = 0;
+  Object.keys(byDay).forEach(function(d){ Object.keys(byDay[d] || {}).forEach(function(m){ var cc = byDay[d][m]; if(cc && cc.calls > maxCell) maxCell = cc.calls; }); });
+  var head = '<thead><tr><th>日期</th>' + models.map(function(m){ return '<th>' + aiuDot(aiuModelColor(m)) + esc(aiuModelName(m)) + '</th>'; }).join('') + '<th>合计</th></tr></thead>';
+  var rows = (r.days || []).slice().reverse().map(function(d){
+    var dm = byDay[d] || {};
+    var cells = models.map(function(m){ var c = dm[m]; if(!c) return '<td>—</td>'; var heat = maxCell > 0 ? (' style="background:' + aiuTint(aiuModelColor(m), 0.05 + 0.22 * (c.calls / maxCell)) + '"') : ''; return '<td' + heat + '>' + c.calls + ' 次 · ' + aiuFmtYuan(c.costYuan) + '</td>'; }).join('');
+    var dc = 0, dy = 0;
+    models.forEach(function(m){ if(dm[m]){ dc += dm[m].calls; dy += dm[m].costYuan; } });
+    return '<tr><td>' + esc(d) + '</td>' + cells + '<td><b>' + dc + ' 次 · ' + aiuFmtYuan(dy) + '</b></td></tr>';
+  }).join('');
+  $('aiuDayTable').innerHTML = head + '<tbody>' + (rows || '<tr><td>近 7 日暂无调用记录</td></tr>') + '</tbody>';
+  /* 按用户 */
+  var maxCost = 0;
+  (r.byUser || []).forEach(function(u){ if((u.costYuan || 0) > maxCost) maxCost = u.costYuan || 0; });
+  var urows = (r.byUser || []).map(function(u){
+    var dist = Object.keys(u.byModel || {}).map(function(m){ return aiuDot(aiuModelColor(m)) + esc(aiuModelName(m)) + ' ×' + u.byModel[m].calls; }).join('、') || '—';
+    var who = u.type === 'guest' ? '游客（匿名汇总）' : (u.username || u.subject || '');
+    var act = (u.type === 'user' && u.uid) ? '<button class="btn sm ol" onclick="aiUserEdit(\'' + esc(u.uid) + '\',\'' + esc(u.username || '') + '\')">AI 设置</button>' : '';
+    var ratio = maxCost > 0 ? (u.costYuan || 0) / maxCost : 0;
+    var tierStyle = ratio >= 0.66 ? ' style="color:#C2410C;font-weight:800"' : (ratio >= 0.33 ? ' style="color:#8F5E0C;font-weight:700"' : '');
+    var rowStyle = ratio >= 0.66 ? ' style="background:rgba(194,65,12,.045)"' : '';
+    return '<tr' + rowStyle + '><td>' + esc(who) + '</td><td>' + (u.type === 'guest' ? '游客' : '注册') + '</td><td' + tierStyle + '>' + u.calls + '</td><td>' + aiuFmtTok(u.inTokens) + '</td><td>' + aiuFmtTok(u.outTokens) + '</td><td' + tierStyle + '>' + aiuFmtYuan(u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
+  }).join('');
+  $('aiuUserTable').innerHTML = '<thead><tr><th>用户</th><th>身份</th><th>调用</th><th>入 token</th><th>出 token</th><th>金额</th><th>模型分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="8">近 7 日暂无调用记录</td></tr>') + '</tbody>';
+}
+
+/* ---------- 模型链编辑器（档位与单用户共用） ---------- */
+function aiuChainHtml(scope, key, chain){
+  var pool = (_aiCfg && _aiCfg.models) || [];
+  var rows = (chain || []).map(function(id, i){
+    var opts = pool.map(function(m){ return '<option value="' + esc(m.id) + '"' + (m.id === id ? ' selected' : '') + '>' + esc(m.name || m.id) + '</option>'; }).join('');
+    if(!pool.some(function(m){ return m.id === id; })) opts += '<option value="' + esc(id) + '" selected>' + esc(id) + '（已不在池中）</option>';
+    return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><span style="font-size:11px;color:var(--soft);width:52px;flex:none">' + (i === 0 ? '主力' : ('兜底 ' + i)) + '</span>'
+      + '<select data-chain-scope="' + scope + '" data-chain-key="' + key + '" style="flex:1">' + opts + '</select>'
+      + '<button class="btn sm ol" type="button" onclick="aiuChainMove(\'' + scope + '\',\'' + key + '\',' + i + ',-1)">↑</button>'
+      + '<button class="btn sm ol" type="button" onclick="aiuChainMove(\'' + scope + '\',\'' + key + '\',' + i + ',1)">↓</button>'
+      + '<button class="btn sm ol" type="button" onclick="aiuChainDel(\'' + scope + '\',\'' + key + '\',' + i + ')">✕</button></div>';
+  }).join('');
+  return rows + '<button class="btn sm ol" type="button" onclick="aiuChainAdd(\'' + scope + '\',\'' + key + '\')">＋ 往链尾加一个模型</button>';
+}
+function aiuChainRead(scope, key){
+  var out = [];
+  document.querySelectorAll('select[data-chain-scope="' + scope + '"][data-chain-key="' + key + '"]').forEach(function(s){ if(s.value && out.indexOf(s.value) < 0) out.push(s.value); });
+  return out;
+}
+function aiuChainTarget(scope, key){
+  if(scope === 'tier') return _aiCfg.tiers[key].models;
+  return _aiUserChain;
+}
+function aiuChainSet(scope, key, arr){
+  if(scope === 'tier') _aiCfg.tiers[key].models = arr; else _aiUserChain = arr;
+  if(scope === 'tier') aiuRenderCfgForm(true); else aiuRenderUserChain();
+}
+function aiuChainMove(scope, key, i, dir){
+  aiuHarvestCfgSoft();
+  var arr = aiuChainTarget(scope, key).slice();
+  var j = i + dir;
+  if(j < 0 || j >= arr.length) return;
+  var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  aiuChainSet(scope, key, arr);
+}
+function aiuChainDel(scope, key, i){
+  aiuHarvestCfgSoft();
+  var arr = aiuChainTarget(scope, key).slice();
+  arr.splice(i, 1);
+  aiuChainSet(scope, key, arr);
+}
+function aiuChainAdd(scope, key){
+  aiuHarvestCfgSoft();
+  var pool = (_aiCfg && _aiCfg.models) || [];
+  if(!pool.length){ toast('模型池是空的，先加模型', 'err'); return; }
+  var arr = aiuChainTarget(scope, key).slice();
+  var next = pool.map(function(m){ return m.id; }).filter(function(id){ return arr.indexOf(id) < 0; })[0] || pool[0].id;
+  arr.push(next);
+  aiuChainSet(scope, key, arr);
+}
+
+/* ---------- 配置表单 ---------- */
+function aiuRenderCfgForm(keepScroll){
+  if(!_aiCfg) return;
+  $('aiuEnabled').checked = _aiCfg.enabled !== false;
+  /* 模型池 */
+  $('aiuPool').innerHTML = (_aiCfg.models || []).map(function(m, i){
+    return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap">'
+      + '<input data-pool="id" data-i="' + i + '" value="' + esc(m.id) + '" placeholder="模型 id" style="flex:2;min-width:150px">'
+      + '<input data-pool="name" data-i="' + i + '" value="' + esc(m.name || '') + '" placeholder="显示名" style="flex:1;min-width:90px">'
+      + '<input data-pool="inPerM" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.inPerM != null ? m.inPerM : '') + '" placeholder="入价" style="width:84px">'
+      + '<input data-pool="outPerM" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.outPerM != null ? m.outPerM : '') + '" placeholder="出价" style="width:84px">'
+      + '<input data-pool="cachedPerM" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.cachedPerM != null ? m.cachedPerM : '') + '" placeholder="缓存价" style="width:84px">'
+      + '<button class="btn sm ol" type="button" onclick="aiPoolDel(' + i + ')">✕</button></div>';
+  }).join('') || '<div style="font-size:12px;color:var(--soft)">模型池为空</div>';
+  /* 档位 */
+  $('aiuTiers').innerHTML = ['guest', 'user', 'user7d'].map(function(k){
+    var t = (_aiCfg.tiers && _aiCfg.tiers[k]) || { models:[], dailyLimit:0, monthlyCapYuan:0 };
+    return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0"><b style="font-size:13px">' + AI_TIER_LABELS[k] + '</b>'
+      + '<div style="margin:6px 0">' + aiuChainHtml('tier', k, t.models || []) + '</div>'
+      + '<div style="display:flex;gap:12px;flex-wrap:wrap"><label style="font-size:12px;font-weight:400">每日次数 <input data-tier="' + k + '" data-f="dailyLimit" type="number" min="0" max="10000" step="1" value="' + (t.dailyLimit != null ? t.dailyLimit : '') + '" style="width:90px"></label>'
+      + '<label style="font-size:12px;font-weight:400">每月封顶·元 <input data-tier="' + k + '" data-f="monthlyCapYuan" type="number" min="0" max="100000" step="0.1" value="' + (t.monthlyCapYuan != null ? t.monthlyCapYuan : '') + '" style="width:90px"></label></div>'
+      + '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;align-items:center"><label style="font-size:12px;font-weight:400">思考模式 <input data-tier="' + k + '" data-f="thinking" type="checkbox" style="width:auto"' + (t.thinking ? ' checked' : '') + '> 开</label><span style="font-size:11.5px;color:var(--soft)">开思考会变慢、也更贵</span>'
+      + '<label style="font-size:12px;font-weight:400">上下文条数 <input data-tier="' + k + '" data-f="historyLimit" type="number" min="0" max="12" step="1" value="' + (t.historyLimit != null ? t.historyLimit : 6) + '" style="width:70px"></label><span style="font-size:11.5px;color:var(--soft)">追问时带最近几条对话</span></div></div>';
+  }).join('');
+  $('aiuGDayCap').value = _aiCfg.globalDailyCapYuan != null ? _aiCfg.globalDailyCapYuan : 0;
+  $('aiuGMonthCap').value = _aiCfg.globalMonthlyCapYuan != null ? _aiCfg.globalMonthlyCapYuan : 0;
+  $('aiuMaxAsk').value = _aiCfg.maxTokensAsk != null ? _aiCfg.maxTokensAsk : 1200;
+  $('aiuMaxAna').value = _aiCfg.maxTokensAnalyze != null ? _aiCfg.maxTokensAnalyze : 900;
+  aiuRenderPrompts();
+}
+function aiPoolRead(){
+  var byIdx = {};
+  document.querySelectorAll('input[data-pool]').forEach(function(inp){
+    var i = inp.getAttribute('data-i'), f = inp.getAttribute('data-pool');
+    byIdx[i] = byIdx[i] || {};
+    byIdx[i][f] = inp.value;
+  });
+  return Object.keys(byIdx).sort(function(a, b){ return a - b; }).map(function(i){
+    var r = byIdx[i];
+    return { id:(r.id || '').trim(), name:(r.name || '').trim(),
+      inPerM: Math.max(0, Number(r.inPerM) || 0), outPerM: Math.max(0, Number(r.outPerM) || 0),
+      cachedPerM: (r.cachedPerM === '' || r.cachedPerM == null) ? null : Math.max(0, Number(r.cachedPerM) || 0) };
+  }).filter(function(m){ return m.id; });
+}
+function aiPoolAdd(){
+  aiuHarvestCfgSoft();
+  _aiCfg.models.push({ id:'', name:'', inPerM:0, outPerM:0, cachedPerM:null });
+  aiuRenderCfgForm(true);
+}
+function aiPoolDel(i){
+  aiuHarvestCfgSoft();
+  _aiCfg.models.splice(i, 1);
+  aiuRenderCfgForm(true);
+}
+/* 把表单当前值收回 _aiCfg（链编辑/池增删前调用，避免重渲丢未保存编辑）；keepScroll 参数仅占位 */
+function aiuHarvestCfgSoft(){
+  if(!_aiCfg || !$('aiuPool')) return;
+  try{
+    _aiCfg.enabled = $('aiuEnabled').checked;
+    var pool = aiPoolRead();
+    if(pool.length) _aiCfg.models = pool;
+    ['guest', 'user', 'user7d'].forEach(function(k){
+      if(!_aiCfg.tiers[k]) _aiCfg.tiers[k] = { models:[], dailyLimit:0, monthlyCapYuan:0 };
+      _aiCfg.tiers[k].models = aiuChainRead('tier', k);
+      var d = document.querySelector('input[data-tier="' + k + '"][data-f="dailyLimit"]');
+      var c = document.querySelector('input[data-tier="' + k + '"][data-f="monthlyCapYuan"]');
+      var th = document.querySelector('input[data-tier="' + k + '"][data-f="thinking"]');
+      var hl = document.querySelector('input[data-tier="' + k + '"][data-f="historyLimit"]');
+      if(d) _aiCfg.tiers[k].dailyLimit = Math.max(0, Math.floor(Number(d.value) || 0));
+      if(c) _aiCfg.tiers[k].monthlyCapYuan = Math.max(0, Number(c.value) || 0);
+      if(th) _aiCfg.tiers[k].thinking = !!th.checked;
+      if(hl) _aiCfg.tiers[k].historyLimit = Math.min(12, Math.max(0, Math.floor(Number(hl.value) || 0)));
+    });
+    _aiCfg.globalDailyCapYuan = Math.max(0, Number($('aiuGDayCap').value) || 0);
+    _aiCfg.globalMonthlyCapYuan = Math.max(0, Number($('aiuGMonthCap').value) || 0);
+    _aiCfg.maxTokensAsk = Number($('aiuMaxAsk').value) || 1200;
+    _aiCfg.maxTokensAnalyze = Number($('aiuMaxAna').value) || 900;
+  }catch(e){}
+}
+async function aiCfgSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
+  aiuHarvestCfgSoft();
+  var pool = aiPoolRead();
+  if(!pool.length){ toast('模型池不能为空', 'err'); return; }
+  var tiers = {};
+  ['guest', 'user', 'user7d'].forEach(function(k){ tiers[k] = { models:_aiCfg.tiers[k].models, dailyLimit:_aiCfg.tiers[k].dailyLimit, monthlyCapYuan:_aiCfg.tiers[k].monthlyCapYuan, thinking:!!_aiCfg.tiers[k].thinking, historyLimit:(_aiCfg.tiers[k].historyLimit != null ? Math.min(12, Math.max(0, Math.floor(Number(_aiCfg.tiers[k].historyLimit) || 0))) : 6) }; });
+  var patch = { enabled:_aiCfg.enabled, models:pool, tiers:tiers,
+    globalDailyCapYuan:_aiCfg.globalDailyCapYuan, globalMonthlyCapYuan:_aiCfg.globalMonthlyCapYuan,
+    maxTokensAsk:_aiCfg.maxTokensAsk, maxTokensAnalyze:_aiCfg.maxTokensAnalyze };
+  try{
+    var r = await callSieleAi({ action:'setAiConfig', sessionToken: aiuToken(), config: patch });
+    if(r && r.ok){ _aiCfg = r.config || _aiCfg; aiuRenderCfgForm(); toast('AI 配置已保存'); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+/* ---------- 提示词编辑（v2.3 契约：ai_config.prompts={ask,analyze}；未存回落内置默认，getAiConfig 回显生效全文＋各自 isDefault；恢复默认＝对应份传 null；单份上限 4000 字） ---------- */
+function aiuPromptPart(p){
+  if(p == null) return { text:'', isDefault:true };
+  if(typeof p === 'string') return { text:p, isDefault:false };
+  var t = p.text != null ? p.text : (p.content != null ? p.content : (p.prompt != null ? p.prompt : ''));
+  return { text:t, isDefault:!!p.isDefault };
+}
+function aiuRenderPrompts(){
+  if(!_aiCfg || !$('aiuPromptAsk') || !$('aiuPromptAna')) return;
+  var pr = _aiCfg.prompts || {};
+  var a = aiuPromptPart(pr.ask), n = aiuPromptPart(pr.analyze);
+  $('aiuPromptAsk').value = a.text;
+  $('aiuPromptAna').value = n.text;
+  $('aiuPromptAskDef').textContent = a.isDefault ? '内置默认' : '已自定义';
+  $('aiuPromptAnaDef').textContent = n.isDefault ? '内置默认' : '已自定义';
+  aiuPromptCount();
+}
+function aiuPromptCount(){
+  [['aiuPromptAsk', 'aiuPromptAskCnt'], ['aiuPromptAna', 'aiuPromptAnaCnt']].forEach(function(pair){
+    var ta = $(pair[0]), cnt = $(pair[1]);
+    if(!ta || !cnt) return;
+    var n = (ta.value || '').length;
+    cnt.textContent = n + ' / 4000';
+    cnt.style.color = n > 4000 ? '#C2410C' : '';
+    cnt.style.fontWeight = n > 4000 ? '700' : '';
+  });
+}
+async function aiPromptSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改提示词', 'err'); return; }
+  var ask = $('aiuPromptAsk').value, ana = $('aiuPromptAna').value;
+  if(ask.length > 4000 || ana.length > 4000){ toast('提示词单份上限 4000 字，请先删减', 'err'); return; }
+  try{
+    var r = await callSieleAi({ action:'setAiConfig', sessionToken: aiuToken(), config: { prompts: { ask: ask, analyze: ana } } });
+    if(r && r.ok){
+      if(r.config){ _aiCfg = r.config; aiuRenderPrompts(); }
+      else { $('aiuPromptAskDef').textContent = '已自定义'; $('aiuPromptAnaDef').textContent = '已自定义'; }
+      toast('提示词已保存，立即生效');
+    }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+async function aiPromptRestore(which){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改提示词', 'err'); return; }
+  if(!window.confirm('恢复为内置默认提示词？当前这份的自定义内容会被清掉。')) return;
+  var p = {}; p[which] = null;
+  try{
+    var r = await callSieleAi({ action:'setAiConfig', sessionToken: aiuToken(), config: { prompts: p } });
+    if(r && r.ok){
+      if(r.config){ _aiCfg = r.config; aiuRenderPrompts(); }
+      else {
+        try{ var c = await callSieleAi({ action:'getAiConfig', sessionToken: aiuToken() }); if(c && c.ok && c.config){ _aiCfg = c.config; aiuRenderPrompts(); } }catch(e2){}
+      }
+      toast('已恢复内置默认');
+    }
+    else toast('恢复失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('恢复失败：' + (e.message || String(e)), 'err'); }
+}
+
+/* ---------- 单用户设置 ---------- */
+async function aiUserEdit(uid, username){
+  _aiUserSel = { uid:uid, username:username || '' };
+  $('aiuUserCard').style.display = '';
+  $('aiuUserName').textContent = (username || uid);
+  $('aiuUserEff').textContent = '正在读取…';
+  var owner = aiuIsOwner();
+  $('aiuUserFs').disabled = !owner;
+  $('aiuUserOwnerNote').style.display = owner ? 'none' : '';
+  try{
+    var r = await callSieleAi({ action:'getAiUserLimit', sessionToken: aiuToken(), targetUid: uid });
+    if(!r || !r.ok){ $('aiuUserEff').textContent = '读取失败：' + ((r && r.code) || '未知'); return; }
+    var ov = r.override || {};
+    var ef = r.effective || {};
+    _aiUserChain = Array.isArray(ov.models) ? ov.models.slice() : [];
+    var mode = ov.models == null ? 'inherit' : (ov.models.length === 0 ? 'disable' : 'custom');
+    document.querySelectorAll('input[name="aiuMode"]').forEach(function(rd){ rd.checked = rd.value === mode; });
+    $('aiuUserDaily').value = ov.dailyLimit != null ? ov.dailyLimit : '';
+    $('aiuUserCap').value = ov.monthlyCapYuan != null ? ov.monthlyCapYuan : '';
+    $('aiuUserHist').value = ov.historyLimit != null ? ov.historyLimit : '';
+    var thinkMode = ov.thinking == null ? 'inherit' : (ov.thinking ? 'on' : 'off');
+    document.querySelectorAll('input[name="aiuThink"]').forEach(function(rd){ rd.checked = rd.value === thinkMode; });
+    var tierName = AI_TIER_LABELS[ef.tier] || ef.tier || '';
+    var effModels = (ef.models || []).map(aiuModelName).join(' → ') || '（无，等于禁用）';
+    $('aiuUserEff').innerHTML = '当前生效：档位 <b>' + esc(tierName) + '</b> · 模型链 ' + esc(effModels) + ' · 每日 ' + esc(ef.dailyLimit != null ? ef.dailyLimit : '—') + ' 次 · 每月封顶 ' + esc(ef.monthlyCapYuan != null ? ('¥' + ef.monthlyCapYuan) : '—')
+      + (ef.thinking != null ? (' · 思考' + (ef.thinking ? '开' : '关')) : '') + (ef.historyLimit != null ? (' · 上下文 ' + ef.historyLimit + ' 条') : '')
+      + '<br>个人覆盖：' + (ov && (ov.models != null || ov.dailyLimit != null || ov.monthlyCapYuan != null || ov.thinking != null || ov.historyLimit != null) ? '有（见下方表单）' : '无，全部继承档位');
+    aiuRenderUserChain();
+    aiUserModeChange();
+  }catch(e){ $('aiuUserEff').textContent = '读取失败：' + (e.message || String(e)); }
+}
+function aiuRenderUserChain(){
+  var mode = (document.querySelector('input[name="aiuMode"]:checked') || {}).value || 'inherit';
+  $('aiuUserChain').innerHTML = mode === 'custom' ? aiuChainHtml('user', 'u', _aiUserChain) : '';
+}
+function aiUserModeChange(){ aiuRenderUserChain(); }
+async function aiUserSave(){
+  if(!_aiUserSel){ toast('先选一位用户', 'err'); return; }
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改个人设置', 'err'); return; }
+  var mode = (document.querySelector('input[name="aiuMode"]:checked') || {}).value || 'inherit';
+  var models = mode === 'inherit' ? null : (mode === 'disable' ? [] : aiuChainRead('user', 'u'));
+  if(mode === 'custom' && !models.length){ toast('自定义模型集不能为空（要禁用请选「禁用 API」）', 'err'); return; }
+  var d = $('aiuUserDaily').value, c = $('aiuUserCap').value;
+  var thv = (document.querySelector('input[name="aiuThink"]:checked') || {}).value || 'inherit';
+  var hv = $('aiuUserHist').value;
+  try{
+    var r = await callSieleAi({ action:'setAiUserLimit', sessionToken: aiuToken(), targetUid: _aiUserSel.uid,
+      dailyLimit: d === '' ? null : Math.max(0, Math.floor(Number(d) || 0)),
+      monthlyCapYuan: c === '' ? null : Math.max(0, Number(c) || 0),
+      models: models,
+      thinking: thv === 'inherit' ? null : (thv === 'on'),
+      historyLimit: hv === '' ? null : Math.min(12, Math.max(0, Math.floor(Number(hv) || 0))) });
+    if(r && r.ok){ toast('个人设置已保存'); aiUserEdit(_aiUserSel.uid, _aiUserSel.username); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+async function aiUserClear(){
+  if(!_aiUserSel){ toast('先选一位用户', 'err'); return; }
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改个人设置', 'err'); return; }
+  try{
+    var r = await callSieleAi({ action:'setAiUserLimit', sessionToken: aiuToken(), targetUid: _aiUserSel.uid, dailyLimit: null, monthlyCapYuan: null, models: null, thinking: null, historyLimit: null });
+    if(r && r.ok){ toast('已清除个人设置，回到档位默认'); aiUserEdit(_aiUserSel.uid, _aiUserSel.username); }
+    else toast('清除失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('清除失败：' + (e.message || String(e)), 'err'); }
+}
+
+/* ---------- 语义色（站长口径：纸面底不变、色彩只落数据与标识；无左侧竖线） ---------- */
+var AIU_MODEL_COLORS = ['#D2542C', '#2E7D6B', '#494D9C', '#9E3A54', '#8F5E0C', '#1E7263', '#7C5CBF', '#0E7C86'];
+function aiuModelColor(id){
+  var h = 0, s = String(id || '');
+  for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return AIU_MODEL_COLORS[Math.abs(h) % AIU_MODEL_COLORS.length];
+}
+function aiuTint(hex, a){
+  var n = parseInt(String(hex).slice(1), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function aiuDot(color){ return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + color + ';margin-right:5px;vertical-align:1px"></span>'; }
+
+/* ---------- 全员名单（甲：没用过的人也能先行设置；数据源＝后台用户列表 adminListUsers，与用户管理页同源） ---------- */
+var _aiAllUsers = null;
+async function aiuLoadAllUsers(){
+  if(_aiAllUsers) return _aiAllUsers;
+  var r = await callSieleAuth({ action:'adminListUsers', sessionToken: aiuToken() });
+  if(!r || !r.ok) throw new Error((r && r.code) || '用户列表读取失败');
+  _aiAllUsers = r.users || (r.data && r.data.users) || [];
+  return _aiAllUsers;
+}
+function aiuFillUserPick(selId, qId){
+  var sel = $(selId); if(!sel) return;
+  var q = (($(qId) && $(qId).value) || '').trim().toLowerCase();
+  var cur = sel.value;
+  var list = (_aiAllUsers || []).filter(function(u){ return u && u.uid && (!q || String(u.username || '').toLowerCase().indexOf(q) >= 0); });
+  sel.innerHTML = list.map(function(u){ return '<option value="' + esc(u.uid) + '">' + esc(u.username || u.uid) + (u.role === 'owner' ? ' · 最高管理员' : (u.role === 'admin' ? ' · 管理员' : '')) + '</option>'; }).join('') || '<option value="">无匹配用户</option>';
+  if(cur && list.some(function(u){ return u.uid === cur; })) sel.value = cur;
+}
+function aiuRenderUserPick(){ aiuFillUserPick('aiuUserPick', 'aiuUserPickQ'); }
+function aiuPickedUser(selId){
+  var sel = $(selId); if(!sel || !sel.value) return null;
+  var found = (_aiAllUsers || []).find(function(u){ return u.uid === sel.value; });
+  if(found) return found;
+  var opt = sel.options[sel.selectedIndex];
+  return { uid: sel.value, username: opt ? opt.textContent : sel.value };
+}
+function aiuOpenPickedUser(){
+  var u = aiuPickedUser('aiuUserPick');
+  if(!u){ toast('先选一位用户', 'err'); return; }
+  aiUserEdit(u.uid, u.username);
+  var card = $('aiuUserCard'); if(card && card.scrollIntoView) card.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+/* ---------- 页签：AI 答疑／口语识别 ---------- */
+function aiuTab(name){
+  var asr = name === 'asr';
+  $('aiuPaneAi').hidden = asr;
+  $('aiuPaneAsr').hidden = !asr;
+  $('aiuTabAi').className = 'btn sm' + (asr ? ' ol' : '');
+  $('aiuTabAsr').className = 'btn sm' + (asr ? '' : ' ol');
+  if(asr) renderAsrPane();
+}
+
+/* ---------- 口语识别（ASR）管控：数据走 siele-auth r16（联调后置）；三态口径与 AI 侧一致——dailyLimit：null=继承全局默认、0=禁用、正数=个人上限 ---------- */
+var _asrStats = null, _asrCfg = null, _asrUserSel = null;
+function asrFmtDur(sec){
+  sec = Math.max(0, Math.round(Number(sec || 0)));
+  if(sec >= 3600) return (Math.round(sec / 360) / 10) + ' 小时';
+  if(sec >= 60) return Math.round(sec / 60) + ' 分钟';
+  return sec + ' 秒';
+}
+async function renderAsrPane(){
+  var owner = aiuIsOwner();
+  try{
+    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken() });
+    if(r && r.ok){ _asrStats = r; asrRenderStats(); }
+    else { $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
+  }catch(e){ $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+  try{
+    var c = await callSieleAuth({ action:'getAsrConfig', sessionToken: aiuToken() });
+    if(c && c.ok && c.config){ _asrCfg = c.config; asrRenderCfgForm(); }
+  }catch(e){}
+  var fs = $('asrCfgFs'); if(fs) fs.disabled = !owner;
+  var note = $('asrCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
+  try{ await aiuLoadAllUsers(); asrRenderUserPick(); }catch(e){}
+}
+function asrRenderStats(){
+  var r = _asrStats; if(!r) return;
+  var t = r.totals || { calls:0, audioSec:0 };
+  $('asrTCalls').textContent = t.calls;
+  $('asrTSec').textContent = asrFmtDur(t.audioSec);
+  var days = [];
+  if(Array.isArray(r.byDay)) days = r.byDay.map(function(d){ return { date:d.date || d.day || '', calls:d.calls || 0, audioSec:d.audioSec || 0 }; });
+  else if(r.byDay) days = Object.keys(r.byDay).map(function(k){ var d = r.byDay[k] || {}; return { date:k, calls:d.calls || 0, audioSec:d.audioSec || 0 }; });
+  days.sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+  var maxC = 0;
+  days.forEach(function(d){ if(d.calls > maxC) maxC = d.calls; });
+  var drows = days.map(function(d){
+    var heat = maxC > 0 ? (' style="background:rgba(194,65,12,' + (0.04 + 0.18 * (d.calls / maxC)).toFixed(3) + ')"') : '';
+    return '<tr><td>' + esc(d.date) + '</td><td' + heat + '>' + d.calls + ' 次</td><td>' + asrFmtDur(d.audioSec) + '</td></tr>';
+  }).join('');
+  $('asrDayTable').innerHTML = '<thead><tr><th>日期</th><th>调用</th><th>总时长</th></tr></thead><tbody>' + (drows || '<tr><td colspan="3">近 7 日暂无识别记录</td></tr>') + '</tbody>';
+  var maxU = 0;
+  (r.byUser || []).forEach(function(u){ if((u.calls || 0) > maxU) maxU = u.calls || 0; });
+  var urows = (r.byUser || []).map(function(u){
+    var ratio = maxU > 0 ? (u.calls || 0) / maxU : 0;
+    var cStyle = ratio >= 0.66 ? ' style="color:#C2410C;font-weight:800"' : (ratio >= 0.33 ? ' style="color:#8F5E0C;font-weight:700"' : '');
+    var act = u.uid ? '<button class="btn sm ol" onclick="asrUserEdit(\'' + esc(u.uid) + '\',\'' + esc(u.username || '') + '\')">ASR 设置</button>' : '';
+    return '<tr><td>' + esc(u.username || u.uid || '') + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.audioSec) + '</td><td>' + act + '</td></tr>';
+  }).join('');
+  $('asrUserTable').innerHTML = '<thead><tr><th>用户</th><th>调用</th><th>总时长</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="4">近 7 日暂无识别记录</td></tr>') + '</tbody>';
+}
+function asrRenderCfgForm(){
+  if(!_asrCfg) return;
+  $('asrEnabled').checked = _asrCfg.enabled !== false;
+  $('asrDefDaily').value = _asrCfg.dailyLimit != null ? _asrCfg.dailyLimit : 0;
+}
+async function asrCfgSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
+  var patch = { enabled: $('asrEnabled').checked, dailyLimit: Math.max(0, Math.floor(Number($('asrDefDaily').value) || 0)) };
+  try{
+    var r = await callSieleAuth({ action:'setAsrConfig', sessionToken: aiuToken(), config: patch });
+    if(r && r.ok){ _asrCfg = r.config || patch; asrRenderCfgForm(); toast('口语识别配置已保存'); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+function asrRenderUserPick(){ aiuFillUserPick('asrUserPick', 'asrUserPickQ'); }
+function asrOpenPickedUser(){
+  var u = aiuPickedUser('asrUserPick');
+  if(!u){ toast('先选一位用户', 'err'); return; }
+  asrUserEdit(u.uid, u.username);
+  var card = $('asrUserCard'); if(card && card.scrollIntoView) card.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+async function asrUserEdit(uid, username){
+  _asrUserSel = { uid:uid, username:username || '' };
+  $('asrUserCard').style.display = '';
+  $('asrUserName').textContent = username || uid;
+  $('asrUserEff').textContent = '正在读取…';
+  var owner = aiuIsOwner();
+  $('asrUserFs').disabled = !owner;
+  $('asrUserOwnerNote').style.display = owner ? 'none' : '';
+  try{
+    var r = await callSieleAuth({ action:'getAsrUserLimit', sessionToken: aiuToken(), targetUid: uid });
+    if(!r || !r.ok){ $('asrUserEff').textContent = '读取失败：' + ((r && r.code) || '未知'); return; }
+    var ov = r.userLimit || null;
+    var ef = r.effective || {};
+    var mode = !ov ? 'inherit' : (ov.disabled ? 'disable' : (ov.dailyLimit != null ? 'custom' : 'inherit'));
+    document.querySelectorAll('input[name="asrMode"]').forEach(function(rd){ rd.checked = rd.value === mode; });
+    $('asrUserDaily').value = (ov && ov.dailyLimit != null) ? ov.dailyLimit : '';
+    var effTxt = ef.disabled ? '已禁用' : (ef.dailyLimit == null ? '不限' : ('每日 ' + ef.dailyLimit + ' 次'));
+    var ovTxt = !ov ? '无，继承全局默认' : ('有：' + (ov.disabled ? '已禁用' : (ov.dailyLimit != null ? ('每日 ' + ov.dailyLimit + ' 次') : '继承全局默认')));
+    $('asrUserEff').innerHTML = '当前生效：<b>' + esc(effTxt) + '</b>' + (r.config && r.config.enabled === false ? '（总开关关闭中，全员不可用）' : '')
+      + '<br>个人覆盖：' + ovTxt;
+    asrUserModeChange();
+  }catch(e){ $('asrUserEff').textContent = '读取失败：' + (e.message || String(e)); }
+}
+function asrUserModeChange(){
+  var mode = (document.querySelector('input[name="asrMode"]:checked') || {}).value || 'inherit';
+  var wrap = $('asrUserDailyWrap'); if(wrap) wrap.style.opacity = mode === 'custom' ? '' : '.45';
+  var inp = $('asrUserDaily'); if(inp) inp.disabled = mode !== 'custom';
+}
+async function asrUserSave(){
+  if(!_asrUserSel){ toast('先选一位用户', 'err'); return; }
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改个人设置', 'err'); return; }
+  var mode = (document.querySelector('input[name="asrMode"]:checked') || {}).value || 'inherit';
+  var dailyLimit = null, disabled = false;
+  if(mode === 'disable'){ disabled = true; }
+  else if(mode === 'custom'){ dailyLimit = Math.max(1, Math.floor(Number($('asrUserDaily').value) || 0)); }
+  if(mode === 'custom' && !dailyLimit){ toast('自定义上限要填一个正整数', 'err'); return; }
+  try{
+    var r = await callSieleAuth({ action:'setAsrUserLimit', sessionToken: aiuToken(), targetUid: _asrUserSel.uid, dailyLimit: dailyLimit, disabled: disabled });
+    if(r && r.ok){ toast('ASR 个人设置已保存'); asrUserEdit(_asrUserSel.uid, _asrUserSel.username); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+async function asrUserClear(){
+  if(!_asrUserSel){ toast('先选一位用户', 'err'); return; }
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改个人设置', 'err'); return; }
+  try{
+    var r = await callSieleAuth({ action:'setAsrUserLimit', sessionToken: aiuToken(), targetUid: _asrUserSel.uid, dailyLimit: null, disabled: false });
+    if(r && r.ok){ toast('已清除个人设置，回到全局默认'); asrUserEdit(_asrUserSel.uid, _asrUserSel.username); }
+    else toast('清除失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('清除失败：' + (e.message || String(e)), 'err'); }
+}
+</script>
+
 <script src="admin-opt.js"></script>
 </body>
 </html>
