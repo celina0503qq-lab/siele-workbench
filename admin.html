@@ -672,7 +672,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 <!-- ============ 应用主体 ============ -->
 <div class="mtop" id="mtop" style="display:none">
   <div class="mlogo">Ñ</div><h1>Ánimo 西班牙语学苑</h1>
-  <button class="msync" onclick="returnToWorkbench()" title="学习工作台">🏠</button>
+  <button class="msync" onclick="returnToWorkbench()" title="学习工作台"><svg class="icn" aria-hidden="true"><use href="#ic-house"></use></svg></button>
   <button class="msync" id="msyncBtn" onclick="go('sync')" title="云同步"><svg class="icn" aria-hidden="true"><use href="#ic-cloud"></use></svg></button>
   <button class="mburger" onclick="toggleDrawer(true)">☰</button>
 </div>
@@ -738,7 +738,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 </section>
 
 <section class="page" id="pg-mainview">
-  <div class="tb"><div><h2><svg class="icn" aria-hidden="true"><use href="#ic-globe-with-meridians"></use></svg> 主站口径</h2><div class="d">数据源：getData 全量词库/题库 + 主站快照增量（只读视图，不影响现有管理功能）</div></div>
+  <div class="tb"><div><h2><svg class="icn" aria-hidden="true"><use href="#ic-globe-with-meridians"></use></svg> 主站口径</h2><div class="d">主站工作台的完整词库与题库数据（只读视图，不影响现有管理功能）</div></div>
     <div><button class="btn" onclick="loadMainView(true)">🔄 刷新数据</button></div></div>
   <div id="mvStatus" class="d" style="margin:8px 0">尚未加载——点「刷新数据」开始拉取（词库+题库共 8 个数据集）</div>
   <div id="mvBody" style="display:none">
@@ -838,7 +838,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="card">
       <h3><span class="ic">📥</span>导入学习数据</h3>
       <div class="dropzone" id="dropzone" onclick="document.getElementById('impFile').click()">
-        <span class="big">📄</span>点击选择或拖拽文件到此处<br>
+        <span class="big"><svg class="icn" aria-hidden="true" style="width:32px;height:32px;vertical-align:-6px"><use href="#ic-package"/></svg></span>点击选择或拖拽文件到此处<br>
         <span style="font-size:11px">支持 .json（完整备份 / 单词 / 题目数组）与 .csv（单词表）</span>
       </div>
       <input type="file" id="impFile" accept=".json,.csv,.txt" class="hide" onchange="handleImportFile(this.files[0]);this.value=''">
@@ -853,7 +853,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div style="font-size:12.5px;color:var(--soft);margin-bottom:12px;line-height:1.7">备份包含：全部单词、题目、复习记录、复习计划、掌握度与设置。建议每周备份一次，文件可在上方导入区恢复（可选「合并」或「完全覆盖」两种模式）。<br><b>注意</b>：这里备份的是后台数据（词库/题库/复习/计划）；主站工作台的刷题正确率、连续打卡、错题集等进度不在此备份内——它们登录账号后自动云同步，也可在主站仪表盘「快捷操作」卡点「导出备份」按钮单独导出。</div>
       <div style="display:flex;flex-direction:column;gap:9px">
         <button class="btn" onclick="exportBackup()"><svg class="icn" aria-hidden="true"><use href="#ic-floppy-disk"></use></svg> 导出完整备份（JSON）</button>
-        <button class="btn a" onclick="exportWordsCSV()">📋 导出单词表（CSV，可用 Excel 打开）</button>
+        <button class="btn ol" onclick="exportWordsCSV()">📋 导出单词表（CSV，可用 Excel 打开）</button>
       </div>
       <div id="lastBackupInfo" style="font-size:11px;color:var(--soft);margin-top:11px"></div>
     </div>
@@ -1013,7 +1013,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="tb">
     <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-busts-in-silhouette"></use></svg> 用户管理</h2><div class="d">账号、角色、注册来源、最近登录记录与邀请码管理</div></div>
     <div class="acts">
-      <button class="btn sm t" onclick="renderAdminUsers()">⟳ 刷新用户</button>
+      <button class="btn sm gh" onclick="renderAdminUsers()">⟳ 刷新用户</button>
       <button class="btn sm gh" onclick="renderAdminInvites()">⟳ 刷新邀请码</button>
     </div>
   </div>
@@ -2151,13 +2151,13 @@ async function renderEmailBindPage(){
     const ses=cloudSession();
     if(!ses||!ses.sessionToken){if(st)st.textContent='登录状态已过期，请重新登录。';return;}
     const r=await callSieleAuth({action:'getMyEmail',sessionToken:ses.sessionToken});
-    if(!r.ok){if(st)st.textContent='读取失败：'+cloudAuthMessage(r.code);return;}
+    if(!r.ok){if(st)st.innerHTML='读取失败：'+cloudAuthMessage(r.code)+' <button class="btn xs gh" onclick="renderEmailBindPage()">重试</button>';return;}
     _ebBound=!!r.bound;
     if(st)st.innerHTML=r.bound?('已绑定邮箱：<b>'+esc(r.emailMasked||'')+'</b>（如需更换，在下方填写新邮箱）'):'尚未绑定邮箱。绑定后可用邮箱找回密码，也是以后账号迁移的凭据之一。';
     var t=$('ebFormTitle');if(t)t.textContent=r.bound?'更换绑定邮箱':'绑定邮箱';
     var pw=$('f_eb_pwd');if(pw)pw.style.display=r.bound?'':'none';
     var sb=$('ebSubmit');if(sb)sb.textContent=r.bound?'✅ 确认换绑':'✅ 确认绑定';
-  }catch(e){ if(st)st.textContent='无法连接账号服务，请检查网络或稍后再试'; }
+  }catch(e){ if(st)st.innerHTML='无法连接账号服务，请检查网络或稍后再试 <button class="btn xs gh" onclick="renderEmailBindPage()">重试</button>'; }
 }
 async function doSendEmailCode(){
   const email=($('ebEmail').value||'').trim();
@@ -2933,16 +2933,16 @@ function renderWords(){
         ? '<span class="mut" style="font-size:10px">只读</span>'
         : '<div class="rowacts"><button class="btn xs gh" onclick="openWordForm(\''+w.id+'\')">编辑</button><button class="btn xs dgr" onclick="delWord(\''+w.id+'\')">删除</button></div>';
       return '<tr data-src="'+w.src+'" data-id="'+esc(w.id)+'">'+
-        '<td>'+(view==='user'?'<input type="checkbox" '+(W.sel.has(w.id)?'checked':'')+' onchange="wSel(\''+w.id+'\',this.checked)">':'')+'</td>'+
+        '<td data-l="选择">'+(view==='user'?'<input type="checkbox" '+(W.sel.has(w.id)?'checked':'')+' onchange="wSel(\''+w.id+'\',this.checked)">':'')+'</td>'+
         '<td data-l="单词"><span class="es">'+esc(w.es)+'</span> <span class="mut">'+esc(w.pos||'')+'</span></td>'+
         '<td data-l="释义">'+esc(w.zh||'')+'</td>'+
-        '<td class="ellip hide-m" title="'+esc(w.ex||'')+'"><span class="mut">'+esc(w.ex||'')+'</span></td>'+
+        '<td class="ellip" data-l="例句" title="'+esc(w.ex||'')+'"><span class="mut">'+esc(w.ex||'')+'</span></td>'+
         '<td data-l="等级"><span class="tm l'+w.lvl+'">'+w.lvl+'</span></td>'+
         '<td data-l="掌握度"><span class="stars" title="点击修改掌握度">'+[1,2,3].map(function(n){return '<span class="'+((w.mastery||0)>=n?'':'off')+'" onclick="setMastery(\''+w.id+'\','+n+')">★</span>';}).join('')+'</span></td>'+
-        '<td><span class="bdg '+(isSeed?'seed':'user')+'" style="font-size:10px">'+(isSeed?'种子':'用户')+'</span></td>'+
-        '<td>'+rowActions+'</td></tr>';
+        '<td data-l="来源"><span class="bdg '+(isSeed?'seed':'user')+'" style="font-size:10px">'+(isSeed?'种子':'用户')+'</span></td>'+
+        '<td data-l="操作">'+rowActions+'</td></tr>';
     }).join('')
-    :'<tr><td colspan="8"><div class="empty"><span class="big">📭</span>没有符合条件的单词</div></td></tr>')+'</tbody>';
+    :'<tr><td colspan="8"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>没有符合条件的单词</div></td></tr>')+'</tbody>';
   renderPgn($('wPgn'),pgInfo.total,pgInfo.pages,W,'wJump');
   $('wBatchDel').classList.toggle('hide',!(view==='user' && W.sel.size));
   $('wBatchDel').textContent='🗑 删除选中('+W.sel.size+')';
@@ -3039,8 +3039,8 @@ function renderQuiz(){
       '<td data-l="等级"><span class="tm l'+q.lvl+'">'+q.lvl+'</span></td>'+
       '<td data-l="题型"><span class="tm ta">'+(QTYPES[q.type]||q.type)+'</span></td>'+
       '<td data-l="状态">'+(q.done?(q.correct?'<span class="tm tg">✓ 答对</span>':'<span class="tm tr2">✗ 答错</span>'):'<span class="tm tk">未作答</span>')+'</td>'+
-      '<td><div class="rowacts"><button class="btn xs t" onclick="doQuiz(\''+q.id+'\')">作答</button><button class="btn xs gh" onclick="openQuizForm(\''+q.id+'\')">编辑</button><button class="btn xs dgr" onclick="delQuiz(\''+q.id+'\')">删除</button></div></td></tr>').join('')
-    :'<tr><td colspan="6"><div class="empty"><span class="big">📭</span>没有符合条件的题目</div></td></tr>')+'</tbody>';
+      '<td data-l="操作"><div class="rowacts"><button class="btn xs t" onclick="doQuiz(\''+q.id+'\')">作答</button><button class="btn xs gh" onclick="openQuizForm(\''+q.id+'\')">编辑</button><button class="btn xs dgr" onclick="delQuiz(\''+q.id+'\')">删除</button></div></td></tr>').join('')
+    :'<tr><td colspan="6"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>没有符合条件的题目</div></td></tr>')+'</tbody>';
   renderPgn($('qPgn'),total,pages,Q,'qJump');
 }
 function doQuiz(id){
@@ -3117,8 +3117,8 @@ function renderRevs(){
       '<td data-l="数量">'+(r.count||'—')+'</td>'+
       '<td data-l="时长">'+(r.minutes||'—')+'</td>'+
       '<td class="hide-m mut ellip" style="max-width:160px">'+esc(r.note||'')+'</td>'+
-      '<td><div class="rowacts"><button class="btn xs gh" onclick="openRevForm(\''+r.id+'\')">编辑</button><button class="btn xs dgr" onclick="delRev(\''+r.id+'\')">删除</button></div></td></tr>').join('')
-    :'<tr><td colspan="7"><div class="empty"><span class="big">📭</span>暂无复习记录，点击右上角「添加记录」</div></td></tr>')+'</tbody>';
+      '<td data-l="操作"><div class="rowacts"><button class="btn xs gh" onclick="openRevForm(\''+r.id+'\')">编辑</button><button class="btn xs dgr" onclick="delRev(\''+r.id+'\')">删除</button></div></td></tr>').join('')
+    :'<tr><td colspan="7"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>暂无复习记录，点击右上角「添加记录」</div></td></tr>')+'</tbody>';
   renderPgn($('rPgn'),total,pages,R,'rJump');
 }
 function delRev(id){
@@ -3204,8 +3204,8 @@ function renderPlans(){
       '<td data-l="进度" style="min-width:150px"><div style="display:flex;align-items:center;gap:8px"><div class="pbar" style="flex:1"><i class="t" style="width:'+pct+'%"></i></div><span style="font-size:11px;white-space:nowrap">'+(p.done||0)+'/'+p.target+'</span></div>'+
         '<div style="display:flex;gap:5px;margin-top:4px" data-plan-id="'+_wbAttrEsc(p.id)+'">'+(_wbSafePlanId(p.id)?'<button class="btn xs gh" data-wact="abm">−1</button><button class="btn xs t" data-wact="abp">＋1 打卡</button>':'')+'</div></td>'+
       '<td data-l="状态">'+stTag[planStatus(p)]+'</td>'+
-      '<td><div class="rowacts" data-plan-id="'+_wbAttrEsc(p.id)+'">'+(_wbSafePlanId(p.id)?'<button class="btn xs gh" data-wact="aed">编辑</button><button class="btn xs dgr" data-wact="adl">删除</button>':'')+'</div></td></tr>';}).join('')
-    :'<tr><td colspan="5"><div class="empty"><span class="big">📭</span>暂无复习计划</div></td></tr>')+'</tbody>';
+      '<td data-l="操作"><div class="rowacts" data-plan-id="'+_wbAttrEsc(p.id)+'">'+(_wbSafePlanId(p.id)?'<button class="btn xs gh" data-wact="aed">编辑</button><button class="btn xs dgr" data-wact="adl">删除</button>':'')+'</div></td></tr>';}).join('')
+    :'<tr><td colspan="5"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>暂无复习计划</div></td></tr>')+'</tbody>';
   renderPgn($('pPgn'),total,pages,P,'pJump');
 }
 function bumpPlan(id,n){
@@ -3399,9 +3399,9 @@ async function renderGuestPage(){
     GS_KINDS.forEach(function(kv){ h+='<th>'+kv[1]+'</th>'; });
     h+='<th>数据包拉取</th></tr></thead><tbody>';
     days.forEach(function(d){
-      h+='<tr><td>'+esc(d.day)+'</td><td>'+(d.visitors||0)+'</td>';
-      GS_KINDS.forEach(function(kv){ h+='<td>'+Number((d.counts||{})[kv[0]]||0)+'</td>'; });
-      h+='<td>'+(d.bundleDownloads||0)+'（'+(d.bundleIps||0)+'）</td></tr>';
+      h+='<tr><td data-l="日期">'+esc(d.day)+'</td><td data-l="游客数">'+(d.visitors||0)+'</td>';
+      GS_KINDS.forEach(function(kv){ h+='<td data-l="'+kv[1]+'">'+Number((d.counts||{})[kv[0]]||0)+'</td>'; });
+      h+='<td data-l="数据包拉取">'+(d.bundleDownloads||0)+'（'+(d.bundleIps||0)+'）</td></tr>';
     });
     if(tbl)tbl.innerHTML=h+'</tbody>';
     const lim=(r.policy&&r.policy.limits)||{};
@@ -3751,7 +3751,7 @@ async function renderAdminInvites(){
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
     var invites=result.invites||(result.data&&result.data.invites)||[];
     if(!invites.length){
-      el.innerHTML=genPanel+'<div class="empty"><span class="big">📭</span>暂无邀请码记录</div>';
+      el.innerHTML=genPanel+'<div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>暂无邀请码记录</div>';
       return;
     }
     var unusedCount=invites.filter(function(i){return i.status==='unused';}).length;
@@ -3774,17 +3774,17 @@ async function renderAdminInvites(){
         :i.status==='disabled'?'<button class="btn xs gh" onclick="setAdminInviteStatus(\''+esc(i.code)+'\',\'unused\')">恢复</button>'
         :'<button class="btn xs gh" onclick="setAdminInviteStatus(\''+esc(i.code)+'\',\'disabled\')">停用</button>';
       return '<tr>'
-        +'<td style="font-family:monospace;font-weight:600;font-size:12px">'+esc(i.code)+'</td>'
-        +'<td>'+badge+'</td>'
-        +'<td style="font-size:11px;color:var(--soft)">'+fmtDT(i.createdAt)+'</td>'
-        +'<td>'+expCell+'</td>'
-        +'<td style="font-size:11px;color:var(--soft)">'+(i.status==='used'?fmtDT(i.usedAt):'—')+'</td>'
-        +'<td>'+opCell+'</td>'
+        +'<td data-l="邀请码" style="font-family:monospace;font-weight:600;font-size:12px">'+esc(i.code)+'</td>'
+        +'<td data-l="状态">'+badge+'</td>'
+        +'<td data-l="创建时间" style="font-size:11px;color:var(--soft)">'+fmtDT(i.createdAt)+'</td>'
+        +'<td data-l="到期时间">'+expCell+'</td>'
+        +'<td data-l="使用时间" style="font-size:11px;color:var(--soft)">'+(i.status==='used'?fmtDT(i.usedAt):'—')+'</td>'
+        +'<td data-l="操作">'+opCell+'</td>'
         +'</tr>';
     }).join('');
     el.innerHTML=genPanel+summary
       +'<div class="card" style="overflow-x:auto;padding:0">'
-      +'<table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+      +'<table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
       +'<thead><tr style="border-bottom:2px solid var(--line)">'
       +'<th style="text-align:left;padding:10px 12px">邀请码</th>'
       +'<th style="text-align:left;padding:10px 12px">状态</th>'
@@ -3849,7 +3849,7 @@ async function renderAdminSecurityLogs(type){
     return;
   }
   var curType=type||'';
-  var filters=[['','全部'],['login','✅ 登录成功'],['login_locked','🔒 锁定'],['register','📝 注册'],['password_changed','🔑 改密'],['admin_user_status','⚙️ 管理操作'],['rate_limited','⏱ 限流']];
+  var filters=[['','全部'],['login','登录成功'],['login_locked','锁定'],['register','注册'],['password_changed','改密'],['admin_user_status','管理操作'],['rate_limited','限流']];
   var filterBar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px">'
     +filters.map(function(f){
       return '<button class="btn sm '+(f[0]===curType?'t':'gh')+'" onclick="renderAdminSecurityLogs(\''+f[0]+'\')">'+f[1]+'</button>';
@@ -3862,7 +3862,7 @@ async function renderAdminSecurityLogs(type){
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
     var logs=result.logs||[];
     if(!logs.length){
-      el.innerHTML=filterBar+'<div class="empty"><span class="big">📭</span>暂无安全日志</div>';
+      el.innerHTML=filterBar+'<div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>暂无安全日志</div>';
       return;
     }
     var labels={'login':'✅ 登录成功','login_locked':'🔒 锁定','register':'📝 注册','password_changed':'🔑 修改密码','password_reset':'🔓 重置密码','sync_token_created':'🔗 创建同步令牌','admin_user_status':'⚙️ 管理操作','admin_sync_tokens_revoked':'⚙️ 撤销令牌','rate_limited':'⏱ 限流','unknown':'❓ 其他'};
@@ -3877,10 +3877,10 @@ async function renderAdminSecurityLogs(type){
       var t=new Date(l.at||Date.now());
       var p2=function(n){return String(n).padStart(2,'0');};
       var ts=t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate())+' '+p2(t.getHours())+':'+p2(t.getMinutes());
-      return '<tr style="border-top:1px solid rgba(0,0,0,.05)"><td style="padding:8px 12px;white-space:nowrap;font-size:12px;color:var(--soft)">'+ts+'</td><td style="padding:8px 12px">'+(labels[l.type]||l.type)+'</td><td style="padding:8px 12px"><b>'+esc(who)+'</b></td><td style="padding:8px 12px;font-size:12px;color:var(--soft)">'+esc(detail)+'</td></tr>';
+      return '<tr style="border-top:1px solid rgba(0,0,0,.05)"><td data-l="时间" style="padding:8px 12px;white-space:nowrap;font-size:12px;color:var(--soft)">'+ts+'</td><td data-l="事件" style="padding:8px 12px">'+(labels[l.type]||l.type)+'</td><td data-l="用户" style="padding:8px 12px"><b>'+esc(who)+'</b></td><td data-l="详情" style="padding:8px 12px;font-size:12px;color:var(--soft)">'+esc(detail)+'</td></tr>';
     }).join('');
     el.innerHTML=filterBar
-      +'<div class="card" style="padding:0;overflow:auto;max-height:540px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:rgba(0,0,0,.04);text-align:left;position:sticky;top:0"><th style="padding:9px 12px">时间</th><th style="padding:9px 12px">事件</th><th style="padding:9px 12px">用户</th><th style="padding:9px 12px">详情</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +'<div class="card" style="padding:0;overflow:auto;max-height:540px"><table class="ctbl" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:rgba(0,0,0,.04);text-align:left;position:sticky;top:0"><th style="padding:9px 12px">时间</th><th style="padding:9px 12px">事件</th><th style="padding:9px 12px">用户</th><th style="padding:9px 12px">详情</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
       +'<div style="font-size:11.5px;color:var(--soft);margin-top:8px">共 '+logs.length+' 条 · 显示最近记录，完整审计保留在云端</div>';
   }catch(err){
     el.innerHTML=filterBar+'<div class="note err">无法加载安全日志：'+esc(err.message||err)+' <button class="btn xs gh" onclick="renderAdminSecurityLogs()">重试</button></div>';
@@ -3963,12 +3963,12 @@ function renderQEditsView(){
     var isOpen=(QEDITS.openKey===k);
     var revLabel=(pend&&pend.act==='revert'&&pend.key===k)?'⚠️ 确认还原':'还原原始';
     var main='<tr style="border-top:1px solid rgba(0,0,0,.06)">'
-      +'<td style="padding:9px 12px;font-family:monospace;font-size:11.5px;color:var(--soft)">'+esc(k)+'</td>'
-      +'<td style="padding:9px 12px;max-width:330px"><div style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(e.q||'')+'">'+esc(e.q||'')+'</div><div style="margin-top:3px">'+qEditsDiff(e)+'</div></td>'
-      +'<td style="padding:9px 12px;font-size:11.5px;color:var(--soft);white-space:nowrap">'+qEditsTs(e.__ts)+'</td>'
-      +'<td style="padding:9px 12px;font-size:11.5px">'+esc(who)+'</td>'
-      +'<td style="padding:9px 12px;text-align:center;font-weight:700">'+hn+'</td>'
-      +'<td style="padding:9px 12px;white-space:nowrap">'
+      +'<td data-l="题目键" style="padding:9px 12px;font-family:monospace;font-size:11.5px;color:var(--soft)">'+esc(k)+'</td>'
+      +'<td data-l="当前题干" style="padding:9px 12px;max-width:330px"><div style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(e.q||'')+'">'+esc(e.q||'')+'</div><div style="margin-top:3px">'+qEditsDiff(e)+'</div></td>'
+      +'<td data-l="最近修改" style="padding:9px 12px;font-size:11.5px;color:var(--soft);white-space:nowrap">'+qEditsTs(e.__ts)+'</td>'
+      +'<td data-l="修改人" style="padding:9px 12px;font-size:11.5px">'+esc(who)+'</td>'
+      +'<td data-l="版本" style="padding:9px 12px;text-align:center;font-weight:700">'+hn+'</td>'
+      +'<td data-l="操作" style="padding:9px 12px;white-space:nowrap">'
         +'<button class="btn xs '+(isOpen?'t':'gh')+'" onclick="qEditsToggle(\''+k+'\')">'+(isOpen?'收起':'历史')+'</button> '
         +'<button class="btn xs '+((pend&&pend.act==='revert'&&pend.key===k)?'a':'dgr')+'" onclick="qEditsAsk(\'revert\',\''+k+'\',-1)">'+revLabel+'</button>'
       +'</td></tr>';
@@ -3994,7 +3994,7 @@ function renderQEditsView(){
       +'<button class="btn sm t" onclick="renderAdminQEdits()">⟳ 刷新</button>'
       +'<span style="font-size:11.5px;color:var(--soft)">题库域（content_edits · quiz）· 加载于 '+qEditsTs(QEDITS.loadedAt)+'</span>'
     +'</div>'
-    +'<div class="card" style="overflow-x:auto;padding:0"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+    +'<div class="card" style="overflow-x:auto;padding:0"><table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
     +'<thead><tr style="border-bottom:2px solid var(--line);text-align:left"><th style="padding:10px 12px">题目键</th><th style="padding:10px 12px">当前题干 / 变更字段</th><th style="padding:10px 12px">最近修改</th><th style="padding:10px 12px">修改人</th><th style="padding:10px 12px">版本</th><th style="padding:10px 12px">操作</th></tr></thead>'
     +'<tbody>'+rows+'</tbody></table></div>'
     +'<div style="font-size:11.5px;color:var(--soft);margin-top:8px">「还原原始」删除该题编辑并全量回写云端；「恢复此版」把历史快照写为新当前值（当前值继续留在历史里，可再次回溯）。两处均需点击两次确认。</div>'
@@ -4133,17 +4133,17 @@ function renderAuditView(){
              :'<button class="btn xs gh" onclick="auditAsk(\''+r.id+'\',\''+esc(r.ns)+'\')">↩ 回滚</button>')
       : '<span style="color:var(--soft);font-size:11px">快照过大</span>';
     return '<tr>'
-      +'<td style="white-space:nowrap;padding:6px 8px;border-bottom:1px solid #eef2f7">'+esc(auditTs(r.t))+'</td>'
-      +'<td style="padding:6px 8px;border-bottom:1px solid #eef2f7">'+esc(r.u||'—')+'</td>'
-      +'<td style="padding:6px 8px;border-bottom:1px solid #eef2f7"><span style="display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(139,92,246,.12);color:#7c3aed;font-size:11px">'+esc(AUDIT_LABEL[r.ns]||r.ns)+'</span></td>'
-      +'<td style="padding:6px 8px;border-bottom:1px solid #eef2f7">'+esc(r.sum||'')+'</td>'
-      +'<td style="white-space:nowrap;text-align:right;padding:6px 8px;border-bottom:1px solid #eef2f7;color:var(--soft)">'+auditSize(r.sz0)+' → '+auditSize(r.sz1)+'</td>'
-      +'<td style="white-space:nowrap;padding:6px 8px;border-bottom:1px solid #eef2f7">'+act+'</td>'
+      +'<td data-l="时间" style="white-space:nowrap;padding:6px 8px;border-bottom:1px solid #eef2f7">'+esc(auditTs(r.t))+'</td>'
+      +'<td data-l="操作者" style="padding:6px 8px;border-bottom:1px solid #eef2f7">'+esc(r.u||'—')+'</td>'
+      +'<td data-l="域" style="padding:6px 8px;border-bottom:1px solid #eef2f7"><span style="display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(139,92,246,.12);color:#7c3aed;font-size:11px">'+esc(AUDIT_LABEL[r.ns]||r.ns)+'</span></td>'
+      +'<td data-l="变更" style="padding:6px 8px;border-bottom:1px solid #eef2f7">'+esc(r.sum||'')+'</td>'
+      +'<td data-l="体积" style="white-space:nowrap;text-align:right;padding:6px 8px;border-bottom:1px solid #eef2f7;color:var(--soft)">'+auditSize(r.sz0)+' → '+auditSize(r.sz1)+'</td>'
+      +'<td data-l="操作" style="white-space:nowrap;padding:6px 8px;border-bottom:1px solid #eef2f7">'+act+'</td>'
       +'</tr>';
   }).join('');
   el.innerHTML=''
     +'<div class="tb"><div><h2><svg class="icn" aria-hidden="true"><use href="#ic-nine-o-clock"></use></svg> 编辑留痕总览</h2><div class="d">共 '+log.length+' 条 · 覆盖写作/口语/语法/词库/范文等全部管理员编辑域 · 点「↩ 回滚」把该域恢复到这次修改之前</div></div></div>'
-    +'<div class="card" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="color:var(--soft);text-align:left"><th style="padding:6px 8px">时间</th><th style="padding:6px 8px">操作者</th><th style="padding:6px 8px">域</th><th style="padding:6px 8px">变更</th><th style="padding:6px 8px;text-align:right">体积</th><th style="padding:6px 8px">操作</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +'<div class="card" style="overflow:auto"><table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="color:var(--soft);text-align:left"><th style="padding:6px 8px">时间</th><th style="padding:6px 8px">操作者</th><th style="padding:6px 8px">域</th><th style="padding:6px 8px">变更</th><th style="padding:6px 8px;text-align:right">体积</th><th style="padding:6px 8px">操作</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     +'<div style="display:flex;gap:8px;align-items:center;margin-top:12px"><button class="btn sm t" onclick="renderAdminAudit()">⟳ 刷新</button>'
     +'<span style="font-size:11.5px;color:var(--soft)">数据源：content_edits · __audit ｜ 加载于 '+auditTs(AUDIT.loadedAt)+'</span></div>';
 }
@@ -4220,12 +4220,12 @@ function renderDeleEditsSection(){
         +'<span style="cursor:pointer;user-select:none" title="还原为原始内容" onclick="deleEditsAsk(\'revert\',\''+k+'\',\''+f+'\',-1)">'+rl+'</span></span>';
     }).join('')||'<span style="color:var(--soft)">（无字段编辑）</span>';
     var main='<tr style="border-top:1px solid rgba(0,0,0,.06)">'
-      +'<td style="padding:9px 12px;font-family:monospace;font-size:11.5px;color:var(--soft)">'+esc(k)+'</td>'
-      +'<td style="padding:9px 12px">'+fieldTags+'</td>'
-      +'<td style="padding:9px 12px;font-size:11.5px;color:var(--soft);white-space:nowrap">'+qEditsTs(e.__ts)+'</td>'
-      +'<td style="padding:9px 12px;font-size:11.5px">'+esc(who)+'</td>'
-      +'<td style="padding:9px 12px;text-align:center;font-weight:700">'+hn+'</td>'
-      +'<td style="padding:9px 12px;white-space:nowrap"><button class="btn xs '+(isOpen?'t':'gh')+'" onclick="deleEditsToggle(\''+k+'\')">'+(isOpen?'收起':'历史')+'</button></td></tr>';
+      +'<td data-l="条目键" style="padding:9px 12px;font-family:monospace;font-size:11.5px;color:var(--soft)">'+esc(k)+'</td>'
+      +'<td data-l="已改字段" style="padding:9px 12px">'+fieldTags+'</td>'
+      +'<td data-l="最近修改" style="padding:9px 12px;font-size:11.5px;color:var(--soft);white-space:nowrap">'+qEditsTs(e.__ts)+'</td>'
+      +'<td data-l="修改人" style="padding:9px 12px;font-size:11.5px">'+esc(who)+'</td>'
+      +'<td data-l="版本" style="padding:9px 12px;text-align:center;font-weight:700">'+hn+'</td>'
+      +'<td data-l="操作" style="padding:9px 12px;white-space:nowrap"><button class="btn xs '+(isOpen?'t':'gh')+'" onclick="deleEditsToggle(\''+k+'\')">'+(isOpen?'收起':'历史')+'</button></td></tr>';
     if(!isOpen)return main;
     var hist=(e.__hist||[]).map(function(h,i){
       var vv=(h.v===null||h.v===undefined)?'<span style="color:var(--soft)">（原始内容 · 恢复将删除该字段编辑）</span>':esc(deleEditsPreview(h.v));
@@ -4240,7 +4240,7 @@ function renderDeleEditsSection(){
     return main+'<tr><td colspan="6" style="padding:0 12px 12px 12px;background:rgba(0,0,0,.015)">'
       +'<div style="font-size:11.5px;color:var(--soft);margin:8px 0 4px">历史版本（越靠上越新 · 最多 5 版 · v=原始内容 表示恢复时删除该字段编辑）</div>'+hist+'</td></tr>';
   }).join('');
-  return head+'<div class="card" style="overflow-x:auto;padding:0"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+  return head+'<div class="card" style="overflow-x:auto;padding:0"><table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
     +'<thead><tr style="border-bottom:2px solid var(--line);text-align:left"><th style="padding:10px 12px">条目键</th><th style="padding:10px 12px">已改字段 / 当前值</th><th style="padding:10px 12px">最近修改</th><th style="padding:10px 12px">修改人</th><th style="padding:10px 12px">版本</th><th style="padding:10px 12px">操作</th></tr></thead>'
     +'<tbody>'+rows+'</tbody></table></div>'
     +'<div style="font-size:11.5px;color:var(--soft);margin-top:8px">「↩」把该字段还原为原始内容；「恢复此版」把历史快照写回该字段。均需点击两次确认，操作立即同步云端。</div>';
@@ -4260,7 +4260,7 @@ async function renderAdminUsers(){
     // 云函数返回 users 为顶层字段；同时兼容早期 {data:{users}} 响应格式。
     var users=result.users||(result.data&&result.data.users)||[];
     if(!users.length){
-      el.innerHTML='<div class="empty"><span class="big">📭</span>暂无注册用户</div>';
+      el.innerHTML='<div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>暂无注册用户</div>';
       return;
     }
     // 统计栏
@@ -4303,20 +4303,20 @@ async function renderAdminUsers(){
         }).join('');
       }
       return '<tr>'
-        +'<td style="font-weight:600">'+esc(u.username)+'</td>'
-        +'<td>'+roleBadge+'</td>'
-        +'<td>'+statusBadge+'</td>'
-        +'<td style="white-space:nowrap">'+userFlagsCell+'</td>'
-        +'<td style="font-size:11px;color:var(--soft)">🔒 已加密</td>'
-        +'<td style="font-size:11px;color:var(--soft)">'+esc(u.inviteCode||'—')+'</td>'
-        +'<td style="font-size:11px;color:var(--soft)">'+fmtDT(u.createdAt)+'</td>'
-        +'<td style="font-size:11px;color:var(--soft)">'+fmtDT(u.lastLoginAt)+'</td>'
-        +'<td style="white-space:nowrap">'+actions+'</td>'
+        +'<td data-l="用户名" style="font-weight:600">'+esc(u.username)+'</td>'
+        +'<td data-l="角色">'+roleBadge+'</td>'
+        +'<td data-l="状态">'+statusBadge+'</td>'
+        +'<td data-l="功能授权" style="white-space:nowrap">'+userFlagsCell+'</td>'
+        +'<td data-l="密码" style="font-size:11px;color:var(--soft)">🔒 已加密</td>'
+        +'<td data-l="邀请码" style="font-size:11px;color:var(--soft)">'+esc(u.inviteCode||'—')+'</td>'
+        +'<td data-l="注册时间" style="font-size:11px;color:var(--soft)">'+fmtDT(u.createdAt)+'</td>'
+        +'<td data-l="最近登录" style="font-size:11px;color:var(--soft)">'+fmtDT(u.lastLoginAt)+'</td>'
+        +'<td data-l="操作" style="white-space:nowrap">'+actions+'</td>'
         +'</tr>';
     }).join('');
     el.innerHTML=summaryHtml
       +'<div class="card" style="overflow-x:auto;padding:0">'
-      +'<table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+      +'<table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
       +'<thead><tr style="border-bottom:2px solid var(--line)">'
       +'<th style="text-align:left;padding:10px 12px">用户名</th>'
       +'<th style="text-align:left;padding:10px 12px">角色</th>'
