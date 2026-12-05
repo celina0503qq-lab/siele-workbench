@@ -2653,7 +2653,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.61-202612051222';
+window.swVer = 'v98.62-202612051243';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -3519,14 +3519,18 @@ function runPendingVocabMigration(){
     save();
   }catch(e){}
 }
+/* v98.62：主档与备份共用同一份序列化（剔除逻辑单一出处，防 saveBackup 再次漏剔） */
+function _stSerialize(){
+  // quizSession(6000题完整对象~3.7MB)与quizQuestionState(逐题选项快照)不持久化：
+  // 逼近Chrome 5MB配额时setItem抛错会被catch吞掉→做题不落盘。刷新后按模式从QDATA重建。
+  var copy = Object.assign({}, ST);
+  delete copy.quizSession;
+  delete copy.quizQuestionState;
+  return JSON.stringify(copy);
+}
 function save(){
   try{
-    // quizSession(6000题完整对象~3.7MB)与quizQuestionState(逐题选项快照)不持久化：
-    // 逼近Chrome 5MB配额时setItem抛错会被catch吞掉→做题不落盘。刷新后按模式从QDATA重建。
-    var copy = Object.assign({}, ST);
-    delete copy.quizSession;
-    delete copy.quizQuestionState;
-    var json = JSON.stringify(copy);
+    var json = _stSerialize();
     localStorage.setItem(_stKey(), json);
     // 双写备份键（每10次save写一次备份，减少IO但保证安全）
     if(!save._cnt) save._cnt=0;
@@ -3546,8 +3550,8 @@ function save(){
     }catch(e2){}
   }
 }
-// 紧急备份：在关键操作后强制写备份
-function saveBackup(){ try{ localStorage.setItem(_stBakKey(), JSON.stringify(ST)); }catch(e){} }
+// 紧急备份：在关键操作后强制写备份（v98.62：与 save() 同走 _stSerialize 剔除，备份不再把 quizSession 全量塞进备份键）
+function saveBackup(){ try{ localStorage.setItem(_stBakKey(), _stSerialize()); }catch(e){} }
 /* 游客桶读入：只认游客键/游客备份键，绝不回退账号键（与 load() 的账号语义分开） */
 function _loadGuestState(){
   var s=null;
@@ -7053,12 +7057,12 @@ function renderGrammar(){
 
   // 管理员批量编辑入口
   if(isContentAdmin()){
-    h += `<div class="card" style="border-left:4px solid var(--tr);padding:8px 12px;margin-bottom:8px"><button class="btn sm pr" onclick="renderGrammarAdmin()">🔧 管理员编辑语法库</button><span class="sub" style="margin-left:8px;font-size:11px">增删改语法点/简述/例句/详解，保存后所有用户可见</span></div>`;
+    h += `<div class="card" style="padding:8px 12px;margin-bottom:8px"><button class="btn sm pr" onclick="renderGrammarAdmin()">🔧 管理员编辑语法库</button><span class="sub" style="margin-left:8px;font-size:11px">增删改语法点/简述/例句/详解，保存后所有用户可见</span></div>`;
   }
 
   // Grammar practice box (if active)
   if(_grammarPracticeTopic && GRAMMAR_PRACTICE[_grammarPracticeTopic]){
-    h += `<div class="card" style="margin-bottom:14px;border-left:4px solid var(--tr)" id="grammarPracticeBox">${renderGrammarPracticeHTML()}</div>`;
+    h += `<div class="card" style="margin-bottom:14px" id="grammarPracticeBox">${renderGrammarPracticeHTML()}</div>`;
     h += '<div class="note" style="margin-bottom:10px">完成后点击"下一题"继续。答错的题目建议记录到错题集。</div>';
   }
 
@@ -7093,7 +7097,7 @@ function renderGrammar(){
       const isKey = GRAMMAR_KEY.has(item.t); // 重点语法
       const eb = (field,label) => isAdm ? ' <span onclick="event.stopPropagation();_grammarEdit(\''+esc(item.t)+'\',\''+field+'\',\''+esc(label)+'\')" style="cursor:pointer;font-size:12px;color:#3b82f6;opacity:.6;user-select:none" title="编辑">✏️</span>' : '';
       const delBtn = isAdm ? '<span onclick="_grammarDel(\''+esc(item.t)+'\')" style="cursor:pointer;font-size:13px;color:#ef4444;opacity:.6;margin-left:6px;user-select:none" title="删除语法点">✕</span>' : '';
-      h += `<div class="gi" id="${giId}"${isKey?' style="border-left:3px solid var(--am);padding-left:8px;border-radius:0 6px 6px 0"':''}>
+      h += `<div class="gi" id="${giId}"${isKey?' style="background:rgba(224,142,11,.07);padding-left:8px;border-radius:6px"':''}>
         <input type="checkbox" ${d?'checked':''} onchange="ST.grammarDone['${item.t.replace(/'/g,"\\'")}']=this.checked;(ST.grammarDoneTs=ST.grammarDoneTs||{})['${item.t.replace(/'/g,"\\'")}']=Date.now();save();renderMain()">
         <div class="gb">
           <div class="gt ${d?'done':''}">${isKey?'<span style="color:var(--am);margin-right:4px" title="重点语法">⭐</span>':''}${esc(item.t)}${delBtn}</div>
@@ -7113,7 +7117,7 @@ function renderGrammar(){
   h += '</div><aside class="gr-side" id="grSide" hidden><div class="gr-side-head"><span class="lt" id="grSideChip"></span><h4 id="grSideTitle"></h4><button type="button" class="gr-side-x" onclick="grSideClose()">✕ 关闭</button></div><div class="gr-side-body" id="grSideBody"></div></aside></div>';
 
   // RAE & DELE Ahora resources section
-  h += `<div class="card" style="margin-top:16px;background:linear-gradient(135deg,#fef9f0,#fdf6e8);border-left:4px solid var(--tr)">
+  h += `<div class="card" style="margin-top:16px;background:linear-gradient(135deg,#fef9f0,#fdf6e8)">
     <h3><span class="ic">🔗</span>权威语法资源 · Referencias Autorizadas</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
       <a href="https://www.rae.es/gram%C3%A1tica-b%C3%A1sica/" target="_blank" rel="noopener" class="res-card" style="padding:10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px">
@@ -26546,7 +26550,11 @@ window._wbSyncChipGate=function(){
     var c=document.getElementById('wbSyncChip'); if(!c) return;
     var ld=document.getElementById('wbLanding'), vis=false;
     if(ld){ try{ vis=window.getComputedStyle(ld).display!=='none'; }catch(e){ vis=ld.style.display==='block'; } }
-    c.style.display=vis?'none':'flex';
+    /* v98.62：游客态隐藏同步芯片（游客条已说明「进度只存本机」，芯片的未登录文案对游客不成立且压内容）；
+       退出游客/登录后由本门自动恢复，只碰显隐不动同步逻辑 */
+    var guest=false;
+    try{ guest=!!window.__guestActive || (typeof window._stIsGuestBucket==='function' && window._stIsGuestBucket()); }catch(e){}
+    c.style.display=(vis||guest)?'none':'flex';
   }catch(e){}
 };
 function setChip(st,msg){

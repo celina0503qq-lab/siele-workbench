@@ -1548,6 +1548,9 @@ function openStoragePanel(){
     if(it.k.indexOf('swa_data_v1_')===0) tag='<span style="font-size:10px;background:#e8f5ee;color:#0f6e56;border-radius:5px;padding:1px 6px;white-space:nowrap">账号数据</span>';
     else if(it.k==='dele_siele_wb_v3') tag='<span style="font-size:10px;background:#fde8e8;color:#c0392b;border-radius:5px;padding:1px 6px;white-space:nowrap;font-weight:700">⚠️ 主数据·勿删</span>';
     else if(it.k==='dele_siele_wb_v3_bak') tag='<span style="font-size:10px;background:#e6f1fb;color:#185fa5;border-radius:5px;padding:1px 6px;white-space:nowrap">自动备份·可删</span>';
+    else if(it.k==='dele_siele_wb_v3_guest') tag='<span style="font-size:10px;background:#fde8e8;color:#c0392b;border-radius:5px;padding:1px 6px;white-space:nowrap;font-weight:700">⚠️ 游客主数据·勿删</span>';
+    else if(it.k==='dele_siele_wb_v3_guest_bak') tag='<span style="font-size:10px;background:#e6f1fb;color:#185fa5;border-radius:5px;padding:1px 6px;white-space:nowrap">游客自动备份·可删</span>';
+    else if(it.k.indexOf('siele_bundle_v1_')===0||it.k.indexOf('siele_guest_bundle_v1_')===0) tag='<span style="font-size:10px;background:#eef2e6;color:#4d6b1f;border-radius:5px;padding:1px 6px;white-space:nowrap">数据包缓存·可删（下次自动重拉）</span>';
     else if(it.k.indexOf('siele_daily_bilingual_reading')===0) tag='<span style="font-size:10px;background:#f0e8fb;color:#6b46a8;border-radius:5px;padding:1px 6px;white-space:nowrap">外刊缓存</span>';
     const del=protectedKey
       ?'<span style="font-size:10px;color:#94a3b8;white-space:nowrap">保留中</span>'
@@ -1567,7 +1570,7 @@ function openStoragePanel(){
     '<div style="height:10px;background:#f1e8da;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:'+barColor+';border-radius:5px;transition:width .4s"></i></div>'+
     '<div style="font-size:10.5px;color:'+barColor+';margin-top:4px;font-weight:600">'+levelMsg+'</div></div>'+
     '<div style="font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:8px 10px;margin:10px 0">⚠️ 存储空间不足会导致：登录后无法进入学苑、进度保存失败。建议先「一键清理旧账号数据」（只保留当前账号'+(cur?'「'+cur+'」':'')+'），或逐个删除不需要的大键。</div>'+
-    '<div style="margin:6px 0"><button class="btn sm pr" onclick="cleanOtherAccountData()">🧹 一键清理旧账号数据</button></div>'+
+    '<div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pr" onclick="cleanOtherAccountData()">🧹 一键清理旧账号数据</button><button class="btn sm" onclick="rebuildSlimBackups()">🗜 重建备份（瘦身）</button></div>'+
     '<div style="overflow-y:auto;border:1px solid #f0e2c8;border-radius:10px;padding:4px 12px">'+rows+'</div></div>';
   document.body.appendChild(overlay);
 }
@@ -1577,10 +1580,33 @@ function delLSKey(k){
     if(!confirm('⚠️⚠️ 「'+k+'」是学习数据主文件（词汇掌握/错题/成绩/打卡全在这里）！\n\n删除后本机学习数据将清零，云端仅能恢复大部分内容，打卡历史与笔记等细节可能永久丢失。\n\n强烈不建议删除。确定要继续吗？'))return;
     if(!confirm('最后确认：真的要删除学习数据主文件吗？\n（如果是想释放空间，删除 dele_siele_wb_v3_bak 自动备份是更安全的选择）'))return;
   }
+  // v98.62：游客主数据同级保护（此前点删除+一次普通确认即没，易误删游客进度正本）——置于通用确认之前拦截
+  if(k==='dele_siele_wb_v3_guest'){
+    if(!confirm('⚠️⚠️ 「'+k+'」是游客模式的学习数据主文件（游客的词汇掌握/错题/打卡全在这里）！\n\n删除后本机游客进度将清零且无法恢复。\n\n强烈不建议删除。确定要继续吗？'))return;
+    if(!confirm('最后确认：真的要删除游客主数据吗？\n（如果是想释放空间，用「重建备份（瘦身）」或删除 dele_siele_wb_v3_guest_bak 游客备份是更安全的选择）'))return;
+  }
   if(!confirm('确定删除「'+k+'」？该操作不可恢复。'))return;
   try{localStorage.removeItem(k);}catch(e){}
   toast('已删除 '+k,'ok');
   openStoragePanel();
+}
+/* v98.62：一键清理安全项——把备份键按主档同口径重写（剔 quizSession/quizQuestionState），不删键、不丢恢复语义 */
+function rebuildSlimBackups(){
+  const keys=['dele_siele_wb_v3_bak','dele_siele_wb_v3_guest_bak'];
+  let done=0, savedKB=0;
+  keys.forEach(function(k){
+    try{
+      const raw=localStorage.getItem(k); if(!raw) return;
+      const obj=JSON.parse(raw); if(!obj||typeof obj!=='object') return;
+      if(!('quizSession' in obj)&&!('quizQuestionState' in obj)) return;
+      delete obj.quizSession; delete obj.quizQuestionState;
+      const slim=JSON.stringify(obj);
+      localStorage.setItem(k,slim);
+      done++; savedKB+=Math.max(0,Math.round((raw.length-slim.length)*2/1024));
+    }catch(e){}
+  });
+  toast(done?('已重建 '+done+' 份备份（瘦身），约释放 '+savedKB+' KB'):'备份已是瘦身版，无需重建', done?'ok':'info');
+  if(done)openStoragePanel();
 }
 function cleanOtherAccountData(){
   const cur=CUR||(cloudSession()&&cloudSession().username)||'';
@@ -2410,7 +2436,8 @@ function enter(u,persist,profile){
   var isAdmin=false;
   try{var cs=cloudSession();isAdmin=!!(cs&&(cs.role==='admin'||cs.role==='owner'));}catch(e){}
   document.querySelectorAll('.admin-only').forEach(function(el){el.classList.toggle('hide',!isAdmin);});
-  if(DB.syncCfg)setTimeout(()=>syncNow(true),600);
+  /* v98.62：进后台先自动签发同步令牌（_ensureSyncToken 幂等），签好再静默同步，消除「令牌为空」误报源头 */
+  setTimeout(async()=>{ try{ if(window._ensureSyncToken) await window._ensureSyncToken(); }catch(e){} if(DB&&DB.syncCfg) syncNow(true); },600);
 }
 function doLogout(opts){
   const silent=opts&&opts.silent;
@@ -3521,7 +3548,12 @@ async function syncNow(silent){
   const cfg=DB.syncCfg,prov=PROVIDERS[cfg.provider];
   if(cfg.provider!=='cloudbase'){setSyncState('err','旧同步服务已下线，请在同步页改用腾讯云 CloudBase');if(!silent)go('sync');return;}
   if(!prov){setSyncState('err','未知云端配置，请重新选择服务并保存');return;}
-  if(!String(cfg.token||'').trim()){setSyncState('err','令牌为空，请重新粘贴后保存并测试');if(!silent)go('sync');return;}
+  if(!String(cfg.token||'').trim()){
+    /* v98.62 兜底：有有效登录会话时学习同步走账号链路（与前台同口径），不许误报「同步失败」；无会话才提示令牌问题 */
+    var _sesTk=null; try{ _sesTk=cloudSession(); }catch(e){}
+    if(_sesTk&&_sesTk.sessionToken){ setSyncState('ok','已通过账号登录同步（账号链路正常）'); return; }
+    setSyncState('err','令牌为空，请重新粘贴后保存并测试'); if(!silent)go('sync'); return;
+  }
   if(cfg.provider==='cloudbase')return syncCloudBaseNow(cfg,silent);
   setSyncState('ing');
   let lastErr=null;
@@ -3593,6 +3625,8 @@ function saveDBNoLoop(){if(CUR&&DB)lsSet(dataKey(CUR),DB);}
 // ---- 同步页 ----
 let selProvider=null;
 function renderSyncPage(){
+  /* v98.62：进云同步页补一次自动签发（幂等），签发后刷新状态口径 */
+  try{ if(window._ensureSyncToken) window._ensureSyncToken().then(function(){ try{ updateSyncUI(); }catch(e){} }); }catch(e){}
   // 只在首次进入同步页时采用已保存的 Provider；之后用户点击的选择必须保留，不能被旧配置重置。
   if(!selProvider)selProvider=DB.syncCfg?DB.syncCfg.provider:'cloudbase';
   if(!PROVIDERS[selProvider])selProvider='cloudbase'; /* 阶段A：旧服务商配置自动落到 CloudBase */

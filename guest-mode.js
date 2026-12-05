@@ -299,6 +299,7 @@
     var r = ensureRec();
     r.active = true; saveRec(r);
     window.__guestActive = true; // 渲染层游客开关（renderNav/renderMain 的无会话拦截据此放行）
+    try { if (typeof window._wbSyncChipGate === 'function') window._wbSyncChipGate(); } catch (e) {} /* v98.62：进游客即隐藏同步芯片 */
     /* 状态隔离（案 A）：渲染前先把内存 ST 换成游客独立桶，账号进度原样留在账号桶 */
     try { if (typeof window._stEnterGuestBucket === 'function') window._stEnterGuestBucket(); } catch (e) {}
     syncPolicyFromCloud();
@@ -321,6 +322,7 @@
     var r = ensureRec();
     r.active = false; saveRec(r);
     window.__guestActive = false;
+    try { if (typeof window._wbSyncChipGate === 'function') window._wbSyncChipGate(); } catch (e) {} /* v98.62：出游客恢复同步芯片（随后整页刷新亦会重判） */
     /* 状态隔离（案 A）：刷新前把游客 ST 落回游客桶、内存换回账号桶 */
     try { if (typeof window._stExitGuestBucket === 'function') window._stExitGuestBucket(); } catch (e) {}
     restoreFlags();
@@ -330,6 +332,7 @@
   function guestGoLogin() {
     window._guestLoginIntent = Date.now();
     window.__guestActive = false;
+    try { if (typeof window._wbSyncChipGate === 'function') window._wbSyncChipGate(); } catch (e) {} /* v98.62：去登录恢复同步芯片 */
     var r = loadRec(); if (r) { r.active = false; saveRec(r); }
     /* 状态隔离（案 A）：去登录前先换回账号桶，登录激活只见账号态 */
     try { if (typeof window._stExitGuestBucket === 'function') window._stExitGuestBucket(); } catch (e) {}
