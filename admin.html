@@ -1178,7 +1178,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <fieldset id="aiuCfgFs" style="border:0;padding:0;margin:0;min-width:0">
       <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="aiuEnabled" type="checkbox" style="width:auto"> 启用站内 AI（关掉后所有人不可用）</label></div>
       <div class="fld"><label>模型池（可用模型与价目，元／百万 token；档位与个人设置只能从池里选）</label><div id="aiuPool"></div>
-      <button class="btn sm ol" type="button" onclick="aiPoolAdd()">＋ 加一个模型</button></div>
+      <button class="btn sm ol" type="button" onclick="aiPoolAdd()">＋ 加一个模型</button><div id="aiuPoolPick"></div></div>
       <div class="fld"><label>档位策略（模型链顺序＝主力 → 兜底，链建议 ≤3 个）</label><div id="aiuTiers"></div></div>
       <div class="g g2">
         <div class="fld"><label>全站每日上限·元（0＝不限）</label><input id="aiuGDayCap" type="number" min="0" max="100000" step="0.1"></div>
@@ -1263,6 +1263,8 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <fieldset id="asrCfgFs" style="border:0;padding:0;margin:0;min-width:0">
       <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrEnabled" type="checkbox" style="width:auto"> 启用口语识别（云识别）（关掉后所有人不可用）</label></div>
       <div class="fld"><label>注册用户默认每日上限·次（0＝不限）</label><input id="asrDefDaily" type="number" min="0" max="100000" step="1"></div>
+      <div class="fld"><label>全站每日总封顶·次（空＝不封顶）</label><input id="asrDailyTotalCap" type="number" min="0" max="1000000" step="1" placeholder="不封顶"></div>
+      <div class="fld"><label>全站每月总封顶·次（空＝不封顶）</label><input id="asrMonthlyTotalCap" type="number" min="0" max="10000000" step="1" placeholder="不封顶"></div>
       <button class="btn blk" type="button" onclick="asrCfgSave()" style="margin-top:6px">保存配置</button>
     </fieldset>
     <div class="hint" id="asrCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
@@ -4556,7 +4558,7 @@ async function renderAdminUsers(){
       var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
       if(!isAdmin){
         userFlagsCell=USER_FLAG_DEFS.map(function(f){
-          var on=!!u[f.key];
+          var on=f.defaultOn ? (u[f.key]!==false) : !!u[f.key];
           var extra='';
           if(f.key==='asrCloudEnabled' && on && u.asrDate===(new Date(Date.now()+8*3600*1000).toISOString().slice(0,10))) extra=' · 今日'+(u.asrCount||0)+'/200';
           return '<button class="btn xs '+(on?'t':'gh')+'" style="margin:1px 3px 1px 0" title="'+(on?'点击关闭':'点击开通')+'" onclick="adminToggleUserFlag(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+f.key+'\','+(!on)+')">'+f.label+(on?' ✓':' —')+extra+'</button>';
@@ -4679,6 +4681,8 @@ function adminPromotePick(hours){
   adminSetUserRole(t.uid,t.username,'admin',hours);
 }
 // v36 用户功能授权（背题/DELE专项/外刊精炼）：管理员在用户管理中按用户开通
+// 【v98.73·占位待对齐】AI 答疑总开关：字段名 aiEnabled 为前端占位名，等函数侧定版回单对齐
+// （adminSetUserFlags 需放行该键、getUserFlags／siele-ai 需回带并执法）；语义与开通制相反——默认开、显式 false 才关，故标 defaultOn
 var USER_FLAG_DEFS=[
   {key:'quizBackEnabled',label:'背题'},
   {key:'deleSpecialEnabled',label:'专项'},
@@ -4686,7 +4690,8 @@ var USER_FLAG_DEFS=[
   {key:'sieleSpecialEnabled',label:'SIELE'},
   {key:'writingEnabled',label:'写作'},
   {key:'oralEnabled',label:'口语'},
-  {key:'asrCloudEnabled',label:'云识别'}
+  {key:'asrCloudEnabled',label:'云识别'},
+  {key:'aiEnabled',label:'AI 答疑',defaultOn:true}
 ];
 async function adminToggleUserFlag(uid,username,key,enabled){
   var def=USER_FLAG_DEFS.find(function(f){return f.key===key;})||{label:key};
@@ -5080,13 +5085,16 @@ function aiuRenderCfgForm(keepScroll){
   $('aiuEnabled').checked = _aiCfg.enabled !== false;
   /* 模型池 */
   $('aiuPool').innerHTML = (_aiCfg.models || []).map(function(m, i){
+    var cat = null;
+    AI_MODEL_CATALOG.forEach(function(c){ if(c.id === m.id) cat = c; });
     return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap">'
       + '<input data-pool="id" data-i="' + i + '" value="' + esc(m.id) + '" placeholder="模型 id" style="flex:2;min-width:150px">'
       + '<input data-pool="name" data-i="' + i + '" value="' + esc(m.name || '') + '" placeholder="显示名" style="flex:1;min-width:90px">'
       + '<input data-pool="inPerM" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.inPerM != null ? m.inPerM : '') + '" placeholder="入价" style="width:84px">'
       + '<input data-pool="outPerM" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.outPerM != null ? m.outPerM : '') + '" placeholder="出价" style="width:84px">'
       + '<input data-pool="cachedPerM" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.cachedPerM != null ? m.cachedPerM : '') + '" placeholder="缓存价" style="width:84px">'
-      + '<button class="btn sm ol" type="button" onclick="aiPoolDel(' + i + ')">✕</button></div>';
+      + '<button class="btn sm ol" type="button" onclick="aiPoolDel(' + i + ')">✕</button>'
+      + (cat && cat.note ? '<span style="font-size:11.5px;color:#B45309">' + esc(cat.note) + '</span>' : '') + '</div>';
   }).join('') || '<div style="font-size:12px;color:var(--soft)">模型池为空</div>';
   /* 档位 */
   $('aiuTiers').innerHTML = ['guest', 'user', 'user7d'].map(function(k){
@@ -5118,10 +5126,49 @@ function aiPoolRead(){
       cachedPerM: (r.cachedPerM === '' || r.cachedPerM == null) ? null : Math.max(0, Number(r.cachedPerM) || 0) };
   }).filter(function(m){ return m.id; });
 }
+/* 【v98.73】已实测模型清单（站长 23:51 点定）：「加一个模型」先出下拉，价格按现行已知值预填；
+   GLM-5.4 价格未核实——预填 0 并在行旁注「价格待核、暂勿入链」；清单外才走「自定义…」手填 */
+var AI_MODEL_CATALOG = [
+  { id:'doubao-seed-2-1-turbo-260628', name:'豆包 Turbo', inPerM:3, outPerM:15, cachedPerM:0.6 },
+  { id:'glm-5-3-flash-260828', name:'GLM-5.3 Flash', inPerM:0.8, outPerM:2.8, cachedPerM:0.23 },
+  { id:'deepseek-v4-pro-ga-260813', name:'DeepSeek Pro', inPerM:9, outPerM:27, cachedPerM:0.3 },
+  { id:'glm-5-4-261123', name:'GLM-5.4', inPerM:0, outPerM:0, cachedPerM:0, note:'价格待核、暂勿入链' }
+];
 function aiPoolAdd(){
   aiuHarvestCfgSoft();
-  _aiCfg.models.push({ id:'', name:'', inPerM:0, outPerM:0, cachedPerM:null });
+  var wrap = $('aiuPoolPick');
+  if(!wrap) return;
+  if(wrap.innerHTML){ wrap.innerHTML = ''; return; } /* 再点一次收起 */
+  var inPool = {};
+  (_aiCfg.models || []).forEach(function(m){ if(m.id) inPool[m.id] = 1; });
+  var opts = AI_MODEL_CATALOG.filter(function(c){ return !inPool[c.id]; });
+  wrap.innerHTML = '<div style="display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap">'
+    + '<select id="aiuPoolPickSel" style="flex:2;min-width:200px"><option value="">选一个已实测模型…</option>'
+    + opts.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.name) + '（' + esc(c.id) + '）</option>'; }).join('')
+    + '<option value="__custom__">自定义…</option></select>'
+    + '<button class="btn sm ol" type="button" onclick="aiPoolPickCancel()">取消</button>'
+    + '<span style="font-size:11.5px;color:var(--soft)">已在池中的模型不再列出；选好即按已知价格预填一行</span></div>';
+  var sel = $('aiuPoolPickSel');
+  if(sel) sel.onchange = function(){ aiPoolPick(sel.value); };
+}
+function aiPoolPick(v){
+  if(!v) return;
+  aiuHarvestCfgSoft();
+  if(v === '__custom__'){
+    _aiCfg.models.push({ id:'', name:'', inPerM:0, outPerM:0, cachedPerM:null });
+  } else {
+    var c = null;
+    AI_MODEL_CATALOG.forEach(function(x){ if(x.id === v) c = x; });
+    if(!c) return;
+    _aiCfg.models.push({ id:c.id, name:c.name, inPerM:c.inPerM, outPerM:c.outPerM, cachedPerM:c.cachedPerM });
+  }
+  var wrap = $('aiuPoolPick');
+  if(wrap) wrap.innerHTML = '';
   aiuRenderCfgForm(true);
+}
+function aiPoolPickCancel(){
+  var wrap = $('aiuPoolPick');
+  if(wrap) wrap.innerHTML = '';
 }
 function aiPoolDel(i){
   aiuHarvestCfgSoft();
@@ -5402,10 +5449,15 @@ function asrRenderCfgForm(){
   if(!_asrCfg) return;
   $('asrEnabled').checked = _asrCfg.enabled !== false;
   $('asrDefDaily').value = _asrCfg.dailyLimit != null ? _asrCfg.dailyLimit : 0;
+  /* 【v98.73·契约预告待对齐】全站封顶 dailyTotalCap／monthlyTotalCap（函数 r17 在加）：null＝不封顶，表单空值即 null */
+  $('asrDailyTotalCap').value = _asrCfg.dailyTotalCap != null ? _asrCfg.dailyTotalCap : '';
+  $('asrMonthlyTotalCap').value = _asrCfg.monthlyTotalCap != null ? _asrCfg.monthlyTotalCap : '';
 }
 async function asrCfgSave(){
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
-  var patch = { enabled: $('asrEnabled').checked, dailyLimit: Math.max(0, Math.floor(Number($('asrDefDaily').value) || 0)) };
+  var capOrNull = function(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.max(0, Math.floor(Number(v) || 0)); };
+  var patch = { enabled: $('asrEnabled').checked, dailyLimit: Math.max(0, Math.floor(Number($('asrDefDaily').value) || 0)),
+    dailyTotalCap: capOrNull('asrDailyTotalCap'), monthlyTotalCap: capOrNull('asrMonthlyTotalCap') };
   try{
     var r = await callSieleAuth({ action:'setAsrConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ _asrCfg = r.config || patch; asrRenderCfgForm(); toast('口语识别配置已保存'); }
