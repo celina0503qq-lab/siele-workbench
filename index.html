@@ -1,5 +1,33 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
+<script>
+/* v98.68 M3 防套壳（外部安全审计 2026-12-05）：GitHub Pages 与腾讯托管都下不了
+ * X-Frame-Options / CSP frame-ancestors 响应头，改用页面自检——被跨源页面内嵌时
+ * 把顶层窗口跳回本站自身地址；同源内嵌读 top.location 不抛错、放行不动
+ * （本站自身无内嵌 index 的场景，此检只拦跨源套壳）。
+ * 浏览器限制：Chromium 会拦截「无用户手势的跨源顶层跳转」，故自动跳被拦时另有两手——
+ * 首次交互（点/触/按键）时以手势重试跳转；同时铺一层全屏提示盖住页面，按钮为 _top
+ * 直达链接，用户一点即跳出。正常打开与同源内嵌均不触发以下任何一手。 */
+(function(){try{
+  if(window.top===window.self)return;
+  var _sameOriginTop=true;
+  try{ void window.top.location.href; }catch(e){ _sameOriginTop=false; }
+  if(_sameOriginTop)return;
+  var _bust=function(){ try{ window.top.location.href=window.location.href; }catch(e){} };
+  _bust();
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,_bust,{ once:true, capture:true }); });
+  document.addEventListener('DOMContentLoaded',function(){
+    try{
+      if(window.top===window.self)return;
+      var d=document.createElement('div');
+      d.id='wbFrameGuard';
+      d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#FAF6EE;color:#3A2E22;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center';
+      d.innerHTML='<div style="max-width:340px"><div style="font-size:34px">🛡️</div><h2 style="font-size:18px;margin:10px 0 8px">本站不允许被其他网站内嵌打开</h2><p style="font-size:13px;line-height:1.8;color:#8A7A68;margin:0 0 16px">你正在一个陌生页面里打开 Ánimo 西班牙语学苑，这可能不是本站的正式入口。点下方按钮前往本站继续学习。</p><a href="'+location.href+'" target="_top" style="display:block;padding:12px;border-radius:10px;background:#C0392B;color:#fff;font-weight:700;font-size:14px;text-decoration:none">前往 Ánimo 西班牙语学苑 →</a></div>';
+      document.body.appendChild(d);
+    }catch(e){}
+  });
+}catch(e){}})();
+</script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -2807,7 +2835,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.67-202612051819';
+window.swVer = 'v98.68-202612051855';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -21369,6 +21397,19 @@ window._deleAdminEditBtn = function(key, field, isShared){
 };
 // ===== 管理员编辑 云同步 (复用 GitHub Gist 通道, 所有用户共享 token+gistId) =====
 // ===== 管理员编辑 云同步 (CloudBase 云函数, 所有登录用户自动同步, 无需手动配置) =====
+/* v98.68 M2 配套：postMessage 来源白名单——同源（桥 iframe 与本站页面同源）或本站两正式入口
+ * （GitHub Pages／腾讯应用域名）才受理；其余来源静默丢弃，防任意页面内嵌本站后投递
+ * 伪造的管理员编辑／学习同步结果（外部安全审计 2026-12-05 M2）。 */
+window._sieleOriginOk = function(origin){
+  try {
+    if (origin && origin === location.origin) return true;
+    if (origin === 'https://celina0503qq-lab.github.io') return true;
+    if (origin === 'https://animo-academia-siele-prod-d2g15w3ug65796f47.webapps.tcloudbase.com') return true;
+    /* file:// 等不透明源：对方源与本站同为不透明（'null'）时视为本机同源（本地打开仓库文件调试） */
+    if ((origin === 'null' || !origin) && (location.origin === 'null' || !location.origin)) return true;
+    return false;
+  } catch(e) { return false; }
+};
 window._deleCloudBridgeReady = false;
 window._deleCloudBridgeQueue = [];
 window._deleCloudBridgeInit = function(){
@@ -21813,6 +21854,7 @@ window._deleAdminFetchFromCloud = function(){
 };
 // 接收 CloudBase 返回的编辑
 window.addEventListener('message', function(e){
+  if (!window._sieleOriginOk(e.origin)) return; /* v98.68 M2：来源校验，非本站来源静默丢弃 */
   if (e.data && e.data.type === 'siele-admin-edits-result') {
     if (e.data.edits && Object.keys(e.data.edits).length > 0) {
       // 2026-09-25 修复: 按 __ts 取新; 两边都没 __ts 时**云端优先**。
@@ -25664,6 +25706,7 @@ window.addEventListener('DOMContentLoaded', () => {
     notifyVdataCount();
     // 监听后台 iframe 打开后的请求，补发计数
     window.addEventListener('message', function(ev){
+      if (!window._sieleOriginOk(ev.origin)) return; /* v98.68 M2：来源校验，与主桥监听器同口径 */
       if (ev.data && ev.data.type === 'siele-req-vdata-count') {
         var ff = document.getElementById('wbAdminFrame');
         if (ff && ff.contentWindow && typeof VDATA !== 'undefined') {
