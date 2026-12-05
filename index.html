@@ -2835,7 +2835,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.71-202612052138';
+window.swVer = 'v98.72-202612052339';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7958,6 +7958,17 @@ function resetQuiz(){
   // 筛选切换：随机模式把当前会话存入快照（切回来可原位继续）；顺序模式不存（位置靠 quizHistory）
   if(!_quizSkipSnapshot && ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent();
   _quizSkipSnapshot = false;
+  /* v98.72 方案 A 复看降级：筛选组合被人为改离返回点（下拉切换/模式切换经本函数）→ 返回点失效：
+     清记录＋toast 一次，返回钮随之隐藏。跨池跳题走 _quizJumpTo 直调 buildQuizSession、不经本函数，返回点不受影响；
+     同组合重建（后台改题保存等）prospective key 与返回点一致、记录保留。 */
+  var _rvq = (typeof window._quizReviewGet === 'function') ? window._quizReviewGet() : null;
+  if(_rvq){
+    var _pk = (document.getElementById('qEx')?.value || 'all') + '|' + (document.getElementById('qLvl')?.value || 'all') + '|' + (document.getElementById('qType')?.value || 'all') + '|' + ((ST.quizFilter && ST.quizFilter.order) || 'shuffle');
+    if(_rvq.filterKey !== _pk){
+      window._quizReviewClear();
+      if(typeof toast === 'function') toast('筛选已变更，原做题位置已失效', 'err');
+    }
+  }
   ST.quizSession = [];
   save();
   buildQuizSession();
@@ -8191,10 +8202,14 @@ window._quizRtGoPage = function(d){
 };
 window._quizNavGo = function(pos){
   if(!ST.quizSession || pos < 0 || pos >= ST.quizSession.length) return;
-  var key = quizQuestionKey(ST.quizSession[pos]);
-  for(var j = 0; j < QDATA.length; j++){
-    if(quizQuestionKey(QDATA[j]) === key){ window._quizJumpTo(j); return; }
-  }
+  /* v98.72 方案 A 附带必修：错题条目本就源自当前会话（_quizWrongRender 按会话下标渲染），直接按会话下标落点，
+     不再绕 QDATA 按 quizQuestionKey 首命中——题键只含 ex::type::题干，不含 lvl/opts，
+     同题干异等级/异选项的题会互相碰撞、跳到的不是点的那道。 */
+  window._quizReviewEnter(); /* 方案 A：跳离前先落返回点 */
+  ST.quizIdx = pos;
+  save();
+  renderQuizQuestion();
+  _quizFlashBox();
 };
 /* ===== 刷题页·按语法点选题（2026-12-03 站长定案：撤题号导航，左下改语法点面板） =====
    数据：GRAMMAR_QUIZ_MAP（语法点→题目映射，103 点 715 条）按「题干＋等级」对当前 QDATA 对位
@@ -8509,6 +8524,7 @@ function renderQuizQuestion(){
   _quizTopicRender(); /* 题下语法点选题面板（≥1100px 可见）：随每次渲染同步专题态与计数 */
   _quizSumRender(); /* 本轮小结横条（主栏题下）：随每次渲染同步实时数 */
   if(ST.quizSession.length === 0){ box.innerHTML = '<div class="empty">没有符合条件的题目，请调整筛选条件</div>'; return; }
+  if(window._quizReviewSync) window._quizReviewSync(); /* v98.72 方案 A：已回到返回点则复看收口（清记录、返回钮消失） */
   // v37.1 背题停驻记忆：背题+顺序模式下把当前浏览位写入本机游标（各筛选组合独立；做题模式零改动）
   if(_quizBackMode() && ST.quizFilter && ST.quizFilter.order === 'order' && ST.quizIdx < ST.quizSession.length){
     _quizBackPosSet(_quizFilterKey(), ST.quizIdx);
@@ -8631,6 +8647,7 @@ function renderQuizQuestion(){
   if(_fbShowCls && window._aiPanelHtmlForQuiz) h += window._aiPanelHtmlForQuiz(q, opts, questionState);
   h += `<div class="qnav"><span class="qscore">得分：${ST.quizScore}/${ST.quizAnswered}</span>
     <div class="qnav-btns">
+      ${(window._quizReviewBtnHtml ? window._quizReviewBtnHtml() : '')}
       <button class="btn sm ol" onclick="prevQuiz()" ${ST.quizIdx===0?'disabled':''}>← 上一题</button>
       <button class="btn sm" id="nextBtn" onclick="nextQuiz()">${ST.quizIdx===ST.quizSession.length-1?'完成测验 →':'下一题 →'}</button>
     </div>
@@ -8668,11 +8685,92 @@ window._quizSearch = function(q){
       '<span class="st"><b>'+h.it.ex.toUpperCase()+'</b> '+typeLabel(h.it.type)+' · '+esc((h.it.q||'').slice(0,60))+(_bm?' '+_ans:'')+'</span></div>';
   }).join('');
 };
+/* ===== 复看语义·方案 A（v98.72）：跳题（错题条目/搜索）＝"看一眼"，不是做题 =====
+   返回点存本机键 swa_quiz_review_v1（独立键、不进 ST、不进云同步——与背题停驻记忆同策略），
+   扛刷新/会话重建/云端游标重建：记录含进入复看前的筛选组合与会话下标，重建后仍可判定与返回。
+   守卫三件：①answerQuiz 仅在正轨位置推进 quizOrderPos；②_saveResumeCurrent 在复看期不挪快照 idx；
+   ③resetQuiz 检测到筛选组合被人为改离返回点 → 返回点失效（清记录＋toast 一次）。 */
+window._quizReviewGet = function(){
+  try{
+    var o = JSON.parse(localStorage.getItem('swa_quiz_review_v1') || 'null');
+    return (o && typeof o.quizIdx === 'number' && o.filterKey && o.filter) ? o : null;
+  }catch(e){ return null; }
+};
+window._quizReviewClear = function(){
+  try{ localStorage.removeItem('swa_quiz_review_v1'); }catch(e){}
+};
+/* 进入复看：在跳离当前位置之前调用，把"回得去的点"落盘。已有返回点不覆盖（连续跳题保留最初返回点）；
+   背题模式（不写任何做题进度）与语法点专题（不走普通游标/快照）不设返回点。 */
+window._quizReviewEnter = function(){
+  if(window._quizTopic) return;
+  if(typeof window._quizBackMode === 'function' && window._quizBackMode()) return;
+  if(window._quizReviewGet()) return;
+  var f = ST.quizFilter || {};
+  try{
+    localStorage.setItem('swa_quiz_review_v1', JSON.stringify({
+      quizIdx: ST.quizIdx || 0,
+      filterKey: _quizFilterKey(),
+      filter: { ex: f.ex || 'all', lvl: f.lvl || 'all', type: f.type || 'all', order: f.order || 'shuffle' },
+      ts: Date.now()
+    }));
+  }catch(e){}
+};
+/* 渲染期收口：已回到返回点（同筛选组合）＝复看结束，清记录（返回钮随之消失）。 */
+window._quizReviewSync = function(){
+  var r = window._quizReviewGet();
+  if(r && !window._quizTopic && r.filterKey === _quizFilterKey() && ST.quizIdx === r.quizIdx) window._quizReviewClear();
+};
+/* 返回钮：有返回点且人不在返回点上（或筛选已跨池）才出；文案 N＝返回点题号（会话下标+1）。 */
+window._quizReviewBtnHtml = function(){
+  var r = window._quizReviewGet();
+  if(!r || window._quizTopic) return '';
+  if(r.filterKey === _quizFilterKey() && ST.quizIdx === r.quizIdx) return '';
+  return '<button type="button" class="btn sm ol" id="quizReviewBackBtn" onclick="_quizReviewBack()">← 返回第 ' + (r.quizIdx + 1) + ' 题继续</button>';
+};
+/* 点返回：同池直接回下标；跨池（搜索跳题曾联动改筛选）先恢复进入复看前的筛选组合重建会话再回；
+   返回点失效（池空/下标越界/记录缺筛选）→ 清记录＋toast 说明，留在当前题。 */
+window._quizReviewBack = function(){
+  var r = window._quizReviewGet();
+  if(!r) return;
+  if(r.filterKey !== _quizFilterKey()){
+    try{
+      if(document.getElementById('qEx')) document.getElementById('qEx').value = r.filter.ex;
+      if(document.getElementById('qLvl')) document.getElementById('qLvl').value = r.filter.lvl;
+      if(document.getElementById('qType')) document.getElementById('qType').value = r.filter.type;
+      if(document.getElementById('qOrder')) document.getElementById('qOrder').textContent = (r.filter.order === 'order') ? '顺序' : '随机';
+    }catch(e){}
+    ST.quizFilter = { ex: r.filter.ex, lvl: r.filter.lvl, type: r.filter.type, order: r.filter.order || 'shuffle' };
+    buildQuizSession();
+  }
+  if(!ST.quizSession || !ST.quizSession.length || r.quizIdx < 0 || r.quizIdx >= ST.quizSession.length){
+    window._quizReviewClear();
+    if(typeof toast === 'function') toast('原做题位置已失效，已留在当前题', 'err');
+    renderQuizQuestion();
+    return;
+  }
+  ST.quizIdx = r.quizIdx;
+  window._quizReviewClear();
+  _quizAnswered = !!(ST.quizQuestionState && ST.quizQuestionState[ST.quizIdx] && ST.quizQuestionState[ST.quizIdx].answered);
+  save();
+  renderQuizQuestion();
+};
+/* 跳题落点后的闪烁定位（_quizJumpTo/_quizNavGo 共用，与原 _quizJumpTo 尾段行为一致）。 */
+function _quizFlashBox(){
+  setTimeout(function(){
+    var box = document.getElementById('quizBox');
+    if(!box) return;
+    box.classList.remove('search-flash'); void box.offsetWidth;
+    box.classList.add('search-flash');
+    setTimeout(function(){ box.classList.remove('search-flash'); }, 1800);
+    try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
+  }, 80);
+}
 window._quizJumpTo = function(qdataIdx){
   const drop = document.getElementById('quizSearchDrop');
   if(drop){ drop.style.display = 'none'; }
   const target = QDATA[qdataIdx];
   if(!target) return;
+  window._quizReviewEnter(); /* 方案 A：跳离前先落返回点（须在可能改筛选/重建之前） */
   const key = quizQuestionKey(target);
   let pos = _quizFindInSession(key);
   if(pos < 0){
@@ -8686,20 +8784,15 @@ window._quizJumpTo = function(qdataIdx){
     buildQuizSession();
     pos = _quizFindInSession(key);
     if(pos < 0) return;
+    /* 方案 A 附带必修：联动改筛选不得静默——明示已切换到的等级·题型（返回钮可一键回到原筛选与位置） */
+    if(typeof toast === 'function') toast('已切换到 ' + String(target.lvl || '').toUpperCase() + ' · ' + typeLabel(target.type) + '（该题不在当前筛选内，点「返回」可回到原位置）', 'ok');
   }
   ST.quizIdx = pos;
   // v35 修复：搜索是"回看"不是"做题"，一律不推进 quizOrderPos 游标（顺序模式刷新后按原游标恢复位置）。
-  // 用户主动作答仍由 answerQuiz 正常推进游标。
+  // 用户主动作答仍由 answerQuiz 正常推进游标（v98.72 起加正轨守卫，见 answerQuiz）。
   save();
   renderQuizQuestion();
-  setTimeout(function(){
-    var box = document.getElementById('quizBox');
-    if(!box) return;
-    box.classList.remove('search-flash'); void box.offsetWidth;
-    box.classList.add('search-flash');
-    setTimeout(function(){ box.classList.remove('search-flash'); }, 1800);
-    try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
-  }, 80);
+  _quizFlashBox();
 };
 function _quizFindInSession(key){
   if(!ST.quizSession) return -1;
@@ -8846,9 +8939,18 @@ function _saveResumeCurrent(){
   if(!ST.quizSession || !ST.quizSession.length) return;
   if(window._quizTopic) return; /* 专题会话不入普通筛选快照（防专题题序污染普通会话恢复） */
   if(!ST.quizResume) ST.quizResume = {};
-  ST.quizResume[_quizFilterKey()] = {
+  var _rk = _quizFilterKey();
+  var _snapIdx = ST.quizIdx;
+  /* v98.72 方案 A 快照守卫：复看期间（跳题后翻页/作答都会走到本函数）快照 idx 不得被复看位置覆盖——
+     同组合保持返回点下标；跨组合（搜索跳题联动改筛选）保持该组合既有快照下标，新组合无快照时不强改。 */
+  var _rv = (typeof window._quizReviewGet === 'function') ? window._quizReviewGet() : null;
+  if(_rv){
+    if(_rv.filterKey === _rk) _snapIdx = _rv.quizIdx;
+    else if(ST.quizResume[_rk] && typeof ST.quizResume[_rk].idx === 'number') _snapIdx = ST.quizResume[_rk].idx;
+  }
+  ST.quizResume[_rk] = {
     order: ST.quizSession.map(quizQuestionKey),
-    idx: ST.quizIdx, score: ST.quizScore, answered: ST.quizAnswered,
+    idx: _snapIdx, score: ST.quizScore, answered: ST.quizAnswered,
     questionState: ST.quizQuestionState
   };
 }
@@ -9009,13 +9111,25 @@ function answerQuiz(optIdx, isCorrect){
   // 写入做题进度（按题目内容唯一键，跨设备合并 + 保留答案文本）
   if(!ST.quizHistory) ST.quizHistory = {};
   ST.quizHistory[quizQuestionKey(curQ)] = {correct: isCorrect, answerText: myAnsText, date: todayStr(), ts: Date.now()};
-  // 顺序模式：前进游标到「当前题下一题」（只前进不后退，答更早的题不回拉游标）；专题会话不推普通游标
+  // 顺序模式游标推进（专题会话不推普通游标）——v98.72 方案 A 正轨守卫：
+  // 仅当当前题正处游标正轨位置才把游标推到下一题。正轨判定：有游标＝quizIdx 恰为游标 next 指向的那题；
+  // 尚无游标＝当前题之前全做完（不能用 _orderResumeIdx 现算——本函数上方已把本题记入 quizHistory，
+  // 现算会越过本题、误判离轨）。复看/跳题离轨作答只记上方 quizHistory，绝不推游标——旧 max(quizIdx+1,…)
+  // 口径在跳题后作答会把游标一把推过中间没做的题，且 quizOrderPos 随云同步 max-wins 会污染所有设备、只进不退。
   if(ST.quizFilter && ST.quizFilter.order === 'order' && !window._quizTopic){
     if(!ST.quizOrderPos) ST.quizOrderPos = {};
     var _ok = _quizFilterKey();
     var _prev = ST.quizOrderPos[_ok];
-    var _next = Math.max(ST.quizIdx + 1, (_prev && typeof _prev.next === 'number') ? _prev.next : 0);
-    ST.quizOrderPos[_ok] = { next: _next, ts: Date.now() };
+    var _onTrack;
+    if(_prev && typeof _prev.next === 'number'){
+      _onTrack = (ST.quizIdx === _prev.next);
+    } else {
+      _onTrack = true;
+      for(var _ti = 0; _ti < ST.quizIdx; _ti++){ if(!isQuizDone(ST.quizSession[_ti])){ _onTrack = false; break; } }
+    }
+    if(_onTrack){
+      ST.quizOrderPos[_ok] = { next: ST.quizIdx + 1, ts: Date.now() };
+    }
   }
   if(isCorrect){
     opt.classList.add('cor');
@@ -29342,7 +29456,7 @@ window.importDataPrompt_ = importDataPrompt_;
 
 </script>
 <div id="wbSyncChip" title="打开后台管理系统查看同步详情" aria-live="polite" style="position: fixed; bottom: 14px; right: 14px; z-index: 99999; font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 22px; cursor: pointer; box-shadow: rgba(0, 0, 0, 0.18) 0px 4px 16px; user-select: none; display: flex; align-items: center; gap: 6px; font-family: inherit; transition: 0.25s; max-width: calc(100vw - 28px); white-space: normal; word-break: break-word; line-height: 1.45; background: rgb(239, 246, 255); color: rgb(29, 78, 216);">🔄 正在读取同步状态…</div><script>
-/* ===== siele-ai 前端接线（v98.71）：AI 答疑面板（刷题／错题集／SIELE 专项）＋精炼难词 AI 讲解＋精炼逐句析句 =====
+/* ===== siele-ai 前端接线（v98.71）：AI 答疑面板（刷题／错题集）＋精炼难词 AI 讲解＋精炼逐句析句 =====
    传输：经既有 admin 桥（wbAdminCloudBridge）以 siele-ai-request 消息调云函数 siele-ai（admin 侧动作白名单转发）；
    登录态由 _delePostToBridge 自动附 sessionToken，游客附 anon（游客设备号 guestId）。
    问答记录（站长追加口径）：登录用户经 siele-ai v2.2 动作 saveAiRecord/listAiRecords/deleteAiRecord 存云端跨设备同步；
