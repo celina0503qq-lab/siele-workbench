@@ -3914,8 +3914,9 @@ async function renderAdminSecurityLogs(type){
 }
 // ============ 管理员 · 题库编辑总览（v41）============
 // 数据源：content_edits 集合 namespace='quiz'（云函数 getContentEdits，登录用户可读）
-// 每条 edits[key] = { q, opts, ans, fb, __ts, __hist:[{t,u,q,opts,ans,fb}] }
+// 每条 edits[key] = { q, opts, ans, fb, __ts, __hist:[{t,u,m?,op?,q,opts,ans,fb}] }
 //   __hist 为 v41 编辑留痕：保存前把"改之前的值"前置入数组，首次编辑即原始题目，最多 5 版
+//   v98.70 起条目带 m（来源菜单码，见 qEditsMenuName）与 op（'revert'=还原操作留痕）；早期条目无 m 显示「未记录」
 var QEDITS={edits:{},loadedAt:0,openKey:'',pending:null,dele:{},deleOpen:''};
 async function renderAdminQEdits(){
   var el=$('adminQEditsContent');
@@ -3947,7 +3948,13 @@ function qEditsTs(ts){
   var d=new Date(ts),p=function(n){return String(n).padStart(2,'0');};
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
 }
+/* v98.70: 来源菜单码 → 显示名（站长四要素之「具体菜单」）；早期条目无 m 记为「未记录」，不回填 */
+function qEditsMenuName(m){
+  var mp={'wb-quiz':'主站·刷题页','wb-dele':'主站·DELE专项','adm-quiz':'后台·题库总览','adm-dele':'后台·DELE分区'};
+  return mp[m]||'未记录';
+}
 function qEditsDiff(e){
+  if(e.q===undefined&&e.ans===undefined&&e.opts===undefined)return '<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.06);color:var(--soft);font-size:11px">已还原原始</span>'; /* v98.70: 仅留痕记录 */
   var base=(e.__hist&&e.__hist[0])||null;
   if(!base)return '<span style="color:var(--soft)">—</span>';
   var tags=[];
@@ -3990,7 +3997,7 @@ function renderQEditsView(){
     var revLabel=(pend&&pend.act==='revert'&&pend.key===k)?'⚠️ 确认还原':'还原原始';
     var main='<tr style="border-top:1px solid rgba(0,0,0,.06)">'
       +'<td data-l="题目键" style="padding:9px 12px;font-family:monospace;font-size:11.5px;color:var(--soft)">'+esc(k)+'</td>'
-      +'<td data-l="当前题干" style="padding:9px 12px;max-width:330px"><div style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(e.q||'')+'">'+esc(e.q||'')+'</div><div style="margin-top:3px">'+qEditsDiff(e)+'</div></td>'
+      +'<td data-l="当前题干" style="padding:9px 12px;max-width:330px"><div style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(e.q||'')+'">'+(e.q===undefined?'<span style="color:var(--soft)">（已还原原始 · 仅留痕）</span>':esc(e.q))+'</div><div style="margin-top:3px">'+qEditsDiff(e)+'</div></td>'
       +'<td data-l="最近修改" style="padding:9px 12px;font-size:11.5px;color:var(--soft);white-space:nowrap">'+qEditsTs(e.__ts)+'</td>'
       +'<td data-l="修改人" style="padding:9px 12px;font-size:11.5px">'+esc(who)+'</td>'
       +'<td data-l="版本" style="padding:9px 12px;text-align:center;font-weight:700">'+hn+'</td>'
@@ -4004,6 +4011,8 @@ function renderQEditsView(){
       return '<div style="display:flex;gap:8px;align-items:center;font-size:11.5px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;margin:4px 0">'
         +'<span style="color:var(--soft);white-space:nowrap">'+qEditsTs(h.t)+'</span>'
         +'<span style="white-space:nowrap;min-width:56px">'+esc(h.u||'—')+'</span>'
+        +'<span style="white-space:nowrap;color:var(--soft)">'+esc(qEditsMenuName(h.m))+'</span>'
+        +(h.op==='revert'?'<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(220,38,38,.1);color:#b91c1c;font-size:11px;white-space:nowrap">还原操作</span>':'')
         +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(h.q||'')+'">'+esc(h.q||'')+'</span>'
         +'<span style="color:var(--soft);white-space:nowrap">答案 '+((['A','B','C','D'][h.ans])||'—')+'</span>'
         +'<button class="btn xs '+((pend&&pend.act==='hist'&&pend.key===k&&pend.idx===i)?'a':'gh')+'" onclick="qEditsAsk(\'hist\',\''+k+'\','+i+')">'+rl+'</button>'
@@ -4057,9 +4066,14 @@ function qEditsAsk(act,key,idx){
   else doQEditsRestoreHist(key,idx);
 }
 function doQEditsRevert(key){
-  if(!(QEDITS.edits||{})[key])return;
+  var e=(QEDITS.edits||{})[key];if(!e)return;
+  /* v98.70: 还原不再无痕整删——被还原的编辑值留作一条 op:'revert' 历史，记录只剩 __ts/__hist（不覆盖题目），仍可从历史恢复 */
+  var who='';
+  try{var cs=cloudSession();who=(cs&&(cs.username||cs.uid))||'';}catch(err){}
+  var h=[{t:Date.now(),u:who,m:'adm-quiz',op:'revert',q:e.q||'',opts:(e.opts||[]).slice(0,4),ans:(typeof e.ans==='number'?e.ans:-1),fb:e.fb||''}].concat(e.__hist||[]);
+  while(h.length>5)h.pop();
   var next=Object.assign({},QEDITS.edits);
-  delete next[key];
+  next[key]={__ts:Date.now(),__hist:h};
   qEditsPush(next,'已还原为原始题目（云端已同步）');
 }
 function doQEditsRestoreHist(key,idx){
@@ -4071,7 +4085,7 @@ function doQEditsRestoreHist(key,idx){
   var ne=Object.assign({},e);
   ne.q=s.q||''; ne.opts=(s.opts||[]).slice(0,4); ne.ans=(typeof s.ans==='number'?s.ans:-1); ne.fb=s.fb||''; ne.__ts=Date.now();
   var h=(e.__hist||[]).slice(0);
-  h.unshift({t:Date.now(),u:who,q:e.q||'',opts:(e.opts||[]).slice(0,4),ans:(typeof e.ans==='number'?e.ans:-1),fb:e.fb||''});
+  h.unshift({t:Date.now(),u:who,m:'adm-quiz',q:e.q||'',opts:(e.opts||[]).slice(0,4),ans:(typeof e.ans==='number'?e.ans:-1),fb:e.fb||''}); /* v98.70: m=来源菜单码（后台·题库总览） */
   while(h.length>5)h.pop();
   ne.__hist=h;
   var next=Object.assign({},QEDITS.edits);
@@ -4175,7 +4189,8 @@ function renderAuditView(){
 }
 // ============ 管理员 · DELE 专项编辑分区（v43）============
 // 数据源：admin_edits 集合（getAdminEdits/setAdminEdits，对象直传——与 content_edits 的 base64url 通道不同，勿混用）
-// 每条：{itemKey: {field: value, __ts, __hist:[{t,u,f,v|null,big?}]}}；v=null=原始内容
+// 每条：{itemKey: {field: value, __ts, __hist:[{t,u,f,m?,op?,v|null,big?}]}}；v=null=原始内容
+//   v98.70 起条目带 m（来源菜单码）与 op（'revert'=还原操作留痕）；早期条目无 m 显示「未记录」
 function deleEditsStats(){
   var d=QEDITS.dele||{},ks=Object.keys(d),hv=0,lastTs=0,fCnt=0;
   ks.forEach(function(k){var e=d[k]||{};hv+=(e.__hist||[]).length;
@@ -4195,16 +4210,24 @@ function deleEditsAsk(act,key,field,idx){
 function doDeleEditsRevert(key,field){
   var e=(QEDITS.dele||{})[key];if(!e||e[field]===undefined)return;
   var ne=JSON.parse(JSON.stringify(e));
+  /* v98.70: 还原前先留痕（谁/何时/哪个菜单/被还原的值），与主站 _deleAdminEditHist 同口径（含 >2 万字符 big 降级）；字段删光但有留痕时保留记录供倒查 */
+  var who='';
+  try{var cs=cloudSession();who=(cs&&(cs.username||cs.uid))||'';}catch(err){}
+  var ent={t:Date.now(),u:who,f:field,m:'adm-dele',op:'revert'};
+  var ov=e[field];
+  if(ov===undefined||ov===null)ent.v=null;else{var sv=String(ov);if(sv.length>20000)ent.big=true;else ent.v=ov;}
+  var hh=(ne.__hist||[]).slice(0);hh.unshift(ent);while(hh.length>5)hh.pop();
+  ne.__hist=hh;ne.__ts=Date.now();
   delete ne[field];
   var rest=Object.keys(ne).filter(function(f){return f!=='__ts'&&f!=='__hist';});
-  if(!rest.length)delete QEDITS.dele[key];else QEDITS.dele[key]=ne;
+  if(!rest.length&&!(ne.__hist&&ne.__hist.length))delete QEDITS.dele[key];else QEDITS.dele[key]=ne;
   deleEditsPush(QEDITS.dele,'已还原该字段为原始内容（云端已同步）');
 }
 function doDeleEditsRestore(key,field,idx){
   var e=(QEDITS.dele||{})[key];if(!e)return;
   var h=(e.__hist||[])[idx];if(!h)return;
   var ne=JSON.parse(JSON.stringify(e));
-  var cur={t:Date.now(),u:(cloudSession()||{}).username||'',f:h.f};
+  var cur={t:Date.now(),u:(cloudSession()||{}).username||'',f:h.f,m:'adm-dele'}; /* v98.70: m=来源菜单码（后台·DELE分区） */
   cur.v=(ne[h.f]===undefined)?null:ne[h.f];
   var hh=(ne.__hist||[]).slice(0);hh.unshift(cur);while(hh.length>5)hh.pop();
   ne.__hist=hh;ne.__ts=Date.now();
@@ -4259,6 +4282,8 @@ function renderDeleEditsSection(){
       return '<div style="display:flex;gap:8px;align-items:center;font-size:11.5px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;margin:4px 0">'
         +'<span style="color:var(--soft);white-space:nowrap">'+qEditsTs(h.t)+'</span>'
         +'<span style="white-space:nowrap;min-width:56px">'+esc(h.u||'—')+'</span>'
+        +'<span style="white-space:nowrap;color:var(--soft)">'+esc(qEditsMenuName(h.m))+'</span>'
+        +(h.op==='revert'?'<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(220,38,38,.1);color:#b91c1c;font-size:11px;white-space:nowrap">还原操作</span>':'')
         +'<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(139,92,246,.12);color:#7c3aed;font-size:11px;white-space:nowrap">'+esc(h.f||'')+'</span>'
         +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+vv+'</span>'
         +'<button class="btn xs '+((pend&&pend.act==='hist'&&pend.key===k&&pend.field===h.f&&pend.idx===i)?'a':'gh')+'" onclick="deleEditsAsk(\'hist\',\''+k+'\',\''+(h.f||'')+'\','+i+')">'+rl+'</button></div>';
