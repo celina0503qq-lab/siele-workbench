@@ -2415,6 +2415,15 @@ function showAuthView(){
 }
 
 function enter(u,persist,profile){
+  /* v98.65 P2-3：顶层直接打开后台时，非管理员云端账号启动即回主站，不先渲染框架再点页拦截；
+     内嵌主站作登录/认领桥时不跳转（桥靠本页完成登录）；无云端 role 的本地老账号不受影响；后端拦截不动。 */
+  try{
+    if(window.top===window.self){
+      var _gr=(profile&&profile.role)||'';
+      if(!_gr){ var _cs0=cloudSession(); _gr=(_cs0&&_cs0.role)||''; }
+      if(_gr&&_gr!=='admin'&&_gr!=='owner'){ location.replace('index.html'); return; }
+    }
+  }catch(e){}
   CUR=u;
   DB=lsGet(dataKey(u),null)||blankData(true);
   /* v94.13: 云端拉回/旧版本记录可能缺 meta（saveDB/updateSyncUI 依赖），防御补齐 */

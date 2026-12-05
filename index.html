@@ -1686,6 +1686,7 @@ body{background:linear-gradient(160deg,#FFF3E4 0%,#FFFDF6 42%,#FFF 100%) fixed}
 .home-grid>.g.g4 .num{font-size:21px;color:var(--hink)}
 .home-grid>.g.g4 .num.t,.home-grid>.g.g4 .num.a{color:var(--hink)}
 .home-grid>.g.g4 .wse,.home-grid>.g.g4 .sub{display:none}
+.home-grid>.g.g4 .card.stat{display:flex;flex-direction:column;justify-content:center}/* v98.65 P3-a：统计卡内容垂直居中，消除数字贴顶、下半大片留白 */
 /* —— 进度（H 唯一明细）：进度色归绿（主页作用域） —— */
 .home-grid .fcp .bar i{background:var(--hgreen) !important}
 .home-grid #overallCircle{stroke:var(--hgreen)}
@@ -2767,7 +2768,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.64-202612051500';
+window.swVer = 'v98.65-202612051643';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4719,6 +4720,13 @@ function renderDash(){
   const quizDone = ST.quizResults.length;
   const quizAvg = quizDone > 0 ? Math.round(ST.quizResults.reduce((a,b)=>a+b,0)/quizDone) : 0;
   const daysLeft = ST.examDate ? Math.ceil((new Date(ST.examDate) - new Date(todayStr())) / 86400000) : null;
+  /* v98.65 P2-2：倒计时下限钳 0——考试日期已过时显示 0＋「考试已到期」，不许出现负数 */
+  const daysLeftShow = daysLeft === null ? null : Math.max(0, daysLeft);
+  const examPast = daysLeft !== null && daysLeft < 0;
+  /* v98.65 P1-3：已登录且首轮云同步未完成时，统计数字先显示加载态，不先渲染 0 */
+  var _dashLoading = false;
+  try{ var _sesDl = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); _dashLoading = !!(_sesDl && _sesDl.username) && !window._wbSyncReady; }catch(e){}
+  var _numOr = function(v){ return _dashLoading ? '<span style="font-size:14px;font-weight:700;color:#B8AB98">加载中…</span>' : v; };
 
   let h = `<div class="home-grid"><div class="tb home-b-greet"><div><h2 style="font-family:Georgia,'Songti SC',serif;font-size:23px;letter-spacing:.2px">¡Hola, <em class="hiname" style="font-style:normal;color:#C2410C;background:linear-gradient(180deg,transparent 64%,#FFE3CE 0);padding:0 3px;border-radius:4px">${(function(){try{var _u=((JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'))||{}).username||'Amigo';return String(_u).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}catch(e){return 'Amigo';}})()}</em>! <span style="font-family:Inter,system-ui,sans-serif;font-size:12.5px;color:#B8AB98;font-weight:700">· 学习仪表盘</span></h2><div class="d">今天是 ${new Date().toLocaleDateString('zh-CN')} · 坚持 ${ST.streak} 天</div></div>
     <button class="btn hbtn2 home-setbtn" aria-expanded="false" onclick="window._wbHomeSetToggle(this)">学习设置</button>
@@ -4741,16 +4749,16 @@ function renderDash(){
   </div>`;
 
   // Hero countdown — v98.1 A 版倒计时卡（白卡+赭红大数字+描边环+SIELE 水印）
-  const _ringPct = daysLeft !== null ? Math.max(0.02, Math.min(1, daysLeft / 60)) : 0;
+  const _ringPct = daysLeftShow !== null ? Math.max(0.02, Math.min(1, daysLeftShow / 60)) : 0;
   h += `<div class="home-hero home-b-hero"><div class="cdA">
     <span class="dashwm">SIELE<small>ÁNIMO</small></span>
     <div style="position:relative;min-width:0">
       <span class="tagA">${ST.examType.toUpperCase()} · ${ST.targetLevel}</span>
       ${daysLeft !== null
-        ? `<div class="daysA">${daysLeft}<small>天后考试</small></div>`
+        ? `<div class="daysA">${daysLeftShow}<small>${examPast ? '考试已到期' : '天后考试'}</small></div>`
         : `<div class="noDateA">请先设置考试日期</div>`}
       <div class="btnsA"><button class="btn gh" onclick="go('flash')">开始背词</button><button class="btn gh" onclick="go('quiz')">开始测验</button></div>
-      <div class="pbarA"><span>备考进度</span><div class="bar"><i style="width:${daysLeft !== null ? Math.max(3, Math.round((1 - daysLeft / 60) * 100)) : 3}%"></i></div></div>
+      <div class="pbarA"><span>备考进度</span><div class="bar"><i style="width:${daysLeftShow !== null ? Math.max(3, Math.min(100, Math.round((1 - daysLeftShow / 60) * 100))) : 3}%"></i></div></div>
     </div>
     <div class="cdringA">
       <svg width="128" height="128" viewBox="0 0 116 116">
@@ -4758,7 +4766,7 @@ function renderDash(){
         <circle cx="58" cy="58" r="50" fill="none" stroke="url(#wbRingFocus)" stroke-width="10" stroke-linecap="round"
                 stroke-dasharray="314.2" stroke-dashoffset="${(314.2 * (1 - _ringPct)).toFixed(1)}"/>
       </svg>
-      <div class="rcA"><b style="color:#C2410C">${daysLeft !== null ? daysLeft : '—'}</b><span style="color:#a8a29e">剩余天数</span></div>
+      <div class="rcA"><b style="color:#C2410C">${daysLeftShow !== null ? daysLeftShow : '—'}</b><span style="color:#a8a29e">剩余天数</span></div>
     </div>
   </div>`;
 
@@ -4767,10 +4775,10 @@ function renderDash(){
 
   // Stats
   h += `<div class="g g4" style="margin-bottom:18px">
-    <div class="card stat wbstat"><span class="wse">${ic3('open-book')}</span><div class="num">${learned}</div><div class="lbl">已学单词</div><div class="sub">共 ${typeof VDATA!=='undefined'?VDATA.length:553} 词</div></div>
-    <div class="card stat wbstat"><span class="wse">${ic3('sparkles')}</span><div class="num t">${mastered}</div><div class="lbl">已掌握</div><div class="sub">三颗星掌握</div></div>
-    <div class="card stat wbstat"><span class="wse">${ic3('triangular-ruler')}</span><div class="num a">${grammarDoneCount}</div><div class="lbl">语法已学</div><div class="sub">共 ${GFLAT.length} 条</div></div>
-    <div class="card stat wbstat"><span class="wse">${ic3('bullseye')}</span><div class="num">${quizAvg}<span style="font-size:14px">分</span></div><div class="lbl">测验均分</div><div class="sub">完成 ${quizDone} 次</div></div>
+    <div class="card stat wbstat"><span class="wse">${ic3('open-book')}</span><div class="num">${_numOr(learned)}</div><div class="lbl">已学单词</div><div class="sub">共 ${typeof VDATA!=='undefined'?VDATA.length:553} 词</div></div>
+    <div class="card stat wbstat"><span class="wse">${ic3('sparkles')}</span><div class="num t">${_numOr(mastered)}</div><div class="lbl">已掌握</div><div class="sub">三颗星掌握</div></div>
+    <div class="card stat wbstat"><span class="wse">${ic3('triangular-ruler')}</span><div class="num a">${_numOr(grammarDoneCount)}</div><div class="lbl">语法已学</div><div class="sub">共 ${GFLAT.length} 条</div></div>
+    <div class="card stat wbstat"><span class="wse">${ic3('bullseye')}</span><div class="num">${_numOr(quizAvg + '<span style="font-size:14px">分</span>')}</div><div class="lbl">测验均分</div><div class="sub">完成 ${_dashLoading ? '—' : quizDone} 次</div></div>
   </div>`;
 
   // v98.3: 雷达移至学习进度右侧；番茄钟独立整行
@@ -6328,7 +6336,7 @@ function _fcVideoSlotHTML(cls,withList){
   /* 预览十：竖屏页底槽（-m）播放器下方也带讲解目录；横屏左栏沿预览九口径——仅复习页签（withList）带目录，学习视图只有播放器 */
   var showList = !!withList || cls==='fc-video-slot-m';
   var h = '<section class="fc-video-slot '+cls+'" aria-label="单词讲解视频">'
-    + '<div class="fc-video-h">单词讲解</div>'
+    + '<div class="fc-video-h">单词讲解 <span style="font-size:10.5px;font-weight:700;color:#B45309;background:#FFF3DA;border:1px solid #F0DFC4;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px">示例讲解</span></div>'
     + '<div class="fcv" data-fcv>'
     + '<div class="fcv-frame">'
     + '<video class="fcv-video" playsinline preload="none" poster="'+FCV_POSTER+'" data-src="'+FCV_SRC+'" aria-label="单词讲解视频：西班牙人的一天，三个词"></video>'
@@ -12709,6 +12717,8 @@ function toggleDailyTask(i){
 // 菜单栏在进入并完成学习后，调用 checkOffTodayByCat(cat) 即可完成打卡。
 function checkOffTodayByCat(cat){
   if(!cat) return [];
+  /* v98.65 P2-5a：toast 文案用人话类目名，不露内部 cat 键（如 refine） */
+  var _catLabel = ({vocab:'词汇学习',grammar:'语法学习',writing:'写作练习',speaking:'口语训练',refine:'外刊精炼',reading:'外刊阅读',flash:'单词卡片',quiz:'题库测验',shadow:'跟读训练',siele:'SIELE 专项',dele:'DELE 专项',listening:'听力训练'})[cat] || cat;
   const today = todayStr();
   const tasks = (ST.dailyTasks && ST.dailyTasks[today]) || [];
   let checked = [];
@@ -12730,9 +12740,9 @@ function checkOffTodayByCat(cat){
       }
     }
     if(typeof renderMain==='function' && currentPage!=='dash') renderMain();
-    if(typeof toast==='function') toast('✅ '+cat+' 打卡成功！完成 '+checked.length+' 项今日任务','ok');
+    if(typeof toast==='function') toast('✅ '+_catLabel+' 打卡成功！完成 '+checked.length+' 项今日任务','ok');
   } else {
-    if(typeof toast==='function') toast('📌 今日无「'+cat+'」类任务，但已记录学习','');
+    if(typeof toast==='function') toast('📌 今日无「'+_catLabel+'」类任务，但已记录学习','');
   }
   return checked;
 }
@@ -25655,6 +25665,12 @@ function _fcvAnyBusy(){
 function _swDoReload(){
   window._swReloadPending = false;
   if(window._swReloadTimer){ clearInterval(window._swReloadTimer); window._swReloadTimer = null; }
+  /* v98.65 P1-2：刷新前会话有效则落「刷新后直达工作台」标记——门户启动见标记即跳过
+     落地页展示，不再把正在学习的用户打回落地页（标记只由本自动刷新写入，手动刷新不受影响）。 */
+  try{
+    var _sesR=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+    if(_sesR&&_sesR.username) sessionStorage.setItem('swa_sw_resume_app','1');
+  }catch(_re){}
   console.log('[sw] 新版本已激活，自动刷新 ('+window._swPendingVer+')');
   window.location.reload();
 }
@@ -26320,7 +26336,7 @@ window._wbLandingRefresh = function(){
       _hi.innerHTML='¡Hola, '+_user+'! 👋';
       _h1.parentNode.insertBefore(_hi,_h1);
     }
-    if(_pill) _pill.innerHTML='🔥 连续学习 '+_streak+' 天 · 已学 '+_learned+' 词 · 目标 B2';
+    if(_pill) _pill.innerHTML='🔥 连续学习 '+_streak+' 天 · 已学 '+_learned+' 词 · 目标 '+((_st&&_st.targetLevel)||'B2');
     /* nav → 工作台下拉 + 用户区 */
     var _menu=[
       ['主站','dash',[[icf('house'),'仪表盘','dash'],[icf('joker'),'单词卡片','flash'],[icf('books'),'词汇库','vocab']]],
@@ -26424,7 +26440,13 @@ window.TITLES_LN = {flash:'单词卡片', vocab:'词汇库', siele:'SIELE 专项
 window._wbLandingPortalBoot = function(){
   try{
     var _ses=null; try{ _ses=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
-    if(_ses&&_ses.username){ window._wbLandingRefresh(); window._wbLandingShow();
+    if(_ses&&_ses.username){
+      /* v98.65 P1-2：SW 更新自动刷新后直达工作台——消费一次性标记，跳过落地页展示 */
+      var _resumeApp=false;
+      try{ _resumeApp=sessionStorage.getItem('swa_sw_resume_app')==='1'; if(_resumeApp) sessionStorage.removeItem('swa_sw_resume_app'); }catch(e){}
+      window._wbLandingRefresh();
+      if(_resumeApp){ if(typeof window._wbLandingHide==='function') window._wbLandingHide(); }
+      else window._wbLandingShow();
       try{ if(typeof renderNav==='function') renderNav(); }catch(e){} }
   }catch(e){}
 };
@@ -27562,7 +27584,7 @@ async function cloudSync(silent){
   var token=window._deleGetSessionToken&&window._deleGetSessionToken();
   // 登录人存在但缺 sessionToken ⇒ 这是"登录态不完整"，不是"未配置"
   // （旧版文案谎称"未配置云同步"，会把人引向完全无关的 Gist 面板）
-  if(!token){ setChip(AU?'notoken':'local'); return; }
+  if(!token){ try{ window._wbSyncReady=true; }catch(e){} setChip(AU?'notoken':'local'); return; }
   if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist();}
   syncing=true;setChip('ing');
   var lastErr=null;
@@ -27591,14 +27613,30 @@ async function cloudSync(silent){
       ADB.meta.lastSync=Date.now();ADB.meta.lastPushTs=Date.now();
       lss(dataKey(AU),ADB);
       hydrate();
+      /* v98.65 P1-3/P2-1：首轮云端数据到达——结束仪表盘加载态并重渲；落地页门户卡在可见时同步刷新，不再停在旧值 */
+      try{
+        var _ldEl=document.getElementById('wbLanding');
+        if(!window._wbSyncReady){
+          window._wbSyncReady=true;
+          if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain();
+          if(typeof window._wbLandingRefresh==='function') window._wbLandingRefresh();
+        } else if(_ldEl && _ldEl.style.display==='block' && typeof window._wbLandingRefresh==='function'){
+          window._wbLandingRefresh();
+        }
+      }catch(e){}
       syncing=false;setChip('ok');
       return;
     }catch(e){lastErr=e;if(a<3)await new Promise(function(r){setTimeout(r,a*1500);});}
   }
+  /* v98.65 P1-3：同步最终失败也结束加载态，仪表盘改显本地数据，不无限停在「加载中」 */
+  try{ if(!window._wbSyncReady){ window._wbSyncReady=true; if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); } }catch(e){}
   syncing=false;try{SIG='';}catch(_sigE){}   if(!lastErr){ try{ window._wbSyncFailMsg=''; }catch(e){} } /* v31: 推送失败重置签名，下次变更会重推全部积压 */;setChip('err',lastErr&&lastErr.message);
   if(!silent)toast('云同步失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试3次，点右上角同步角标可重试）','err');
      window._wbSyncFailMsg='云端数据获取失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试 3 次）';
 }
+
+/* v98.65 P1-3：加载态兜底——首轮同步 8 秒未回则先按本地数据渲染，避免仪表盘永久停在加载态 */
+try{ setTimeout(function(){ if(!window._wbSyncReady){ window._wbSyncReady=true; try{ if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); }catch(e){} } }, 8000); }catch(e){}
 
 /* ---------- 挂钩 save() ---------- */
 var _save0=save;
