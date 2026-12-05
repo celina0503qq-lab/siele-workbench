@@ -866,6 +866,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box
 /* —— 钮紧跟每句：钮行作 pair 末行跨整行（横屏 57:43 双栏之下），与本句只隔小行距；竖屏单列时自然紧跟中文之后 —— */
 .rf2-scope .rf2-pair{row-gap:4px}
 .rf2-scope .rf2-pactions-one{grid-column:1 / -1;padding:1px 2px 0}
+/* —— v98.73b 精炼窄屏兼容（站长看竖屏预览点报「左边好挤」）：实测 390px 屏上析句就地卡被追问输入框的固有最小宽度顶到 434px、溢出右缘、发送钮被挤出屏外（主区 overflow-x:hidden 只裁不滚，看着就是左边挤成一团）。三处治：①pair 网格项补 min-width:0，列宽不再被卡内容顶爆；②双栏轨道 57%+43% 再加 18px gap 恒溢出，改 fr 配比＋minmax(0,…)；③窄屏沿用本模块既有 760px 断点：单列（西语整行、译文紧跟其下）＋节身左右衬距 18→12px 让正文多一点宽。宽屏除轨道等值换算外不变 —— */
+.rf2-scope .rf2-pair{grid-template-columns:minmax(0,57fr) minmax(0,43fr)}
+.rf2-scope .rf2-pair>*{min-width:0}
+@media(max-width:760px){.rf2-scope .rf2-pair{grid-template-columns:minmax(0,1fr)}.rf2-scope .rf2-sec-b{padding-left:12px;padding-right:12px}}
 /* —— 4. 关中文单栏：西语栏 68ch 封顶居中（开中文双栏维持 57:43） —— */
 .rf2-scope .refine-article-card.nozh .rf2-flow{grid-template-columns:1fr}
 .rf2-scope .refine-article-card.nozh .rf2-flow-zh{display:none}
@@ -2835,7 +2839,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.72-202612052339';
+window.swVer = 'v98.73-202612060142';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8816,12 +8820,14 @@ document.addEventListener('keydown', function(e){
 
 // ===== 用户功能授权（v36）：管理员在后台按用户开通 背题/DELE专项/外刊精炼；管理员角色全量放行 =====
 // 授权缓存走独立 localStorage 键 wb_menu_flags_v1（不进 ST ⇒ 不进云同步快照）；60s 节流刷新
-window._wbFlags = { quizBack:false, deleSpecial:false, refinePack:false, sieleSpecial:false, writingEnabled:false, oralEnabled:false, asrCloudEnabled:false };
+window._wbFlags = { quizBack:false, deleSpecial:false, refinePack:false, sieleSpecial:false, writingEnabled:false, oralEnabled:false, asrCloudEnabled:false, aiEnabled:true };
 window._wbFlagsLastChk = 0;
 window._wbFlagsLoad = function(){
   try{
     var d = JSON.parse(localStorage.getItem('wb_menu_flags_v1')||'{}');
     window._wbFlags.quizBack = !!d.quizBack; window._wbFlags.deleSpecial = !!d.deleSpecial; window._wbFlags.refinePack = !!d.refinePack; window._wbFlags.sieleSpecial = !!d.sieleSpecial; window._wbFlags.writingEnabled = !!d.writingEnabled; window._wbFlags.oralEnabled = !!d.oralEnabled; window._wbFlags.asrCloudEnabled = !!d.asrCloudEnabled;
+    /* 【v98.73·占位待对齐】AI 答疑开关 aiEnabled：默认开，缓存里显式 0 才关（字段名等函数侧定版回单对齐） */
+    window._wbFlags.aiEnabled = (d.aiEnabled === undefined || d.aiEnabled === null) ? true : !!d.aiEnabled;
   }catch(e){}
 };
 window._wbFlagsLoad();
@@ -8848,10 +8854,11 @@ window._wbFlagsFetch = async function(force){
     if(typeof window._deleCloudCall !== 'function') return false;
     var r = await window._deleCloudCall('getUserFlags', {sessionToken: ses.sessionToken});
     if(!(r && r.ok)) return false;
-    var prev = (window._wbFlags.quizBack?1:0)+'|'+(window._wbFlags.deleSpecial?1:0)+'|'+(window._wbFlags.refinePack?1:0)+'|'+(window._wbFlags.sieleSpecial?1:0)+'|'+(window._wbFlags.writingEnabled?1:0)+'|'+(window._wbFlags.oralEnabled?1:0)+'|'+(window._wbFlags.asrCloudEnabled?1:0);
+    var prev = (window._wbFlags.quizBack?1:0)+'|'+(window._wbFlags.deleSpecial?1:0)+'|'+(window._wbFlags.refinePack?1:0)+'|'+(window._wbFlags.sieleSpecial?1:0)+'|'+(window._wbFlags.writingEnabled?1:0)+'|'+(window._wbFlags.oralEnabled?1:0)+'|'+(window._wbFlags.asrCloudEnabled?1:0)+'|'+(window._wbFlags.aiEnabled?1:0);
     window._wbFlags.quizBack = !!r.quizBackEnabled; window._wbFlags.deleSpecial = !!r.deleSpecialEnabled; window._wbFlags.refinePack = !!r.refinePackEnabled; window._wbFlags.sieleSpecial = !!r.sieleSpecialEnabled; window._wbFlags.writingEnabled = !!r.writingEnabled; window._wbFlags.oralEnabled = !!r.oralEnabled; window._wbFlags.asrCloudEnabled = !!r.asrCloudEnabled;
-    try{ localStorage.setItem('wb_menu_flags_v1', JSON.stringify({quizBack:window._wbFlags.quizBack?1:0, deleSpecial:window._wbFlags.deleSpecial?1:0, refinePack:window._wbFlags.refinePack?1:0, sieleSpecial:window._wbFlags.sieleSpecial?1:0, writingEnabled:window._wbFlags.writingEnabled?1:0, oralEnabled:window._wbFlags.oralEnabled?1:0, asrCloudEnabled:window._wbFlags.asrCloudEnabled?1:0})); }catch(e){}
-    var cur = (window._wbFlags.quizBack?1:0)+'|'+(window._wbFlags.deleSpecial?1:0)+'|'+(window._wbFlags.refinePack?1:0)+'|'+(window._wbFlags.sieleSpecial?1:0)+'|'+(window._wbFlags.writingEnabled?1:0)+'|'+(window._wbFlags.oralEnabled?1:0)+'|'+(window._wbFlags.asrCloudEnabled?1:0);
+    window._wbFlags.aiEnabled = (r.aiEnabled !== false); /* 占位字段：函数未回带时恒开，回带 false 才关 */
+    try{ localStorage.setItem('wb_menu_flags_v1', JSON.stringify({quizBack:window._wbFlags.quizBack?1:0, deleSpecial:window._wbFlags.deleSpecial?1:0, refinePack:window._wbFlags.refinePack?1:0, sieleSpecial:window._wbFlags.sieleSpecial?1:0, writingEnabled:window._wbFlags.writingEnabled?1:0, oralEnabled:window._wbFlags.oralEnabled?1:0, asrCloudEnabled:window._wbFlags.asrCloudEnabled?1:0, aiEnabled:window._wbFlags.aiEnabled?1:0})); }catch(e){}
+    var cur = (window._wbFlags.quizBack?1:0)+'|'+(window._wbFlags.deleSpecial?1:0)+'|'+(window._wbFlags.refinePack?1:0)+'|'+(window._wbFlags.sieleSpecial?1:0)+'|'+(window._wbFlags.writingEnabled?1:0)+'|'+(window._wbFlags.oralEnabled?1:0)+'|'+(window._wbFlags.asrCloudEnabled?1:0)+'|'+(window._wbFlags.aiEnabled?1:0);
     if(cur !== prev){ // 授权变化：刷新导航（锁标）与当前页（守卫）
       try{ renderNav(); }catch(e){}
       try{ renderMain(); }catch(e){}
@@ -18997,6 +19004,8 @@ async function renderRefineBody(){
     el.innerHTML = bodyHtml;
     if(typeof __rf2Init === 'function') __rf2Init();
     if(typeof __rfJumpUpd === 'function') __rfJumpUpd();
+    /* 【v98.73】析句记录回显：正文重渲染后按句恢复「已析句 · N 条」标记（切等级/换期/重进页面不丢） */
+    if(typeof window._aiRestoreAnalyzeMarks === 'function'){ try{ window._aiRestoreAnalyzeMarks(); }catch(e){} }
 
     // Track first quiz time when user starts（做题记录持久化到 ST，跨设备同步）
     window.__refineQuizState = window.__refineQuizState || {};
@@ -29461,7 +29470,16 @@ window.importDataPrompt_ = importDataPrompt_;
    登录态由 _delePostToBridge 自动附 sessionToken，游客附 anon（游客设备号 guestId）。
    问答记录（站长追加口径）：登录用户经 siele-ai v2.2 动作 saveAiRecord/listAiRecords/deleteAiRecord 存云端跨设备同步；
    游客不调云端存读、只存本机 localStorage（siele_ai_records_v1），面板明示登录后跨设备同步。
-   保存失败一律静默，绝不阻塞答案展示。 */
+   保存失败一律静默，绝不阻塞答案展示。
+   【v98.73 交互升级（站长 2026-12-05 23:43 真站实测五点＋23:45 补第六点）】
+   ①析句卡可追问：走 ask 同一套（带原句＋上次析句＋追问历史）、同池计次、记录同规矩追加；
+   ②析句浮条带可选「关注点」输入，随首次 analyze 一起发（params.focus 字段＋句子后附标注段，函数现版即生效，五段结构不变）；
+   ③刷题／错题集答疑面板加可选「补充要求」输入，只随第一个问题发出（params.extra 字段＋问题后附标注）；
+   ④「再析一次」改新增不覆盖：旧析句保留（逐条可折叠）、新析句追加在下方，各带模型名与时间；
+     记录存储结论：siele-ai saveAiRecord 本就是「同 qkey 追加 turn」形态（文档 id 由 subject+qkey 派生、turns 数组累积、上限 50），
+     前端停用先删后存即可多条并存，函数零改动；游客本地同改追加（aiLocalSave 原生累积）；
+   ⑤析句记录回显：精炼正文渲染后 _aiRestoreAnalyzeMarks 按句查记录，有 analyze 记录的句子挂「已析句 · N 条」标记；
+   ⑥标记本身可点：点开就地展开全部已存析句，卡内「再分析一次（计 1 次）」在下方追加新条、旧条保留。 */
 (function(){
 'use strict';
 var AI_LS_KEY = 'siele_ai_records_v1';
@@ -29472,6 +29490,16 @@ var _aiPending = {};
 /* ---------- 基础工具 ---------- */
 function aiEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function aiHasSession(){ try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); return !!(s && s.sessionToken); }catch(e){ return false; } }
+/* 【v98.73·占位待对齐】AI 答疑总开关：后台「功能授权」的 aiEnabled 被管理员关掉的人，
+   四处 AI 入口全隐藏；管理员本人恒放行；标志未回带／未加载时默认放行（不误伤）。
+   字段名 aiEnabled 与 getUserFlags 回带口径等函数侧定版回单对齐。 */
+function aiAllowed(){
+  try{
+    if(typeof window._wbIsAdmin === 'function' && window._wbIsAdmin()) return true;
+    if(window._wbFlags && window._wbFlags.aiEnabled === false) return false;
+  }catch(e){}
+  return true;
+}
 function aiAnon(){ try{ var r = JSON.parse(localStorage.getItem('siele_guest_v1') || 'null'); return (r && r.guestId) || ''; }catch(e){ return ''; } }
 function aiModelName(id){
   var m = { 'doubao-seed-2-1-turbo-260628': '豆包 Turbo', 'glm-5-3-flash-260828': 'GLM-5.3 Flash', 'deepseek-v4-pro-ga-260813': 'DeepSeek Pro' };
@@ -29485,7 +29513,7 @@ function aiErrText(r){
     case 'AI_MONTHLY_CAP': return '你本月的 AI 费用封顶已到，这个月先歇一歇，下个月再试。这次没扣次数。';
     case 'AI_GLOBAL_DAILY_CAP': return '今天全站的 AI 用量已到上限，请明天再试。这次没扣次数。';
     case 'AI_GLOBAL_MONTHLY_CAP': return '本月全站的 AI 用量已到上限，请下个月再试。这次没扣次数。';
-    case 'AI_DISABLED_BY_ADMIN': return '你的账号暂未开通 AI 功能（已被管理员禁用），请联系管理员。这次没扣次数。';
+    case 'AI_DISABLED_BY_ADMIN': return 'AI 答疑已被管理员关闭，去问问管理员吧。这次没扣次数。';
     case 'AI_MODEL_NOT_ALLOWED': return '所选模型不在你的可用范围内，请换一个可用模型再试。这次没扣次数。';
     case 'AI_FEATURE_OFF': return 'AI 功能暂未开放（额度设为 0），请联系管理员。';
     case 'AI_DISABLED': return 'AI 功能目前已关闭，请稍后再试。';
@@ -29511,7 +29539,7 @@ function aiQuizQkey(q){
 
 /* ---------- 样式（纸面风＋单色暖系玻璃透明渐变气泡；无左侧竖线；品牌红只作点缀） ---------- */
 var AI_CSS = [
-'.ai-panel{margin-top:10px;background:linear-gradient(165deg,rgba(255,253,248,.96),rgba(250,246,238,.9) 52%,rgba(255,138,101,.1) 82%,rgba(247,178,193,.12));border:1px solid rgba(233,223,204,.9);border-radius:16px;padding:8px 12px 10px;box-shadow:0 10px 28px rgba(120,60,40,.06)}',
+'.ai-panel{margin-top:10px;box-sizing:border-box;max-width:100%;background:linear-gradient(165deg,rgba(255,253,248,.96),rgba(250,246,238,.9) 52%,rgba(255,138,101,.1) 82%,rgba(247,178,193,.12));border:1px solid rgba(233,223,204,.9);border-radius:16px;padding:8px 12px 10px;box-shadow:0 10px 28px rgba(120,60,40,.06)}',
 '.ai-toggle{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:var(--tr,#C2410C);padding:2px 0;text-align:left}',
 '.ai-quota{margin-left:auto;font-size:11px;color:#A08B6D;font-weight:600}',
 '.ai-caret{color:#B8A888;font-weight:400}',
@@ -29525,12 +29553,12 @@ var AI_CSS = [
 '.ai-badge{font-size:10px;font-weight:800;color:#fff;background:var(--tr,#C2410C);border-radius:5px;padding:1px 6px;letter-spacing:.5px}',
 '.ai-model{font-size:10.5px;color:#A08B6D;font-weight:700}',
 '.ai-ts{font-size:10.5px;color:#B8A888}',
-'.ai-a-text{font-size:12.5px;line-height:1.7;color:var(--ink,#3d2b1f)}',
+'.ai-a-text{font-size:12.5px;line-height:1.7;color:var(--ink,#3d2b1f);overflow-wrap:break-word}',
 '.ai-quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}',
 '.ai-quick-btn{font:inherit;font-size:11.5px;padding:4px 11px;border-radius:999px;border:1px solid rgba(233,223,204,.9);background:linear-gradient(135deg,rgba(255,253,248,.88),rgba(249,203,133,.2));color:#8A6D4A;cursor:pointer;box-shadow:0 2px 8px rgba(120,60,40,.05)}',
 '.ai-quick-btn:hover{border-color:rgba(194,65,12,.45);color:var(--tr,#C2410C);background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.34))}',
-'.ai-askrow{display:flex;gap:8px;align-items:flex-end}',
-'.ai-askrow textarea{flex:1;font:inherit;font-size:12.5px;line-height:1.55;border:1px solid rgba(233,223,204,.95);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,253,248,.88));color:var(--ink,#3d2b1f);padding:7px 10px;resize:vertical;min-height:38px}',
+'.ai-askrow{display:flex;gap:8px;align-items:flex-end;min-width:0}',
+'.ai-askrow textarea{flex:1;min-width:0;font:inherit;font-size:12.5px;line-height:1.55;border:1px solid rgba(233,223,204,.95);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,253,248,.88));color:var(--ink,#3d2b1f);padding:7px 10px;resize:vertical;min-height:38px}',
 '.ai-send{font:inherit;font-size:12.5px;font-weight:700;border:0;border-radius:12px;background:linear-gradient(135deg,#D2542C,var(--tr,#C2410C));color:#fff;padding:9px 16px;cursor:pointer;flex:none;box-shadow:0 6px 16px rgba(194,65,12,.24)}',
 '.ai-send:disabled{opacity:.55;cursor:wait}',
 '.ai-err{margin-top:7px;font-size:12px;line-height:1.6;color:#A83A24;background:linear-gradient(135deg,rgba(214,90,70,.1),rgba(214,90,70,.04));border:1px solid rgba(214,90,70,.25);border-radius:12px;padding:6px 10px}',
@@ -29544,14 +29572,29 @@ var AI_CSS = [
 '.rf2-hwpop-aires .ai-a{margin-top:6px}',
 '.ai-sent-sel{background:linear-gradient(120deg,rgba(249,203,133,.4),rgba(255,227,206,.4))!important;border-radius:4px;box-shadow:0 0 0 2px rgba(249,203,133,.35)}',
 '.ai-analyze-btn{position:fixed;z-index:960;border:0;border-radius:999px;background:linear-gradient(135deg,#D2542C,var(--tr,#C2410C));color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;cursor:pointer;box-shadow:0 8px 22px rgba(194,65,12,.28)}',
-'.ai-inline{margin:8px 0 6px;background:linear-gradient(120deg,rgba(255,231,199,.08),rgba(255,199,163,.07) 52%,rgba(255,170,140,.06)),linear-gradient(rgba(255,253,248,.42),rgba(255,253,248,.42));border:1px solid rgba(226,164,120,.18);border-radius:14px;padding:7px 11px 9px;box-shadow:0 4px 14px rgba(194,65,12,.03)}',
-'.ai-inline-head{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--ink,#3d2b1f);padding:2px 0;text-align:left}',
+'.ai-inline{margin:8px 0 6px;box-sizing:border-box;width:100%;min-width:0;background:linear-gradient(120deg,rgba(255,231,199,.08),rgba(255,199,163,.07) 52%,rgba(255,170,140,.06)),linear-gradient(rgba(255,253,248,.42),rgba(255,253,248,.42));border:1px solid rgba(226,164,120,.18);border-radius:14px;padding:7px 11px 9px;box-shadow:0 4px 14px rgba(194,65,12,.03)}',
+'.ai-inline-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--ink,#3d2b1f);padding:2px 0;text-align:left}',
 '.ai-inline-head .ai-badge{margin-left:0}',
 '.ai-inline-head .ai-caret{margin-left:auto}',
 '.ai-inline-body{margin-top:5px}',
 '.ai-inline-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:10.5px;color:#A08B6D}',
 '.ai-inline-again{font:inherit;font-size:11px;font-weight:700;padding:3px 11px;border-radius:999px;border:1px solid rgba(233,223,204,.9);background:linear-gradient(135deg,rgba(255,253,248,.9),rgba(249,203,133,.26));color:var(--tr,#C2410C);cursor:pointer}',
-'.ai-inline-again:disabled{opacity:.55;cursor:wait}'
+'.ai-inline-again:disabled{opacity:.55;cursor:wait}',
+/* 【v98.73】答疑补充要求行／析句多条并存／追问行／已析句标记／析句浮条带关注点输入 */
+'.ai-extrarow{margin:2px 0 6px}',
+'.ai-extrarow input{width:100%;box-sizing:border-box;font:inherit;font-size:12px;line-height:1.5;border:1px dashed rgba(226,164,120,.5);border-radius:10px;background:rgba(255,253,248,.55);color:var(--ink,#3d2b1f);padding:6px 10px}',
+'.ai-inline-entries{display:flex;flex-direction:column;gap:2px}',
+'.ai-entry{border-top:1px dashed rgba(226,164,120,.28);padding-top:6px;margin-top:6px}',
+'.ai-entry:first-child{border-top:0;padding-top:0;margin-top:0}',
+'.ai-entry-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:#8A6D4A;padding:1px 0;text-align:left}',
+'.ai-entry-head .ai-caret{margin-left:auto;color:#B8A888;font-weight:400}',
+'.ai-entry-body{margin-top:4px}',
+'.ai-follow-list{margin-top:7px;display:flex;flex-direction:column;gap:8px}',
+'.ai-followrow{margin-top:9px}',
+'.ai-analyzed-mark{font:inherit;font-size:10.5px;font-weight:700;color:var(--tr,#C2410C);background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.32));border:1px solid rgba(226,164,120,.45);border-radius:999px;padding:1px 8px;margin-left:8px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(120,60,40,.06)}',
+'.ai-analyze-bar{position:fixed;z-index:960;display:flex;align-items:center;gap:6px;width:min(336px,calc(100vw - 16px));box-sizing:border-box;background:linear-gradient(135deg,rgba(255,253,248,.97),rgba(250,240,226,.94));border:1px solid rgba(226,164,120,.4);border-radius:999px;padding:4px 4px 4px 13px;box-shadow:0 10px 26px rgba(120,60,40,.18)}',
+'.ai-analyze-bar input{flex:1;min-width:0;font:inherit;font-size:12px;border:0;background:transparent;outline:none;color:var(--ink,#3d2b1f)}',
+'.ai-analyze-bar .ai-analyze-btn{position:static;flex:none}'
 ].join('\n');
 try{ var _aiSt = document.createElement('style'); _aiSt.id = 'aiWireStyle'; _aiSt.textContent = AI_CSS; document.head.appendChild(_aiSt); }catch(e){}
 
@@ -29617,19 +29660,9 @@ function aiSaveTurn(panel, turn){
     aiLocalSave(panel.qkey, panel.kind, panel.context, turn);
   }
 }
-/* 析句专用覆盖口径：新结果回来后旧记录整条换掉，只留最新一条（ask 多轮累积不用这个） */
-function aiLocalReplace(qkey, kind, context, turn){
-  var all = aiLocalAll();
-  all[qkey] = { qkey:qkey, kind:kind, context:context, turns:[turn], updatedAt:Date.now() };
-  try{ localStorage.setItem(AI_LS_KEY, JSON.stringify(all)); }catch(e){}
-}
-function aiSaveTurnOverwrite(panel, turn){
-  if(aiHasSession()){
-    aiDeleteRecords(panel).then(function(){ aiSaveTurn(panel, turn); }, function(){ aiSaveTurn(panel, turn); });
-  } else {
-    aiLocalReplace(panel.qkey, panel.kind, panel.context, turn);
-  }
-}
+/* 【v98.73】析句覆盖口径已废除：再析改走 aiSaveTurn 追加（云端 saveAiRecord 按
+   subject+qkey 追加 turn、游客本地 aiLocalSave 累积），旧析句与追问都保留。
+   原 aiLocalReplace／aiSaveTurnOverwrite（先删后存）已撤除，勿再引用。 */
 function aiDeleteRecords(panel){
   if(aiHasSession()) return window._aiCall('deleteAiRecord', { qkey:panel.qkey }, 30000);
   var all = aiLocalAll();
@@ -29648,6 +29681,7 @@ function aiTurnsHtml(turns){
   }).join('');
 }
 window._aiPanelHtml = function(cfg){
+  if(!aiAllowed()) return '';
   var id = 'p' + (++_aiSeq) + Math.random().toString(36).slice(2, 5);
   _aiPanels[id] = { id:id, qkey:cfg.qkey, kind:cfg.kind || 'ask', context:cfg.context || {},
     quick:cfg.quick || ['为什么选这个', '这个语法点讲讲', '给个例句'],
@@ -29660,6 +29694,7 @@ window._aiPanelHtml = function(cfg){
     + '<div class="ai-body" id="aib-' + id + '" hidden>'
     + '<div class="ai-history" id="aih-' + id + '"></div>'
     + '<div class="ai-quick">' + quick + '</div>'
+    + '<div class="ai-extrarow" id="aix-' + id + '"><input type="text" id="aiin-' + id + '" maxlength="100" placeholder="补充要求（可选，只随第一个问题发出）：如 用简单的话讲、多给例句"></div>'
     + '<div class="ai-askrow"><textarea id="aii-' + id + '" rows="2" maxlength="500" placeholder="想问这道题的什么？写下来点提问（每次提问计 1 次）"></textarea><button type="button" class="ai-send" id="ais-' + id + '" onclick="_aiSend(\'' + id + '\')">提问</button></div>'
     + '<div class="ai-err" id="aie-' + id + '" hidden></div>'
     + '<div class="ai-foot"><span>回答由 AI 生成，仅供参考</span>'
@@ -29672,6 +29707,9 @@ function aiRenderHistory(p){
   if(el) el.innerHTML = aiTurnsHtml(p.turns);
   var cl = document.getElementById('aicl-' + p.id);
   if(cl) cl.hidden = !(p.turns && p.turns.length);
+  /* 【v98.73】补充要求只随第一个问题发出：已有记录（含回读历史）后整行收起 */
+  var xr = document.getElementById('aix-' + p.id);
+  if(xr) xr.hidden = !!(p.turns && p.turns.length);
 }
 window._aiTogglePanel = function(id){
   var p = _aiPanels[id]; if(!p) return;
@@ -29703,13 +29741,22 @@ window._aiSend = function(id){
   if(btn){ btn.disabled = true; btn.textContent = '思考中…'; }
   var hist = [];
   p.turns.slice(-3).forEach(function(t){ hist.push({ role:'user', content:t.q }); hist.push({ role:'assistant', content:t.a }); });
-  var params = { context:p.context, question:q, history:hist };
+  /* 【v98.73】补充要求：仅当本题尚无任何记录时读取输入框，随首问一起发出
+     （问题正文后附标注＋params.extra 字段双通道；生效问题即落盘的 turn.q，历史回放口径一致） */
+  var extra = '';
+  if(!p.turns.length){
+    var xi = document.getElementById('aiin-' + id);
+    extra = ((xi && xi.value) || '').trim();
+  }
+  var qEff = extra ? (q + '\n（补充要求：' + extra + '）') : q;
+  var params = { context:p.context, question:qEff, history:hist };
+  if(extra) params.extra = extra;
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     p.busy = false;
     if(btn){ btn.disabled = false; btn.textContent = '提问'; }
     if(r && r.ok && r.code === 'AI_ANSWER'){
-      var turn = { q:q, a:r.answer || '', model:r.model || '', ts:Date.now() };
+      var turn = { q:qEff, a:r.answer || '', model:r.model || '', ts:Date.now() };
       p.turns.push(turn);
       aiRenderHistory(p);
       if(ta) ta.value = '';
@@ -29780,6 +29827,7 @@ window._aiPanelHtmlForError = function(e){
 /* ---------- 落点 3：精炼难词弹卡 AI 讲解 ---------- */
 var AI_WORD_QUESTION = '请讲解这个词的词性、常见用法和易错点，并给一个带中文翻译的例句。';
 window.__rfHwAi = function(btn){
+  if(!aiAllowed()) return;
   var pop = document.getElementById('rf2HwPop');
   if(!pop) return;
   var box = pop.querySelector('.rf2-hwpop-aires');
@@ -29828,25 +29876,52 @@ window.__rfHwAiAgain = function(btn){
   });
 };
 
-/* ---------- 落点 4：精炼逐句析句（点选句 → 高亮 → 浮钮 → 句下就地可折叠卡；再析覆盖旧记录） ---------- */
+/* ---------- 落点 4：精炼逐句析句（点选句 → 高亮 → 浮条 → 句下就地卡；多条并存＋可追问＋记录回显） ---------- */
 var _aiSelSent = null;
-function aiAnalyzeBtn(){
-  var b = document.getElementById('aiAnalyzeBtn');
-  if(!b){
-    b = document.createElement('button');
-    b.id = 'aiAnalyzeBtn';
-    b.type = 'button';
-    b.className = 'ai-analyze-btn';
-    b.textContent = '🤖 AI 析句';
-    b.hidden = true;
-    b.addEventListener('click', function(ev){ ev.stopPropagation(); aiRunAnalyze(); });
-    document.body.appendChild(b);
+/* 【v98.73】浮条：关注点输入（可选）＋「AI 析句」钮一体；点钮时关注点随首次 analyze 发出 */
+function aiAnalyzeBar(){
+  var bar = document.getElementById('aiAnalyzeBar');
+  if(!bar){
+    bar = document.createElement('div');
+    bar.id = 'aiAnalyzeBar';
+    bar.className = 'ai-analyze-bar';
+    bar.hidden = true;
+    bar.innerHTML = '<input type="text" id="aiAnalyzeFocus" maxlength="60" placeholder="想重点看什么？（可选，如：重点看时态）">'
+      + '<button type="button" id="aiAnalyzeBtn" class="ai-analyze-btn">🤖 AI 析句</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('#aiAnalyzeBtn').addEventListener('click', function(ev){ ev.stopPropagation(); aiRunAnalyze(); });
+    var inp = bar.querySelector('#aiAnalyzeFocus');
+    inp.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); aiRunAnalyze(); } });
   }
-  return b;
+  return bar;
 }
-/* 析句就地卡：状态按 qkey 存；卡片插在被点句子所在行（.refine-para-row）之后，随正文流排布 */
+function aiHideAnalyzeBar(){
+  var bar = document.getElementById('aiAnalyzeBar');
+  if(bar) bar.hidden = true;
+}
+/* 析句就地卡：状态按 qkey 存；卡片插在被点句子所在行（.refine-para-row）之后，随正文流排布。
+   【v98.73】状态改 turns 全量：turns 与记录同构——q 以「（析句）」起头的 turn 是一条析句，
+   其后不以此起头的 turn 是挂在该条析句下的追问（ask）。分组渲染由 aiAnalyzeEntries 完成。 */
 var _aiInline = {};
 function aiInlineId(qkey){ return 'aian-' + String(qkey).replace(/[^a-zA-Z0-9_-]/g, '_'); }
+function aiInlineState(qkey, info){
+  var st = _aiInline[qkey];
+  if(!st){
+    st = _aiInline[qkey] = { info:info || null, turns:[], loaded:false, open:true, busy:false, busyKind:'', err:'', ferr:'', quota:null, entryOpen:{} };
+  }
+  if(info) st.info = info;
+  return st;
+}
+function aiAnalyzeEntries(turns){
+  var entries = [];
+  (turns || []).forEach(function(t){
+    if(t && typeof t.q === 'string' && t.q.indexOf('（析句）') === 0){ entries.push({ turn:t, followups:[] }); }
+    else if(entries.length){ entries[entries.length - 1].followups.push(t); }
+    else { entries.push({ turn:null, followups:[t] }); }
+  });
+  return entries;
+}
 function aiInlineCard(info){
   var card = document.getElementById(aiInlineId(info.qkey));
   if(card) return card;
@@ -29862,24 +29937,58 @@ function aiInlineCard(info){
 function aiRenderInline(qkey){
   var st = _aiInline[qkey]; if(!st) return;
   var card = document.getElementById(aiInlineId(qkey)); if(!card) return;
-  var t = st.turn;
+  var entries = aiAnalyzeEntries(st.turns);
+  var latest = entries.length ? entries[entries.length - 1] : null;
+  var lt = latest && latest.turn;
   var head = '<span>🤖 AI 析句</span>'
-    + (t ? '<span class="ai-badge">AI 生成</span><span class="ai-model">' + aiEsc(aiModelName(t.model)) + '</span>' + (t.ts ? '<span class="ai-ts">' + aiFmtTime(t.ts) + '</span>' : '') : '')
+    + (lt ? '<span class="ai-badge">AI 生成</span><span class="ai-model">' + aiEsc(aiModelName(lt.model)) + '</span>' + (lt.ts ? '<span class="ai-ts">' + aiFmtTime(lt.ts) + '</span>' : '') : '')
     + '<span class="ai-caret">' + (st.open ? '▴' : '▾') + '</span>';
   var body = '';
-  if(st.busy) body = '<div class="ai-loading">AI 析句中…</div>';
-  else if(st.err) body = '<div class="ai-err">' + aiEsc(st.err) + '</div>' + (t ? '<div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div>' : '');
-  else if(t) body = '<div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div>';
+  if(st.busy) body += '<div class="ai-loading">' + (st.busyKind === 'follow' ? 'AI 思考中…' : 'AI 析句中…') + '</div>';
+  if(st.err) body += '<div class="ai-err">' + aiEsc(st.err) + '</div>';
+  body += '<div class="ai-inline-entries">' + entries.map(function(en, i){
+    var openE = (st.entryOpen && st.entryOpen[i] !== undefined) ? !!st.entryOpen[i] : (i === entries.length - 1);
+    var t = en.turn;
+    var eh = '<button type="button" class="ai-entry-head" data-ei="' + i + '"><span>' + (t ? ('第 ' + (i + 1) + ' 次析句') : '追问记录') + '</span>'
+      + (t ? '<span class="ai-badge">AI 生成</span><span class="ai-model">' + aiEsc(aiModelName(t.model)) + '</span>' + (t.ts ? '<span class="ai-ts">' + aiFmtTime(t.ts) + '</span>' : '') : '')
+      + '<span class="ai-caret">' + (openE ? '▴' : '▾') + '</span></button>';
+    var eb = '';
+    if(openE){
+      eb = '<div class="ai-entry-body">'
+        + (t ? '<div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div>' : '')
+        + (en.followups.length ? '<div class="ai-follow-list">' + aiTurnsHtml(en.followups) + '</div>' : '')
+        + '</div>';
+    }
+    return '<div class="ai-entry">' + eh + eb + '</div>';
+  }).join('') + '</div>';
   var quota = st.quota ? ('今日剩余 ' + st.quota.remaining + '/' + st.quota.limit + ' 次') : '';
-  card.innerHTML = '<button type="button" class="ai-inline-head">' + head + '</button>'
-    + '<div class="ai-inline-body"' + (st.open ? '' : ' hidden') + '>' + body
-    + '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + (st.busy ? ' disabled' : '') + '>再析一次（计 1 次）</button>'
+  body += '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + (st.busy ? ' disabled' : '') + '>再分析一次（计 1 次）</button>'
     + (quota ? '<span>' + aiEsc(quota) + '</span>' : '')
-    + (aiHasSession() ? '' : '<span>登录后问答记录会跨设备同步</span>') + '</div></div>';
+    + (aiHasSession() ? '' : '<span>登录后问答记录会跨设备同步</span>') + '</div>';
+  if(lt){
+    body += '<div class="ai-askrow ai-followrow"><textarea id="aiif-' + aiInlineId(qkey) + '" rows="1" maxlength="500" placeholder="对这句追问：如 这个从句为什么用虚拟式？（计 1 次）"></textarea>'
+      + '<button type="button" class="ai-send ai-follow-send"' + (st.busy ? ' disabled' : '') + '>追问</button></div>'
+      + (st.ferr ? '<div class="ai-err">' + aiEsc(st.ferr) + '</div>' : '');
+  }
+  card.innerHTML = '<button type="button" class="ai-inline-head">' + head + '</button>'
+    + '<div class="ai-inline-body"' + (st.open ? '' : ' hidden') + '>' + body + '</div>';
   var hb = card.querySelector('.ai-inline-head');
   if(hb) hb.addEventListener('click', function(){ window._aiInlineToggle(qkey); });
   var ab = card.querySelector('.ai-inline-again');
   if(ab) ab.addEventListener('click', function(){ window._aiInlineAgain(qkey); });
+  var ehs = card.querySelectorAll('.ai-entry-head');
+  for(var i = 0; i < ehs.length; i++){
+    (function(btn){
+      btn.addEventListener('click', function(){
+        var idx = Number(btn.getAttribute('data-ei'));
+        var cur = (st.entryOpen && st.entryOpen[idx] !== undefined) ? !!st.entryOpen[idx] : (idx === entries.length - 1);
+        st.entryOpen[idx] = !cur;
+        aiRenderInline(qkey);
+      });
+    })(ehs[i]);
+  }
+  var fb = card.querySelector('.ai-follow-send');
+  if(fb) fb.addEventListener('click', function(){ window._aiInlineFollow(qkey); });
 }
 window._aiInlineToggle = function(qkey){
   var st = _aiInline[qkey]; if(!st) return;
@@ -29890,19 +29999,107 @@ window._aiInlineAgain = function(qkey){
   var st = _aiInline[qkey]; if(!st || st.busy) return;
   aiRunAnalyze(st.info);
 };
-function aiClearSentSel(hideBtn){
+/* 【v98.73】析句追问：走 ask 同一套——上下文＝原句＋已有析句，历史＝析句本身＋该条下最近 3 组追问；
+   计次同池（ask 统一额度）；记录按 analyze 同 qkey 追加 turn（渲染时自动挂到最新一条析句下） */
+window._aiInlineFollow = function(qkey){
+  var st = _aiInline[qkey]; if(!st || st.busy || !st.info) return;
+  var ta = document.getElementById('aiif-' + aiInlineId(qkey));
+  var fq = ((ta && ta.value) || '').trim();
+  if(!fq){ st.ferr = '先写下你的追问。'; aiRenderInline(qkey); return; }
+  var entries = aiAnalyzeEntries(st.turns);
+  var latest = entries[entries.length - 1];
+  if(!latest || !latest.turn) return;
+  st.busy = true; st.busyKind = 'follow'; st.ferr = ''; st.open = true;
+  st.entryOpen[entries.length - 1] = true;
+  aiRenderInline(qkey);
+  var hist = [{ role:'user', content:'（析句）' + st.info.sentence }, { role:'assistant', content:latest.turn.a }];
+  latest.followups.slice(-3).forEach(function(t){ hist.push({ role:'user', content:t.q }); hist.push({ role:'assistant', content:t.a }); });
+  var panel = { qkey:qkey, kind:'analyze', context:{ sentence:st.info.sentence, source:st.info.source } };
+  var params = { context:{ stem:'原句：' + st.info.sentence, options:'', userAnswer:'', correctAnswer:'', analysis:'AI 析句：' + latest.turn.a },
+    question:fq, history:hist };
+  if(!aiHasSession()) params.anon = aiAnon();
+  window._aiCall('ask', params, 90000).then(function(r){
+    st.busy = false; st.busyKind = '';
+    if(r && r.ok && r.code === 'AI_ANSWER'){
+      var turn = { q:fq, a:r.answer || '', model:r.model || '', ts:Date.now() };
+      st.turns.push(turn);
+      if(r.quota) st.quota = r.quota;
+      aiSaveTurn(panel, turn);
+    } else {
+      st.ferr = aiErrText(r);
+    }
+    aiRenderInline(qkey);
+  });
+};
+/* ---------- 【v98.73】已析句标记与回显（点 5＋点 6） ----------
+   精炼正文每次渲染后由 renderRefineBody 钩子调 _aiRestoreAnalyzeMarks：逐句按 qkey 查记录
+   （登录走云端 listAiRecords、游客读本机），有析句的句子在句旁挂「已析句 · N 条」标记。
+   标记可点：就地展开该句析句卡（全部已存条目），卡内「再分析一次」追加新条、旧条保留。 */
+function aiAnalyzeMarkEl(row, qkey, n){
+  var es = row.querySelector('.refine-para-es'); if(!es || !es.parentNode) return null;
+  var mark = row.querySelector('.ai-analyzed-mark');
+  if(!mark){
+    mark = document.createElement('button');
+    mark.type = 'button';
+    mark.className = 'ai-analyzed-mark';
+    mark.addEventListener('click', function(ev){ ev.stopPropagation(); window._aiInlineOpenFromMark(qkey); });
+    es.parentNode.insertBefore(mark, es.nextSibling);
+  }
+  mark.textContent = '已析句 · ' + n + ' 条';
+  return mark;
+}
+function aiUpdateAnalyzeMark(info){
+  if(!info) return;
+  var st = _aiInline[info.qkey]; if(!st) return;
+  var n = aiAnalyzeEntries(st.turns).filter(function(en){ return !!en.turn; }).length;
+  var row = (info.rowId && document.getElementById(info.rowId)) || info.rowEl;
+  if(row && n > 0) aiAnalyzeMarkEl(row, info.qkey, n);
+}
+window._aiInlineOpenFromMark = function(qkey){
+  var st = _aiInline[qkey]; if(!st || !st.info) return;
+  st.open = true;
+  if(!aiInlineCard(st.info)) return;
+  aiRenderInline(qkey);
+};
+window._aiRestoreAnalyzeMarks = function(){
+  if(!aiAllowed()) return;
+  var rows = document.querySelectorAll('.refine-para-row[id^="refp-"]');
+  var date = '';
+  try{ date = window.__REFINE_DATE__ || (typeof currentRefineDate !== 'undefined' ? currentRefineDate : '') || ''; }catch(e){}
+  if(!date || !rows.length) return;
+  rows.forEach(function(row){
+    var mm = /^refp-(.+)-(\d+)$/.exec(row.id || '');
+    if(!mm) return;
+    var qkey = 'rf:' + date + ':' + mm[1] + ':' + mm[2];
+    aiLoadTurns(qkey).then(function(turns){
+      var entries = aiAnalyzeEntries(turns);
+      var n = entries.filter(function(en){ return !!en.turn; }).length;
+      if(!n) return;
+      var es = row.querySelector('.refine-para-es');
+      var st = aiInlineState(qkey, null);
+      if(!st.loaded){ st.turns = turns || []; st.loaded = true; }
+      if(!st.info){
+        st.info = { qkey:qkey, sentence: es ? (es.textContent || '').trim() : '', rowId: row.id, rowEl: row,
+          source:'精炼 ' + date + ' · ' + mm[1] + ' · 第 ' + (Number(mm[2]) + 1) + ' 句' };
+      }
+      aiAnalyzeMarkEl(row, qkey, n);
+    }).catch(function(){});
+  });
+};
+function aiClearSentSel(hideBar){
   var olds = document.querySelectorAll('.ai-sent-sel');
   for(var i = 0; i < olds.length; i++) olds[i].classList.remove('ai-sent-sel');
   _aiSelSent = null;
-  if(hideBtn !== false){ var b = document.getElementById('aiAnalyzeBtn'); if(b) b.hidden = true; }
+  if(hideBar !== false) aiHideAnalyzeBar();
 }
 document.addEventListener('click', function(e){
   var t = e.target;
   if(!t || !t.closest) return;
-  if(t.closest('#aiAnalyzeBtn') || t.closest('.ai-inline') || t.closest('#rf2HwPop')) return;
+  if(t.closest('#aiAnalyzeBar') || t.closest('.ai-inline') || t.closest('.ai-analyzed-mark') || t.closest('#rf2HwPop')) return;
   var es = t.closest('.refine-para-es');
   if(!es){ aiClearSentSel(); return; }
   if(t.closest('mark.rf2-hwmark')) return; /* 难词弹卡优先，析句不抢 */
+  if(!aiAllowed()){ aiClearSentSel(); return; } /* AI 被管理员关：不高亮、不浮条 */
   var sentence = (es.textContent || '').trim();
   if(!sentence) return;
   var row = es.closest('.refine-para-row');
@@ -29915,37 +30112,50 @@ document.addEventListener('click', function(e){
   _aiSelSent = { qkey:'rf:' + date + ':' + lvKey + ':' + idx, sentence:sentence, rowId:(row && row.id) || '', rowEl:row || null,
     source:'精炼 ' + date + (lvKey ? (' · ' + lvKey) : '') + (idx !== '' ? (' · 第 ' + (Number(idx) + 1) + ' 句') : '') };
   es.classList.add('ai-sent-sel');
-  var b = aiAnalyzeBtn();
+  var bar = aiAnalyzeBar();
+  var fi = bar.querySelector('#aiAnalyzeFocus');
+  if(fi) fi.value = '';
   var r = es.getBoundingClientRect();
-  b.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 116)) + 'px';
-  b.style.top = Math.max(8, r.top - 42) + 'px';
-  b.hidden = false;
+  bar.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 344)) + 'px';
+  bar.style.top = Math.max(8, r.top - 50) + 'px';
+  bar.hidden = false;
 });
 document.addEventListener('scroll', function(){
-  var b = document.getElementById('aiAnalyzeBtn');
-  if(b && !b.hidden) b.hidden = true;
+  var bar = document.getElementById('aiAnalyzeBar');
+  if(bar && !bar.hidden) bar.hidden = true;
 }, true);
 function aiRunAnalyze(infoArg){
   var info = infoArg || _aiSelSent;
-  var b = document.getElementById('aiAnalyzeBtn');
-  if(b) b.hidden = true;
+  /* 【v98.73】关注点只从浮条入口读（卡内「再分析一次」不带关注点）：双通道发出——
+     params.focus 字段（函数后续可直读）＋句子后附标注段（函数现版即生效）；原句本体与记录口径不变 */
+  var focus = '';
+  if(!infoArg){
+    var fi = document.getElementById('aiAnalyzeFocus');
+    focus = ((fi && fi.value) || '').trim();
+  }
+  aiHideAnalyzeBar();
   if(!info) return;
-  var st = _aiInline[info.qkey] || (_aiInline[info.qkey] = { info:info, turn:null, open:true, busy:false, err:'', quota:null });
-  st.info = info;
+  if(!aiAllowed()) return;
+  var st = aiInlineState(info.qkey, info);
+  if(st.busy) return;
   if(!aiInlineCard(info)) return;
-  st.busy = true; st.err = ''; st.open = true;
+  st.busy = true; st.busyKind = 'analyze'; st.err = ''; st.open = true;
   aiRenderInline(info.qkey);
   var panel = { qkey:info.qkey, kind:'analyze', context:{ sentence:info.sentence, source:info.source } };
-  var params = { sentence:info.sentence };
+  var params = { sentence: focus ? (info.sentence + '\n（学生补充关注点：' + focus + '。请在不改变五段结构的前提下适当侧重。）') : info.sentence };
+  if(focus) params.focus = focus;
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('analyze', params, 90000).then(function(r){
-    st.busy = false;
+    st.busy = false; st.busyKind = '';
     if(r && r.ok && r.code === 'AI_ANSWER'){
-      var turn = { q:'（析句）' + info.sentence, a:r.answer || '', model:r.model || '', ts:Date.now() };
-      st.turn = turn;
+      /* 【v98.73】追加不覆盖：新析句作为一条新 turn 落盘（云端追加／本地累积），旧条与追问全保留 */
+      var turn = { q:'（析句）' + info.sentence + (focus ? '【关注：' + focus + '】' : ''), a:r.answer || '', model:r.model || '', ts:Date.now() };
+      st.turns.push(turn);
+      st.loaded = true;
       st.err = '';
       if(r.quota) st.quota = r.quota;
-      aiSaveTurnOverwrite(panel, turn);
+      aiSaveTurn(panel, turn);
+      aiUpdateAnalyzeMark(info);
     } else {
       st.err = aiErrText(r);
     }
