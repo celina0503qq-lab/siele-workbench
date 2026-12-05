@@ -297,3 +297,24 @@ body[data-aopt] .ctbl td{border-bottom-color:#F3EDE2!important}
     var(--line) 253px,var(--line) 254px,
     transparent 254px)}
 }
+
+/* ============ 看板竖屏方块显示不全修复（站长 2026-12-05 19:02 真机报） ============ */
+/* 成因：.g2 单列轨道写的是 1fr＝minmax(auto,1fr)，auto 下限按内容 min-content 取值；
+   「近 14 天学习活跃度」的 .chart-bars 里 14 个日期标签 white-space:nowrap 不可压缩，
+   整行 min-content≈323px＋卡片内边距把列宽钉死在 359px，与视口无关；
+   .page 又带 overflow-x:clip，超出的部分不滚动、直接被切——390px 屏恰好塞下（余 7px），
+   ≤383px 的手机上同排「单词掌握分布」卡的图例与注脚就被切在屏外（本地量测盲区同源：
+   document.scrollWidth 不计 clip 掉的溢出，旧量测报 0 是假象）。
+   修法（只动排版）：①≤760px 单列轨道改 minmax(0,1fr)、网格项 min-width:0，列宽跟容器走；
+   ②.chart-bars 的 .cb 补 min-width:0，柱列可压缩（偶数日期标签既有规则已隐形、隔柱一标不挤）；
+   ③.donut-wrap 既有 flex-wrap 在列宽回归后自动生效：窄屏图例整排落到圆环下方、注脚折行；
+   ④.legend 补 min-width:0 防图例自身再撑宽。admin.html 另补 text-size-adjust:100%（与主站
+   v98.64 同口径，防移动端浏览器字体放大把图例再顶出去）。 */
+@media (max-width:760px){
+  body[data-aopt="6"] .g2,body[data-aopt="6"] .g3,body[data-aopt="6"] .g4,
+  body[data-aopt="7"] .g2,body[data-aopt="7"] .g3,body[data-aopt="7"] .g4{grid-template-columns:minmax(0,1fr)!important}
+  body[data-aopt="6"] .g>*,body[data-aopt="7"] .g>*{min-width:0}
+  body[data-aopt="6"] .chart-bars .cb,body[data-aopt="7"] .chart-bars .cb{min-width:0}
+  body[data-aopt="6"] .legend,body[data-aopt="7"] .legend{min-width:0;max-width:100%}
+  body[data-aopt="6"] .legend .li,body[data-aopt="7"] .legend .li{min-width:0}
+}
