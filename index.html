@@ -2835,7 +2835,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.69-202612051919';
+window.swVer = 'v98.70-202612052030';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7861,7 +7861,7 @@ function renderQuiz(){
     </div>
   </div>`;
 
-  h += `<div class="quiz-layout"><div class="quiz-maincol"><div class="qb" id="quizBox"></div><div id="quizSum"></div><div id="quizWrong"></div><div id="quizTopic"></div></div><aside id="quizSide" aria-label="本轮进度与得分"></aside><div id="quizTopicWide"></div></div>`;
+  h += `<div class="quiz-layout"><div class="quiz-maincol"><div class="qb" id="quizBox"></div><div id="quizSum"></div><div id="quizWrong"></div><div id="quizTopic"></div></div><aside id="quizSide" aria-label="整场进度与得分"></aside><div id="quizTopicWide"></div></div>`;
   return h;
 }
 
@@ -8073,11 +8073,11 @@ function _quizSideRender(){
   var answered = ST.quizAnswered || 0, score = ST.quizScore || 0;
   var rate = answered > 0 ? Math.round(score / answered * 100) : null;
   var h = '';
-  h += '<div class="qside-card qside-prog"><div class="qside-t">本轮进度</div>'
+  h += '<div class="qside-card qside-prog"><div class="qside-t">整场进度</div>'
     + '<div class="qside-pos">第 <b>' + pos + '</b> / ' + total + ' 题</div>'
     + '<div class="qside-bar"><i style="width:' + pct + '%"></i></div>'
     + '<div class="qside-sub">已完成 ' + pct + '%</div></div>';
-  h += '<div class="qside-card qside-sc"><div class="qside-t">本轮得分</div>';
+  h += '<div class="qside-card qside-sc"><div class="qside-t">整场得分</div>';
   if(back){
     h += '<div class="qside-score" style="color:#b45309">背题模式<span>不计分</span></div>';
   } else {
@@ -21174,7 +21174,7 @@ window._deleAdminEditHist = function(prevRec, field, oldVal){
   try{
     var who = '';
     try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); who = String((s && (s.username || s.name || s.uid)) || ''); }catch(e){}
-    var entry = { t: Date.now(), u: who, f: field };
+    var entry = { t: Date.now(), u: who, f: field, m: 'wb-dele' }; /* v98.70: m=来源菜单码（主站·DELE专项） */
     if(oldVal === undefined || oldVal === null){ entry.v = null; }
     else { var sv = String(oldVal); if(sv.length > 20000){ entry.big = true; } else { entry.v = oldVal; } }
     var h = (prevRec && prevRec.__hist) ? prevRec.__hist.slice(0) : [];
@@ -21214,10 +21214,14 @@ window._deleAdminSaveEdit = function(itemKey, field, value, callback){
 };
 window._deleAdminRevertEdit = function(itemKey, field){
   if (window._deleAdminEdits && window._deleAdminEdits[itemKey]) {
-    delete window._deleAdminEdits[itemKey][field];
+    /* v98.70: 还原前先留痕（谁/何时/哪个菜单/被还原的值），并更新 __ts；字段删光但有留痕时保留记录供倒查 */
+    var _rec = window._deleAdminEdits[itemKey];
+    try{ var _nh = window._deleAdminEditHist(_rec, field, _rec[field]); if (_nh && _nh[0]) _nh[0].op = 'revert'; _rec.__hist = _nh; }catch(e){}
+    delete _rec[field];
+    _rec.__ts = Date.now();
     // __ts 是内部元数据, 不参与"是否还有编辑"的判断
-    var _restFields = Object.keys(window._deleAdminEdits[itemKey]).filter(function(f){ return f !== '__ts' && f !== '__hist'; }); /* v43: __hist 是留痕不算编辑 */
-    if (_restFields.length === 0) delete window._deleAdminEdits[itemKey];
+    var _restFields = Object.keys(_rec).filter(function(f){ return f !== '__ts' && f !== '__hist'; }); /* v43: __hist 是留痕不算编辑 */
+    if (_restFields.length === 0 && !(_rec.__hist && _rec.__hist.length)) delete window._deleAdminEdits[itemKey];
     try { localStorage.setItem('dele_admin_edits_v1', JSON.stringify(window._deleAdminEdits)); }
     catch(e) {}
     // 2026-09-25 修复: 删除也必须同步云端, 否则刷新后旧编辑又被拉回来
@@ -21704,11 +21708,12 @@ window._wbQuizEditSaveLocal = function(){
 // v41: 编辑留痕——保存前把「改之前的值」快照前置入 __hist（首次编辑即原始题目），上限 5 版，供误改回溯
 window._wbQuizEditHist = function(prev, orig){
   try{
-    var base = prev || orig;
+    /* v98.70: prev 为「仅留痕」记录（还原后只剩 __ts/__hist、无题目字段）时改用原始题目作快照基线 */
+    var base = (prev && (prev.q !== undefined || prev.ans !== undefined)) ? prev : (orig || prev);
     if(!base) return [];
     var who = '';
     try{ var _s = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); who = (_s && (_s.username || _s.name || _s.uid)) || ''; }catch(e){}
-    var snap = { t: Date.now(), u: String(who||''), q: base.q || '', opts: (base.opts||[]).slice(0,4), ans: (typeof base.ans === 'number' ? base.ans : -1), fb: base.fb || '' };
+    var snap = { t: Date.now(), u: String(who||''), m: 'wb-quiz', q: base.q || '', opts: (base.opts||[]).slice(0,4), ans: (typeof base.ans === 'number' ? base.ans : -1), fb: base.fb || '' }; /* v98.70: m=来源菜单码（站长四要素：菜单/题号/人/时间） */
     var h = (prev && prev.__hist) ? prev.__hist.slice(0) : [];
     h.unshift(snap);
     while(h.length > 5) h.pop();
@@ -21826,7 +21831,15 @@ window._wbQuizEditRevert = function(){
   try{
     var q = ST.quizSession[ST.quizIdx]; if(!q) return;
     var key = quizQuestionKey(q);
-    if(window._contentEdits.quiz) delete window._contentEdits.quiz[key];
+    /* v98.70: 还原不再无痕整删——被还原的编辑值留作一条 op:'revert' 历史，记录只剩 __ts/__hist（不覆盖题目） */
+    var _e = (window._contentEdits.quiz || {})[key];
+    if(_e){
+      var _who = '';
+      try{ var _s2 = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); _who = (_s2 && (_s2.username || _s2.name || _s2.uid)) || ''; }catch(e){}
+      var _rh = [{ t: Date.now(), u: String(_who||''), m: 'wb-quiz', op: 'revert', q: _e.q || '', opts: (_e.opts||[]).slice(0,4), ans: (typeof _e.ans === 'number' ? _e.ans : -1), fb: _e.fb || '' }].concat(_e.__hist || []);
+      while(_rh.length > 5) _rh.pop();
+      window._contentEdits.quiz[key] = { __ts: Date.now(), __hist: _rh };
+    }
     window._wbQuizEditSaveLocal();
     if(typeof window._deleSyncContentEdits === 'function') window._deleSyncContentEdits('quiz', window._contentEdits.quiz);
     for(var i=0;i<QDATA.length;i++){
