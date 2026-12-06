@@ -2839,7 +2839,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.76-202612061304';
+window.swVer = 'v98.77-202612061443';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -18655,7 +18655,7 @@ function renderRefine(){
     <div class="empty">⏳ 正在加载今日精读内容…</div>
   </div>`;
 
-  return `<div class="rf2-scope"><div class="tb"><div><h2>📚 外刊精炼${renderModuleAccentToggle('refine')}</h2><div class="d">每周精选外刊 · 15 个高频词 + 4 篇分级精读 · Word 下载 + 在线阅读</div></div></div>
+  return `<div class="rf2-scope"><div class="tb"><div><h2>📚 外刊精炼${renderModuleAccentToggle('refine')}</h2><div class="d">每周精选外刊 · 本期 15 个主题生词（出自课文） + 4 篇分级精读 · Word 下载 + 在线阅读</div></div></div>
     ${renderModuleCheckinBar ? renderModuleCheckinBar('refine','外刊精炼',icf('open-book')) : ''}
     <div id="rfIntroSlot"></div>
     ${datePicker}
@@ -18667,6 +18667,12 @@ function renderRefine(){
 }
 
 // ===== Refine Quiz Persistence (swa_quiz_v1) =====
+// 【选项序版本标记·乙方案 2026-12-06】期数据文件以 window.__REFINE_ORDER_VER__ 声明本期选项序版本，
+// loadRefineData 捕获进 __REFINE_CACHE[date].orderVer。attempt 创建时打戳；回放时版本不一致（含旧记录无戳）
+// 则不回放逐题对/错标记、只保留历史分数与统计，避免选项重排后回看错位。未重排的期 orderVer 为 null，行为不变。
+function _refineOrderVer(date){
+  try{ var c=window.__REFINE_CACHE&&window.__REFINE_CACHE[date]; return c?(c.orderVer||null):null; }catch(e){ return null; }
+}
 const RefineQuizDB = {
   STORAGE_KEY: 'swa_quiz_v1',
   load(){try{const raw=localStorage.getItem(this.STORAGE_KEY);return raw?JSON.parse(raw):{version:1,quizzes:{}};}catch(e){return{version:1,quizzes:{}};}},
@@ -18677,7 +18683,7 @@ const RefineQuizDB = {
     if(!db.quizzes[date][level])db.quizzes[date][level]={attempts:[],notes:''};
     const entry=db.quizzes[date][level];
     let att=entry.attempts.length>0?entry.attempts[0]:null;
-    if(!att||att.completed){att={id:Date.now().toString(36),timestamp:Date.now(),answers:[],score:0,total:totalQuestions,completed:false};entry.attempts.unshift(att);}
+    if(!att||att.completed){att={id:Date.now().toString(36),timestamp:Date.now(),answers:[],score:0,total:totalQuestions,completed:false};var _ov=_refineOrderVer(date);if(_ov)att.orderVer=_ov;entry.attempts.unshift(att);}
     const exIdx=att.answers.findIndex(function(a){return a.idx===qIdx;});
     const ansObj={idx:qIdx,chosen:chosen,correct:correct};
     if(exIdx>=0)att.answers[exIdx]=ansObj;else att.answers.push(ansObj);
@@ -18960,7 +18966,7 @@ async function renderRefineBody(){
     const totalQuiz = visibleLevels.reduce((s, lv) => s + (((articles[lv.toLowerCase()] || {}).quiz) || []).length, 0);
     const deleCount = visibleLevels.filter(lv => { const a = articles[lv.toLowerCase()]; return a && a.dele; }).length;
     const ovParts = [];
-    if(!currentRefineLevel && words.length) ovParts.push(`<b>${words.length}</b> 个高频词`);
+    if(!currentRefineLevel && words.length) ovParts.push(`<b>${words.length}</b> 个主题生词（出自课文）`);
     ovParts.push(`<b>${visibleLevels.length}</b> 篇分级精读`);
     ovParts.push(`<b>${totalQuiz}</b> 道阅读题`);
     ovParts.push(`<b>${deleCount}</b> 个 DELE 考点`);
@@ -18976,7 +18982,7 @@ async function renderRefineBody(){
     let sections = '';
       // 甲 · 文题同板块
       if(!currentRefineLevel && words.length){
-        sections += `<section class="rf2-sec open" data-sec="vocab">${secHead(`<span class="rf2-sec-t">今日高频词 · ${words.length} 个</span><span class="rf2-sec-note">点词条看例句</span>`)}<div class="rf2-sec-b">${buildWordsInner()}</div></section>`;
+        sections += `<section class="rf2-sec open" data-sec="vocab">${secHead(`<span class="rf2-sec-t">本期主题生词 · ${words.length} 个（出自课文）</span><span class="rf2-sec-note">点词条看例句</span>`)}<div class="rf2-sec-b">${buildWordsInner()}</div></section>`;
       }
       visibleLevels.forEach((lv, li) => {
         const a = articles[lv.toLowerCase()]; if(!a) return;
@@ -19451,7 +19457,10 @@ window.submitRefineQuiz = function(levelKey, qIdx){
 window.restoreRefineQuizUI = function(levelKey, attempt){
   const area = document.getElementById('refine-'+levelKey+'-quiz');
   if(!area) return;
-  attempt.answers.forEach(function(ans){
+  // 【乙方案】选项序版本不一致（含旧记录无版本戳）：跳过逐题对/错标记回放，只保留下方历史分数统计。
+  var _curVer = (typeof _refineOrderVer==='function' && typeof currentRefineDate!=='undefined') ? _refineOrderVer(currentRefineDate) : null;
+  var _verOk = !_curVer || (attempt && attempt.orderVer === _curVer);
+  if(_verOk) attempt.answers.forEach(function(ans){
     const item = area.querySelector('.refine-quiz-item[data-qidx="'+ans.idx+'"]');
     if(!item) return;
     const opts = item.querySelectorAll('.refine-quiz-opts li');

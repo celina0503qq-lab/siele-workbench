@@ -2,7 +2,7 @@
  * refine_data.js — 外刊精炼模块数据索引
  *
  * 每个外刊精炼包对应一天的推送：
- *   - 15 个生活/职场高频西语单词
+ *   - 本期 15 个主题生词（出自课文）
  *   - 4 篇分级外刊（A1/A2/B1/B2）
  *   - 每篇 10 段（A1/A2）或 15 段（B1/B2）中西双语精读
  *   - 每篇阅读题（A1/A2: 5题，B1/B2: 8题）中西双语解析
@@ -430,7 +430,8 @@ window.loadRefineData = function(dateKey) {
     s.dataset.refineDate = dateKey;
     s.onload = () => {
       // The data file (articles/data/<date>.js) sets window.WORDS, window.ARTICLES, window.__REFINE_DATE__
-      const payload = { WORDS: window.WORDS || [], ARTICLES: window.ARTICLES || {} };
+      const payload = { WORDS: window.WORDS || [], ARTICLES: window.ARTICLES || {}, orderVer: (typeof window.__REFINE_ORDER_VER__ !== 'undefined' ? window.__REFINE_ORDER_VER__ : null) };
+      try { delete window.__REFINE_ORDER_VER__; } catch(e) { window.__REFINE_ORDER_VER__ = undefined; }
       window.__REFINE_CACHE[dateKey] = payload;
       delete window.__REFINE_INFLIGHT[dateKey];  // Allow future reloads to re-execute script
       resolve(payload);

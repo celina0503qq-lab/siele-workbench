@@ -88,7 +88,7 @@ window.WORDS = [
     significado: "工作日时长；工作日（每日或每周的法定工作时间）",
     ejemplo_es: "La jornada laboral de cuatro días es un experimento que está ganando terreno en varios países europeos.",
     ejemplo_zh: "四天工作制是一项正在多个欧洲国家推广的实验。",
-    tip: "\u003Cb\u003Ejornada laboral\u003C/b\u003E = 工作日/工时。\u003Cb\u003Ejornada completa\u003C/b\u003E = 全职，\u003Cb\u003Emedia jornada\u003C/b\u003E = 兼职。\u003Cb\u003Ejornada intensiva\u003C/b\u003E = 紧凑工时制。B1-B2 职场话题核心词。"
+    tip: "\u003Cb\u003Ejornada laboral\u003C/b\u003E = 工作日/工时。\u003Cb\u003Ejornada completa\u003C/b\u003E = 全职，\u003Cb\u003Emedia jornada\u003C/b\u003E = 兼职。\u003Cb\u003Ejornada intensiva\u003C/b\u003E = 紧凑工时制。注意：例句中 de cuatro días 指每周上四个工作日，不是每天工作四小时；「四天工作制」也可说 semana laboral de cuatro días。B1-B2 职场话题核心词。"
   },
   {
     lema: "sindicato",
