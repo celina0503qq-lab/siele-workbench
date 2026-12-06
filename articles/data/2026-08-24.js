@@ -278,7 +278,7 @@ window.ARTICLES = {
       },
       {
         "es": "Los nazarenos, vestidos con túnicas y capirotes, caminan en silencio llevando velas. Los pasos, que representan escenas religiosas, son llevados a hombros por los costaleros.",
-        "zh": "身披长袍、头戴尖帽的苦修士手持蜡烛默默前行。代表宗教场景的圣像由扛夫们肩扛行进。"
+        "zh": "身披长袍、头戴尖帽的拿撒勒人（圣周游行中的忏悔者）手持蜡烛默默前行。代表宗教场景的圣像由扛夫们肩扛行进。"
       },
       {
         "es": "En Andalucía, ciudades como Sevilla y Málaga son especialmente famosas por sus procesiones. Allí la Semana Santa atrae a visitantes de todo el mundo.",
@@ -443,7 +443,7 @@ window.ARTICLES = {
       },
       {
         "es": "El Ejecutivo también aprobó una segunda norma que reduce de forma progresiva el impuesto sobre el valor de la producción de energía eléctrica, el IVPEE, que bajará del 7 al 5 por ciento este año, al 3,5 por ciento en 2027 y al 0 por ciento en 2028.",
-        "zh": "政府还通过了第二项法规，逐步下调电力生产增值税（IVPEE）：今年从 7% 降至 5%，2027 年降至 3.5%，2028 年降至 0%。"
+        "zh": "政府还通过了第二项法规，逐步下调电力生产价值税（IVPEE）：今年从 7% 降至 5%，2027 年降至 3.5%，2028 年降至 0%。"
       },
       {
         "es": "Además, existe un mecanismo de salvaguarda que se activa si los precios de la energía suben más de un 15 por ciento: el IVA de la luz bajaría del 21 al 10 por ciento, y el impuesto especial de la electricidad caería del 5,1 al 0,5 por ciento.",
@@ -511,7 +511,7 @@ window.ARTICLES = {
       {
         "w": "mecanismo de salvaguarda",
         "m": "保障机制",
-        "ejemplo": "Existe un mecanismo de salvaguarda que se activa si los precios suben más de un 15 por ciento.",
+        "ejemplo": "Existe un mecanismo de salvaguarda que se activa si los precios de la energía suben más de un 15 por ciento.",
         "analisis": "由 mecanismo（机制，源自希腊语 mēkhanē“机器”）+ salvaguarda（保障，由 salvar“拯救”+ guarda“保护”构成）组成，指“为防止损害而预设的自动保护措施”。常见搭配 activar el mecanismo（启动机制）、mecanismo de protección（保护机制）。语境义：本文指政府预设的、电价涨幅超 15% 时自动减税的机制。DELE B1 政策类语篇常考其含义。"
       },
       {
@@ -537,7 +537,7 @@ window.ARTICLES = {
           "Más del 50 por ciento."
         ],
         "ans": 2,
-        "es": "El texto dice (párrafo 1) que la factura “va a subir más de un veinte por ciento en comparación con el mismo mes del año pasado”.",
+        "es": "El texto dice (párrafo 1) que la factura “va a subir más de un veinte por ciento respecto al mismo mes del año pasado”.",
         "zh": "原文第 1 段说电费“将比去年同月上涨超过 20%”，故选 C。此题考查直接定位。"
       },
       {
@@ -609,7 +609,7 @@ window.ARTICLES = {
           "Que cambie el Gobierno."
         ],
         "ans": 0,
-        "es": "Hay que integrar el párrafo 13 y el párrafo 14: el primero explica que el mecanismo “se activa si los precios suben más de un 15 por ciento”, y el segundo añade que “ese umbral no se ha superado”, por lo que no se ha activado. La respuesta combina ambas informaciones.",
+        "es": "Hay que integrar el párrafo 13 y el párrafo 14: el primero explica que el mecanismo “se activa si los precios de la energía suben más de un 15 por ciento”, y el segundo añade que “ese umbral no se ha superado”, por lo que no se ha activado. La respuesta combina ambas informaciones.",
         "zh": "需综合原文第 13、14 段：原文第 13 段说明机制“在能源价格上涨超过 15% 时启动”，原文第 14 段补充“这一门槛尚未被突破”。结合两者可确定条件，故选 A。此题考查跨段落综合。"
       },
       {
@@ -638,7 +638,7 @@ window.ARTICLES = {
       },
       {
         "es": "En el alquiler de una vivienda de dos habitaciones, nueve capitales españolas superan el límite del 30 por ciento recomendado, con Palma a la cabeza al exigir un 45 por ciento de los ingresos, seguida de Málaga con un 40 por ciento y Valencia con un 39 por ciento.",
-        "zh": "以两居室住房的租金为例，西班牙多达九座省会城市的租金超过了专家建议的 30% 上限，其中帕尔马以占家庭收入 45% 居首，马拉加 40% 次之，瓦伦西亚 39% 紧随其后。"
+        "zh": "以两居室住房的租金为例，西班牙九座省会城市的租金超过了建议的 30% 上限，其中帕尔马以占家庭收入 45% 居首，马拉加 40% 次之，瓦伦西亚 39% 紧随其后。"
       },
       {
         "es": "Madrid y Alicante, ambas con un 38 por ciento, y Barcelona y Segovia, con un 34 por ciento, completan las capitales más tensionadas; Santa Cruz de Tenerife y Las Palmas cierran el grupo con un 31 por ciento, muy por encima del umbral de referencia.",
@@ -690,7 +690,7 @@ window.ARTICLES = {
       },
       {
         "es": "Algunas voces reclaman un gran pacto de Estado por la vivienda que involucre a todas las administraciones, al sector privado y a la sociedad civil, con el objetivo de aumentar de forma sostenida la construcción de vivienda protegida y regular de manera equilibrada el mercado del alquiler.",
-        "zh": "一些声音呼吁达成一项由国家层面主导的住房大协议，让各级政府、私营部门与民间社会共同参与，目标是持续增加保障性住房的建设，并以平衡的方式规范租赁市场。"
+        "zh": "一些声音呼吁达成一项国家层面的住房大协定，让各级政府、私营部门与民间社会共同参与，目标是持续增加保障性住房的建设，并以平衡的方式规范租赁市场。"
       },
       {
         "es": "Mientras tanto, la tensión en el mercado no da tregua, y cada nuevo dato confirma que el acceso a la vivienda se ha convertido, junto al desempleo, en una de las principales preocupaciones de la sociedad española, con efectos sobre la natalidad y la movilidad laboral.",
@@ -794,7 +794,7 @@ window.ARTICLES = {
           "Barcelona."
         ],
         "ans": 2,
-        "es": "El texto dice (párrafo 3) que “Palma” va “a la cabeza al exigir un 45 por ciento de los ingresos familiares”.",
+        "es": "El texto dice (párrafo 3) que “Palma” va “a la cabeza al exigir un 45 por ciento de los ingresos”.",
         "zh": "原文第 3 段说“帕尔马以占家庭收入 45% 居首”，故选 C（Palma = 帕尔马）。此题考查直接定位。"
       },
       {
