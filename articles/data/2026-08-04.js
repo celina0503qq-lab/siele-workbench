@@ -214,7 +214,7 @@ window.ARTICLES = {
             "En su casa"
           ],
           "ans": 1,
-          "es": "Llama al centro de salud para pedir cita. (第二段)",
+          "es": "Llamo al centro de salud para pedir cita con mi médico de cabecera. (第二段)",
           "zh": "打电话给社区卫生中心预约。"
         },
         {
@@ -415,8 +415,8 @@ window.ARTICLES = {
           "zh": "专科门诊的平均等待为 87 天。在安达卢西亚或加泰罗尼亚等大区可能超过 120 天。"
         },
         {
-          "es": "La falta de médicos es otro factor crítico. España forma cada año a unos 7.000 nuevos médicos, pero solo hay 6.800 plazas MIR (Médico Interno Residente) disponibles, lo que obliga a muchos profesionales a emigrar.",
-          "zh": "医生短缺是另一个关键因素。西班牙每年培养约 7000 名新医生，但只有 6800 个住院医师名额，迫使很多专业人员出国。"
+          "es": "La falta de médicos es otro factor crítico. Cada año, unos 9.000 graduados en Medicina compiten por solo 6.800 plazas MIR (Médico Interno Residente) disponibles, lo que obliga a muchos profesionales a emigrar.",
+          "zh": "医生短缺是另一个关键因素。每年约有 9000 名医学毕业生竞争 6800 个住院医师名额，迫使很多专业人员出国。"
         },
         {
           "es": "\"Estamos perdiendo talento médico a un ritmo alarmante. Reino Unido, Alemania y Francia se llevan a nuestros mejores graduados porque ofrecen mejores condiciones laborales\", denuncia el doctor Javier Martínez, presidente del Sindicato Médico de Madrid.",
@@ -448,7 +448,7 @@ window.ARTICLES = {
         },
         {
           "es": "Mientras tanto, los seguros privados han crecido un 25% en los últimos cinco años. Cada vez más españoles contratan un seguro médico privado para evitar las listas de espera.",
-          "zh": "与此同时，私立保险在过去五年增长了 25%。越来越多的西班牙人购买私立医保以避开候诊名单。"
+          "zh": "与此同时，私人医疗保险在过去五年增长了 25%。越来越多的西班牙人购买私立医保以避开候诊名单。"
         },
         {
           "es": "\"El riesgo es que acabemos con un sistema de dos velocidades: una sanidad pública para los que no pueden pagar y una privada para los que sí\", advierte Sánchez.",
@@ -528,8 +528,8 @@ window.ARTICLES = {
             "Fuga de talento médico al extranjero"
           ],
           "ans": 2,
-          "es": "El texto menciona listas de espera, falta de médicos y fuga de talento. No menciona exceso de hospitales. (全文)",
-          "zh": "文中提及候诊名单、医生短缺和人才流失，未提及医院过多。"
+          "es": "El texto menciona listas de espera, falta de médicos y fuga de talento. No menciona exceso de hospitales. (第三、五、六段)",
+          "zh": "文中提及候诊名单、医生短缺和人才流失，未提及医院过多。（相关内容见第 3、5、6 段）"
         },
         {
           "q": "¿Qué porcentaje del PIB gasta España en sanidad según la OCDE?",
@@ -601,7 +601,7 @@ window.ARTICLES = {
         },
         {
           "es": "El auge de los alquileres turísticos también ha contribuido significativamente. Según un estudio de la Comisión Europea de 2024, en ciudades como Barcelona o Florencia, los pisos turísticos representan hasta el 15% del parque de viviendas del centro, reduciendo drásticamente la oferta para residentes.",
-          "zh": "旅游短租的兴起也起到了重要作用。根据欧盟委员会 2024 年的一项研究，在巴塞罗那或佛罗伦萨等城市，旅游公寓占市中心住房存量的 15%，大幅减少了居民可用房源。"
+          "zh": "旅游短租的兴起也起到了重要作用。根据欧盟委员会 2024 年的一项研究，在巴塞罗那或佛罗伦萨等城市，旅游公寓占市中心住房存量高达 15%，大幅减少了居民可用房源。"
         },
         {
           "es": "El resultado más dramático son los desahucios. En 2024 se registraron más de 120.000 lanzamientos judiciales en España, según el Consejo General del Poder Judicial. \"Cada desahucio es una tragedia personal y un fracaso colectivo\", afirma Elena Rodríguez, portavoz de la Plataforma de Afectados por la Hipoteca (PAH).",
