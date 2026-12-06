@@ -179,7 +179,7 @@ window.ARTICLES = {
       },
       {
         "es": "Sale de la tienda con su bolsa y piensa en la fiesta de mañana.",
-        "zh": "她提着袋子走出商店，想着明天的婚礼派对。"
+        "zh": "她提着袋子走出商店，想着明天的派对。"
       }
     ],
     "dele": "A1 考点：<b>陈述式现在时</b>（necesita/va/mira/pregunta/entra/paga）描述买衣服的过程；<b>代词式动词</b>（probarse/detenerse）；<b>指示形容词与颜色</b>（este vestido/rojo/grande）；<b>地点与方向</b>（al centro/en la tienda/delante del espejo/en la caja）；<b>购物场景词汇</b>（vestido/talla/probador/dependienta/caja）。",
@@ -258,7 +258,7 @@ window.ARTICLES = {
         "q": "¿Cómo se siente Carmen al final con su vestido?",
         "opts": [
           "Muy triste",
-          "Contento y satisfecha",
+          "Contenta y satisfecha",
           "Muy enfadada",
           "Cansada y aburrida"
         ],
@@ -284,7 +284,7 @@ window.ARTICLES = {
       },
       {
         "es": "La tradición nació a principios del siglo veinte, cuando los viticultores tuvieron una cosecha de uvas muy abundante.",
-        "zh": "这个传统诞生于二十世纪初，当时葡萄种植者迎来了大丰收。"
+        "zh": "这个传统诞生于二十世纪初，当时葡萄种植者迎来了葡萄大丰收。"
       },
       {
         "es": "Para aprovechar el exceso de uvas, los comerciantes las vendieron como uvas de la suerte para la última noche del año.",
@@ -679,12 +679,12 @@ window.ARTICLES = {
         "zh": "这种老龄化给公共养老金和医疗体系带来压力。缴费的劳动者越少、领取福利的退休者越多，维持福利国家平衡就越困难，这是令经济学家和政治家分歧的议题。"
       },
       {
-        "es": "Frente a esta realidad, la inmigración se ha convertido en el principal motor demográfico del país. España roza los cincuenta millones de habitantes gracias a la llegada de extranjeros, que compensa el saldo vegetativo negativo y sostiene el mercado laboral.",
+        "es": "Frente a esta realidad, la inmigración se ha convertido en el principal motor demográfico del país. España roza los cincuenta millones de habitantes gracias a la llegada de extranjeros, que compensan el saldo vegetativo negativo y sostiene el mercado laboral.",
         "zh": "面对这一现实，移民已成为该国主要的人口动力。得益于外国人的到来，西班牙人口接近五千万，这弥补了负的自然增长并支撑着劳动力市场。"
       },
       {
         "es": "Algunos sectores piden políticas públicas más ambiciosas de apoyo a la familia: permisos de maternidad y paternidad más largos, ayudas económicas y servicios de conciliación accesibles. Sin estas medidas, advierten, la recuperación de la natalidad será difícil de sostener.",
-        "zh": "一些群体呼吁出台更有力的家庭扶持政策：更长的产假和陪产假、经济补助以及可负担的托育等家庭与工作平衡服务。他们警告，没有这些措施，出生率的回升将难以为继。"
+        "zh": "一些行业呼吁出台更有力的家庭扶持政策：更长的产假和陪产假、经济补助以及可负担的家庭与工作平衡服务。他们警告，没有这些措施，出生率的回升将难以为继。"
       },
       {
         "es": "El mapa territorial muestra luces y sombras. Comunidades como la valenciana y Murcia registran aumentos superiores al cuatro por ciento, mientras que Galicia y otras regiones del interior siguen perdiendo nacimientos. La recuperación no llega por igual a todo el territorio.",
