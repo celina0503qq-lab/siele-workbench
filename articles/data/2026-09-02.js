@@ -415,7 +415,7 @@ window.ARTICLES = {
         "zh": "相比之下，西班牙和意大利因空调普及以及应对高温的长期经验，表现出更强的耐热能力。不过，这两个国家在夏季同样也记录了可观的损失。"
       },
       {
-        "es": "El informe calcula que la productividad laboral cae de media un cero coma seis por ciento del PIB europeo cuando las temperaturas superan ciertos umbrales. El calor agota más rápido a los trabajadores, especialmente a quienes realizan tareas al aire libre.",
+        "es": "El informe calcula que la productividad laboral cae de media un 0,6% del PIB europeo cuando las temperaturas superan ciertos umbrales. El calor agota más rápido a los trabajadores, especialmente a quienes realizan tareas al aire libre.",
         "zh": "报告估算，当气温超过一定阈值时，劳动生产率平均下降欧盟 GDP 的 0.6%。高温会让劳动者更快疲惫，尤其是从事户外工作的人。"
       },
       {
