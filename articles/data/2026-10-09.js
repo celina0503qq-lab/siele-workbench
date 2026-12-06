@@ -11,13 +11,13 @@ window.WORDS = [
     "tip": "<b>aeropuerto</b> = 机场。<b>avión</b> = 飞机。<b>vuelo</b> = 航班。<b>facturar</b> = 托运行李。<b>puerta de embarque</b> = 登机口。A1 旅行场景词。"
   },
   {
-    "lema": "billete",
-    "ipa": "[biˈʎe.te]",
+    "lema": "asiento",
+    "ipa": "[aˈsjen.to]",
     "pos": "m.",
-    "significado": "票；车票；机票（乘坐交通工具的凭证）",
-    "ejemplo_es": "Compro un billete de avión de Madrid a Barcelona por internet.",
-    "ejemplo_zh": "我在网上买了一张从马德里到巴塞罗那的机票。",
-    "tip": "<b>billete</b> = 票。<b>billete de ida y vuelta</b> = 往返票。<b>billete de ida</b> = 单程票。<b>tarjeta de embarque</b> = 登机牌。A1 交通词。"
+    "significado": "座位（飞机、火车、影院等处的座席）",
+    "ejemplo_es": "Encuentra su asiento junto a la ventana y se prepara para despegar.",
+    "ejemplo_zh": "她找到靠窗的座位，准备起飞。",
+    "tip": "\u003Cb\u003Easiento de ventana/pasillo\u003C/b\u003E = 靠窗/靠过道座位。\u003Cb\u003Ereservar un asiento\u003C/b\u003E = 预订座位。A1-A2 出行场景必备。"
   },
   {
     "lema": "maleta",
@@ -65,13 +65,13 @@ window.WORDS = [
     "tip": "<b>empresa</b> = 企业。<b>pyme</b> = 中小企业。<b>autónomo</b> = 自雇者。<b>empresario</b> = 企业家。<b>negocio</b> = 生意。B1 经济词。"
   },
   {
-    "lema": "adoptar",
-    "ipa": "[a.ðopˈtaɾ]",
-    "pos": "v.",
-    "significado": "采用；采纳（接受并使用某种方法或技术）",
-    "ejemplo_es": "El Gobierno quiere que más compañías adopten herramientas digitales.",
-    "ejemplo_zh": "政府希望更多公司采用数字化工具。",
-    "tip": "<b>adoptar</b> = 采用。<b>adopción</b> = 采用。<b>incorporar</b> = 纳入。<b>aplicar</b> = 应用。<b>implantar</b> = 推行。B1 动词。"
+    "lema": "adopción",
+    "ipa": "[a.ðopˈθjon]",
+    "pos": "f.",
+    "significado": "采用；采纳（对技术、制度等的接受与应用）",
+    "ejemplo_es": "Sánchez defiende que la rápida adopción de la tecnología se convierta en motor económico y semillero de talento.",
+    "ejemplo_zh": "桑切斯主张让技术的快速采用成为经济引擎和人才的摇篮。",
+    "tip": "\u003Cb\u003Eadopción\u003C/b\u003E 两个义项：①采用（技术/措施，本文义）②收养（儿童）。动词 \u003Cb\u003Eadoptar\u003C/b\u003E。B2 科技政策话题高频。"
   },
   {
     "lema": "inversión",
@@ -154,11 +154,11 @@ window.ARTICLES = {
     ],
     "dele": "A1 考点：<b>陈述式现在时</b>（viaja/prepara/llega/entrega/pasa/compra）描述一次乘机旅行；<b>不规则动词</b>（ir→va、salir→sale、dar→da）；<b>时间表达</b>（a las diez / a las doce）；<b>地点与方向</b>（junto a / para）；<b>常用旅行词汇</b>（maleta/tarjeta de embarque/puerta/control de seguridad）。",
     "hardWords": [
-      { "w": "aeropuerto", "m": "机场" },
-      { "w": "maleta", "m": "行李箱" },
-      { "w": "facturación", "m": "值机；托运" },
-      { "w": "embarque", "m": "登机" },
-      { "w": "despegar", "m": "起飞" }
+      { "w": "mostrador", "m": "柜台（尤指机场值机柜台）", "ejemplo": "En el mostrador de facturación entrega su maleta grande y su pasaporte.", "analisis": "名词，阳性。机场语境中 mostrador de facturación 即值机柜台。本文 «En el mostrador de facturación entrega su maleta grande» 是在值机柜台托运大箱子。" },
+      { "w": "megafonía", "m": "（公共场所的）广播系统", "ejemplo": "Escucha un aviso por megafonía: su vuelo va a embarcar en pocos minutos.", "analisis": "名词，阴性。指机场、车站通过扬声器发布的广播。本文 «Escucha un aviso por megafonía» 是听到广播通知。" },
+      { "w": "facturación", "m": "值机；托运", "ejemplo": "En el mostrador de facturación entrega su maleta grande y su pasaporte.", "analisis": "这是阴性名词，本文机场场景中用于搭配mostrador de facturación，指值机柜台，该词此处表示办理值机、托运行李的手续，它来自动词facturar，常见搭配还有facturación de equipajes，初学者易与意为账单、发票的factura混淆。" },
+      { "w": "embarque", "m": "登机", "ejemplo": "El empleado le da la tarjeta de embarque y le dice la puerta de salida.", "analisis": "这是阳性名词，本文机场场景中出现在固定搭配tarjeta de embarque中，义为登机牌，embarque本身指登机的行为或流程，它来自动词embarcar，常见搭配还有puerta de embarque，水运场景下可表示登船。" },
+      { "w": "despegar", "m": "起飞", "ejemplo": "Encuentra su asiento junto a la ventana y se prepara para despegar.", "analisis": "这是不及物动词，本文机场场景下指飞机起飞，构词上由表分离含义的前缀des-加动词pegar（粘贴）构成，原指脱离粘贴状态，后引申为飞行器起飞，学习者可结合反义词aterrizar（降落）关联记忆。" }
     ],
     "quiz": [
       {
@@ -213,11 +213,11 @@ window.ARTICLES = {
     ],
     "dele": "A2 考点：<b>现在完成时</b>（ha terminado）与<b>一般现在时</b>的运用；<b>惯用表达</b>（suele + 不定式 = 通常做某事）；<b>连词</b>（sobre todo / así que / a veces）；<b>饮食与社交词汇</b>（barra/sobremesa/terraza/cortado）；<b>频率与习惯</b>（muchas personas / suele / muy común）。",
     "hardWords": [
-      { "w": "costumbre", "m": "习惯；风俗" },
-      { "w": "barra", "m": "吧台；柜台" },
-      { "w": "sobremesa", "m": "饭后闲聊时光" },
-      { "w": "terraza", "m": "露天座位；露台" },
-      { "w": "cortado", "m": "加少量牛奶的咖啡" }
+      { "w": "costumbre", "m": "习惯；风俗", "ejemplo": "La costumbre de tomar café después de comer es muy común en todo el país.", "analisis": "此处指西班牙人饭后喝咖啡的日常习惯，属于社会风俗。词源为拉丁语 consuetudo（习惯、惯例），与动词 acostumbrar（习惯于）同族。注意它作“风俗”时常与 tradición 近义，但 costumbre 更侧重日常重复行为而非历史传承。易错点：与 costumbre 搭配用 tener la costumbre de...，不要误写成 *tener costumbre a...。" },
+      { "w": "barra", "m": "吧台；柜台", "ejemplo": "En los bares, la gente suele pedir el café de pie en la barra, de forma rápida.", "analisis": "文中指酒吧里供顾客站着喝咖啡的长条形柜台。barra 本义为“长条、杠”，引申出“吧台、柜台”义，常见搭配 barra del bar（酒吧吧台）、pedir en la barra（在吧台点单）。学习时注意与 mesa（桌子）、mostrador（柜台）区分，barra 更强调西班牙酒吧特有的站立式消费空间。" },
+      { "w": "sobremesa", "m": "饭后闲聊时光", "ejemplo": "La sobremesa, ese rato de charla después de comer, suele terminar con un café.", "analisis": "西班牙特色词汇，指饭后留在桌边聊天的那段时间。由 sobre（在……之上）加 mesa（桌子）构成，字面义为“在桌上（sobre la mesa）”。注意它看似组合词，但已成为独立名词，可以说 una sobremesa larga。该词早期可指桌布，后演变出『饭后留在桌边闲聊的时光』这一常用义；易错点：不要按字面理解成“桌面上的东西”。" },
+      { "w": "terraza", "m": "露天座位；露台", "ejemplo": "En las terrazas, sobre todo en verano, la gente disfruta del café al aire libre.", "analisis": "文中指咖啡馆或酒吧设在户外的座位区，夏天人们喜欢在 terraza 露天喝咖啡。terraza 原指建筑上的露台、平台，后引申为餐饮场所的露天座位。常见搭配 terraza de verano（夏季露天座）、tomar algo en una terraza（在露天座喝点东西）。学习时注意与 balcón（阳台）、patio（院子）区分。" },
+      { "w": "cortado", "m": "加少量牛奶的咖啡", "ejemplo": "Hay muchas maneras de pedirlo: solo, con leche, cortado o carajillo.", "analisis": "在西班牙指加少量牛奶的浓缩咖啡，相当于意大利的 macchiato。cortado 来自动词 cortar（切、打断），这里表示用牛奶“切断”咖啡的浓度。常搭配 un cortado、café cortado。易错点：cortado 也可作形容词表示“剪短的、打断的”，但在咖啡馆场景中作名词使用，且不同西语国家含义可能略有差异。" }
     ],
     "quiz": [
       {
@@ -286,13 +286,7 @@ window.ARTICLES = {
         "ejemplo": "El plan combina inversión y formación en una hoja de ruta de doce meses.",
         "analisis": "字面义为「路线图」，是政经新闻中的高频隐喻，指一份规划未来行动步骤的纲领。搭配常用动词 presentar（提出）、trazar（制定）、seguir（遵循）。在 DELE B1 阅读中常考其比喻义，注意区别于字面的「地图」。"
       },
-      {
-        "w": "dotación",
-        "m": "拨款；预算配置（分配给某项目的资金）",
-        "ejemplo": "El bono contará con una dotación presupuestaria de seiscientos millones de euros.",
-        "analisis": "源于动词 dotar（配置、赋予），常见搭配 dotación presupuestaria（预算拨款）、dotación de personal（人员编制）。与 presupuesto（预算）、financiación（融资）近义但侧重「配置给具体项目的额度」。DELE 常考其与 presupuesto 的辨析。"
-      },
-      {
+            {
         "w": "pyme",
         "m": "中小企业（pequeña y mediana empresa 的缩写）",
         "ejemplo": "La red permitirá a las pymes probar soluciones adaptadas a su sector.",
@@ -431,37 +425,19 @@ window.ARTICLES = {
         "ejemplo": "Sánchez ha defendido la necesidad de una regulación estricta de la inteligencia artificial.",
         "analisis": "源于动词 regular（调节、监管），指通过法律或规则对某领域进行约束。常见搭配 regulación estricta（严格监管）、regulación financiera（金融监管）。与 norma（规范）、legislación（立法）近义但侧重「监管这一行为和制度」。DELE B2 议论文高频词，常考其与 autorregulación（自我监管）的对立关系。"
       },
-      {
-        "w": "autorregulación",
-        "m": "自我监管（行业自行约束，无需外部规则）",
-        "ejemplo": "El presidente cree que la historia ha demostrado que la autorregulación no funciona.",
-        "analisis": "由前缀 auto-（自身）加 regulación 构成，指行业或企业自行设定规则、无需政府干预。在 AI 监管辩论中是关键词，常与 regulación estricta 形成对立。理解前缀 auto- 有助于推断 autoempleo（自雇）、autonomía（自主）等词义，是 DELE 词根词缀考点。"
-      },
-      {
+            {
         "w": "tecnooligarca",
         "m": "科技寡头（掌控巨大科技权力的少数人）",
         "ejemplo": "Sánchez critica que la IA quede en manos de las grandes tecnológicas y de los tecnooligarcas.",
-        "analisis": "由 tecno-（技术）与 oligarca（寡头）合成的政治新造词，带有明显的批判色彩，指掌控巨大科技与经济权力的少数企业家。理解 oligarquía（寡头统治）可帮助记忆。属议论文中的立场性词汇，DELE B2 常考其感情色彩与语境义。"
+        "analisis": "由 tecno-（技术）与 oligarca（寡头）合成的政治新造词，带有明显的批判色彩，指掌控巨大科技与经济权力的少数企业家。理解 oligarquía（寡头统治）可帮助记忆。属议论文中的立场性词汇，DELE B2 常考其感情色彩与语境义。与 oligarca 相比：oligarca 泛指掌握巨大权力或财富的寡头、不限领域，tecnooligarca 专指科技领域的掌权者，批判色彩更强。"
       },
-      {
-        "w": "gobernanza",
-        "m": "治理；管治（对公共或技术事务的管理体系）",
-        "ejemplo": "España ocupa el segundo puesto mundial en gobernanza de la inteligencia artificial.",
-        "analisis": "指对公共事务或某一领域的整体管理与规范体系，比 gobierno（政府机构）更抽象、更强调「治理方式」。常见搭配 gobernanza global（全球治理）、gobernanza de la IA（AI 治理）。借自英语 governance，是政经与国际关系文本的核心术语。"
-      },
-      {
+            {
         "w": "entelequia",
         "m": "空想；不切实际的理想（源于亚里士多德哲学）",
         "ejemplo": "Los expertos tacharon de entelequia el objetivo de una soberanía plena.",
         "analisis": "源自希腊哲学（亚里士多德），原指「潜能实现的完满状态」，现代西语引申为「无法实现的空想、幻想」。搭配常用 tachar de entelequia（斥为妄想）。是典型的高阶抽象词汇，B2/C1 阅读中偶现，考查对引申义的理解。"
       },
-      {
-        "w": "estampida",
-        "m": "狂奔；失控奔逃（比喻无秩序地快速发展）",
-        "ejemplo": "Una IA en estampida y en manos de unos pocos es el cóctel perfecto para una desgracia.",
-        "analisis": "本义指兽群受惊后的狂奔逃窜，比喻「失控、无秩序地迅猛发展」。固定搭配 en estampida（失控地）。在政论演讲中用作修辞，强调缺乏约束的失控状态。DELE B2 常考查比喻义在语境中的理解。"
-      },
-      {
+            {
         "w": "autonomía",
         "m": "自主权；自治（不受外部支配的能力或状态）",
         "ejemplo": "Los centros de datos deben garantizar la autonomía sobre los datos que almacenen.",
@@ -471,7 +447,7 @@ window.ARTICLES = {
         "w": "desaceleración",
         "m": "减速；放缓（发展速度的降低）",
         "ejemplo": "Los laboratorios pidieron una desaceleración del desarrollo ante los riesgos de la tecnología.",
-        "analisis": "由前缀 des-（否定）加 aceleración（加速）构成，指「减速、放缓」。常见搭配 desaceleración económica（经济放缓）、desaceleración del desarrollo（发展放缓）。掌握前缀 des- 的否定义可帮助理解 desregulación（去监管）、descontrol（失控）等反义词族。"
+        "analisis": "由前缀 des-（否定）加 aceleración（加速）构成，指「减速、放缓」。常见搭配 desaceleración económica（经济放缓）、desaceleración del desarrollo（发展放缓）。掌握前缀 des- 的否定义可帮助理解 desregulación（去监管）、descontrol（失控）等同前缀派生词。"
       },
       {
         "w": "asimetría",
@@ -480,10 +456,16 @@ window.ARTICLES = {
         "analisis": "由前缀 a-（否定）加 simetría（对称）构成，指两方面的不对等、失衡。常见搭配 asimetría de poder（权力失衡）、asimetría informativa（信息不对称）。是学术和政论文本的常用抽象名词，DELE B2 常考词根 a-/in- 否定前缀。"
       },
       {
-        "w": "sofocar",
-        "m": "扼杀；压制（使难以发展）",
-        "ejemplo": "La regulación debe proteger a los ciudadanos sin sofocar la innovación.",
-        "analisis": "本义为「使窒息、使喘不过气」，引申为「扼杀、压制（某种事物的发展）」。搭配 sofocar la innovación（扼杀创新）、sofocar un incendio（扑灭火灾，字面义）。在议论文中常用作形象化动词，强调过度干预的负面后果，属 B2 词汇深度考点。"
+        "w": "asfixiar",
+        "m": "使窒息；扼杀（比喻过度限制）",
+        "ejemplo": "Su valor, concluyen los expertos, se medirá por la capacidad de traducir esas promesas en una regulación eficaz que proteja a los ciudadanos sin asfixiar la innovación.",
+        "analisis": "本义为「使窒息、使喘不过气」，引申为「扼杀、压制（某种事物的发展）」。搭配 asfixiar la innovación（扼杀创新）。在议论文中常用作形象化动词，强调过度干预的负面后果，属 B2 词汇深度考点。"
+      },
+      {
+        "w": "magnate",
+        "m": "巨头；大亨",
+        "ejemplo": "Los tecnooligarcas del presente, dice, no deberían caer en el error de los magnates del pasado, porque nadie está por encima del interés público.",
+        "analisis": "名词 magnate 指在某一行业拥有巨大财富与影响力的人物。常见搭配 magnate tecnológico（科技巨头）、magnate de la prensa（传媒大亨）、los grandes magnates（巨头们）。文中与 tecnooligarca（技术寡头）呼应，指掌控产业的少数富豪，带一定批评色彩，是科技政治新闻的高频词。"
       }
     ],
     "quiz": [
@@ -498,8 +480,8 @@ window.ARTICLES = {
         "q": "¿Qué opina Sánchez sobre la autorregulación de la IA?",
         "opts": ["Que es la mejor solución", "Que es suficiente", "Que no funciona", "Que solo funciona en Europa"],
         "ans": 2,
-        "es": "El párrafo 5 dice: \"la autorregulación no funciona\". Por eso, la respuesta correcta es C.",
-        "zh": "第 5 段说：\"la autorregulación no funciona\"（自我监管行不通），故选 C。"
+        "es": "El párrafo 5 afirma textualmente: «la historia ha demostrado que la autorregulación no funciona, porque los incentivos de quienes controlan las empresas punteras no están alineados con el interés general». Como Sánchez niega explícitamente la eficacia de la autorregulación, la respuesta correcta es C. La opción D es la trampa más delicada: el texto sí contrasta posturas a escala global (párrafos 11 y 12), pero nunca dice que la autorregulación funcione solo en Europa; además, A y B son la negación directa de lo que Sánchez sostiene.",
+        "zh": "第 5 段原文写道：「la historia ha demostrado que la autorregulación no funciona」（历史已证明自我监管行不通），并补充原因：头部企业掌控者的利益与公共利益并不一致。既然桑切斯明确否定自我监管的有效性，答案为 C。最具迷惑性的是 D：原文确实谈到了全球范围的争论（第 11、12 段），但从未说自我监管「只在欧洲有效」，属于无据限定；A 和 B 则与桑切斯的立场完全相反。"
       },
       {
         "q": "¿Qué calificaron los expertos como una entelequia?",
@@ -526,8 +508,8 @@ window.ARTICLES = {
         "q": "¿Qué tensión recorre todo el debate sobre la IA según el texto?",
         "opts": ["La tensión entre seguridad y dinamismo económico", "La tensión entre partidos políticos", "La tensión entre regiones", "La tensión entre generaciones"],
         "ans": 0,
-        "es": "El párrafo 12 describe el temor empresarial a que la regulación frene la innovación, lo que refleja la tensión entre seguridad y dinamismo económico. Por eso, la respuesta correcta es A.",
-        "zh": "第 12 段描述了企业界对监管阻碍创新的担忧，这正体现了安全与经济活力之间的张力，故选 A。此题考查跨段落综合。"
+        "es": "La tensión central aparece ya en el párrafo 12 («temen que una regulación excesiva frene la innovación y reste competitividad a las compañías europeas») y reaparece en el párrafo 16, donde se señala que una regulación eficaz que «proteja a los ciudadanos sin asfixiar la innovación». El texto retrata así el choque permanente entre la protección y la seguridad que exige la regulación y el dinamismo económico de la innovación, de modo que la respuesta correcta es A. En cambio, B, C y D carecen de apoyo: los partidos solo aparecen como participantes del acuerdo de país (párrafo 4), y no se menciona ninguna disputa entre regiones ni entre generaciones.",
+        "zh": "这一张力贯穿全文：第 12 段指出企业界「temen que una regulación excesiva frene la innovación」（担心过度监管扼杀创新、削弱欧洲公司竞争力），第 16 段又强调要「proteger a los ciudadanos sin asfixiar la innovation」（保护公民而不窒息创新），第 20 段同样以平衡「progreso técnico」与「derechos ciudadanos」收尾。全文描绘的正是监管所代表的安全与保护，同创新所代表的经济活力之间的持续冲突，故选 A。其余选项均无文本依据：政党只是「全国协议」的参与方（第 4 段），并未被描述为对立张力，地区之间、代际之间的矛盾更是通篇未曾提及。"
       },
       {
         "q": "¿Qué actitud refleja Sánchez hacia los tecnooligarcas?",

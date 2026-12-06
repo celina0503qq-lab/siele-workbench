@@ -2,13 +2,13 @@ window.__REFINE_DATE__ = "2026-11-13";
 
 window.WORDS = [
   {
-    "lema": "probarse",
-    "ipa": "[pɾoˈβaɾ.se]",
-    "pos": "v. pron.",
-    "significado": "试穿（衣服、鞋等）",
-    "ejemplo_es": "Carmen se prueba un vestido rojo en la tienda del centro.",
-    "ejemplo_zh": "卡门在市中心的一家店里试穿一条红裙子。",
-    "tip": "<b>probarse</b> = 试穿（代词式）。<b>probar</b> = 试/品尝。<b>probarse una talla</b> = 试一个尺码。<b>probador</b> = 试衣间。A1 生活词。"
+    "lema": "vestido",
+    "ipa": "[besˈti.ðo]",
+    "pos": "m.",
+    "significado": "连衣裙；裙子（女式连身服装）",
+    "ejemplo_es": "El sábado por la mañana, Carmen necesita un vestido para la boda de su amiga.",
+    "ejemplo_zh": "周六早上，卡门需要一条参加朋友婚礼的连衣裙。",
+    "tip": "\u003Cb\u003Evestido\u003C/b\u003E 是连衣裙；半身裙是 \u003Cb\u003Efalda\u003C/b\u003E。\u003Cb\u003Eprobarse un vestido\u003C/b\u003E = 试穿连衣裙，\u003Cb\u003Equedar bien/mal\u003C/b\u003E = 合身/不合身。A1-A2 购物场景必备。"
   },
   {
     "lema": "talla",
@@ -29,13 +29,13 @@ window.WORDS = [
     "tip": "<b>probador</b> = 试衣间。<b>probarse</b> = 试穿。<b>espejo</b> = 镜子。<b>cortina</b> = 帘子。A1 购物词。"
   },
   {
-    "lema": "rebajas",
-    "ipa": "[reˈβa.xas]",
-    "pos": "f. pl.",
-    "significado": "减价；打折季（商店集中降价的时期）",
-    "ejemplo_es": "En enero empiezan las rebajas y mucha gente compra ropa más barata.",
-    "ejemplo_zh": "一月开始打折季，很多人买更便宜的衣服。",
-    "tip": "<b>rebajas</b> = 打折季/减价。<b>rebajar</b> = 降价。<b>estar de rebajas</b> = 在打折。<b>descuento</b> = 折扣。A2 购物词。"
+    "lema": "ajuste",
+    "ipa": "[aˈxus.te]",
+    "pos": "m.",
+    "significado": "调整；紧缩（经济或价格的下调修正）",
+    "ejemplo_es": "Los vinos a granel fueron los que más sufrieron el ajuste.",
+    "ejemplo_zh": "散装葡萄酒是受这次调整冲击最大的品类。",
+    "tip": "\u003Cb\u003Eajuste\u003C/b\u003E 在经济新闻里常指下行调整、紧缩：\u003Cb\u003Eajuste de precios\u003C/b\u003E、\u003Cb\u003Eplan de ajuste\u003C/b\u003E。动词 \u003Cb\u003Eajustar\u003C/b\u003E。B2 经济话题高频。"
   },
   {
     "lema": "Nochevieja",
@@ -83,13 +83,13 @@ window.WORDS = [
     "tip": "<b>exportación</b> = 出口。<b>exportar</b> = 出口。<b>importación</b> = 进口。<b>balanza comercial</b> = 贸易收支。B1 经济词。"
   },
   {
-    "lema": "viñedo",
-    "ipa": "[biˈɲe.ðo]",
+    "lema": "exportador",
+    "ipa": "[eks.poɾ.taˈðoɾ]",
     "pos": "m.",
-    "significado": "葡萄园（种植葡萄藤的田地）",
-    "ejemplo_es": "La sequía ha reducido las cosechas en muchos viñedos españoles.",
-    "ejemplo_zh": "干旱使西班牙许多葡萄园的收成减少。",
-    "tip": "<b>viñedo</b> = 葡萄园。<b>viña</b> = 葡萄园/葡萄藤。<b>vid</b> = 葡萄藤。<b>vitivinicultura</b> = 葡萄种植与酿酒。B1 农业词。"
+    "significado": "出口商；出口国（向外国销售商品的一方）",
+    "ejemplo_es": "España es el mayor exportador de vino del mundo en volumen y uno de los tres grandes productores junto a Francia e Italia.",
+    "ejemplo_zh": "西班牙是世界上葡萄酒出口量最大的国家，也是与法国、意大利并列的三大生产国之一。",
+    "tip": "\u003Cb\u003Eexportador\u003C/b\u003E 可指企业也可指国家；反义 \u003Cb\u003Eimportador\u003C/b\u003E。\u003Cb\u003Eexportación\u003C/b\u003E = 出口（行为/总额）。B1-B2 贸易话题高频。"
   },
   {
     "lema": "granel",
@@ -101,13 +101,13 @@ window.WORDS = [
     "tip": "<b>granel</b> = 散装。<b>a granel</b> = 散装地/按量称。<b>envasado</b> = 瓶装/包装的。<b>espumoso</b> = 起泡酒。B1 经济词。"
   },
   {
-    "lema": "vendimia",
-    "ipa": "[benˈdi.mja]",
-    "pos": "f.",
-    "significado": "葡萄采收季（采摘葡萄酿酒的时节）",
-    "ejemplo_es": "La vendimia comienza en septiembre en la mayoría de las regiones vinícolas.",
-    "ejemplo_zh": "在大多数葡萄酒产区，葡萄采收季从九月开始。",
-    "tip": "<b>vendimia</b> = 葡萄采收季。<b>vendimiar</b> = 采收葡萄。<b>cosecha</b> = 收成。<b>bodega</b> = 酒庄。B1 农业词。"
+    "lema": "productor",
+    "ipa": "[pɾo.ðukˈtoɾ]",
+    "pos": "m.",
+    "significado": "生产者；生产国（制造或出产商品的一方）",
+    "ejemplo_es": "España es uno de los tres grandes productores de vino del mundo, junto a Francia e Italia.",
+    "ejemplo_zh": "西班牙是世界三大葡萄酒生产国之一，与法国和意大利并列。",
+    "tip": "\u003Cb\u003Eproductor\u003C/b\u003E（名词）→ \u003Cb\u003Eproducir\u003C/b\u003E（动词）、\u003Cb\u003Eproducción\u003C/b\u003E（生产）。原文句改写自本期 B 级原文（原文：«uno de los tres grandes productores»）。B1-B2 贸易农业话题高频。"
   },
   {
     "lema": "natalidad",
@@ -185,24 +185,24 @@ window.ARTICLES = {
     "dele": "A1 考点：<b>陈述式现在时</b>（necesita/va/mira/pregunta/entra/paga）描述买衣服的过程；<b>代词式动词</b>（probarse/detenerse）；<b>指示形容词与颜色</b>（este vestido/rojo/grande）；<b>地点与方向</b>（al centro/en la tienda/delante del espejo/en la caja）；<b>购物场景词汇</b>（vestido/talla/probador/dependienta/caja）。",
     "hardWords": [
       {
-        "w": "vestido",
-        "m": "连衣裙；衣服"
+        "w": "elegante",
+        "m": "优雅的；大方得体的", "ejemplo": "Se prueba la talla grande y ahora le queda perfecta y muy elegante.", "analisis": "形容词。修饰衣着时指剪裁得体、显得高档。本文 «le queda perfecta y muy elegante» 是说（这件衣服）穿上正合适、非常大方。"
       },
       {
         "w": "talla",
-        "m": "尺码"
+        "m": "尺码", "ejemplo": "Le pregunta a la dependienta: «¿Tiene este vestido en mi talla?»", "analisis": "西语阴性名词，本文中指衣服的“尺码、号”。固定搭配有 ¿Qué talla usas?（你穿几码）、talla única（均码）、una talla más grande（大一号）。学习时注意中文常直接说“中号、大号”，西语可说 talla mediana、talla grande。在 P5 出现 talla mediana，在 P7 出现 talla más grande、P8 出现 talla grande，均指服装尺寸。"
       },
       {
         "w": "probador",
-        "m": "试衣间"
+        "m": "试衣间", "ejemplo": "Carmen entra en el probador y se prueba el vestido delante del espejo.", "analisis": "西语阳性名词，本文中指服装店里的“试衣间”，由动词 probar（试）和后缀 -dor 构成，-dor 此处表示做某事的地方。常见搭配有 entrar en el probador（进入试衣间）、salir del probador。注意 probador 也可指“品尝者、检验者”，但购物语境下多指试衣间，本文 P6 即是 Carmen 拿着裙子进试衣间。"
       },
       {
         "w": "probarse",
-        "m": "试穿"
+        "m": "试穿", "ejemplo": "Carmen entra en el probador y se prueba el vestido delante del espejo.", "analisis": "西语代词式动词，本文中是“试穿”的意思，尤指穿上衣服鞋子看是否合身、好看。由 probar（试）加上代词 se 构成，表示“给自己试”。固定搭配 probarse una talla（试某个尺码）、probarse delante del espejo（在镜子前试穿）。学习时注意 probar 本义是“尝试、品尝”，加 se 后语义转向穿戴物品的试穿，本文 P8 也出现 se prueba la talla grande。"
       },
       {
         "w": "dependienta",
-        "m": "女店员"
+        "m": "女店员", "ejemplo": "Le pregunta a la dependienta: «¿Tiene este vestido en mi talla?»", "analisis": "西语阴性名词，该职业名词有阴阳性两种词形变体，本文中指商店里的“女店员、女售货员”。其阳性形式 dependiente 由动词 depender 派生而来（并非 depender 的现在分词，现在分词为 dependiendo），字面上可理解为“属于店铺、负责店内服务的人”。常见搭配 preguntar a la dependienta（问女店员）、pedir ayuda a una dependienta（向女店员求助）。学习时注意阴性以 -a 结尾，阳性以 -e 结尾，这类职业名词“店员”在西语里与“依赖者”共用词形，需靠上下文区分。"
       }
     ],
     "quiz": [
@@ -315,23 +315,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "Nochevieja",
-        "m": "跨年夜"
+        "m": "跨年夜", "ejemplo": "La Nochevieja es una de las celebraciones más importantes del año en España, y tiene una tradición muy especial: comer doce uvas.", "analisis": "复合词 noche（夜晚）+ vieja（旧的），字面意思是「旧之夜」，即一年中最后一个夜晚，也就是跨年夜，与 Año Nuevo（新年）相对。注意它是阴性名词，故用 la Nochevieja；类似构词还有 Nochebuena（平安夜，buena 指「善夜」）。搭配如 celebrar la Nochevieja、la tradición de la Nochevieja。易错点：不要拆成 Noche Vieja 分开写，作为节日名通常连写并首字母大写。"
       },
       {
-        "w": "uva",
-        "m": "葡萄"
+        "w": "campanadas",
+        "m": "钟声（尤指除夕十二下钟声，campanada 的复数）", "ejemplo": "La costumbre consiste en comer una uva con cada una de las doce campanadas que suenan a medianoche.", "analisis": "名词，阴性。指钟敲响的一声，源自 campana（钟）。西班牙除夕传统 «las doce campanadas» 是午夜十二下钟声，每响一下吃一颗葡萄。本文即此典。"
       },
       {
         "w": "campanada",
-        "m": "钟声"
+        "m": "钟声", "ejemplo": "La costumbre consiste en comer una uva con cada una de las doce campanadas que suenan a medianoche.", "analisis": "由 campana（钟）加后缀 -ada 构成，指「钟敲响一下」的钟声。本文语境指马德里太阳门午夜敲响的十二下钟声，传统是每响一下吃一颗葡萄，所以有 la última campanada（最后一声钟响）的说法。常见搭配：sonar las campanadas（钟声响起）、las doce campanadas。易错点：它是可数名词，每响一次就是 una campanada；不要与 campanario（钟楼）混淆。"
       },
       {
         "w": "brindis",
-        "m": "干杯；祝酒"
+        "m": "干杯；祝酒", "ejemplo": "Después de la última campanada, todos se abrazan, se felicitan el año nuevo y hacen un brindis con cava.", "analisis": "阳性名词，意为干杯、祝酒，本文指钟声敲完后大家用 cava（西班牙起泡酒）举杯庆祝新年。固定搭配是 hacer un brindis con...（用……来干杯），也可说 brindar por algo/alguien（为某事或某人干杯）。注意词形以 -s 结尾却不是复数，单数就是 un brindis，复数为 brindis 不变，初学者容易写成 un brinde（该词另有「奉承话」义，容易误用）。"
       },
       {
         "w": "deseo",
-        "m": "愿望；祝愿"
+        "m": "愿望；祝愿", "ejemplo": "Comer las doce uvas es, para muchos, la mejor manera de empezar el año con ilusión y buenos deseos.", "analisis": "阳性名词，源自动词 desear（希望、祝愿），意为愿望、祝愿。本文语境是吃十二颗葡萄时带着 ilusión（期待）和 buenos deseos（美好祝愿）开启新一年。常见搭配：buenos/malos deseos、dar deseos、con deseo de + 不定式。注意 desear 表『祝愿』时用 desear algo a alguien，可加与格代词强调受益者（如 desearle buena suerte a alguien）；接事物类直接宾语时无需加人称代词（如 Deseo mucho éxito）；另外 deseo 也可表示欲望，需根据语境判断，新年语境下一般译作祝愿。"
       }
     ],
     "quiz": [
@@ -474,37 +474,7 @@ window.ARTICLES = {
     ],
     "dele": "B1 考点：<b>简单过去时与现在完成时</b>（cerró/retrocedieron/ofreció/ha subido）叙述经济事件；<b>百分比与数量表达</b>（siete por ciento / 642,5 millones de euros / 418,7 millones de litros）；<b>被动与无人称</b>（se vendieron / se mantiene / se ha debilitado）；<b>转折与让步</b>（aunque / sin embargo / pese a / por un lado... por otro）；<b>经贸词汇</b>（exportación/facturación/granel/denominación de origen/bodega）。",
     "hardWords": [
-      {
-        "w": "exportación",
-        "m": "出口",
-        "ejemplo": "Las exportaciones de vino retrocedieron un siete por ciento en el primer trimestre.",
-        "analisis": "名词 exportación 源自动词 exportar（出口），指把商品卖到国外的行为或总量。常见搭配 exportación de vino（葡萄酒出口）、mercado de exportación（出口市场）、volumen de exportación（出口量）。反义词是 importación（进口）。与 facturación（营业额）不同，exportación 侧重「销往国外」这一方向，是经贸新闻的基础高频词。"
-      },
-      {
-        "w": "facturación",
-        "m": "营业额；开票额",
-        "ejemplo": "En marzo, la facturación repuntó un cero coma ocho por ciento.",
-        "analisis": "名词 facturación 源自动词 facturar（开发票、结算），指企业在一段时期内的销售总额。常见搭配 facturación anual（年营业额）、aumentar la facturación（提高营业额）、cifra de facturación（营业数字）。与 ingresos（收入）近义，但 facturación 更强调「已开票的销售额」，多用于商业和经济报道。"
-      },
-      {
-        "w": "granel",
-        "m": "散装",
-        "ejemplo": "Los vinos a granel fueron los que más sufrieron el ajuste.",
-        "analisis": "名词 granel 指不进行小包装、按量出售的商品形式，固定搭配 a granel 意为「散装地、按量称」。常见搭配 vino a granel（散装酒）、comprar a granel（按量购买）。反义概念是 envasado（瓶装/包装的）。在经济语境中，a granel 常与低单价、大宗贸易联系在一起，是理解葡萄酒和食品贸易的关键词。"
-      },
-      {
-        "w": "viñedo",
-        "m": "葡萄园",
-        "ejemplo": "La sequía ha reducido las cosechas en muchas zonas vitivinícolas.",
-        "analisis": "名词 viñedo 指种植葡萄藤的田地，由 viña（葡萄藤/葡萄园）+ 后缀 -edo（表示成片种植地）构成。同源词有 vid（葡萄藤）、viticultor（葡萄种植者）、vitivinícola（葡萄酒酿造的）。常见搭配 viñedo tradicional（传统葡萄园）、zona de viñedos（葡萄种植区）。掌握 -edo 后缀有助于理解一类「种植地」词汇。"
-      },
-      {
-        "w": "vendimia",
-        "m": "葡萄采收季",
-        "ejemplo": "La vendimia comienza en septiembre en la mayoría de las regiones vinícolas.",
-        "analisis": "名词 vendimia 特指采摘葡萄进行酿酒的时节，也指采收这一行为。常见搭配 época de vendimia（采收时节）、durante la vendimia（在采收季期间）、vendimia temprana（早收）。与 cosecha（收成，泛指农作物）相比，vendimia 专用于葡萄，是葡萄酒行业文本的标志性词汇。"
-      },
-      {
+            {
         "w": "bodega",
         "m": "酒庄；酒窖",
         "ejemplo": "Las bodegas buscan un crecimiento más rentable y menos expuesto a los vaivenes.",
@@ -517,16 +487,40 @@ window.ARTICLES = {
         "analisis": "固定词组 denominación de origen（常缩写为 DO/DOP）指受法律保护的原产地名称，用于标明产品来自特定地区并符合其质量标准。常见搭配 vino con denominación de origen（法定产区葡萄酒）、denominación de origen protegida（受保护原产地名称）。这是西班牙葡萄酒分级体系的核心概念，理解它有助于读懂相关报道。"
       },
       {
-        "w": "factura",
-        "m": "发票；账单",
-        "ejemplo": "Cada venta genera una factura que registra la operación comercial.",
-        "analisis": "名词 factura 指记录一笔交易的商品、数量和金额的凭证，译为「发票、账单」。常见搭配 emitir una factura（开具发票）、pagar la factura（付账）、factura de la luz（电费单）。与 recibo（收据）不同，factura 通常包含税项等更完整的信息。动词形式 facturar（开发票/结算）与 facturación（营业额）同源。"
+        "w": "facturación",
+        "m": "营业额；开票（额）",
+        "ejemplo": "El mes de marzo ofreció una nota de moderación: la facturación repuntó un cero coma ocho por ciento, aunque el volumen exportado cayó un cinco coma seis por ciento.",
+        "analisis": "名词 facturación 由动词 facturar（开票、结算）派生，指开票行为或营业额；原文出现的正是 facturación 而非 factura（发票、账单）。常见搭配 facturación anual（年营业额）、aumentar la facturación（提高营业额）。"
       },
       {
         "w": "arancel",
         "m": "关税",
         "ejemplo": "La subida de aranceles en algunos países presiona el comercio del vino.",
-        "analisis": "名词 arancel 指对进出口商品征收的税，是国际贸易中的关键词。常见搭配 arancel aduanero（关税）、subir/bajar los aranceles（提高/降低关税）、guerra de aranceles（关税战）。与 impuesto（税，泛指）相比，arancel 专指跨境贸易环节的税种，在经贸新闻中频繁出现，是 B1 阅读的高频考点。"
+        "analisis": "名词 arancel 指对进出口商品征收的税，是国际贸易中的关键词。常见搭配 arancel aduanero（关税）、subir/bajar los aranceles（提高/降低关税）、guerra de aranceles（关税战）。与 impuesto（税，泛指）相比，arancel 专指跨境贸易环节的税种，在经贸新闻中频繁出现。注：本词未出现在本期 B1 原文中，系经贸阅读拓展词，例句为自拟。"
+      },
+      {
+        "w": "a granel",
+        "m": "散装的；散装（酒）",
+        "ejemplo": "Los vinos a granel fueron los que más sufrieron el ajuste.",
+        "analisis": "固定短语，granel 指无包装散放状态，a granel 表示以散装形式出售或运输。常见搭配 vino a granel（散装葡萄酒）、venta a granel（散装销售）、comprar a granel（散买）。文中指西班牙出口量巨大的散装酒贸易；与 envasado（瓶装的）相对，是农产品贸易文本的标志性对照词。"
+      },
+      {
+        "w": "vaivenes",
+        "m": "起伏；波动；摇摆",
+        "ejemplo": "Las bodegas buscan así un crecimiento más rentable y menos expuesto a los vaivenes.",
+        "analisis": "名词 vaivén 的复数形式，源自 ir y venir（来来去去），指反复的摆动与起伏，多用于市场、价格与局势。常见搭配 los vaivenes del mercado（市场波动）、expuesto a los vaivenes（易受波动影响）。文中酒庄追求不易受市场起伏影响的增长；新闻经济文本高频，B1 需识别其比喻义。"
+      },
+      {
+        "w": "cosecha",
+        "m": "收成；收割；葡萄采收",
+        "ejemplo": "La sequía y las altas temperaturas de los últimos años han reducido las cosechas en muchas zonas vitivinícolas, lo que limita la oferta disponible para la exportación y encarece la materia prima.",
+        "analisis": "名词 cosecha 指农作物的收获（行为与产量），由 cosechar（收割）派生。常见搭配 buena/mala cosecha（丰收/歉收）、la cosecha de uva（葡萄采收）。文中干旱与高温削减了多地葡萄收成；在葡萄酒语境中 cosecha 还可指酒的年份，阅读时需留意。"
+      },
+      {
+        "w": "espumosos",
+        "m": "起泡酒（espumoso 的复数，此处作名词）",
+        "ejemplo": "También descendieron los vinos envasados con denominación de origen protegida, los espumosos, los vinos de licor y los de aguja.",
+        "analisis": "形容词/名词，阳性复数。原义\"多泡沫的\"，在葡萄酒分类中指起泡酒（如卡瓦）。本文 «los espumosos» 与 vinos de licor、vinos de aguja 并列，是出口统计中的酒类类别。"
       }
     ],
     "quiz": [
@@ -713,25 +707,7 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>虚拟式与条件式</b>（para que / hace falta que / solo si... animará）表达建议与条件；<b>让步与转折</b>（aun así / pese a / sin embargo / en definitiva）；<b>无人称与被动</b>（se registraron / se ha convertido / se concentra）；<b>观点呈现与引语</b>（asegura que / advierten que / unos defienden... otros creen）；<b>高级社会词汇</b>（natalidad/maternidad/envejecimiento/saldo vegetativo/conciliación）。",
     "hardWords": [
-      {
-        "w": "natalidad",
-        "m": "出生率",
-        "ejemplo": "La natalidad en España repuntó ligeramente en el primer semestre de 2026.",
-        "analisis": "名词 natalidad 由 natal（出生的）+ 后缀 -idad（性质）构成，指一个地区出生人数的相对指标。常见搭配 tasa de natalidad（出生率）、baja natalidad（低出生率）、recuperación de la natalidad（出生率回升）。反义词是 mortalidad（死亡率），两者常成对出现在人口统计中，是 B2 社会议题的核心词汇。"
-      },
-      {
-        "w": "maternidad",
-        "m": "母性；成为母亲",
-        "ejemplo": "La maternidad se retrasa cada vez más entre las mujeres españolas.",
-        "analisis": "名词 maternidad 源自动词 madre（母亲）+ 后缀 -idad，既可指「成为母亲的状态/经历」，也可指「母性」。常见搭配 maternidad tardía（高龄生育）、permiso de maternidad（产假）、retrasar la maternidad（推迟生育）。与 paternidad（父性/成为父亲）相对，是社会人口话题的高频词。"
-      },
-      {
-        "w": "envejecimiento",
-        "m": "老龄化",
-        "ejemplo": "El retraso de la maternidad agrava el envejecimiento de la población.",
-        "analisis": "名词 envejecimiento 源自动词 envejecer（变老），由 en-（进入状态）+ viejo（老的）演变而来，指人口中老年人比例上升的过程。常见搭配 envejecimiento de la población（人口老龄化）、envejecimiento activo（积极老龄化）。与 esperanza de vida（预期寿命）、pirámide de población（人口金字塔）密切相关，是理解社会福利议题的关键词。"
-      },
-      {
+                        {
         "w": "saldo vegetativo",
         "m": "自然增长差额",
         "ejemplo": "El saldo vegetativo sigue siendo negativo en España.",
@@ -749,13 +725,7 @@ window.ARTICLES = {
         "ejemplo": "Hasta julio se registraron 267.141 defunciones.",
         "analisis": "名词 defunción 是「死亡」的正式、书面用语，多用于统计和行政文本。常见搭配 registro de defunciones（死亡登记）、certificado de defunción（死亡证明）、número de defunciones（死亡人数）。与 muerte（死亡，通用）相比，defunción 更正式，常出现在 INE 等机构的统计数据中。"
       },
-      {
-        "w": "fecundidad",
-        "m": "生育率",
-        "ejemplo": "La fecundidad española está muy por debajo del nivel de reemplazo.",
-        "analisis": "名词 fecundidad 源自动词 fecundar（使受孕），在人口学中指育龄妇女的实际生育水平，常以「每名妇女平均生育子女数」衡量。常见搭配 tasa de fecundidad（生育率）、fecundidad baja（低生育率）。与 natalidad（出生率，按总人口计）不同，fecundidad 按育龄女性计，两者口径不同，是词汇辨析考点。"
-      },
-      {
+            {
         "w": "vitrificación",
         "m": "玻璃化冷冻（卵子冷冻技术）",
         "ejemplo": "Gracias a la vitrificación de óvulos, Diana espera ser madre pronto.",
@@ -766,6 +736,24 @@ window.ARTICLES = {
         "m": "怀孕；妊娠",
         "ejemplo": "Los embarazos a partir de los cuarenta años presentan mayores complicaciones.",
         "analisis": "名词 embarazo 指女性怀胎的状态。常见搭配 embarazo de riesgo（高危妊娠）、quedarse embarazada（怀孕）、seguimiento del embarazo（孕期监测）。相关词 embarazada（怀孕的，形容词）。与 maternidad（成为母亲的整体经历）不同，embarazo 专指「妊娠」这一生理阶段，是健康与人口话题的基础词汇。"
+      },
+      {
+        "w": "envejecimiento de la población",
+        "m": "人口老龄化",
+        "ejemplo": "Desde una perspectiva demográfica, el retraso de la maternidad agrava el envejecimiento de la población.",
+        "analisis": "envejecimiento 源自 envejecer（变老），指人口中老年比例持续上升的过程。常见搭配 el envejecimiento demográfico（人口老龄化）、una población envejecida（老龄化人口）。文中推迟生育加剧老龄化；它与 esperanza de vida（预期寿命）上升共同构成人口结构议题的固定说法，社会新闻 B2 高频。"
+      },
+      {
+        "w": "pirámide de población",
+        "m": "人口金字塔",
+        "ejemplo": "Con menos nacimientos y una esperanza de vida cada vez más alta, la pirámide de población se invierte y aumenta la proporción de personas mayores.",
+        "analisis": "指按年龄与性别分层绘制的人口结构图，因传统形状似金字塔而得名。常见搭配 la pirámide de población se invierte（人口金字塔倒置）、pirámide poblacional（同义说法）。文中出生减少与寿命延长使金字塔「倒转」，形象化表达老龄化；人口统计报道的标志性说法。"
+      },
+      {
+        "w": "obstetricia",
+        "m": "产科学；产科",
+        "ejemplo": "El especialista en obstetricia de alto riesgo Juan Antonio Tena, del hospital Vithas, confirma esta tendencia desde la práctica clínica.",
+        "analisis": "名词 obstetricia 指研究妊娠、分娩与产褥的医学专科。常见搭配 especialista en obstetricia（产科专家）、obstetricia de alto riesgo（高危产科）、servicio de obstetricia（产科病房）。文中受访者为高危产科专家；与 ginecología（妇科）相邻但不同，obstetricia 专注孕产过程，B2 医学新闻需区分。"
       }
     ],
     "quiz": [
@@ -778,8 +766,8 @@ window.ARTICLES = {
           "267.141"
         ],
         "ans": 1,
-        "es": "El párrafo 2 dice: \"nacieron en España 156.887 bebés\". La respuesta correcta es B.",
-        "zh": "第 2 段说：\"nacieron en España 156.887 bebés\"（西班牙有 156,887 名婴儿出生），故选 B。"
+        "es": "El párrafo 2 dice textualmente: «nacieron en España 156.887 bebés», lo que coincide exactamente con la opción B. Los otros tres números también aparecen en el texto pero con otros significados: 200.000 es la cifra de nacimientos del primer semestre de 2016 (párrafo 3) y 267.141 es el número de defunciones hasta julio (párrafo 4); el 155.231 no figura, aunque representa los nacimientos del semestre anterior, ya que 156.887 menos 1.656 equivale a esa cantidad.",
+        "zh": "第 2 段明确写道：「nacieron en España 156.887 bebés」（西班牙共出生 156,887 名婴儿），与 B 项完全吻合。其余数字虽也出现在文中但含义不同：200.000 是 2016 年上半年的出生数（第 3 段），267.141 是到 7 月为止的死亡人数（第 4 段）；而 155.231 并未直接出现，其实是上一 semester 的出生数（156.887 减去增加的 1.656），故均不选。"
       },
       {
         "q": "¿Qué dato revela el cambio en el perfil de la maternidad?",
@@ -790,8 +778,8 @@ window.ARTICLES = {
           "La población ha dejado de crecer"
         ],
         "ans": 0,
-        "es": "El párrafo 5 dice: \"por primera vez, han nacido más niños de madres mayores de cuarenta años que de mujeres menores de veinticinco\". La respuesta correcta es A.",
-        "zh": "第 5 段说：\"han nacido más niños de madres mayores de cuarenta años que de mujeres menores de veinticinco\"（四十岁以上母亲生育的婴儿首次超过二十五岁以下女性），故选 A。"
+        "es": "El párrafo 5 afirma: «por primera vez, han nacido más niños de madres mayores de cuarenta años que de mujeres menores de veinticinco», dato que el propio texto llama «revelador» y que «redefine el perfil de las familias españolas», de ahí la opción A. Las opciones B y C no se mencionan en ningún momento (no hay datos de verano ni de la proporción entre hombres y mujeres), y la D contradice el párrafo 1, que dice que la población «crece y se acerca a los cincuenta millones de habitantes».",
+        "zh": "第 5 段指出：「por primera vez, han nacido más niños de madres mayores de cuarenta años que de mujeres menores de veinticinco」（四十岁以上母亲所生婴儿首次超过二十五岁以下女性生育数），并称这一数据「揭示了母亲形象的变化」，故选 A。B、C 两项文中完全未提及（没有夏季出生数据，也没有男女比例）；D 则与第 1 段「人口正在增长并接近五千万」相矛盾。"
       },
       {
         "q": "¿Por qué se retrasó la maternidad de Rocío?",
@@ -802,8 +790,8 @@ window.ARTICLES = {
           "Porque vivía en el extranjero"
         ],
         "ans": 1,
-        "es": "El párrafo 6 dice: \"Encontró pareja tarde y se casó con cuarenta y dos años, lo que retrasó el proyecto de formar una familia\". La respuesta correcta es B.",
-        "zh": "第 6 段说：\"Encontró pareja tarde y se casó con cuarenta y dos años\"（她晚遇到伴侣、42 岁才结婚），故选 B。"
+        "es": "El párrafo 6 explica que Rocío «Encontró pareja tarde y se casó con cuarenta y dos años, lo que retrasó el proyecto de formar una familia», lo que justifica directamente la opción B. La opción A la contradice el propio párrafo, que dice que «siempre quiso ser madre»; y las opciones C y D son invenciones que el texto no menciona: no se dice que Rocío careciera de trabajo ni que viviera en el extranjero.",
+        "zh": "第 6 段说明 Rocío 「晚才遇到伴侣，42 岁结婚，这推迟了她组建家庭的计划」，与 B 项直接对应。A 项被原文否定，因为文中说她「一直都想当妈妈」；C、D 两项则属于无中生有，原文并未提及她没有工作或住在国外。"
       },
       {
         "q": "¿Qué papel juega la inmigración según el texto?",
@@ -814,8 +802,8 @@ window.ARTICLES = {
           "Aumenta la natalidad directamente"
         ],
         "ans": 0,
-        "es": "El párrafo 13 dice: \"la inmigración se ha convertido en el principal motor demográfico del país\". La respuesta correcta es A.",
-        "zh": "第 13 段说：\"la inmigración se ha convertido en el principal motor demográfico del país\"（移民已成为该国主要的人口动力），故选 A。"
+        "es": "El párrafo 13 recoge literalmente la opción A: «la inmigración se ha convertido en el principal motor demográfico del país». Además, el párrafo 4 precisa su función: «Solo la llegada de inmigrantes mantiene el crecimiento de la población total», lo que refuta B y C, pues la inmigración sí influye y evita que la población baje. La D es errónea porque el texto no dice que los inmigrantes aumenten directamente los nacimientos, sino que compensan el saldo vegetativo negativo.",
+        "zh": "第 13 段原句即 A 项：「la inmigración se ha convertido en el principal motor demográfico del país」（移民已成为国家主要的人口动力）。第 4 段还补充说明「只有移民的到来才维持了总人口的增长」，可见移民既非没有影响（B 错），也不是使人口减少（C 错）；D 项错误在于文中只说移民弥补了自然人口负增长，并未说移民直接提高出生率。"
       },
       {
         "q": "¿Qué advierte el doctor Tena sobre la maternidad tardía?",
@@ -826,8 +814,8 @@ window.ARTICLES = {
           "Que solo afecta a las ciudades"
         ],
         "ans": 1,
-        "es": "El párrafo 8 dice: \"es más frecuente ver embarazos en mujeres mayores de cuarenta que en menores de veinticinco\". La respuesta correcta es B.",
-        "zh": "第 8 段说：\"es más frecuente ver embarazos en mujeres mayores de cuarenta que en menores de veinticinco\"（四十岁以上女性的怀孕比二十五岁以下更常见），故选 B。此题考查观点辨析。"
+        "es": "El párrafo 8 cita al doctor Tena, quien asegura que desde la práctica clínica «es más frecuente ver embarazos en mujeres mayores de cuarenta que en menores de veinticinco», que es exactamente la opción B. La opción A es falsa porque el párrafo 10 señala todo lo contrario: los embarazos a partir de los cuarenta «presentan mayores complicaciones». Las opciones C y D no tienen apoyo en el texto, ya que el artículo no habla de la desaparición de embarazos ni de diferencias entre ciudades y otras zonas.",
+        "zh": "第 8 段引用 Tena 医生的临床观察：「四十岁以上女性的怀孕比二十五岁以下更常见」，正是 B 项内容。A 项与第 10 段相反，那里指出四十岁以上的怀孕「并发症更多」，说明并非总是安全；C、D 两项在文中毫无依据，文章既未说怀孕消失，也未区分城市与其他地区。"
       },
       {
         "q": "¿Qué relación hay entre el retraso de la maternidad y el envejecimiento?",
@@ -838,8 +826,8 @@ window.ARTICLES = {
           "El envejecimiento causa el retraso"
         ],
         "ans": 0,
-        "es": "El párrafo 11 dice: \"el retraso de la maternidad agrava el envejecimiento de la población\". La respuesta correcta es A.",
-        "zh": "第 11 段说：\"el retraso de la maternidad agrava el envejecimiento de la población\"（生育推迟加剧了人口老龄化），故选 A。此题考查推理判断。"
+        "es": "El párrafo 11 establece la relación causal con la misma dirección que la opción A: «el retraso de la maternidad agrava el envejecimiento de la población». La opción D invierte la causa y la consecuencia: según el texto es el retraso lo que agrava el envejecimiento, no al revés, y B y C niegan una relación que el propio verbo «agrava» confirma.",
+        "zh": "第 11 段点明因果方向与 A 项一致：「el retraso de la maternidad agrava el envejecimiento de la población」（生育推迟加剧人口老龄化）。D 项属于因果倒置：文中是生育推迟导致老龄化加重，而非老龄化引起推迟；B、C 则否定了原文用动词 agravar（加剧）明确表达出的因果关系。"
       },
       {
         "q": "¿Qué significa la palabra saldo vegetativo en el contexto del texto?",
@@ -850,8 +838,8 @@ window.ARTICLES = {
           "La cantidad de alimentos producidos"
         ],
         "ans": 0,
-        "es": "El párrafo 4 usa \"saldo vegetativo\" al hablar de la diferencia entre defunciones y nacimientos: \"una pérdida natural de 110.254 personas\". La respuesta correcta es A.",
-        "zh": "第 4 段使用 \"saldo vegetativo\" 来指死亡与出生之间的差额：\"una pérdida natural de 110.254 personas\"（自然减少 110,254 人），故选 A。此题考查词汇深度。"
+        "es": "El párrafo 4 presenta el «saldo vegetativo» contraponiendo nacimientos y defunciones: «267.141 defunciones frente a los nacimientos, lo que arroja una pérdida natural de 110.254 personas». La palabra «saldo» indica un balance y «frente a» una comparación entre ambas cifras, de modo que saldo vegetativo = nacimientos − defunciones, es decir, la opción A. La B confunde este saldo con la inmigración, que según el párrafo 13 es un motor demográfico distinto; la C lo confunde con la población total, y la D juega con el sentido literal de «vegetativo», que aquí no tiene nada que ver con alimentos.",
+        "zh": "第 4 段通过出生与死亡数字的对比呈现「saldo vegetativo」：「267.141 例死亡与出生数相对照，得出自然减少 110,254 人」。saldo（差额）加上 frente a（与……相对）表明它是出生数减去死亡数的平衡，故选 A。B 项把它与移民混为一谈，而第 13 段中移民是另一种人口动力；C 项混淆了总人口；D 项则利用 vegetativo 的字面义设陷阱，与食物无关。"
       },
       {
         "q": "¿Qué conclusión general plantea el texto sobre la natalidad española?",
@@ -862,8 +850,8 @@ window.ARTICLES = {
           "Solo afecta a Galicia"
         ],
         "ans": 0,
-        "es": "El párrafo 20 dice: \"la natalidad española vive una encrucijada entre el leve repunte estadístico y el profundo cambio social\". La respuesta correcta es A.",
-        "zh": "第 20 段说：\"la natalidad española vive una encrucijada entre el leve repunte estadístico y el profundo cambio social\"（西班牙出生率处于微弱回升与深刻社会变革的十字路口），故选 A。此题考查跨段落综合。"
+        "es": "El párrafo 20 concluye: «la natalidad española vive una encrucijada entre el leve repunte estadístico y el profundo cambio social que lo acompaña», que coincide con la opción A. La opción B contradice el párrafo 3, que dice que los 156.887 nacimientos «quedan muy lejos de los más de 200.000» de 2016; la C contradice el párrafo 13, donde la inmigración sigue siendo el «principal motor demográfico»; y la D es absurda porque el texto no dice que el tema afecte solo a Galicia, sino al contrario, que Galicia y otras regiones del interior siguen perdiendo nacimientos (párrafo 15).",
+        "zh": "第 20 段总结道：「西班牙出生率正处在微弱回升与随之而来的深刻社会变革的十字路口」，与 A 项吻合。B 项与第 3 段矛盾，那里说 156,887 的出生数「远低于」2016 年的二十多万；C 项与第 13 段矛盾，移民仍是「主要人口动力」；D 项更不成立，文章并非说问题只影响 Galicia，反而第 15 段说 Galicia 等内陆地区出生数还在减少。"
       }
     ]
   }

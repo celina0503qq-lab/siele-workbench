@@ -46,13 +46,13 @@ window.WORDS = [
     "tip": "<b>hidrógeno</b> = 氢。<b>hidrógeno verde</b> = 绿色氢能。<b>renovable</b> = 可再生的。<b>electrolizador</b> = 电解槽。B1 能源话题词。"
   },
   {
-    "lema": "electrolizador",
-    "ipa": "[e.lek.tɾo.li.θaˈðoɾ]",
+    "lema": "megavatio",
+    "ipa": "[me.ɣaˈβa.tjo]",
     "pos": "m.",
-    "significado": "电解槽（用电把水分解为氢和氧的装置）",
-    "ejemplo_es": "Un electrolizador de cien megavatios puede separar el agua en oxígeno e hidrógeno sin emitir carbono.",
-    "ejemplo_zh": "一台一百兆瓦的电解槽可以把水分解成氧气和氢气，且不排放碳。",
-    "tip": "<b>electrolizador</b> = 电解槽。<b>electrólisis</b> = 电解。<b>megavatio</b> = 兆瓦。<b>capacidad</b> = 产能。B1 能源科技词。"
+    "significado": "兆瓦（功率单位，等于一百万瓦）",
+    "ejemplo_es": "Otro proyecto destacado es el Cartagena Large Scale Electrolyzer, una planta de cien megavatios prevista junto a la refinería de Repsol en el Valle del Hidrógeno de Cartagena.",
+    "ejemplo_zh": "另一个重点项目是卡塔赫纳大型电解槽工厂，一座装机 100 兆瓦的工厂，计划建在卡塔赫纳氢能谷的雷普索尔炼油厂旁。",
+    "tip": "\u003Cb\u003Emegavatio (MW)\u003C/b\u003E = 兆瓦，\u003Cb\u003Egigavatio (GW)\u003C/b\u003E = 吉瓦（1000 兆瓦）。能源新闻里报装机容量必用。B2 能源话题用词。"
   },
   {
     "lema": "inversión",
@@ -185,23 +185,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "consulta",
-        "m": "诊室；就诊"
+        "m": "诊室；就诊", "ejemplo": "Marta llega a la consulta a las diez y veinticinco y espera un poco en la sala de espera.", "analisis": "该词在文中指医生的诊室，是Marta预约就诊后抵达等待看诊的场所。该词为阴性名词，源自拉丁语 consulta，与动词 consultar 为同根词，常见搭配有llegar a la consulta，注意不要和仅表示咨询动作的 consultación 混淆，表诊室、就诊义时用 consulta。"
       },
       {
         "w": "termómetro",
-        "m": "体温计"
+        "m": "体温计", "ejemplo": "El médico le pregunta cómo se siente y le toma la temperatura con un termómetro.", "analisis": "该词在文中指体温计，是医生为Marta测量体温时使用的工具。它由表“热、温度”的词根 termo-加表测量仪器的后缀-metro构成，为阳性名词，常见搭配有tomar la temperatura con un termómetro，书写时注意不要漏写重音符号，避免出现拼写错误。"
       },
       {
         "w": "jarabe",
-        "m": "糖浆"
+        "m": "糖浆", "ejemplo": "El médico le da una receta con unas pastillas para la tos y un jarabe para la garganta.", "analisis": "该词在文中指药用糖浆，具体是医生开具的用于缓解咽喉不适的润喉糖浆。它是源自阿拉伯语的外来词，为阳性名词，常见搭配有jarabe para la garganta、jarabe para la tos，注意不要和表示日常饮用果汁的zumo混淆，该词多特指药用糖浆。"
       },
       {
         "w": "receta",
-        "m": "处方"
+        "m": "处方", "ejemplo": "El médico le da una receta con unas pastillas para la tos y un jarabe para la garganta.", "analisis": "该词在文中指医生开具的处方，上面列明了Marta需要购买的止咳药片和润喉糖浆。它源于拉丁语 recepta，对应的动词是 recetar（开处方），为阴性名词，常见搭配有dar una receta、receta médica，该词还有“食谱”的含义，需结合语境区分具体意思。"
       },
       {
-        "w": "farmacia",
-        "m": "药店"
+        "w": "garganta",
+        "m": "喉咙；嗓子", "ejemplo": "El médico le da una receta con unas pastillas para la tos y un jarabe para la garganta.", "analisis": "名词，阴性。身体部位词，指喉咙。本文 «un jarabe para la garganta» 是治嗓子的糖浆。常见搭配 dolor de garganta（嗓子疼）。"
       }
     ],
     "quiz": [
@@ -314,23 +314,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "hermandad",
-        "m": "兄弟会（宗教团体）"
+        "m": "兄弟会（宗教团体）", "ejemplo": "Durante la Semana Santa, las hermandades salen a la calle con sus pasos y recorren la ciudad con música y velas.", "analisis": "hermandad是阴性名词，由名词hermano（兄弟）加名词后缀-dad派生而来，本义指兄弟情谊、手足关系，本文语境中特指筹办圣周游行的宗教兄弟会，原文用复数形式hermandades，常见搭配有hermandad religiosa，学习者需注意区分其普通亲属义与宗教组织义。"
       },
       {
         "w": "paso",
-        "m": "圣像（宗教游行中的神龛）"
+        "m": "圣像（宗教游行中的神龛）", "ejemplo": "Durante la Semana Santa, las hermandades salen a la calle con sus pasos y recorren la ciudad con música y velas.", "analisis": "paso是阳性名词，源自动词pasar（行走、通过），本义为脚步、步骤、通道，本文语境中专指圣周宗教游行中使用的圣像神龛，原文搭配为sus pasos，常见搭配有paso procesional，学习者需注意区分其通用义与宗教特有词义。"
       },
       {
         "w": "encierro",
-        "m": "奔牛（活动）"
+        "m": "奔牛（活动）", "ejemplo": "En verano, muchos pueblos celebran las fiestas de agosto con encierros, música y fuegos artificiales por la noche.", "analisis": "encierro是阳性名词，由动词encerrar（圈住、关押）派生而来，本义为圈禁、关押，本文语境中指西班牙节庆中的奔牛活动，原文用复数形式encierros，常见搭配有encierro de toros，学习者需注意区分其通用义与节庆特有词义。"
       },
       {
         "w": "figura",
-        "m": "人偶；雕像"
+        "m": "人偶；雕像", "ejemplo": "Las Fallas de Valencia tienen lugar en marzo, cuando se plantan enormes figuras de cartón y madera en las calles.", "analisis": "figura是阴性名词，本义为外形、人物、图形，本文语境中指瓦伦西亚法雅节期间陈列在街上的巨型人偶雕像，原文搭配为enormes figuras de cartón y madera，常见搭配有figura de madera，学习者需结合语境判断具体词义。"
       },
       {
         "w": "mantener viva",
-        "m": "保持鲜活"
+        "m": "保持鲜活", "ejemplo": "Estas fiestas no solo son divertidas, sino que también mantienen vivas las tradiciones y unen a las familias y vecinos.", "analisis": "这是由动词mantener（保持、维持）与形容词viva（鲜活的）构成的常用短语，本义为使……保持鲜活，本文中动词变位为mantienen，形容词变为复数形式vivas修饰las tradiciones，指让传统保持活力，常见搭配有mantener viva la memoria，学习者需注意形容词性数需与修饰的名词匹配。"
       }
     ],
     "quiz": [
@@ -500,7 +500,7 @@ window.ARTICLES = {
       {
         "w": "decisión final de inversión",
         "m": "最终投资决定（项目正式启动的审批）",
-        "ejemplo": "El consejo de administración de Moeve aprobó la decisión final de inversión para iniciar la construcción del Valle Andaluz.",
+        "ejemplo": "En marzo de dos mil veintiséis, el consejo de administración de Moeve aprobó la decisión final de inversión para iniciar la construcción del Valle Andaluz del Hidrógeno Verde, situado entre Huelva y Cádiz, en el sur de España.",
         "analisis": "企业金融术语，对应英文 Final Investment Decision（FID），指公司董事会批准并正式启动大型投资项目的关键决定。常见搭配：aprobar la decisión final de inversión（批准最终投资决定）、tomar la decisión final de inversión（作出最终投资决定）。语境义：本文指 Moeve 正式批准氢能项目启动。DELE B2 经济类阅读常见缩写 FID，需理解其商业语境义。"
       },
       {
@@ -730,13 +730,7 @@ window.ARTICLES = {
         "ejemplo": "El mercado inmobiliario no da tregua y los precios siguen apretando a las familias.",
         "analisis": "源自哥特语 triggwa（契约、停战），本义为交战双方的停火，引申为“暂时的喘息、缓解”。常见搭配：no dar tregua（毫不放松）、sin tregua（无休止地）、pedir tregua（请求休战）。语境义：本文指房地产市场持续紧张、不给家庭喘息机会。为阴性名词。DELE B2 常考其引申义“喘息之机”，区别于 descanso（休息）、pausa（停顿）。"
       },
-      {
-        "w": "encarecer",
-        "m": "使变贵；推高价格",
-        "ejemplo": "La escasez de oferta ha encarecido la financiación y ha reducido la capacidad de ahorro de los hogares.",
-        "analisis": "由前缀 en-（使…）+ caro（贵）+ 动词后缀 -ecer 构成，意为“使变贵”。属 -ecer 类动词，注意第三人称变位 encarece，第一人称单数 encarezco（词根变 z）。常见搭配：encarecer la vivienda（推高房价）、encarecer el crédito（使信贷变贵）、encarecerse（变得昂贵，自复用法）。语境义：本文指成本上涨。DELE B2 常考其及物/自复两种用法，以及反义词 abaratar（使降价）。"
-      },
-      {
+            {
         "w": "intervenir",
         "m": "干预；介入",
         "ejemplo": "El profesor defiende que se debe construir más antes que intervenir directamente sobre los precios.",
@@ -757,8 +751,8 @@ window.ARTICLES = {
       {
         "w": "lastrar",
         "m": "拖累；妨碍（使进展受阻）",
-        "ejemplo": "Una generación sin acceso a la vivienda ve aplazados sus proyectos de vida, lo que acaba lastrando la natalidad.",
-        "analisis": "由名词 lastre（压舱物、负担）动词化而来，本义为“给船加压舱物”，引申为“拖累、阻碍”。常见搭配：lastrar el crecimiento（拖累增长）、lastrar la economía（拖累经济）、lastrar el futuro（拖累未来）。语境义：本文指高房价拖累生育率。为第一变位规则动词。DELE B2 常考其引申义“拖累”，区别于 pesar（使沉重）、frenar（阻止）。"
+        "ejemplo": "El problema trasciende lo económico: una generación que no puede acceder a una vivienda digna ve aplazados sus proyectos de vida, desde la formación de una familia hasta la decisión de tener hijos, lo que acaba lastrando la natalidad y la cohesión social del país.",
+        "analisis": "由名词 lastre（压舱物、负担）动词化而来，本义为“给船加压舱物”，引申为“拖累、阻碍”。常见搭配：lastrar el crecimiento（拖累增长）、lastrar la economía（拖累经济）、lastrar el futuro（拖累未来）。语境义：本文指高房价拖累生育率。为第一变位规则动词。B2 阶段需掌握其引申义“拖累”，注意与 pesar（使沉重）、frenar（阻止；遏制）区分。"
       },
       {
         "w": "distorsionar",

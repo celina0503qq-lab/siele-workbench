@@ -10,13 +10,13 @@ window.WORDS = [
     "tip": "<b>mercado</b> = 市场。<b>mercado de abastos</b> = 传统菜市场。<b>supermercado</b> = 超市。<b>puesto</b> = 摊位。A1 生活场景词。"
   },
   {
-    "lema": "frutería",
-    "ipa": "[fɾu.teˈɾi.a]",
-    "pos": "f.",
-    "significado": "水果店（出售水果和蔬菜的商店）",
-    "ejemplo_es": "En la frutería compro manzanas, plátanos y un kilo de naranjas.",
-    "ejemplo_zh": "在水果店里我买了苹果、香蕉和一公斤橙子。",
-    "tip": "<b>frutería</b> = 水果店。<b>fruta</b> = 水果。<b>verdura</b> = 蔬菜。<b>frutero</b> = 水果商。A1 购物词汇。"
+    "lema": "frutero",
+    "ipa": "[fɾuˈte.ɾo]",
+    "pos": "m.",
+    "significado": "水果商；卖水果的人（也可指果盘）",
+    "ejemplo_es": "Marta saluda al frutero y le pregunta cuánto cuestan las manzanas.",
+    "ejemplo_zh": "玛尔塔向水果商打招呼，问他苹果多少钱。",
+    "tip": "卖水果的店是 \u003Cb\u003Efrutería\u003C/b\u003E，卖水果的人是 \u003Cb\u003Efrutero\u003C/b\u003E（也可指果盘）。职业后缀 \u003Cb\u003E-ero/a\u003C/b\u003E：panadero、carnicero 同理。A1-A2 购物场景常用。"
   },
   {
     "lema": "verdura",
@@ -184,23 +184,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "mercado",
-        "m": "市场"
+        "m": "市场", "ejemplo": "Marta va al mercado de su barrio a comprar.", "analisis": "阳性名词，指售卖食品、日用品的市场，本文指 Marta 周六去社区市场买东西。西语中市场可固定或临时，每天或每周开放。注意与 supermercado（超市）区分，mercado 常带社区生活气息。常见搭配 ir al mercado（去市场）、mercado de barrio（社区市场）、mercado al aire libre（露天市场）。构词源自拉丁语 mercatus，与 mercancía（商品）、comercio（贸易）同源。"
       },
       {
         "w": "frutería",
-        "m": "水果店"
+        "m": "水果店", "analisis": "阴性名词，指专门售卖水果的店铺，由 fruta（水果）加表示店铺的后缀 -ería 构成。同类词有 pescadería（鱼店）、carnicería（肉店）、panadería（面包店）。本文市场里有 fruta 等摊位，但原文没有出现 frutería 一词，学习时可将其与 frutero（水果商贩）关联记忆，frutero 在文中指卖水果的人。常见搭配 ir a la frutería（去水果店）、frutería de barrio（社区水果店）。"
       },
       {
         "w": "verdura",
-        "m": "蔬菜"
+        "m": "蔬菜", "ejemplo": "Hay muchos puestos con fruta, verdura, pescado y pan recién hecho.", "analisis": "阴性名词，指日常食用的蔬菜，如菠菜、生菜、胡萝卜等，本文中与 fruta（水果）、pescado（鱼）并列出现在市场摊位描述里。verdura 由 verde（绿色）派生，与 verdulero（蔬菜商贩）、verdulería（蔬菜店）同族。常用复数 verduras 表示多种蔬菜。学习者易与 hortaliza（蔬菜，指更广义的园蔬）混淆，本文语境中 verdura 是日常口语说法。"
       },
       {
         "w": "puesto",
-        "m": "摊位"
+        "m": "摊位", "ejemplo": "Hay muchos puestos con fruta, verdura, pescado y pan recién hecho.", "analisis": "阳性名词，本文指市场中的摊位，即卖水果、蔬菜、鱼、面包等的一个个售货台。puesto 来自动词 poner（放置）的过去分词，本义是放置之处，引申为摊位。常见搭配 puesto de fruta（水果摊）、puesto del mercado（市场摊位）、montar un puesto（摆摊）。也可作形容词表示放置好的，但本文仅用名词义。注意与 tienda（固定店铺）不同，puesto 常是临时或半固定销售点。"
       },
       {
         "w": "pescadería",
-        "m": "鱼店"
+        "m": "鱼店", "ejemplo": "Después va a la pescadería porque quiere comprar pescado fresco para la cena.", "analisis": "阴性名词，指鱼店，即专门卖鱼和海鲜的店铺，由 pescado（鱼，已捕捞供食用的鱼）加店铺后缀 -ería 构成。本文 Marta 去 pescadería 买晚餐用的新鲜鱼。职业名词 pescadera（卖鱼的女商贩）在文中指给她推荐沙丁鱼的人。学习者需区分 pez（活鱼）与 pescado（作为食物的鱼）。常见搭配 ir a la pescadería（去鱼店）、comprar en la pescadería（在鱼店买）。"
       }
     ],
     "quiz": [
@@ -213,8 +213,8 @@ window.ARTICLES = {
           "Al hospital"
         ],
         "ans": 1,
-        "es": "El párrafo 1 dice: \"Marta va al mercado de su barrio a comprar\". Por eso, la respuesta correcta es B.",
-        "zh": "第 1 段说：\"Marta va al mercado de su barrio a comprar\"（玛尔塔去她社区的市场买东西），故选 B。"
+        "es": "El párrafo 1 dice: «Marta va al mercado de su barrio a comprar». La frase responde directamente a la pregunta sobre el lugar al que Marta va el sábado, por eso la respuesta correcta es B. Las opciones A (el banco), C (la biblioteca) y D (el hospital) son lugares que no aparecen en ninguna parte del texto; son distractiones inventadas.",
+        "zh": "第 1 段说：「Marta va al mercado de su barrio a comprar」（玛尔塔去她社区的市场买东西），这句话直接回答了周六上午她去哪里，故选 B。A（银行）、C（图书馆）、D（医院）在原文中完全没有出现，属于凭空捏造的干扰项。"
       },
       {
         "q": "¿Cuánto cuestan las manzanas?",
@@ -225,8 +225,8 @@ window.ARTICLES = {
           "Cinco euros el kilo"
         ],
         "ans": 1,
-        "es": "El párrafo 5 dice: \"las manzanas cuestan dos euros el kilo\". La respuesta correcta es B.",
-        "zh": "第 5 段说：\"las manzanas cuestan dos euros el kilo\"（苹果每公斤两欧元），故选 B。"
+        "es": "El párrafo 5 dice: «las manzanas cuestan dos euros el kilo». La pregunta pide el precio de las manzanas y la cita lo indica claramente: dos euros por kilo, así que la respuesta correcta es B. Los demás precios (uno, tres y cinco euros el kilo) no aparecen en el texto; solo hay que buscar la cifra que va con las manzanas.",
+        "zh": "第 5 段说：「las manzanas cuestan dos euros el kilo」（苹果每公斤两欧元），题目问的正是苹果的价格，故选 B。其余三个价格（一欧、三欧、五欧一公斤）原文均未出现，属于干扰数字，只要锁定与苹果搭配的价格即可。"
       },
       {
         "q": "¿Qué quiere comprar Marta para la cena?",
@@ -237,8 +237,8 @@ window.ARTICLES = {
           "Queso"
         ],
         "ans": 1,
-        "es": "El párrafo 7 dice: \"quiere comprar pescado fresco para la cena\". La respuesta correcta es B.",
-        "zh": "第 7 段说：\"quiere comprar pescado fresco para la cena\"（想买新鲜的鱼做晚餐），故选 B。"
+        "es": "El párrafo 7 dice: «quiere comprar pescado fresco para la cena». La frase enlaza directamente lo que Marta quiere comprar (pescado) con la cena, por eso la respuesta correcta es B. Carne y queso no aparecen en el texto, y el pan sí se menciona en el párrafo 3, pero entre los productos del mercado, no como la comida que Marta quiere para la cena.",
+        "zh": "第 7 段说：「quiere comprar pescado fresco para la cena」（想买新鲜的鱼做晚餐），这句话把她想买的东西和晚餐直接挂钩，故选 B。肉和奶酪原文完全没提到；面包虽然在第 3 段出现过，但只是市场里的商品之一，并非玛尔塔打算做晚餐买的东西，这是最具迷惑性的干扰项。"
       },
       {
         "q": "¿Qué pescado le recomienda la pescadera?",
@@ -249,8 +249,8 @@ window.ARTICLES = {
           "La merluza"
         ],
         "ans": 0,
-        "es": "El párrafo 8 dice: \"La pescadera le recomienda las sardinas\". La respuesta correcta es A.",
-        "zh": "第 8 段说：\"La pescadera le recomienda las sardinas\"（鱼贩向她推荐沙丁鱼），故选 A。"
+        "es": "El párrafo 8 dice: «La pescadera le recomienda las sardinas, que están muy frescas hoy». El verbo recomendar indica lo que la vendedora sugiere, y eso son las sardinas, así que la respuesta correcta es A. El salmón, el atún y la merluza no se mencionan en ninguna parte del texto; son nombres de pescados plausibles pero inventados.",
+        "zh": "第 8 段说：「La pescadera le recomienda las sardinas, que están muy frescas hoy」（鱼贩向她推荐今天很新鲜的沙丁鱼），动词 recomendar（推荐）引出的正是沙丁鱼，故选 A。三文鱼、金枪鱼和鳕鱼在原文中均未出现，只是看似合理的鱼名干扰项。"
       },
       {
         "q": "¿Dónde pone Marta todas sus cosas?",
@@ -261,8 +261,8 @@ window.ARTICLES = {
           "En una cesta"
         ],
         "ans": 1,
-        "es": "El párrafo 9 dice: \"pone todas las cosas en su bolsa de tela\". La respuesta correcta es B.",
-        "zh": "第 9 段说：\"pone todas las cosas en su bolsa de tela\"（把所有东西放进她的布袋里），故选 B。"
+        "es": "El párrafo 9 dice: «pone todas las cosas en su bolsa de tela». La frase indica exactamente dónde Marta coloca sus compras, por eso la respuesta correcta es B. Caja, mochila y cesta no aparecen en el texto; además, hay que fijarse en el detalle de que la bolsa es de tela, no de otro tipo.",
+        "zh": "第 9 段说：「pone todas las cosas en su bolsa de tela」（把所有东西放进她的布袋里），这句话正是题目所问的存放地点，故选 B。盒子、背包和篮子在原文中均未出现；尤其要注意布袋（bolsa de tela）这一细节，不要与其他容器混淆。"
       }
     ]
   },
@@ -313,23 +313,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "peregrino",
-        "m": "朝圣者"
+        "m": "朝圣者", "ejemplo": "Muchos peregrinos caminan solos, pero otros viajan en grupo con amigos o con la familia.", "analisis": "名词，指朝圣者，尤指前往宗教圣地的人。本文语境中指徒步前往圣地亚哥的朝圣者，如 los peregrinos caminan solos（朝圣者独自行走）。相关词：peregrinación（朝圣，阴性名词）、peregrinar（动词）。常见搭配：ruta de peregrinación（朝圣路线）、Camino de peregrinación。易错点：注意与 pereza（懒惰）等词形相近词区分，重音在第三音节 pe-re-GRI-no；指女性可用 la peregrina。"
       },
       {
-        "w": "ruta",
-        "m": "路线"
+        "w": "peregrinación",
+        "m": "朝圣；朝圣之旅", "ejemplo": "El Camino de Santiago es una de las rutas de peregrinación más famosas del mundo.", "analisis": "名词，阴性。指前往圣地的长途步行朝圣。本文 «una de las rutas de peregrinación más famosas del mundo» 说圣地亚哥之路是世界上最著名的朝圣路线之一。朝圣者是 peregrino。"
       },
       {
         "w": "albergue",
-        "m": "客栈"
+        "m": "客栈", "ejemplo": "Por la noche duermen en albergues sencillos donde comparten habitación con otros viajeros.", "analisis": "阳性名词，指供旅客或朝圣者住宿的客栈、旅舍。本文中指朝圣路上价格便宜的简易住处：albergues sencillos（简易客栈），朝圣者在其中 comparten habitación（合住房间）。常见搭配：albergue juvenil（青年旅舍）、albergue de peregrinos（朝圣者客栈）。易错点：与 hotel（酒店）相比，albergue 更简朴、常需共用房间；注意词尾 -gue 中 u 不发音，读作 a-l-BER-ge。"
       },
       {
         "w": "credencial",
-        "m": "朝圣护照"
+        "m": "朝圣护照", "ejemplo": "Cada peregrino lleva una credencial, un documento que sella en cada etapa del viaje.", "analisis": "阴性名词，本义为证件、凭证。在本文语境中特指朝圣护照，即证明朝圣者身份、在每个 etapa（阶段）盖章的文件，动词搭配 sellar（盖章）。词源上源自中世纪拉丁语 credentialis（来自 credentia，意为信任），即证明身份可信的文件。易错点：牢记西语拼写为 credencial；此处是可数名词，说 una credencial；不要与 credulidad（轻信）混淆。"
       },
       {
-        "w": "catedral",
-        "m": "大教堂"
+        "w": "albergues",
+        "m": "旅舍；庇护所（albergue 的复数）", "ejemplo": "Por la noche duermen en albergues sencillos donde comparten habitación con otros viajeros.", "analisis": "名词，阳性。指廉价简易的集体旅舍，朝圣路上供 peregrinos 过夜。本文 «duermen en albergues sencillos» 是住在简朴的旅舍里。"
       }
     ],
     "quiz": [
@@ -366,8 +366,8 @@ window.ARTICLES = {
           "Unos mil quinientos kilómetros"
         ],
         "ans": 2,
-        "es": "El párrafo 5 dice: \"durante unos ochocientos kilómetros\". La respuesta correcta es C.",
-        "zh": "第 5 段说：\"durante unos ochocientos kilómetros\"（全程约八百公里），故选 C。"
+        "es": "El párrafo 5 dice: \"a lo largo de unos ochocientos kilómetros\". La respuesta correcta es C.",
+        "zh": "第 5 段说：\"a lo largo de unos ochocientos kilómetros\"（全程约八百公里），故选 C。"
       },
       {
         "q": "¿Dónde duermen los peregrinos por la noche?",
@@ -378,8 +378,8 @@ window.ARTICLES = {
           "Al aire libre"
         ],
         "ans": 1,
-        "es": "El párrafo 7 dice: \"duermen en albergues sencillos\". La respuesta correcta es B.",
-        "zh": "第 7 段说：\"duermen en albergues sencillos\"（睡在简朴的客栈里），故选 B。"
+        "es": "La respuesta está en el párrafo 7: «Por la noche duermen en albergues sencillos donde comparten habitación con otros viajeros». El texto dice literalmente que los peregrinos duermen en albergues sencillos, así que B es la respuesta correcta. La opción A se descarta porque el texto no menciona hoteles caros, sino todo lo contrario: albergues sencillos y habitaciones compartidas.",
+        "zh": "None"
       },
       {
         "q": "¿Qué lleva cada peregrino para sellar en cada etapa?",
@@ -475,7 +475,7 @@ window.ARTICLES = {
       {
         "w": "epicentro",
         "m": "中心；震中（引申为活动的核心地点）",
-        "ejemplo": "La ciudad de Cáceres se convirtió en el epicentro de la tecnología y la innovación.",
+        "ejemplo": "La ciudad de Cáceres se convirtió esta semana en el gran epicentro de la tecnología y la innovación con la apertura de Potencial Digital 2026.",
         "analisis": "本义指地震的「震中」，引申指某活动或现象的中心、焦点。常见搭配：el epicentro de la actividad（活动的中心）、convertirse en epicentro（成为中心）。DELE B1 阅读中常用于比喻义，需根据上下文判断不是指地震。"
       },
       {
@@ -484,27 +484,15 @@ window.ARTICLES = {
         "ejemplo": "La inteligencia artificial y la automatización transforman el mundo laboral.",
         "analisis": "由动词 automatizar（使自动化）加名词后缀 -ción 构成，指用技术替代人工的过程。常见搭配：automatización de procesos（流程自动化）、la automatización del trabajo（工作自动化）。与 mecanización（机械化）相比，automatización 更强调智能和系统控制。"
       },
-      {
-        "w": "escenario",
-        "m": "舞台；场景；局面（引申指某种情况或前景）",
-        "ejemplo": "La feria de empleo es un escenario para conectar a las empresas con el talento.",
-        "analisis": "本义是「舞台」，引申为「场景、局面、情境」。常见搭配：escenario laboral（就业局面）、en este escenario（在这种情形下）、escenario de futuro（未来前景）。DELE B1/B2 议论文中高频，用来引入对某种情况的描述或假设。"
-      },
-      {
+            {
         "w": "brecha",
         "m": "缺口；差距（指两者之间的不平衡）",
         "ejemplo": "Las empresas deben trabajar juntas para cerrar la brecha de talento digital.",
         "analisis": "本义是「裂缝、缺口」，引申为「差距、鸿沟」。常见搭配：brecha digital（数字鸿沟）、brecha de talento（人才缺口）、cerrar la brecha（弥合差距）、brecha salarial（薪酬差距）。DELE 社会话题高频词，常与 cerrar（弥合）或 abrir（扩大）连用。"
       },
-      {
-        "w": "digitalización",
-        "m": "数字化（把信息或流程转为数字形式）",
-        "ejemplo": "Los fondos movilizados desde 2024 impulsan la digitalización de las pymes.",
-        "analisis": "由 digital（数字的）加后缀 -ización 构成，表示「数字化」这一过程或结果。常见搭配：digitalización de las pymes（中小企业数字化）、proceso de digitalización（数字化进程）。相关词：transformación digital（数字化转型）、digitalizar（使数字化）。"
-      },
-      {
-        "w": "perfil profesional",
-        "m": "职业画像；人才类型（指某类职业人员）",
+            {
+        "w": "perfil",
+        "m": "侧面；轮廓；人才类型/画像",
         "ejemplo": "La demanda de perfiles relacionados con los datos crece más deprisa que la oferta.",
         "analisis": "perfil 本义是「侧面、轮廓」，在职场语境中引申为「人才画像、岗位类型」。常见搭配：perfil profesional（职业画像）、perfil técnico（技术类人才）、perfil cualificado（合格人才）、buscar perfiles（寻找人才）。DELE 职场话题高频。"
       },
@@ -529,7 +517,7 @@ window.ARTICLES = {
       {
         "w": "competencia digital",
         "m": "数字技能；数字素养（使用数字技术的能力）",
-        "ejemplo": "Solo las regiones que formen a su población en competencias digitales podrán crecer.",
+        "ejemplo": "Solo las regiones capaces de preparar a su población en competencias digitales podrán aprovechar las oportunidades que ofrece esta nueva economía.",
         "analisis": "competencia 在此指「能力、技能」（非「竞争」），与 digital（数字的）组合指运用数字技术的能力。常见搭配：competencias digitales（数字技能）、formación en competencias（技能培训）、desarrollar competencias（培养能力）。注意与 competencia（竞争）区分。"
       }
     ],
@@ -543,8 +531,8 @@ window.ARTICLES = {
           "Más de diez mil"
         ],
         "ans": 2,
-        "es": "El párrafo 1 dice: \"superó las cinco mil inscripciones\". La respuesta correcta es C.",
-        "zh": "第 1 段说：\"superó las cinco mil inscripciones\"（报名人数超过五千），故选 C。"
+        "es": "El párrafo 1 afirma textualmente: «superó las cinco mil inscripciones de profesionales llegados de toda la región». El verbo «superó» indica que la cifra fue mayor que cinco mil, por lo que la única opción compatible es C. La opción A se contradice directamente con el dato, mientras que B y D no aparecen en ninguna parte del texto: nada sugiere tres mil ni diez mil inscritos.",
+        "zh": "第 1 段原文写道：「superó las cinco mil inscripciones de profesionales llegados de toda la región」（来自全地区的专业人士报名人数超过了五千）。动词「superó」（超过）说明人数高于五千，因此只有 C 符合。干扰项 A 与原文数据直接矛盾，而 B（约三千）和 D（超过一万）在文中完全没有出现，属于凭空设数。"
       },
       {
         "q": "Según el texto, ¿a qué ritmo creció el empleo tecnológico en Extremadura respecto al mercado laboral general?",
@@ -567,8 +555,8 @@ window.ARTICLES = {
           "Un 50%"
         ],
         "ans": 2,
-        "es": "El párrafo 6 dice: \"los salarios del sector tecnológico se sitúan un 38,5 por ciento por encima de la media regional\". La respuesta correcta es C.",
-        "zh": "第 6 段说：\"los salarios del sector tecnológico se sitúan un 38,5 por ciento por encima de la media regional\"（薪资比地区平均高出 38.5%），故选 C。"
+        "es": "El párrafo 6 señala: «los salarios del sector tecnológico se sitúan un 38,5 por ciento por encima de la media regional». La pregunta pide exactamente la diferencia salarial respecto a la media regional, de modo que el 38,5% es la respuesta directa. El 8,5% de la opción A es un dato trampa: el número 8 sí aparece en el texto, pero referido al crecimiento del empleo tecnológico (ocho veces superior al general), no a los salarios.",
+        "zh": "第 6 段指出：「los salarios del sector tecnológico se sitúan un 38,5 por ciento por encima de la media regional」（科技行业薪资比地区平均水平高出 38.5%）。题目问的正是薪资与地区平均的差距，故 C 直接对应原文。最具迷惑性的是 A 的 8.5%：数字 8 确实在文中出现过，但说的是科技岗位增速是整体就业市场的八倍（第 4 段），与薪资无关，属于张冠李戴。"
       },
       {
         "q": "¿Qué opinan los organizadores sobre el efecto de la automatización en el empleo?",
@@ -603,8 +591,8 @@ window.ARTICLES = {
           "La Ley de Protección de Datos"
         ],
         "ans": 1,
-        "es": "El párrafo 13 dice: \"la futura Ley de Simplificación Administrativa Inteligente\". La respuesta correcta es B.",
-        "zh": "第 13 段说：\"la futura Ley de Simplificación Administrativa Inteligente\"（未来《智能行政简化法》），故选 B。"
+        "es": "El párrafo 13 anuncia: «el inicio del trámite parlamentario de la futura Ley de Simplificación Administrativa Inteligente». El texto describe además su finalidad: reducir la burocracia y acelerar los trámites gracias a la inteligencia artificial, lo que confirma la opción B. Las demás leyes mencionadas (Vivienda, del Suelo, de Protección de Datos) no aparecen en ningún momento del artículo.",
+        "zh": "第 13 段宣布：「el inicio del trámite parlamentario de la futura Ley de Simplificación Administrativa Inteligente」（启动未来《智能行政简化法》的议会程序）。原文还说明该法旨在借助人工智能减少官僚手续、加快办理流程，进一步印证 B 正确。其余三项（住房法、土地法、数据保护法）在全文中均未提及，只能靠常识猜测，排除即可。"
       },
       {
         "q": "¿Cuál es, según los expertos, la clave del futuro del sector tecnológico?",
@@ -627,8 +615,8 @@ window.ARTICLES = {
           "Que no tiene formación suficiente"
         ],
         "ans": 1,
-        "es": "El párrafo 16 dice: \"Muchos profesionales formados en la región acaban marchándose a las grandes ciudades\". La respuesta correcta es B.",
-        "zh": "第 16 段说：\"Muchos profesionales formados en la región acaban marchándose a las grandes ciudades\"（许多本地培养的专业人士最终流向大城市），故选 B。"
+        "es": "El párrafo 16 explica: «Muchos profesionales formados en la región acaban marchándose a las grandes ciudades». La pregunta se centra en el talento joven formado en la región, y el problema descrito es precisamente esa marcha hacia las grandes ciudades, lo que justifica la opción B. La opción D es especialmente confusa porque el texto sí habla de falta de competencias digitales en general, pero no atribuye esa carencia a estos profesionales ya formados.",
+        "zh": "第 16 段解释道：「Muchos profesionales formados en la región acaban marchándose a las grandes ciudades」（许多在本地接受培养的专业人士最终流向大城市）。题目问的正是本地培养的年轻人才的问题，原文描述的就是这种外流现象，故 B 正确。干扰项 D 最具迷惑性：文中确实提到数字技能不足的问题（第 15 段），但说的是整个地区人口需要培训，而非这些已经受过专业训练的人才，因此不能选。"
       }
     ]
   },
@@ -717,19 +705,7 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>虚拟式</b>（para que no haya / que acaparar deje de ser / para que los trámites sean）；<b>条件与让步</b>（aunque / por ambicioso que sea / siempre que）；<b>被动与无人称</b>（se frenó / se siguieron ejecutando / habrá que ver）；<b>直接引语</b>（\"En España hay que sacar a gorrazos...\"）；<b>高级连接词</b>（en cambio / por su parte / aun así / en definitiva）。",
     "hardWords": [
-      {
-        "w": "desahucio",
-        "m": "驱逐；强制腾退（依法迫使租户搬离）",
-        "ejemplo": "El desahucio de Maricarmen, una mujer de 87 años, conmocionó al país entero.",
-        "analisis": "由动词 desahuciar（驱逐）派生，指依法强制租户搬离房屋的行为。常见搭配：orden de desahucio（驱逐令）、prohibir los desahucios（禁止驱逐）、víctima de un desahucio（驱逐受害者）。与 desalojo（腾退）近义，但 desahucio 更多用于住房租赁语境。"
-      },
-      {
-        "w": "fondo buitre",
-        "m": "秃鹫基金（低价收购资产谋利的投机基金，贬义）",
-        "ejemplo": "La ley prohíbe la compra especulativa de viviendas por parte de fondos buitre.",
-        "analisis": "buitre 意为「秃鹫」，比喻这些基金像秃鹫啄食腐肉一样低价收购困境资产。属媒体常用贬义表达，非法律术语。常见搭配：combatir a los fondos buitre（打击秃鹫基金）、la actividad de los fondos buitre（秃鹫基金的活动）。"
-      },
-      {
+                  {
         "w": "especulativo",
         "m": "投机的（以牟取暴利为目的的）",
         "ejemplo": "La compra especulativa de viviendas quedaría prohibida hasta 2028.",
@@ -824,8 +800,8 @@ window.ARTICLES = {
           "Que suben demasiado los alquileres"
         ],
         "ans": 1,
-        "es": "El párrafo 13 cita a Sordo: \"hay que sacar a gorrazos a los fondos buitre y a los fondos de inversión del mercado de la vivienda\". La respuesta correcta es B.",
-        "zh": "第 13 段引用索尔多的话：\"hay que sacar a gorrazos a los fondos buitre y a los fondos de inversión del mercado de la vivienda\"（必须把秃鹫基金和投资基金从住房市场赶出去），故选 B。此题考查观点辨析。"
+        "es": "El párrafo 13 cita a Sordo: \"En España hay que sacar a gorrazos a los fondos buitre y a los fondos de inversión del mercado de la vivienda\". La respuesta correcta es B.",
+        "zh": "第 13 段引用索尔多的话：\"En España hay que sacar a gorrazos a los fondos buitre y a los fondos de inversión del mercado de la vivienda\"（必须把秃鹫基金和投资基金从住房市场赶出去），故选 B。此题考查观点辨析。"
       },
       {
         "q": "¿Cómo subirá el IVA a los pisos turísticos según el decreto?",

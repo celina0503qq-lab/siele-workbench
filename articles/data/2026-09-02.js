@@ -185,23 +185,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "carrito",
-        "m": "购物车"
+        "m": "购物车", "ejemplo": "A la entrada coge un carrito y saca de su bolso una lista con todo lo que necesita.", "analisis": "本文中特指超市里供顾客盛放所选商品的购物车，为阳性名词，由名词carro（小车）加指小后缀-ito构成，原文搭配为coge un carrito，该词日常也可泛指小型手推车，注意不要与表示家用汽车的coche混用。"
       },
       {
         "w": "frigorífico",
-        "m": "冰箱"
+        "m": "冰箱", "ejemplo": "Ana va al supermercado del barrio porque el frigorífico está casi vacío.", "analisis": "本文中指Ana家中用于冷藏储存食物的冰箱，为阳性名词，源自表示寒冷的拉丁语词根frigor，原文搭配为el frigorífico está casi vacío，西班牙日常也常用nevera表达相同含义，拼写时需注意保留重音符号。"
       },
       {
         "w": "carnicería",
-        "m": "肉铺"
+        "m": "肉铺", "ejemplo": "Después, Ana pasa por la carnicería y compra medio kilo de pollo y un poco de jamón.", "analisis": "本文中指超市内售卖生鲜肉类的专区，为阴性名词，由名词carne（肉）加表示场所的后缀-ería构成，原文搭配为pasa por la carnicería，该词也可指独立经营的肉铺，可结合同后缀的panadería等词联动记忆。"
       },
       {
         "w": "lácteos",
-        "m": "乳制品"
+        "m": "乳制品", "ejemplo": "En el pasillo de los lácteos mete en el carrito un litro de leche, yogures y queso.", "analisis": "本文中指超市内售卖牛奶、酸奶、奶酪等商品的乳制品专区，是形容词lácteo的阳性复数形式，此处活用为名词，源自表示奶的拉丁语词根lac，原文搭配为el pasillo de los lácteos，常见搭配producto lácteo也可表达乳制品含义，拼写需注意保留重音符号。"
       },
       {
         "w": "cajera",
-        "m": "收银员（女）"
+        "m": "收银员（女）", "ejemplo": "La cajera pasa los productos y le dice que son veinticinco euros con treinta céntimos.", "analisis": "本文中指超市收银台负责为顾客结算商品的女性工作人员，为阴性名词，对应的阳性形式为cajero，由名词caja（收银台、盒子）构成：职业后缀为 -ero，cajera 是 cajero 的阴性形式，原文搭配为La cajera pasa los productos，使用时需根据从业者性别选择对应阴阳性形式。"
       }
     ],
     "quiz": [
@@ -314,23 +314,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "préstamo",
-        "m": "借阅；贷款"
+        "m": "借阅；贷款", "ejemplo": "El préstamo de libros electrónicos también ha crecido mucho desde que muchas personas usan tabletas y lectores digitales.", "analisis": "该词为阳性名词，由动词 prestar 派生而来（词尾为 -amo，不含后缀 -miento），有借阅、贷款两个义项，本文中与原文出现的libros electrónicos搭配，指电子图书借阅服务，常见搭配还有préstamo bancario（银行贷款），学习者需结合语境区分两个义项，勿混淆公共服务与金融场景的用法。"
       },
       {
         "w": "encuesta",
-        "m": "调查"
+        "m": "调查", "ejemplo": "Según una encuesta reciente, más de la mitad de los españoles lee al menos un libro al año por placer.", "analisis": "该词为阴性名词，常见搭配有según una encuesta（根据一项调查）、realizar una encuesta（开展调查），本文中与原文出现的reciente搭配，指近期调研西班牙民众阅读习惯的民意调查，该词侧重问卷类抽样调查，和泛指学术研究的investigación存在词义区别。"
       },
       {
         "w": "usuario",
-        "m": "读者；用户"
+        "m": "读者；用户", "ejemplo": "Los bibliotecarios ayudan a los usuarios a encontrar información y a elegir los libros más adecuados para cada persona.", "analisis": "该词为阳性名词，由动词usar（使用）加表动作主体的后缀-ario构成，本义为使用者、用户，本文中指图书馆的到馆使用者，结合场景可译为读者，常见搭配还有usuario de internet（互联网用户），学习者需根据场景选择合适译法，勿生硬直译。"
       },
       {
         "w": "beneficio",
-        "m": "好处；利益"
+        "m": "好处；利益", "ejemplo": "La lectura tiene muchos beneficios: mejora la memoria, aumenta el vocabulario y reduce el estrés de la vida diaria.", "analisis": "该词为阳性名词，常用复数形式表示多项益处，本文中指阅读带来的各类好处，常见搭配有beneficio económico（经济利益）、en beneficio de（为了……的利益），该词侧重实际获得的益处，和表相对优势的ventaja有词义区别，学习者需注意区分。"
       },
       {
         "w": "género",
-        "m": "文学类型；体裁"
+        "m": "文学类型；体裁", "ejemplo": "Por eso, los expertos recomiendan leer un poco cada día y visitar la biblioteca para descubrir nuevos autores y géneros.", "analisis": "该词为阳性多义名词，常见义项有性别、种类，在文学语境中专指文学类型、体裁，本文中与原文出现的autores并列，指可供读者探索的新文学体裁，常见搭配有género literario（文学体裁），学习者需结合语境判断词义，勿误译为性别。"
       }
     ],
     "quiz": [
@@ -483,7 +483,7 @@ window.ARTICLES = {
         "w": "umbral",
         "m": "阈值；门槛",
         "ejemplo": "La productividad laboral cae cuando las temperaturas superan ciertos umbrales.",
-        "analisis": "源自拉丁语 liminaris（门槛），西班牙语中 umbral 保留“门槛/临界值”之意。常见搭配：umbral de temperatura（温度阈值）、superar el umbral（超过阈值）、umbral de pobreza（贫困线）。语境义：本文指气温达到某个危险临界点。语法上为阳性名词，复数 umbrales。DELE B1/B2 常考其在科技、经济文本中的引申义“临界点”，区别于 puerta（门）、límite（界限）的细微差别。"
+        "analisis": "源自拉丁语 liminare（门槛，中性名词），西班牙语 umbral 保留“门槛/临界值”之意；liminaris 为同词族形容词“门槛的/开端的”。常见搭配：umbral de temperatura（温度阈值）、superar el umbral（超过阈值）、umbral de pobreza（贫困线）。语境义：本文指气温达到某个危险临界点。语法上为阳性名词，复数 umbrales。DELE B1/B2 常考其在科技、经济文本中的引申义“临界点”，区别于 puerta（门）、límite（界限）的细微差别。"
       },
       {
         "w": "estancamiento",
@@ -491,29 +491,17 @@ window.ARTICLES = {
         "ejemplo": "Perder un 1,1% del PIB significa estancamiento, según el economista jefe de Triodos Bank.",
         "analisis": "由动词 estancar（使停滞）+ 名词后缀 -miento 构成，表示“停滞状态”。常见搭配：estancamiento económico（经济停滞）、salir del estancamiento（走出停滞）。语境义：指经济不再增长、原地踏步。语法上为阳性名词。DELE B1 阅读中常与 recesión（衰退）、crisis（危机）并列出现，需辨析：estancamiento 是“不增长”，recesión 是“负增长”，两者程度不同。"
       },
-      {
-        "w": "mitigar",
-        "m": "缓解；减轻",
-        "ejemplo": "Lo más eficaz para reducir estos costes es mitigar el cambio climático.",
-        "analisis": "源自拉丁语 mitigare（使温和），词根与 suave（温和）相关。为第一变位动词，规则变位（mitigo, mitigas, mitiga）。常见搭配：mitigar el cambio climático（缓解气候变化）、mitigar los efectos（减轻影响）、mitigar el dolor（减轻疼痛）。语境义：本文指降低气候变化的危害程度。DELE B1/B2 常考其与 reducir（减少）、atenuar（减弱）的近义辨析，mitigar 更强调“使激烈程度缓和”。"
-      },
-      {
-        "w": "bucle fatal",
-        "m": "致命循环；恶性循环",
-        "ejemplo": "Los autores describen un bucle fatal: el daño climático frena la economía y se relajan las políticas climáticas.",
-        "analisis": "bucle 指“环、循环”（如 bucle informático 程序循环），fatal 意为“致命的、灾难性的”。合起来指难以打破的恶性循环。近义表达：círculo vicioso（恶性循环）、espiral negativa（负面螺旋）。语境义：本文指“气候损害经济→放松气候政策→排放增加→气候更恶化”的循环。DELE B2 议论文常考此类抽象比喻词，需理解其比喻义而非字面义。"
-      },
-      {
+                  {
         "w": "descarbonización",
         "m": "脱碳（减少二氧化碳排放）",
         "ejemplo": "La mitigación exige una descarbonización rápida y una gestión de la demanda energética.",
         "analisis": "由前缀 des-（去除、否定）+ carbono（碳）+ 名词后缀 -ción 构成，字面意为“去碳化”。常见搭配：descarbonización de la economía（经济脱碳）、proceso de descarbonización（脱碳进程）、objetivos de descarbonización（脱碳目标）。语境义：指减少化石燃料使用、降低碳排放。DELE B1/B2 气候类阅读高频词，常与 emisiones（排放）、energías renovables（可再生能源）搭配出现。"
       },
       {
-        "w": "adaptación",
-        "m": "适应；调整",
-        "ejemplo": "El informe propone la adaptación, con mejor aislamiento en los edificios e infraestructuras resistentes.",
-        "analisis": "由动词 adaptar（使适应）+ 名词后缀 -ción 构成。常见搭配：adaptación al cambio climático（适应气候变化）、capacidad de adaptación（适应能力）、período de adaptación（适应期）。语境义：本文指主动调整以应对高温。语法上为阴性名词。DELE B1 常考其与 mitigación（减缓）的区分：adaptación 是“适应已经发生的变化”，mitigación 是“从源头减少变化本身”，两者是气候政策的两大支柱。"
+        "w": "mitigación",
+        "m": "减缓；缓解（尤指气候变化减缓）",
+        "ejemplo": "Por otro lado, la mitigación, que exige una descarbonización rápida y una gestión de la demanda energética.",
+        "analisis": "名词，阴性。气候议题核心术语，指通过减排等手段减缓气候变化本身，与 adaptación（适应已发生的影响）相对。本文 «la mitigación, que exige una descarbonización rápida» 即减缓要求快速脱碳。"
       },
       {
         "w": "aislamiento",
@@ -531,7 +519,7 @@ window.ARTICLES = {
         "w": "anular",
         "m": "抵消；使无效；取消",
         "ejemplo": "Esa pérdida, en la práctica, anularía el crecimiento económico previsto para la Unión.",
-        "analisis": "源自拉丁语 ad + nullus（无），字面意为“使归零”。常见搭配：anular un efecto（抵消效果）、anular un contrato（取消合同）、anular una ventaja（抵消优势）。语境义：本文指损失抵消了增长。为第一变位动词，规则变位。DELE B2 常考其引申义“抵消、抵消掉”，区别于 cancelar（取消，偏指计划/预约）和 eliminar（消除，偏指彻底去除）。"
+        "analisis": "源自拉丁语 ad + nullus（无），字面意为“使归零”。常见搭配：anular un efecto（抵消效果）、anular un contrato（取消合同）、anular una ventaja（抵消优势）。语境义：本文指损失抵消了增长。为第一变位动词，规则变位。DELE B1/B2 阅读中常见其引申义“抵消、抵消掉”，区别于 cancelar（取消，偏指计划/预约）和 eliminar（消除，偏指彻底去除）。"
       }
     ],
     "quiz": [
@@ -728,13 +716,13 @@ window.ARTICLES = {
         "w": "erosionar",
         "m": "侵蚀；削弱",
         "ejemplo": "La insuficiente oferta de plazas en residencias públicas está erosionando la igualdad de oportunidades.",
-        "analisis": "源自地质学术语 erosión（侵蚀），由名词动词化为 erosionar。本义指风、水对地表的侵蚀，引申义为“逐渐削弱、损害”。常见搭配：erosionar la confianza（侵蚀信任）、erosionar derechos（侵蚀权利）。语境义：本文指住房问题逐渐破坏机会平等。为第一变位动词。DELE B2 议论文高频词，常考其引申义“缓慢削弱”，而非字面地质含义。"
+        "analisis": "由名词 erosión 加动词后缀 -ar 构成。本义指风、水对地表的侵蚀，引申义为“逐渐削弱、损害”。常见搭配：erosionar la confianza（侵蚀信任）、erosionar derechos（侵蚀权利）。语境义：本文指住房问题逐渐破坏机会平等。为第一变位动词。DELE B2 议论文高频词，常考其引申义“缓慢削弱”，而非字面地质含义。"
       },
       {
         "w": "paliar",
         "m": "缓解；减轻",
         "ejemplo": "El objetivo de la ayuda es paliar las necesidades existentes y facilitar el acceso a la educación superior.",
-        "analisis": "源自拉丁语 palliare（遮盖），引申为“减轻、缓和”。常见搭配：paliar los efectos（缓解影响）、paliar la escasez（缓解短缺）、paliar el sufrimiento（减轻痛苦）。语境义：本文指缓解住房需求不足的问题。与 mitigar（缓解）、aliviar（减轻）近义，但 paliar 更强调“暂时减轻而非彻底解决”。DELE B2 常考 paliar 与 resolver（解决）的程度差异。"
+        "analisis": "源自拉丁语 palliare（遮盖），引申为“减轻、缓和”。常见搭配：paliar los efectos（缓解影响）、paliar la escasez（缓解短缺）、paliar el sufrimiento（减轻痛苦）。语境义：本文指缓解当前存在的（住房等方面的）需求缺口或未满足的需求。与 mitigar（缓解）、aliviar（减轻）近义，但 paliar 更强调“暂时减轻而非彻底解决”。DELE B2 常考 paliar 与 resolver（解决）的程度差异。"
       },
       {
         "w": "cohesión",
@@ -745,26 +733,26 @@ window.ARTICLES = {
       {
         "w": "emancipación",
         "m": "独立；解放",
-        "ejemplo": "El coste de la vivienda retrasa la emancipación de los jóvenes y tiene consecuencias sobre la natalidad.",
+        "ejemplo": "Retrasar la emancipación tiene consecuencias sobre la natalidad, el empleo y la movilidad social.",
         "analisis": "源自拉丁语 emancipatio，由动词 emancipar（使独立）构成。常见搭配：emancipación juvenil（青年独立）、edad de emancipación（独立年龄）、emancipación de la mujer（妇女解放）。语境义：本文特指年轻人离开父母家、独立生活的过程。语法上为阴性名词。DELE B2 社会议题高频词，需与 independencia（独立）辨析：emancipación 更强调摆脱依附关系。"
       },
       {
         "w": "movilidad",
         "m": "流动性；移动性",
-        "ejemplo": "El encarecimiento de la vivienda afecta a la movilidad académica y a la igualdad real entre territorios.",
+        "ejemplo": "Los rectores subrayan que el encarecimiento de la vivienda no es un fenómeno aislado, sino que afecta a la movilidad académica y a la igualdad real entre territorios.",
         "analisis": "由 móvil（可移动的）+ 名词后缀 -idad 构成。常见搭配：movilidad social（社会流动性）、movilidad académica（学术流动）、movilidad laboral（劳动力流动）、movilidad sostenible（可持续出行）。语境义：本文指学生跨地区求学的可能性。DELE B2 一词多义重点词，需根据上下文区分“社会流动”与“交通出行”两种含义。"
       },
       {
         "w": "protocolo",
-        "m": "协议；规程；礼仪",
-        "ejemplo": "Se espera impulsar la aplicación de un protocolo firmado en 2024 entre dos ministerios.",
-        "analisis": "源自希腊语 protokollon（首页、目录），后引申为“正式协议、规程”。常见搭配：firmar un protocolo（签署协议）、protocolo de actuación（行动规程）、protocolo de seguridad（安全规程）。语境义：本文指政府部门之间签署的正式合作协议。DELE B2 常考其多义性：可指“协议/协定”，也可指“礼仪规范”。需结合语境判断。"
+        "m": "协议；规程（行动准则）",
+        "ejemplo": "Garde, que también es rector de la Universidad de Castilla-La Mancha, celebró la medida y expresó su deseo de que sirva para impulsar definitivamente la aplicación de un protocolo firmado en dos mil veinticuatro entre Vivienda y el Ministerio de Ciencia, Innovación y Universidades.",
+        "analisis": "源自希腊语 protokollon（卷轴首页、公文首页），经拉丁语、法语进入西班牙语，引申为正式协议、规程。常见搭配：firmar un protocolo（签署协议）、protocolo de actuación（行动规程）、protocolo de seguridad（安全规程）。语境义：本文指政府部门之间签署的正式合作协议。DELE B2 常考其多义性：可指“协议/协定”，protocolo social 可指“礼仪规范”，但非本文义项。需结合语境判断。"
       },
       {
-        "w": "beneficio",
-        "m": "利益；利润；好处",
-        "ejemplo": "El suelo público debe ponerse al servicio del interés general y no del beneficio privado.",
-        "analisis": "源自拉丁语 beneficium（善行），由 bene（好）+ facere（做）构成。一词多义：① 好处（beneficio de la lectura）② 利润（beneficio empresarial）③ 利益（beneficio privado）。常见搭配：obtener beneficios（获得利润）、en beneficio de（为了...的利益）。语境义：本文指私人利润。DELE B2 常考“利益 vs 利润”的语境辨析，且需与 beneficiario（受益人）区分。"
+        "w": "natalidad",
+        "m": "出生率",
+        "ejemplo": "Retrasar la emancipación tiene consecuencias sobre la natalidad, el empleo y la movilidad social.",
+        "analisis": "名词，阴性。指人口出生率，与 mortalidad（死亡率）相对。本文 «consecuencias sobre la natalidad» 是说推迟独立生活会影响出生率。注意不要与 Navidad（圣诞节）混淆。"
       },
       {
         "w": "élite",
@@ -776,7 +764,7 @@ window.ARTICLES = {
         "w": "homogéneo",
         "m": "同质的；单一的",
         "ejemplo": "Una élite educativa cada vez más cerrada y homogénea reproduce la desigualdad.",
-        "analisis": "源自希腊语 homogenēs，由 homo-（相同）+ genos（种类）构成，意为“成分相同”。反义词：heterogéneo（异质的）。常见搭配：grupo homogéneo（同质群体）、sociedad homogénea（同质社会）。语境义：本文指教育精英阶层成员背景趋同、缺乏多样性。DELE B2 常考其与 uniforme（一致的）、diverso（多样的）的反义关系，以及在社会议题中的批判性用法。"
+        "analisis": "源自希腊语 homogenēs，由 homo-（相同）+ genos（种类）构成，意为“成分相同”。反义词：heterogéneo（异质的）。常见搭配：grupo homogéneo（同质群体）、sociedad homogénea（同质社会）。语境义：本文指教育精英阶层成员背景趋同、缺乏多样性。DELE B2 常考其与 heterogéneo（异质的）、diverso（多样的）的反义对比，并注意与近义词 uniforme 的细微差别，以及在社会议题中的批判性用法。"
       }
     ],
     "quiz": [

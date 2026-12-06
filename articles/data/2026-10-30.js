@@ -2,13 +2,13 @@ window.__REFINE_DATE__ = "2026-10-30";
 
 window.WORDS = [
   {
-    "lema": "mudanza",
-    "ipa": "[muˈðan.θa]",
-    "pos": "f.",
-    "significado": "搬家（把家具和物品搬到新住所）",
-    "ejemplo_es": "La mudanza fue larga, pero al final todo quedó en la casa nueva.",
-    "ejemplo_zh": "搬家很累，但最后所有东西都安置到了新家。",
-    "tip": "<b>mudanza</b> = 搬家。<b>mudarse</b> = 搬家（动词）。<b>caja</b> = 纸箱。<b>camioneta</b> = 小货车。<b>embalar</b> = 打包。A1 生活词。"
+    "lema": "gesto",
+    "ipa": "[ˈxes.to]",
+    "pos": "m.",
+    "significado": "手势；姿态；表示（用动作表达的示意）",
+    "ejemplo_es": "Estos dos besos no son un beso real, sino un gesto en el que las mejillas se tocan ligeramente.",
+    "ejemplo_zh": "这两个吻并不是真正的亲吻，而是一种脸颊轻轻相触的表示动作。",
+    "tip": "\u003Cb\u003Egesto\u003C/b\u003E 既可指面部/手部动作，也可引申为善意的举动（\u003Cb\u003Eun gesto de apoyo\u003C/b\u003E）。\u003Cb\u003Ehacer un gesto\u003C/b\u003E = 做手势。A2-B1 社交文化场景常用。"
   },
   {
     "lema": "caja",
@@ -74,13 +74,13 @@ window.WORDS = [
     "tip": "<b>transacción</b> = 交易。<b>pago</b> = 支付。<b>compra</b> = 购买。<b>devolución</b> = 退货。B1 经济词。"
   },
   {
-    "lema": "hábito de consumo",
-    "ipa": "[ˈa.βi.to ðe konˈsu.mo]",
+    "lema": "envío",
+    "ipa": "[emˈbi.o]",
     "pos": "m.",
-    "significado": "消费习惯（人们购物的方式和偏好）",
-    "ejemplo_es": "Los hábitos de consumo cambian con la llegada de las nuevas tecnologías.",
-    "ejemplo_zh": "随着新技术的到来，消费习惯正在改变。",
-    "tip": "<b>hábito de consumo</b> = 消费习惯。<b>consumidor</b> = 消费者。<b>consumo</b> = 消费。<b>pauta</b> = 模式。B1 经济词。"
+    "significado": "寄送；包裹寄递（把商品发送给买家的环节）",
+    "ejemplo_es": "El aumento de los envíos y de las devoluciones genera más emisiones y más residuos de embalaje, un problema que empuja a las empresas a buscar alternativas más sostenibles.",
+    "ejemplo_zh": "寄送和退货的增加产生了更多排放和包装废弃物，这个问题促使企业寻找更可持续的替代方案。",
+    "tip": "\u003Cb\u003Eenvío\u003C/b\u003E（名词）→ \u003Cb\u003Eenviar\u003C/b\u003E（动词：寄、发送）。电商语境：\u003Cb\u003Egastos de envío\u003C/b\u003E = 运费，\u003Cb\u003Eenvío gratuito\u003C/b\u003E = 包邮。A2-B1 电商场景常用。"
   },
   {
     "lema": "pobreza energética",
@@ -154,11 +154,11 @@ window.ARTICLES = {
     ],
     "dele": "A1 考点：<b>陈述式现在时</b>（se muda/embalan/ponen/llega/ayuda）描述一次搬家；<b>不规则动词</b>（estar→están、traer→trae）；<b>地点介词</b>（en/a/de/cerca de）；<b>时间表达</b>（por la mañana / a las diez / por la tarde）；<b>常用搬家词汇</b>（caja/embalar/camioneta/ascensor/muebles）。",
     "hardWords": [
-      { "w": "mudanza", "m": "搬家" },
-      { "w": "embalar", "m": "打包；装箱" },
-      { "w": "camioneta", "m": "小货车" },
-      { "w": "ascensor", "m": "电梯" },
-      { "w": "muebles", "m": "家具" }
+      { "w": "mudanza", "m": "搬家", "analisis": "这是阴性名词，意为搬家、搬迁，本文未直接出现该名词，但出现了其同源自复动词mudarse的第三人称单数变位se muda，对应鲁伊斯一家搬入新居的行为。该词由动词mudar加阴性名词后缀-anza派生而来，常见搭配hacer una mudanza，需注意与动词mudarse的用法差异。" },
+      { "w": "embalar", "m": "打包；装箱", "ejemplo": "Por la mañana, Pablo y Ana embalan los libros y la ropa en cajas de cartón.", "analisis": "这是及物动词，意为打包、装箱，本文中指巴勃罗和安娜将书籍、衣物装入纸箱打包的动作。该词由表置入义的前缀en-、表包捆义的词根bala加动词后缀-ar构成，文中搭配为embalar los libros y la ropa en cajas de cartón，注意不要与派生名词embalaje混淆。" },
+      { "w": "camioneta", "m": "小货车", "ejemplo": "A las diez llega una camioneta blanca que alquilaron para el transporte.", "analisis": "这是阴性名词，意为小货车，本文中特指鲁伊斯一家租来运输家当的白色小型货车。该词由名词camión（卡车）加指小后缀-eta派生而来，文中搭配为una camioneta blanca，使用时需搭配阴性定冠词la。" },
+      { "w": "ascensor", "m": "电梯", "ejemplo": "Pablo y Ana suben las cajas en el ascensor, una por una, con mucho cuidado.", "analisis": "这是阳性名词，意为电梯，本文中指鲁伊斯家的孩子 Pablo 和 Ana搬运箱子上楼时使用的电梯。该词由 ascender（上升）派生，-or 在此表器械、装置（源自拉丁语 -sor），文中搭配为subir en el ascensor，使用时需搭配阳性定冠词el，不要误用阴性定冠词。" },
+      { "w": "vehículo", "m": "车辆（正式用语）", "ejemplo": "El conductor, un hombre amable, ayuda a subir las cajas al vehículo.", "analisis": "名词，阳性。是\"车\"的正式说法，日常口语多用 coche。本文搬家语境 «subir las cajas al vehículo» 即把箱子搬上车。" }
     ],
     "quiz": [
       { "q": "¿Qué hace la familia Ruiz el sábado?", "opts": ["Va de vacaciones", "Se muda a un piso nuevo", "Celebra un cumpleaños", "Va al cine"], "ans": 1, "es": "El párrafo 1 dice: \"la familia Ruiz se muda a un piso nuevo\". La respuesta correcta es B.", "zh": "第 1 段说：\"la familia Ruiz se muda a un piso nuevo\"（鲁伊斯一家搬进新公寓），故选 B。" },
@@ -183,11 +183,11 @@ window.ARTICLES = {
     ],
     "dele": "A2 考点：<b>一般现在时</b>（saludan/se dan/se estrecha/refleja）描述社会习惯；<b>代词式动词</b>（saludarse/darse/abrazarse/despedirse）；<b>频率与习惯表达</b>（suelen / lo habitual / la costumbre / a veces）；<b>连词</b>（aunque / incluso / según / así）；<b>社会礼仪词汇</b>（saludo/beso/mejilla/trato/apretón de manos）。",
     "hardWords": [
-      { "w": "saludo", "m": "问候；招呼" },
-      { "w": "beso", "m": "吻；贴面礼" },
-      { "w": "mejilla", "m": "脸颊" },
-      { "w": "apret\u00f3n de manos", "m": "握手" },
-      { "w": "trato de usted", "m": "以 usted 相称（尊称）" }
+      { "w": "apretón", "m": "紧握（apretón de manos 即握手）", "ejemplo": "Al despedirse, se repite el mismo saludo: dos besos o un apretón de manos, según la confianza.", "analisis": "名词，阳性。源自动词 apretar（按压、握紧），固定搭配 apretón de manos 就是\"握手\"。本文 «dos besos o un apretón de manos, según la confianza» 是按亲疏程度行贴面礼或握手。" },
+      { "w": "beso", "m": "吻；贴面礼", "ejemplo": "Las mujeres suelen saludarse con dos besos, uno en cada mejilla, incluso si no se conocen mucho.", "analisis": "名词 beso 来自拉丁语 basium，指亲吻或贴面动作。本文 P2、P4、P7 中指西班牙社交礼仪中的贴面礼，即脸颊轻触并发出轻微亲吻声，不是真正用嘴亲。常见搭配 dar un beso、dos besos、beso en la mejilla。学习者注意区分 beso 作为礼节与表示浪漫亲吻的语境。" },
+      { "w": "mejilla", "m": "脸颊", "ejemplo": "Las mujeres suelen saludarse con dos besos, uno en cada mejilla, incluso si no se conocen mucho.", "analisis": "名词 mejilla 指脸颊，面部鼻子两侧部位。本文中与 beso 搭配出现，如 uno en cada mejilla，说明贴面礼左右脸颊各一次。常见搭配 sonrojarse las mejillas（脸颊泛红）、mejillas redondas（圆脸颊）。该词为阴性，复数 mejillas，学习时注意不要与 cachete 的细微语体差别混淆，mejilla 更为中性常用。" },
+      { "w": "apret\u00f3n de manos", "m": "握手", "ejemplo": "Al despedirse, se repite el mismo saludo: dos besos o un apretón de manos, según la confianza.", "analisis": "名词短语 apretón de manos 指握手，由 apretón（一握、一捏）与 manos（手）构成。本文 P9 中表示告别时根据信任程度使用贴面礼或握手。常见搭配 dar un apretón de manos、fuerte apretón de manos。学习者要注意 apretón 本身可指挤压或拥堵，如 apretón de gente，但 apretón de manos 固定表示握手礼仪。" },
+      { "w": "trato de usted", "m": "以 usted 相称（尊称）", "ejemplo": "En el trabajo, el saludo es más formal: se estrecha la mano y se usa el tratamiento de usted.", "analisis": "原文实际用语为同义的 tratamiento de usted。名词短语 trato de usted 指以 usted 称呼对方，表达尊敬或保持距离，由 trato（对待方式、称呼）与 usted（您）构成。本文 P5 中说明工作场合问候更正式，使用 usted 尊称。常见搭配 usar el trato de usted、pasar al tuteo（从 usted 转为 tú）。学习者注意西班牙语中 tú 与 usted 的选择取决于亲疏、年龄、场合，本文 P6 紧接着说明年轻人之间很快使用 tú。" }
     ],
     "quiz": [
       { "q": "¿Cómo se saludan las mujeres españolas habitualmente?", "opts": ["Con un apretón de manos", "Con dos besos, uno en cada mejilla", "Con una inclinación", "Sin tocarse"], "ans": 1, "es": "El párrafo 2 dice: \"Las mujeres suelen saludarse con dos besos, uno en cada mejilla\". La respuesta correcta es B.", "zh": "第 2 段说：\"Las mujeres suelen saludarse con dos besos, uno en cada mejilla\"（女性通常贴面两下，每边脸颊各一下），故选 B。" },
@@ -220,16 +220,13 @@ window.ARTICLES = {
     ],
     "dele": "B1 考点：<b>过去时与现在完成时</b>（cerró/facturó/ha dejado）叙述经济数据；<b>百分比与数量表达</b>（veinte coma seis por ciento / 114.800 millones）；<b>被动与无人称</b>（se ha convertido / se realizan / se ha instalado）；<b>关系从句</b>（que supone / que demuestra / que ignoran）；<b>让步与转折</b>（no obstante / sin embargo / mientras que / en definitiva）。",
     "hardWords": [
-      { "w": "facturación", "m": "营业额；销售额", "ejemplo": "El comercio electrónico cerró el año con una facturación de 114.800 millones de euros.", "analisis": "名词 facturación 源自动词 facturar（开票、实现营业额），在经济语境中指企业通过销售获得的总收入。常见搭配 facturación anual（年营业额）、aumentar la facturación（提高营业额）。区别于 factura（发票/账单），facturación 强调的是「营业额」这一总量概念，是经济新闻的高频词。" },
-      { "w": "transacción", "m": "交易", "ejemplo": "La mayoría de las transacciones se realizan ya desde el teléfono inteligente.", "analisis": "名词 transacción 指买卖双方之间完成的商业活动，源自拉丁语 trans（跨越）+ actio（行动）。在电商语境中特指「线上交易」。常见搭配 realizar una transacción（完成交易）、transacción bancaria（银行交易）。与 compra（购买）、operación（操作/交易）近义，但 transacción 更强调「完成的商业行为」。" },
-      { "w": "comercio electrónico", "m": "电子商务", "ejemplo": "El comercio electrónico representa ya el seis coma cuarenta y cinco por ciento del producto interior bruto.", "analisis": "固定词组 comercio（商业）+ electrónico（电子的），指通过互联网买卖商品和服务的活动，常缩写为 e-commerce（英语借词）。相关表达：tienda online（网店）、venta por internet（网上销售）、comercio digital（数字商务）。是当代经济与科技文本的核心术语。" },
-      { "w": "canal digital", "m": "数字渠道", "ejemplo": "Millones de españoles incorporan el canal digital a su rutina diaria.", "analisis": "canal（渠道）+ digital（数字的），指通过互联网进行销售或沟通的途径。在商业语境中与 canal físico（实体渠道）相对。常见搭配：incorporar el canal digital（纳入数字渠道）、vender por el canal digital（通过数字渠道销售）。理解 canal 的「渠道」义是关键，区别于「运河」本义。" },
-      { "w": "comercio transfronterizo", "m": "跨境贸易", "ejemplo": "El comercio transfronterizo avanza con fuerza entre los consumidores españoles.", "analisis": "transfronterizo 由前缀 trans-（跨越）+ frontera（国境）+ 后缀 -izo 构成，指「跨越国境的」。comercio transfronterizo 即跨境电商，指消费者在本国之外的国家购物。词根 trans- 表示「穿越」，同类词有 transnacional（跨国的）、transatlántico（跨大西洋的）。" },
+                        { "w": "canal digital", "m": "数字渠道", "ejemplo": "Millones de españoles incorporan el canal digital a su rutina diaria.", "analisis": "canal（渠道）+ digital（数字的），指通过互联网进行销售或沟通的途径。在商业语境中与 canal físico（实体渠道）相对。常见搭配：incorporar el canal digital（纳入数字渠道）、vender por el canal digital（通过数字渠道销售）。理解 canal 的「渠道」义是关键，区别于「运河」本义。" },
+      { "w": "comercio transfronterizo", "m": "跨境贸易（指跨越国境的商品或服务交易，涵盖企业与消费者等各类主体）", "ejemplo": "El comercio transfronterizo avanza con fuerza entre los consumidores españoles.", "analisis": "transfronterizo 由前缀 trans-（跨越）+ frontera（国境）+ 后缀 -izo 构成，指「跨越国境的」。comercio transfronterizo 指跨越国境的商品或服务交易，涵盖企业与消费者等各类主体；在本文中主要指西班牙消费者购买其他欧盟国家商品。词根 trans- 表示「穿越」，同类词有 transnacional（跨国的）、transatlántico（跨大西洋的）。" },
       { "w": "tejido empresarial", "m": "企业结构；商业生态", "ejemplo": "La digitalización de las pymes es una de las asignaturas pendientes del tejido empresarial español.", "analisis": "tejido 本义为「织物」，引申为「结构、组织」，tejido empresarial 指一个国家或地区的企业整体结构。常见搭配：fortalecer el tejido empresarial（强化企业结构）、tejido productivo（生产结构）。是典型的隐喻用法，DELE B1/B2 常考对引申义的理解。" },
-      { "w": "asignatura pendiente", "m": "未完成的功课；待解决的问题", "ejemplo": "La digitalización de las pymes es una asignatura pendiente del tejido empresarial.", "analisis": "字面义为「未通过的科目」，是西语中常用的比喻表达，引申为「尚未解决、亟待处理的问题」。常见搭配：ser una asignatura pendiente（是待解决的问题）、tener asignaturas pendientes（有未竟之事）。理解其比喻义而非字面义，是阅读理解的关键考点。" },
+      { "w": "asignatura pendiente", "m": "未完成的功课；待解决的问题", "ejemplo": "La digitalización de las pymes es una de las asignaturas pendientes del tejido empresarial español.", "analisis": "字面义为「未通过的科目」，是西语中常用的比喻表达，引申为「尚未解决、亟待处理的问题」。常见搭配：ser una asignatura pendiente（是待解决的问题）、tener asignaturas pendientes（有未竟之事）。理解其比喻义而非字面义，是阅读理解的关键考点。" },
       { "w": "brecha", "m": "差距；鸿沟", "ejemplo": "El Gobierno impulsa programas de formación para cerrar esta brecha digital.", "analisis": "名词 brecha 本义为「裂缝、缺口」，引申为「差距、鸿沟」。常见搭配：brecha digital（数字鸿沟）、cerrar la brecha（弥合差距）、brecha salarial（薪酬差距）。是社会与经济议题的高频词，常与 cerrar（弥合）或 ampliar（扩大）连用。" },
       { "w": "devolución", "m": "退货；退还", "ejemplo": "Algunas tiendas registran tasas de devolución superiores al treinta por ciento.", "analisis": "名词 devolución 源自动词 devolver（归还、退回），在电商语境中指「退货」。常见搭配：política de devolución（退货政策）、devolución gratuita（免费退货）、solicitar una devolución（申请退货）。与 reembolso（退款）相关但不同：devolución 指退回商品，reembolso 指退回款项。" },
-      { "w": "huella ecológica", "m": "生态足迹；环境足迹", "ejemplo": "Las empresas buscan alternativas más sostenibles para reducir su huella ecológica.", "analisis": "huella（足迹）+ ecológica（生态的），指人类活动对环境造成的影响。常见搭配：reducir la huella ecológica（减少生态足迹）、huella de carbono（碳足迹）。是环境议题的核心术语，理解 huella 的「足迹」引申为「影响」是关键。" }
+      { "w": "huella ecológica", "m": "生态足迹；环境足迹", "ejemplo": "Las empresas buscan alternativas más sostenibles para reducir su huella ecológica.", "analisis": "huella（足迹）+ ecológica（生态的），指人类活动对环境造成的影响。常见搭配：reducir la huella ecológica（减少生态足迹）、huella de carbono（碳足迹）。是环境议题的核心术语，理解 huella 的「足迹」引申为「影响」是关键。" }, {"w": "juego de suma cero", "m": "零和博弈；零和游戏", "ejemplo": "La convivencia entre el comercio físico y el online no tiene por qué ser un juego de suma cero.", "analisis": "源自博弈论的固定表达：一方所得恰为另一方所失，总和为零。常见搭配 no ser un juego de suma cero（不是零和游戏）、lógica de suma cero（零和思维）。文中指实体商业与电商可以共赢、并非你死我活；经济评论高频短语，B1 阅读需识别其比喻用法。"}
     ],
     "quiz": [
       { "q": "¿Cuál fue la facturación del comercio electrónico en España en 2025?", "opts": ["108.700 millones de euros", "114.800 millones de euros", "120.000 millones de euros", "95.000 millones de euros"], "ans": 1, "es": "El párrafo 1 dice: \"una facturación de 114.800 millones de euros\". La respuesta correcta es B.", "zh": "第 1 段说：\"una facturación de 114.800 millones de euros\"（营业额 1148 亿欧元），故选 B。108.700 是 B2C 板块的数字。" },
@@ -267,16 +264,12 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>现在完成时与过去时对比</b>（ha pasado / alcanzó / creció / registró）叙述演变；<b>被动与无人称</b>（se ha trasladado / se ha convertido / se ha sumado）；<b>虚拟式</b>（para que los hogares puedan / es necesario que）；<b>让步与转折</b>（sin embargo / en cualquier caso / mientras que / en definitiva）；<b>条件与目的</b>（si los costes recaen / de modo que / para combatir）；<b>高级社会词汇</b>（pobreza energética / descarbonización / autoconsumo / vulnerables）。",
     "hardWords": [
-      { "w": "pobreza energética", "m": "能源贫困", "ejemplo": "Millones de familias con rentas bajas caen en una situación de pobreza energética.", "analisis": "pobreza（贫困）+ energética（能源的），指家庭难以负担维持基本生活所需的能源（供暖、照明、用电）的状况。是近年社会政策领域的核心概念。常见搭配：combatir la pobreza energética（对抗能源贫困）、situación de pobreza energética（能源贫困状况）。区别于 pobreza（贫困）的一般概念，它特指能源维度的匮乏。" },
-      { "w": "factura de la luz", "m": "电费账单", "ejemplo": "La factura media de la luz alcanzó los 84,40 euros al mes por hogar.", "analisis": "口语化表达，factura（账单）+ de la luz（电），指用户需要缴纳的电费。luz 本义为「光」，在西语口语中常代指「电」（如 pagar la luz = 交电费）。与 recibo de la luz（电费单）同义。理解 luz 的「电」这一转义是关键，DELE 常考口语表达。" },
-      { "w": "suministro", "m": "供应；供给", "ejemplo": "El operador activó medidas para reforzar la estabilidad del suministro eléctrico.", "analisis": "名词 suministro 源自动词 suministrar（供应、提供），指向用户提供能源、水、气等服务。常见搭配：suministro eléctrico（电力供应）、corte de suministro（中断供应）、garantizar el suministro（保障供应）。在能源语境中是高频词，理解其「供应」义即可。" },
-      { "w": "encarecimiento", "m": "涨价；价格上升", "ejemplo": "Varios factores explican este encarecimiento de la electricidad.", "analisis": "名词 encarecimiento 源自动词 encarecer（使变贵），由 en-（使）+ caro（贵）+ -cimiento 构成，指价格上涨的过程。常见搭配：encarecimiento de la energía（能源涨价）、encarecimiento de la vida（生活成本上升）。反义词为 abaratamiento（降价）。是经济新闻高频词。" },
+                        { "w": "encarecimiento", "m": "涨价；价格上升", "ejemplo": "Varios factores explican este encarecimiento de la electricidad.", "analisis": "名词 encarecimiento 源自动词 encarecer（使变贵），由 en-（使）+ caro（贵）+ -cimiento 构成，指价格上涨的过程。常见搭配：encarecimiento de la energía（能源涨价）、encarecimiento de la vida（生活成本上升）。反义词为 abaratamiento（降价）。是经济新闻高频词。" },
       { "w": "apagón", "m": "停电；大停电", "ejemplo": "Tras el gran apagón que sufrió España en abril, el operador activó medidas extraordinarias.", "analisis": "名词 apagón 源自动词 apagar（熄灭、关闭），指突然的大规模停电。常见搭配：apagón general（全面停电）、sufrir un apagón（遭遇停电）、apagón eléctrico（电力中断）。与 corte de luz（停电）近义，但 apagón 多指大规模、突发性的停电事故。" },
-      { "w": "bono social", "m": "社会补贴", "ejemplo": "El bono social eléctrico ofrece un descuento sobre la factura a los consumidores vulnerables.", "analisis": "bono（补贴券、津贴）+ social（社会的），指政府为弱势群体提供的优惠或补贴。文中指 bono social eléctrico（社会电力补贴），即对电费的减免。常见搭配：solicitar el bono social（申请社会补贴）、beneficiario del bono social（补贴受益人）。是西班牙社会福利制度的专有名词。" },
-      { "w": "vulnerable", "m": "弱势的；脆弱的", "ejemplo": "El descuento está dirigido a los consumidores vulnerables con rentas bajas.", "analisis": "形容词 vulnerable 指「易受伤害的、缺乏保障的」。在社会政策语境中，consumidores vulnerables（弱势消费者）、hogares vulnerables（弱势家庭）是高频搭配。名词为 vulnerabilidad（弱势、脆弱性）。常与 proteger（保护）、afectar（影响）连用，是 B2 社会议题核心词汇。" },
+            { "w": "vulnerable", "m": "弱势的；脆弱的", "ejemplo": "El descuento está dirigido a los consumidores vulnerables con rentas bajas.", "analisis": "形容词 vulnerable 指「易受伤害的、缺乏保障的」。在社会政策语境中，consumidores vulnerables（弱势消费者）、hogares vulnerables（弱势家庭）是高频搭配。名词为 vulnerabilidad（弱势、脆弱性）。常与 proteger（保护）、afectar（影响）连用，是 B2 社会议题核心词汇。" },
       { "w": "descarbonización", "m": "去碳化；脱碳", "ejemplo": "España aspira a liderar la descarbonización gracias a sus recursos renovables.", "analisis": "名词 descarbonización 由前缀 des-（去除）+ carbono（碳）+ -ización 构成，指减少或消除二氧化碳排放的过程，是应对气候变化的核心概念。常见搭配：proceso de descarbonización（去碳进程）、objetivos de descarbonización（脱碳目标）。理解构词（des- + carbono）即可掌握。" },
       { "w": "autoconsumo", "m": "自发自用", "ejemplo": "El autoconsumo fotovoltaico permite a las familias reducir su factura eléctrica.", "analisis": "名词 autoconsumo 由前缀 auto-（自身）+ consumo（消费）构成，指家庭或企业自行生产并消费能源（尤指太阳能）。常见搭配：autoconsumo fotovoltaico（光伏自发自用）、instalación de autoconsumo（自发自用装置）。是能源转型议题的高频新词，前缀 auto- 表「自己」。" },
-      { "w": "desincentivar", "m": "抑制；使失去动力", "ejemplo": "Unos precios elevados desincentivan la adopción de tecnologías limpias.", "analisis": "动词 desincentivar 由前缀 des-（否定）+ incentivar（激励）构成，意为「抑制、打消积极性」。常见搭配：desincentivar la inversión（抑制投资）、desincentivar el consumo（抑制消费）。反义词为 incentivar（激励）、fomentar（促进）。掌握 des- 前缀的否定义有助于理解整组反义词。" }
+      { "w": "desincentivar", "m": "抑制；使失去动力", "ejemplo": "Unos precios elevados desincentivan la adopción de tecnologías limpias.", "analisis": "动词 desincentivar 由前缀 des-（否定）+ incentivar（激励）构成，意为「抑制、打消积极性」。常见搭配：desincentivar la inversión（抑制投资）、desincentivar el consumo（抑制消费）。反义词为 incentivar（激励）、fomentar（促进）。掌握 des- 前缀的否定义有助于理解整组反义词。" }, {"w": "bien de primera necesidad", "m": "生活必需品", "ejemplo": "La Organización de Consumidores y Usuarios recuerda que la electricidad es un bien de primera necesidad y reclama que se grave con un tipo reducido, del diez o incluso del cinco por ciento, en lugar del veintiuno por ciento actual.", "analisis": "bien 在此指「物品、商品」，primera necesidad 即「首要必需」，指食品、电力等不可或缺的基本生活物资与服务。常见搭配 bienes de primera necesidad（生活必需品）、productos de primera necesidad（必需品）。文中消费者组织以此论证电价应享低税率；法律与经济文本中常与 tipo reducido（低档税率）连用。"}, {"w": "red de distribución", "m": "配电网；配送网络", "ejemplo": "Es necesario, defienden, reformar el mercado eléctrico para reducir la dependencia del gas, invertir en redes de distribución y fomentar el autoconsumo, de modo que los hogares produzcan parte de su propia energía.", "analisis": "red 指网络系统，distribución 为分配、配送。电力语境中指将电能从输电网送至千家万户的配电网络。常见搭配 redes de distribución eléctrica（配电网）、invertir en redes（投资电网）。文中与减少天然气依赖、推广自发自用并列为电力改革方向；注意 red 还可指互联网、交通网等，需按语境定指。"}
     ],
     "quiz": [
       { "q": "¿Cuánto creció el precio de la electricidad para los hogares españoles en 2025?", "opts": ["Casi un cinco por ciento", "Casi un diez por ciento", "Casi un veinte por ciento", "Casi un cincuenta por ciento"], "ans": 1, "es": "El párrafo 1 dice: \"creció casi un diez por ciento en un año\". La respuesta correcta es B.", "zh": "第 1 段说：\"creció casi un diez por ciento en un año\"（一年内上涨近 10%），故选 B。" },

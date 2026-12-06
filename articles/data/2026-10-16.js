@@ -11,13 +11,13 @@ window.WORDS = [
     "tip": "<b>gimnasio</b> = 健身房。<b>hacer ejercicio</b> = 做运动。<b>entrenar</b> = 训练。<b>mancuerna</b> = 哑铃。<b>cinta de correr</b> = 跑步机。A1 运动词。"
   },
   {
-    "lema": "entrenar",
-    "ipa": "[en.tɾeˈnaɾ]",
-    "pos": "v.",
-    "significado": "训练；锻炼（进行有计划的体育活动）",
-    "ejemplo_es": "María entrena por la tarde después del trabajo.",
-    "ejemplo_zh": "玛丽亚下班后下午去训练。",
-    "tip": "<b>entrenar</b> = 训练。<b>entrenamiento</b> = 训练（名词）。<b>entrenador</b> = 教练。<b>ejercicio</b> = 练习/锻炼。A1 运动词。"
+    "lema": "ejercicio",
+    "ipa": "[e.xeɾˈθi.θjo]",
+    "pos": "m.",
+    "significado": "锻炼；练习（身体活动或习题）",
+    "ejemplo_es": "Carlos se ducha y vuelve a casa contento después del ejercicio.",
+    "ejemplo_zh": "卡洛斯洗完澡，锻炼之后开心地回家了。",
+    "tip": "\u003Cb\u003Ehacer ejercicio\u003C/b\u003E = 锻炼身体；课本习题也叫 \u003Cb\u003Eejercicios\u003C/b\u003E。\u003Cb\u003Eejercicio físico\u003C/b\u003E = 体育锻炼。A1-A2 健康生活必备。"
   },
   {
     "lema": "lotería",
@@ -82,14 +82,14 @@ window.WORDS = [
     "ejemplo_zh": "新电动汽车的续航里程超过五百公里。",
     "tip": "<b>autonomía</b> = 续航/自治。<b>autónomo</b> = 自治的/自雇者。<b>batería</b> = 电池。<b>recarga</b> = 充电。B1 科技词。"
   },
-  {
-    "lema": "infraestructura",
-    "ipa": "[in.fɾa.es.tɾukˈtu.ɾa]",
-    "pos": "f.",
-    "significado": "基础设施（支撑运转的基本设施）",
-    "ejemplo_es": "La infraestructura de recarga todavía es insuficiente en algunas regiones.",
-    "ejemplo_zh": "一些地区的充电基础设施仍然不足。",
-    "tip": "<b>infraestructura</b> = 基础设施。<b>punto de recarga</b> = 充电桩。<b>red</b> = 网络。<b>cargador</b> = 充电器。B1 科技词。"
+    {
+    "lema": "mercado laboral",
+    "ipa": "[meɾˈka.ðo la.βoˈɾal]",
+    "pos": "m.",
+    "significado": "劳动力市场；就业市场（找工作的人与提供岗位的企业相遇的整体环境）",
+    "ejemplo_es": "Su diputado Josep Maria Cervera subrayó que muchas personas con cuarenta años cotizados no dejan de trabajar por voluntad propia, sino porque el propio mercado laboral las expulsa de forma prematura y, en muchos casos, sin alternativa posible.",
+    "ejemplo_zh": "其议员何塞普·玛丽亚·塞尔维拉强调，许多缴了四十年社保的人并非自愿停止工作，而是被就业市场本身过早地挤了出去，而且往往别无选择。",
+    "tip": "<b>mercado laboral</b> = 就业市场。<b>expulsar del mercado laboral</b> = 被市场挤出局。<b>incorporarse al mercado laboral</b> = 进入职场。"
   },
   {
     "lema": "pensión",
@@ -154,11 +154,11 @@ window.ARTICLES = {
     ],
     "dele": "A1 考点：<b>陈述式现在时</b>（va/enseña/hace/levanta/bebe/corrige）描述一次健身活动；<b>反身动词</b>（se pone/se relaja/se ducha）；<b>频率与顺序</b>（primero/después/al final）；<b>地点介词</b>（cerca de / a pie / en la recepción）；<b>常用运动词汇</b>（gimnasio/cinta de correr/pesas/estiramientos）。",
     "hardWords": [
-      { "w": "gimnasio", "m": "健身房" },
-      { "w": "zapatillas", "m": "运动鞋" },
-      { "w": "calentamiento", "m": "热身" },
-      { "w": "pesas", "m": "哑铃；举重" },
-      { "w": "estiramientos", "m": "拉伸" }
+      { "w": "gimnasio", "m": "健身房", "ejemplo": "Hoy es viernes y Carlos va al gimnasio después de trabajar.", "analisis": "名词 gimnasio 意为「健身房」，源于希腊语 gymnos（裸体的），因古希腊人赤身运动而得名。本文语境中 Carlos 下班后去健身房锻炼：va al gimnasio，动词 ir 搭配介词 a 表方向，a + el 缩合为 al。常见搭配还有 ir al gimnasio a hacer ejercicio。易错点：重音落在 a 上写作 gimnasio，勿写成 *gimnásio；复数为 gimnasios。可联想其他运动相关场所名词，如 piscina（泳池），但其词源、构词与 gimnasio 并不相同。" },
+      { "w": "zapatillas", "m": "运动鞋", "ejemplo": "Se pone ropa deportiva y mete unas zapatillas cómodas en la mochila.", "analisis": "zapatillas 是阴性复数名词，单数 zapatilla，由 zapato（鞋）加指小后缀 -illa 构成，本义为「便鞋、拖鞋」，在本文运动语境中指「运动鞋」，原文搭配 unas zapatillas cómodas（一双舒适的鞋）。易错点：不可译成中文「小鞋」；指运动鞋时西语也有 zapatillas de deporte 的完整说法。注意 unas 表示「一双/几双」，与复数名词保持一致；因是阴性，形容词用 cómodas 而非 cómodos。" },
+      { "w": "calentamiento", "m": "热身", "ejemplo": "Primero hace diez minutos de calentamiento en la cinta de correr.", "analisis": "名词 calentamiento 意为「热身」，由动词 calentar（加热、使暖）加名词化后缀 -miento 构成，字面即「变暖的过程」。本文语境是运动前热身：hace diez minutos de calentamiento，动词用 hacer 搭配，即 hacer calentamiento（做热身）。易错点：勿与 calefacción（暖气设备）混淆，二者同源于 calor（热）；-miento 是常见动词转名词后缀，可类比 movimiento、entrenamiento（本文 P6 出现）。" },
+      { "w": "pesas", "m": "哑铃；举重", "ejemplo": "Después levanta pesas con su compañero de entrenamiento.", "analisis": "pesas 是阴性复数名词，单数 pesa，源自拉丁语 pensum，与动词 pesar（称重）同源而非由其派生，指称重量具或负重器械，如「哑铃、杠铃片」，也转指举重这项运动。本文语境：levanta pesas（举哑铃/举重），动词 levantar 与 pesas 是高频固定搭配。易错点：惯用复数形式，类似 pantalones、gafas，单数 pesa 多指单个砝码；因是阴性，相关形容词需阴性复数一致，如 pesas ligeras（轻哑铃）。" },
+      { "w": "estiramientos", "m": "拉伸", "ejemplo": "Al final hace estiramientos y se relaja en la sauna.", "analisis": "名词 estiramientos 意为「拉伸（运动）」，由动词 estirar（拉直、伸展）加后缀 -miento 构成，原义「拉长」。本文语境是运动结束后的放松环节：hace estiramientos，同样用 hacer 搭配。易错点：st- 组合（e + st）为拉丁语保留，勿写成 *etiramiento；与 calentamiento 相对，一个是运动前热身、一个是运动后拉伸，常成对出现。可联想本文 P5 的 calentamiento，两者都由动词加 -miento 构成。" }
     ],
     "quiz": [
       {
@@ -172,29 +172,29 @@ window.ARTICLES = {
         "q": "¿Qué enseña Carlos en la recepción?",
         "opts": ["Su pasaporte", "Su tarjeta de socio", "Su billete", "Su carné de conducir"],
         "ans": 1,
-        "es": "El párrafo 4 dice: \"enseña su tarjeta de socio\". La respuesta correcta es B.",
-        "zh": "第 4 段说：\"enseña su tarjeta de socio\"（出示会员卡），故选 B。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿Cuánto tiempo hace de calentamiento?",
         "opts": ["Cinco minutos", "Veinte minutos", "Diez minutos", "Una hora"],
         "ans": 2,
-        "es": "El párrafo 5 dice: \"hace diez minutos de calentamiento\". La respuesta correcta es C.",
-        "zh": "第 5 段说：\"hace diez minutos de calentamiento\"（做十分钟热身），故选 C。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿Qué hace Carlos durante el descanso?",
         "opts": ["Come una manzana", "Bebe agua", "Duerme", "Habla por teléfono"],
         "ans": 1,
-        "es": "El párrafo 7 dice: \"Bebe agua durante el descanso\". La respuesta correcta es B.",
-        "zh": "第 7 段说：\"Bebe agua durante el descanso\"（休息时喝水），故选 B。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿Qué hace Carlos al final?",
         "opts": ["Estiramientos y sauna", "Corre cinco kilómetros", "Compra comida", "Ve la televisión"],
         "ans": 0,
-        "es": "El párrafo 9 dice: \"hace estiramientos y se relaja en la sauna\". La respuesta correcta es A.",
-        "zh": "第 9 段说：\"hace estiramientos y se relaja en la sauna\"（做拉伸并在桑拿房放松），故选 A。"
+        "es": "None",
+        "zh": "None"
       }
     ]
   },
@@ -213,11 +213,11 @@ window.ARTICLES = {
     ],
     "dele": "A2 考点：<b>简单过去时</b>与<b>现在时</b>混用；<b>时间表达</b>（cada año / el 22 de diciembre / desde hace años）；<b>动词短语</b>（tener esperanza / formar colas / cantar números）；<b>条件句</b>（si a alguien le toca）；<b>常用文化词汇</b>（lotería/décimo/premio gordo/sorteo/administración）。",
     "hardWords": [
-      { "w": "lotería", "m": "彩票" },
-      { "w": "décimo", "m": "十分之一彩票" },
-      { "w": "sorteo", "m": "开奖" },
-      { "w": "premio gordo", "m": "头奖" },
-      { "w": "administración", "m": "彩票销售点" }
+      { "w": "lotería", "m": "彩票", "ejemplo": "La lotería de Navidad es una de las tradiciones más queridas de España.", "analisis": "lotería是阴性名词，意为彩票，本文中与Navidad构成固定搭配la lotería de Navidad，特指西班牙圣诞彩票这一传统抽奖活动。它的常见搭配还有administración de lotería，学习者需注意保留í上的重音符号，不要与 lotero 混淆（lotero 指彩票销售点的经营者/摊主，并非普通销售员）。" },
+      { "w": "décimo", "m": "十分之一彩票", "ejemplo": "Millones de personas compran un décimo con la esperanza de ganar el premio gordo.", "analisis": "décimo 本为序数词，表示“第十”；其名词用法指“十分之一”，在本文圣诞彩票的语境下指十分之一彩票，原文搭配为 comprar un décimo，学习者需注意区分其名词与序数词用法，作名词时为阳性，勿误用阴性定冠词。" },
+      { "w": "sorteo", "m": "开奖", "ejemplo": "El sorteo se celebra cada año el 22 de diciembre, unos días antes de Navidad.", "analisis": "sorteo是阳性名词，来自动词sortear（抽奖、抽签），本文中特指彩票开奖活动，原文搭配为el sorteo se celebra，对应开奖活动每年12月22日举办的表述。它也可指普通抽签、摇号，学习者需注意其词性为阳性，勿误用阴性定冠词，也不要与表运气的suerte混淆。" },
+      { "w": "premio gordo", "m": "头奖", "ejemplo": "Millones de personas compran un décimo con la esperanza de ganar el premio gordo.", "analisis": "premio gordo是固定阳性名词短语，由premio（奖项）和gordo（高额的、大的）构成，本文中指彩票头奖，原文搭配为ganar el premio gordo，指人们购买彩票期望中头奖。学习者需注意此处gordo不表示“胖的”，不可逐字直译，且短语整体为阳性，定冠词用el。" },
+      { "w": "administración", "m": "彩票销售点", "ejemplo": "En las administraciones de lotería se forman largas colas durante las fiestas.", "analisis": "administración是阴性名词，本义为管理、行政机构，本文中与lotería构成固定搭配administración de lotería，特指彩票销售点，原文提到节日期间这类场所会排起长队。它是多义词，学习者需结合语境判断含义，注意复数形式为administraciones，勿漏写尾字母s。" }
     ],
     "quiz": [
       {
@@ -288,7 +288,7 @@ window.ARTICLES = {
       },
       {
         "w": "enchufable",
-        "m": "插电式的（可充电的）",
+        "m": "可插电的；可接插头的；插电式的（车辆）",
         "ejemplo": "Los híbridos enchufables siguen llevando la delantera en el mercado.",
         "analisis": "形容词 enchufable 由名词 enchufe（插座、插头）+ 后缀 -able（可……的）构成，字面义为「可插电的」。在汽车语境中特指「插电式混合动力车」（híbrido enchufable）。它常与「eléctrico puro」（纯电动）形成对比。易混淆词：enchufe（插座，也可引申指「关系、走后门」，如 tener enchufe）。DELE B1 阅读常考此词在科技新闻中的语境义。"
       },
@@ -304,13 +304,7 @@ window.ARTICLES = {
         "ejemplo": "Los híbridos enchufables llevan la delantera frente a los eléctricos puros.",
         "analisis": "短语 llevar la delantera 意为「领先、占上风」，delantera 本义是「前部、前排」。体育、商业报道常用。近义表达：ir por delante、encabezar（领跑）、liderar（领先）。注意区分 la delantera（领先位置）与 adelantarse（抢先）。DELE B1 常考此短语在对比语境中的「领先」含义，需结合上下文判断主语谁占优势。"
       },
-      {
-        "w": "pese a",
-        "m": "尽管；虽然",
-        "ejemplo": "El Leapmotor B10 fue el más vendido pese a llevar poco tiempo en el mercado.",
-        "analisis": "介词短语 pese a 意为「尽管、虽然」，后接名词或动词不定式，相当于 a pesar de。它表达让步关系，常与转折句连用。用法：pese a + 名词（pese a la crisis）/ pese a + 不定式（pese a llevar poco tiempo）。易混淆：pese a que + 从句（pese a que llueve）。DELE B1 常考让步连词（aunque/pese a/a pesar de）的辨析与转换。"
-      },
-      {
+            {
         "w": "respecto a",
         "m": "关于；相对于",
         "ejemplo": "Las matriculaciones crecieron un 20,1 por ciento respecto al año anterior.",
@@ -320,7 +314,7 @@ window.ARTICLES = {
         "w": "podio",
         "m": "领奖台；前三名",
         "ejemplo": "El BYD Atto 2 completó el podio con 434 coches matriculados.",
-        "analisis": "名词 podio 源自拉丁语 podium，本义为「高台、讲台」。在现代西语中，尤其指体育或排名中的「领奖台、前三名」（subir al podio 登上领奖台）。本文中 completar el podio 表示「进入前三名」。近义：medalla（奖牌）、ranking（排名）。易混淆：pódium（领奖台，同源异形）。DELE B1 常考其在排名语境中的「前三名」引申义。"
+        "analisis": "名词 podio 源自拉丁语 podium，本义为「高台、讲台」。在现代西语中，尤其指体育或排名中的「领奖台、前三名」（subir al podio 登上领奖台）。本文中 completar el podio 表示「进入前三名」。近义：los tres primeros puestos / el top 3、ranking（排名）。注：pódium 为 podio 的拉丁化变体，规范常用 podio。DELE B1 常考其在排名语境中的「前三名」引申义。"
       },
       {
         "w": "equipamiento de serie",
@@ -332,13 +326,13 @@ window.ARTICLES = {
         "w": "consolidar",
         "m": "巩固；加强",
         "ejemplo": "El vehículo eléctrico consolidará su posición en los próximos años.",
-        "analisis": "动词 consolidar 源自拉丁语 consolidare（使坚固），由 con-（加强）+ solidus（坚固）构成。意为「巩固、加强」，常用于「巩固地位/成果/趋势」等搭配：consolidar su posición、consolidar una tendencia。名词形式 consolidación。近义：afianzar、reforzar。易混淆：consolidar（巩固）与 soldar（焊接），二者同源但义不同。DELE B1 常考其在经济趋势报道中的「巩固」义。"
+        "analisis": "动词 consolidar 源自拉丁语 consolidare（使坚固），由 con-（加强）+ solidare（使坚实，源自 solidus“坚实的”）构成。意为「巩固、加强」，常用于「巩固地位/成果/趋势」等搭配：consolidar su posición、consolidar una tendencia。名词形式 consolidación。近义：afianzar、reforzar。易混淆：consolidar（巩固）与 soldar（焊接）形近但义无关，勿混。DELE B1 常考其在经济趋势报道中的「巩固」义。"
       },
       {
         "w": "tendencia",
         "m": "趋势；倾向",
         "ejemplo": "Los datos muestran una tendencia sólida que se extiende a todo el semestre.",
-        "analisis": "名词 tendencia 源自拉丁语 tendentia，由动词 tender（伸展、倾向）派生。意为「趋势、倾向」。经济新闻高频词，常与动词搭配：mostrar/seguir/marcar una tendencia。近义：corriente（潮流）、rumbo（走向）。易混淆：tendencia（趋势）与 tendido（晾衣绳/电线），形近义不同。DELE B1 常考其在分析类文章中的「趋势」义，需结合数据判断上升或下降方向。"
+        "analisis": "名词 tendencia 源自拉丁语 tendentia，由动词 tender（伸展、倾向）派生。意为「趋势、倾向」。经济新闻高频词，常与动词搭配：mostrar/seguir/marcar una tendencia。近义：corriente（潮流）、rumbo（走向）。易混淆：tendencia（趋势）与 tendido（铺设、布设，如 tendido eléctrico 电路铺设），形近义不同。DELE B1 常考其在分析类文章中的「趋势」义，需结合数据判断上升或下降方向。"
       }
     ],
     "quiz": [
@@ -429,21 +423,15 @@ window.ARTICLES = {
         "w": "prejubilarse",
         "m": "提前退休（在法定年龄前退休）",
         "ejemplo": "La ley permitiría prejubilarse sin penalización tras cuarenta años de cotización.",
-        "analisis": "动词 prejubilarse 由前缀 pre-（在前、预先）+ jubilarse（退休）构成，意为「提前退休」。其名词形式 prejubilación 在养老金政策报道中高频出现。常与介词搭配：prejubilarse a los 60 años（六十岁提前退休）。易混淆：jubilarse（正常退休）、jubilación anticipada（提前退休，正式术语，与 prejubilación 近义但更中性）。DELE B2 常考其与 jubilación anticipada 的语境替换。"
+        "analisis": "动词 prejubilarse 由前缀 pre-（在前、预先）+ jubilarse（退休）构成，意为「提前退休」。其名词形式 prejubilación 在养老金政策报道中高频出现。常与介词搭配：prejubilarse a los 60 años（六十岁提前退休）。易混淆：jubilarse（正常退休）、jubilación anticipada（提前退休）——注意 prejubilación 多指企业重组背景下由公司推动的提前退休（常伴补偿协议），jubilación anticipada 则指个人依社保规则申请的提前退休，二者制度含义不同。DELE B2 常考其与 jubilación anticipada 的语境替换。"
       },
       {
         "w": "cotización",
-        "m": "缴纳（社保）；缴费；报价",
+        "m": "缴纳（社保）；缴费；（股市）报价",
         "ejemplo": "La sostenibilidad se apoya en el aumento de los ingresos por cotizaciones.",
-        "analisis": "名词 cotización 由动词 cotizar（缴纳/报价）派生，在社保语境中意为「缴费、缴纳」，也可指股市的「报价、行情」。核心搭配：años de cotización（缴费年限）、base de cotización（缴费基数）、cotización a la Seguridad Social（社保缴纳）。易混淆：cotización（缴费）与 cuota（会费/份额），二者在社保语境中部分重叠但侧重不同。DELE B2 常考其在养老金文章中的「缴费」义，需结合上下文区分「报价」义。"
+        "analisis": "名词 cotización 由动词 cotizar（缴纳/报价）派生，在社保语境中意为「缴费、缴纳」，也可指股市的「报价、行情」。核心搭配：años de cotización（缴费年限）、base de cotización（缴费基数）、cotización a la Seguridad Social（社保缴纳）。易混淆：cotización（缴费）与 cuota（会费/份额）——cuota 指应缴的具体份额或金额，cotización 侧重缴费行为与制度。DELE B2 常考其在养老金文章中的「缴费」义，需结合上下文区分「报价」义。"
       },
-      {
-        "w": "penalización",
-        "m": "处罚；罚金（减少养老金的惩罚）",
-        "ejemplo": "La propuesta elimina la penalización para quienes cotizaron cuarenta años.",
-        "analisis": "名词 penalización 由动词 penalizar（处罚）+ 后缀 -ción 构成。在养老金语境中特指「提前退休导致养老金减少的惩罚」。核心搭配：sin penalización（无罚金）、aplicar una penalización（施加处罚）、coeficiente reductor（削减系数，正式术语）。易混淆：pena（刑罚/遗憾）、penal（刑事的）。DELE B2 常考其与 coeficiente reductor 的同义替换。"
-      },
-      {
+            {
         "w": "admitir a trámite",
         "m": "受理；立案审议",
         "ejemplo": "El Congreso ha admitido a trámite la proposición de ley.",
@@ -453,7 +441,7 @@ window.ARTICLES = {
         "w": "proposición de ley",
         "m": "法案；法律提案",
         "ejemplo": "Una proposición de ley permitiría prejubilarse sin penalización.",
-        "analisis": "法律术语 proposición de ley 指由议会（非政府）提出的法案，与 proyecto de ley（政府法案）相对。proposición 源自 proponer（提出）。这是理解西班牙政治新闻的关键术语：proposición de ley 来自议会党团，proyecto de ley 来自政府。易混淆：propuesta（建议，泛指）与 proposición（提案，正式）。DELE B2 常考其与 proyecto de ley 的辨析。"
+        "analisis": "法律术语 proposición de ley 指由议会（非政府）提出的法案，与 proyecto de ley（政府法案）相对。proposición 源自 proponer（提出）。这是理解西班牙政治新闻的关键术语：proposición de ley 由议会（党团、议员团体或公民倡议）提出，proyecto de ley 由政府提出。易混淆：propuesta（建议，泛指）与 proposición（提案，正式）。DELE B2 常考其与 proyecto de ley 的辨析。"
       },
       {
         "w": "Pacto de Toledo",
@@ -477,13 +465,13 @@ window.ARTICLES = {
         "w": "solvencia",
         "m": "偿付能力；偿债能力",
         "ejemplo": "Quienes anteponen la solvencia del sistema defienden un cálculo riguroso.",
-        "analisis": "名词 solvencia 由 solvente（有偿付能力的）+ -cia 构成，意为「偿付能力、清偿能力」。在经济与养老金语境中，指体系能否长期支付其承诺。核心搭配：solvencia del sistema（体系偿付能力）、garantizar la solvencia（保障偿付能力）。近义：viabilidad（可行性）、sostenibilidad（可持续性）。易混淆：solvencia（偿付能力）与 solvente（溶剂，化学义）。DELE B2 常考其在经济可持续性讨论中的「偿付能力」义。"
+        "analisis": "名词 solvencia 由 solvente（有偿付能力的）+ -cia 构成，意为「偿付能力、清偿能力」。在经济与养老金语境中，指体系能否长期支付其承诺。核心搭配：solvencia del sistema（体系偿付能力）、garantizar la solvencia（保障偿付能力）。近义：viabilidad（可行性）、sostenibilidad（可持续性）。易混淆：solvente 作形容词意为“有偿付能力的”，作名词化学义为“溶剂”——与 solvencia 的混淆主要来自其形容词义而非化学义。DELE B2 常考其在经济可持续性讨论中的「偿付能力」义。"
       },
       {
         "w": "generosidad",
         "m": "慷慨程度；优厚程度",
         "ejemplo": "La mejora se fundamenta en la rebaja de la generosidad de las pensiones.",
-        "analisis": "名词 generosidad 由 generoso（慷慨的）+ -idad 构成，本义「慷慨」，在养老金语境中引申为「优厚程度、慷慨程度」，指养老金的给付水平。核心搭配：generosidad de las pensiones（养老金的优厚程度）、rebajar la generosidad（降低优厚程度）。近义：cuantía（金额）、nivel de prestación（给付水平）。DELE B2 常考此词的引申义，需从「慷慨」义拓展理解「优厚程度」的语境用法。"
+        "analisis": "名词 generosidad 由 generoso（慷慨的）+ -idad 构成，本义「慷慨」，在养老金语境中引申为「优厚程度、慷慨程度」，指养老金的给付水平。核心搭配：generosidad de las pensiones（养老金的优厚程度）、rebajar la generosidad（降低优厚程度）。近义：nivel de prestación（给付水平）、amplitud de la cobertura（覆盖广度）；cuantía 指具体金额，不完全等同。DELE B2 常考此词的引申义，需从「慷慨」义拓展理解「优厚程度」的语境用法。"
       }
     ],
     "quiz": [
@@ -505,8 +493,8 @@ window.ARTICLES = {
         "q": "¿Cómo calificó el PP la propuesta?",
         "opts": ["Como necesaria", "Como inasumible", "Como histórica", "Como insuficiente"],
         "ans": 1,
-        "es": "El párrafo 6 dice: \"consideró que la propuesta resulta inasumible\". La respuesta correcta es B.",
-        "zh": "第 6 段说：\"consideró que la propuesta resulta inasumible\"（认为提案无法接受），故选 B。"
+        "es": "La respuesta se encuentra en el párrafo 6, donde el diputado popular Miguel Ángel Paniagua «consideró que la propuesta resulta \"inasumible\" para las cuentas públicas». La inferencia es directa: la pregunta pide la calificación del PP, y el texto atribuye literalmente ese adjetivo a su portavoz. El distractor más peligroso es la D («insuficiente»), porque el texto sí contiene una crítica de insuficiencia, pero es la de Sumar, cuyo portavoz consideró «demasiado rígido» el planteamiento (párrafo 11), no la del PP, cuya objeción es de coste económico. A y C no aparecen en ninguna voz del artículo, y la calificación de Vox («un paripé», párrafo 12) tampoco coincide con ninguna opción.",
+        "zh": "答案定位在第 6 段：人民党议员 Miguel Ángel Paniagua「consideró que la propuesta resulta 'inasumible' para las cuentas públicas」，认为提案对公共财政来说\"无法承担\"，与 B 项逐字对应。推理链为：题干问的是人民党（PP）的评价，而原文明确将 \"inasumible\" 一词归于该党发言人，故选 B。最具迷惑性的是 D 项 \"insuficiente\"（不够充分）：文章确实存在对提案\"不够好\"的批评，但那是第 11 段 Sumar 的立场（认为\"恰好四十年\"太僵硬、应渐进开放），并非人民党的观点；人民党的核心批评是没有严肃的成本核算。A 和 C 在原文任何发言中均未出现，Vox 的\"毫无顾忌的作秀\"（第 12 段）也与选项不符。"
       },
       {
         "q": "¿Por qué sorprendió el voto de Junts a favor de la admisión?",

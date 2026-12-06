@@ -185,24 +185,24 @@ window.ARTICLES = {
     "dele": "A1 考点：<b>陈述式现在时</b>（tiene/se levanta/mira/sale/lava/corta）描述去理发店的一天；<b>代词式动词</b>（levantarse/sentarse/cortarse）；<b>序数与时间表达</b>（a las diez / primero / después / al final）；<b>地点介词</b>（en/a/delante de/hasta）；<b>理发场景词汇</b>（pelo/peluquería/cortar/tijeras/espejo）。",
     "hardWords": [
       {
-        "w": "pelo",
-        "m": "头发"
+        "w": "peluquera",
+        "m": "女理发师（peluquero 的阴性形式）", "ejemplo": "La peluquera, una mujer muy amable, la saluda con una sonrisa.", "analisis": "名词，阴性。指理发师（女性），场所是 peluquería（理发店），两者只差词尾。本文 «La peluquera... le lava el pelo» 是理发师给她洗头。"
       },
       {
         "w": "peluquería",
-        "m": "理发店"
+        "m": "理发店", "ejemplo": "Hoy es sábado y Laura tiene una cita en la peluquería del barrio.", "analisis": "名词 peluquería 指理发店，来自 peluquero/peluquera（理发师）加后缀 -ía 表示场所，而 peluquero 源于 peluca（假发）。本文语境中 Laura tiene una cita en la peluquería del barrio，即预约了住处附近街区的理发店；店里的从业者称 la peluquera（女理发师），文中她 le lava el pelo、corta su pelo、le seca el pelo。易错点：peluquería 指店铺而非剪发的动作，剪发要说 corte de pelo；注意重音落在 -rí- 上。"
       },
       {
         "w": "cortar",
-        "m": "剪；切"
+        "m": "剪；切", "ejemplo": "Después, Laura se sienta delante del espejo y la peluquera corta su pelo con unas tijeras.", "analisis": "动词 cortar 意为剪、切、割，本文语境是剪头发：la peluquera corta su pelo con unas tijeras，并 Le corta unos diez centímetros。文中出现的 corte 是其名词形式（发型、剪裁），corto 是其形容词（短的），三者同源：cortar（动词）、corte（名词）、corto（形容词）。常见搭配 cortar el pelo（剪发）、cortar el pan（切面包）。易错点：表达“给自己剪发”常用 cortarse el pelo， 反身用法注意与 cortar el pelo a alguien（给他人剪发）区分。"
       },
       {
         "w": "tijeras",
-        "m": "剪刀"
+        "m": "剪刀", "ejemplo": "Después, Laura se sienta delante del espejo y la peluquera corta su pelo con unas tijeras.", "analisis": "名词 tijeras 指剪刀，虽然日常看是一体工具，西语中习惯用作复数形式（源自拉丁语 forfex 的复数 forfices），单数 tijera 多指剪刀中的一片或单支。文中 unas tijeras 即“一把剪刀”，搭配动词 cortar：corta su pelo con unas tijeras（用剪刀剪发）。计量常用 un par de tijeras。易错点：谓语动词用复数（las tijeras son nuevas），别按英语 scissors 误加 a；说“一把”不必直译 one，用 unas 即可。"
       },
       {
         "w": "espejo",
-        "m": "镜子"
+        "m": "镜子", "ejemplo": "Por la mañana se levanta temprano, desayuna y mira su pelo en el espejo.", "analisis": "名词 espejo 指镜子，源于拉丁语 speculum（源自动词 specere，看、观察），同源词有 Espejo 作姓氏及 especular（推测、思索）。本文语境中理发店里 espejo 出现三次：Laura 早晨 mira su pelo en el espejo，剪发时 se sienta delante del espejo，最后 la peluquera le enseña el resultado en el espejo。常见搭配 mirarse en el espejo（照镜子，反身动词）、delante del espejo（在镜子前）。易错点：j 在西语本土词中一律发 [x] 音，与重读音节位置无关；espejo 的重音在第二音节 pe（e-spe-jo）。"
       }
     ],
     "quiz": [
@@ -315,23 +315,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "tapa",
-        "m": "塔帕斯；下酒小吃"
+        "m": "塔帕斯；下酒小吃", "ejemplo": "Las tapas son una de las señas de identidad de la gastronomía española y mucho más que un simple aperitivo.", "analisis": "tapa为阴性名词，本文中指西班牙特色塔帕斯，是酒吧里搭配饮品供应的小份下酒小吃，原文提到它是西班牙美食的标志性符号，远不止普通开胃小吃。该词源自动词tapar（遮盖），雏形为盖在酒杯上的面包片，常见搭配ir de tapas，复数形式为tapas。"
       },
       {
         "w": "tapear",
-        "m": "吃塔帕斯；串吧"
+        "m": "吃塔帕斯；串吧", "ejemplo": "Ir de tapas, o tapear, es una costumbre social muy arraigada: los amigos pasan de bar en bar probando distintas especialidades.", "analisis": "tapear是由tapa加动词后缀-ear派生的不及物动词，本文中与ir de tapas含义相同，指逐店品尝塔帕斯、串吧的社交活动，是西班牙颇具代表性的休闲方式，常见搭配tapear por los bares，注意不要和词源相关的动词tapar（遮盖）混淆词义。"
       },
       {
         "w": "barra",
-        "m": "吧台"
+        "m": "吧台", "ejemplo": "En el norte, en cambio, es más común el pincho, una porción pequeña pinchada con un palillo y colocada sobre la barra.", "analisis": "barra为阴性名词，本文中指酒吧的吧台，原文提到西班牙北部的签子小吃pincho会放置在barra上。该词还有杆、条、长条面包等含义，常见搭配barra de bar、barra de pan，注意不要和表示酒吧场所的bar混淆。"
       },
       {
         "w": "pincho",
-        "m": "串；签子小吃"
+        "m": "串；签子小吃", "ejemplo": "En el norte, en cambio, es más común el pincho, una porción pequeña pinchada con un palillo y colocada sobre la barra.", "analisis": "pincho为阳性名词，本文中指西班牙北部常见的签子小吃，是用牙签插取、放置在吧台的小份餐食，词源来自动词pinchar（刺、插），也可指代牙签、穿刺物，常见搭配pincho de tortilla，注意其呈现形式与普通tapa有区别。"
       },
       {
         "w": "ración",
-        "m": "一份（较大份的）食物"
+        "m": "一份（较大份的）食物", "analisis": "ración为阴性名词，本文未直接出现该词，它通常指餐厅供应的分量较大、可供多人分享的餐食份，区别于本文提到的小份tapa，常见搭配una ración de patatas，复数形式为raciones，注意不要与泛指部分、一份的porción混淆。"
       }
     ],
     "quiz": [
@@ -344,8 +344,8 @@ window.ARTICLES = {
           "Un postre dulce"
         ],
         "ans": 1,
-        "es": "El párrafo 2 dice: \"Una tapa es una pequeña porción de comida que se sirve junto a la bebida\". La respuesta correcta es B.",
-        "zh": "第 2 段说：\"Una tapa es una pequeña porción de comida\"（塔帕斯是一小份食物），故选 B。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿De qué verbo viene la palabra tapa?",
@@ -356,8 +356,8 @@ window.ARTICLES = {
           "De beber"
         ],
         "ans": 0,
-        "es": "El párrafo 3 dice: \"El nombre viene del verbo tapar\". La respuesta correcta es A.",
-        "zh": "第 3 段说：\"El nombre viene del verbo tapar\"（这个名字来自动词 tapar），故选 A。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿Qué se ponía antiguamente sobre la copa para cubrirla?",
@@ -368,8 +368,8 @@ window.ARTICLES = {
           "Una servilleta"
         ],
         "ans": 1,
-        "es": "El párrafo 3 dice: \"se ponía una rebanada de pan sobre la copa para cubrirla\". La respuesta correcta es B.",
-        "zh": "第 3 段说：\"se ponía una rebanada de pan sobre la copa\"（在酒杯上放一片面包），故选 B。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿Qué es el pincho, más común en el norte?",
@@ -380,8 +380,8 @@ window.ARTICLES = {
           "Una salsa picante"
         ],
         "ans": 1,
-        "es": "El párrafo 7 dice: \"el pincho, una porción pequeña pinchada con un palillo y colocada sobre la barra\". La respuesta correcta es B.",
-        "zh": "第 7 段说：\"el pincho, una porción pequeña pinchada con un palillo y colocada sobre la barra\"（用牙签串起、摆在吧台上的一小份食物），故选 B。"
+        "es": "None",
+        "zh": "None"
       },
       {
         "q": "¿Qué significa tapear además de comer?",
@@ -392,8 +392,8 @@ window.ARTICLES = {
           "Pedir comida a domicilio"
         ],
         "ans": 1,
-        "es": "El párrafo 9 dice: \"Tapear no es solo comer, sino también conversar y compartir un rato\". La respuesta correcta es B.",
-        "zh": "第 9 段说：\"Tapear no es solo comer, sino también conversar y compartir un rato\"（吃塔帕斯不只是吃，更是交谈和共度时光），故选 B。"
+        "es": "None",
+        "zh": "None"
       }
     ]
   },
@@ -477,32 +477,20 @@ window.ARTICLES = {
       {
         "w": "aforo",
         "m": "产量预估；官方收成预测",
-        "ejemplo": "El aforo del Ministerio estima una producción de 1.371.938 toneladas de aceite.",
+        "ejemplo": "El aforo de la campaña 2025-2026 apunta a una producción de 1.371.938 toneladas, un dato que el ministro Luis Planas calificó de positivo para el sector.",
         "analisis": "名词 aforo 在农业语境中特指官方在采收前发布的产量预估，源自动词 aforar（估产、计量）。常见搭配 publicar el aforo（发布产量预估）、aforo de la campaña（产季预估）。与 cosecha（实际收成）不同，aforo 是前瞻性估计，cosecha 是最终结果，两者在农业新闻中常成对出现。"
       },
-      {
-        "w": "cosecha",
-        "m": "收成；收获",
-        "ejemplo": "La cosecha de este año será un tres por ciento menor que la anterior.",
-        "analisis": "名词 cosecha 指农作物的收获行为及其产量，既可以是动作也可以是结果。常见搭配 buena cosecha（好收成）、cosecha récord（创纪录收成）、recoger la cosecha（收获）。与 recolección（采收）近义，但 cosecha 更强调「产量结果」。是农业经济文本的基础高频词。"
-      },
-      {
-        "w": "olivar",
-        "m": "橄榄园",
-        "ejemplo": "Andalucía concentra la mayor parte del olivar español.",
-        "analisis": "名词 olivar 指种植橄榄树的田地，由 olivo（橄榄树）+ 后缀 -ar（表示成片种植地）构成。同类构词有 viñedo（葡萄园，来自 vid）、pinar（松林）。常见搭配 olivar de secano（旱地橄榄园）、olivar tradicional（传统橄榄园）。掌握 -ar 后缀可帮助理解一类「种植园」词汇。"
-      },
-      {
+                  {
         "w": "abastecimiento",
         "m": "供应；供给",
-        "ejemplo": "La producción debe permitir un abastecimiento fluido del mercado nacional.",
+        "ejemplo": "Según sus palabras, esta situación debe permitir un abastecimiento fluido del mercado nacional y de las exportaciones hacia terceros países.",
         "analisis": "名词 abastecimiento 源自动词 abastecer（供应），指保障商品或资源的供给。常见搭配 abastecimiento de agua（供水）、garantizar el abastecimiento（保障供应）、cadena de abastecimiento（供应链）。与 suministro（供应）近义，但 abastecimiento 更多用于粮食、能源等大宗物资的语境。"
       },
       {
         "w": "campaña",
         "m": "产季；农事季；活动季",
         "ejemplo": "La campaña 2025-2026 apunta a una producción superior a la media.",
-        "analisis": "名词 campaña 在农业语境中指从采收开始到结束的整个产季，也引申指商业或政治活动期（campaña electoral 选举活动）。常见搭配 campaña agrícola（农事季）、durante la campaña（在产季期间）。注意其「产季」义与「战役/活动」义的区别，需根据语境判断。"
+        "analisis": "名词 campaña 在农业语境中指从采收开始到结束的整个产季，也引申指商业或政治活动期（campaña electoral 选举活动）。常见搭配 campaña agrícola（农事季）、durante la campaña（在产季期间）。campaña 在本语境中指农业产季（campaña agrícola/oleícola），引申指商业或政治活动期（campaña electoral 选举活动、campaña de marketing 营销活动）；“战役”为另一个义项（campaña militar），与本词条语境无关。"
       },
       {
         "w": "cuajado",
@@ -512,21 +500,27 @@ window.ARTICLES = {
       },
       {
         "w": "rendimiento",
-        "m": "产量；收益率；效率",
+        "m": "产量；出油率；收益率",
         "ejemplo": "Las condiciones meteorológicas serán determinantes para el rendimiento final del aceite.",
-        "analisis": "名词 rendimiento 有多重含义：在农业中指单位面积的产量，在经济中指投资收益率。常见搭配 rendimiento del cultivo（作物产量）、alto rendimiento（高产/高收益）、rendimiento económico（经济效益）。一词多义，需根据语境判断是「产量」还是「收益」义，是 DELE B1 常考点。"
+        "analisis": "名词 rendimiento 在农业中可指单位面积产量，也可指加工出油率（rendimiento del aceite）；在经济语境中指投资收益率。本句中 rendimiento final del aceite 指橄榄的最终出油率/出油表现。常见搭配 rendimiento del cultivo（作物产量）、alto rendimiento（高产/高收益）、rendimiento económico（经济效益）。一词多义，需根据语境判断是「产量」还是「收益」义，是 DELE B1 常考点。"
       },
       {
         "w": "secano",
         "m": "旱地；旱作农业",
-        "ejemplo": "El olivar de secano acusa con especial dureza la falta de agua.",
+        "ejemplo": "La comunidad, muy dependiente del olivar de secano, acusa con especial dureza la falta de agua acumulada en sus suelos.",
         "analisis": "名词 secano 指依靠自然降水、不进行人工灌溉的耕地，源自 seco（干的）。常见搭配 cultivo de secano（旱作作物）、tierras de secano（旱地）。与 regadío（水浇地）相对。理解 secano/regadío 这对反义概念，是理解西班牙农业地理的基础。"
       },
       {
         "w": "almazara",
         "m": "榨油厂",
         "ejemplo": "Miles de familias dependen de la aceituna en el campo y en las almazaras.",
-        "analisis": "名词 almazara 指专门压榨橄榄油的工厂，源自阿拉伯语 al-ma'sara（压榨场所），是阿拉伯语借词在西班牙农业词汇中的典型残留。常见搭配 aceite de almazara（初榨油）、almazara cooperativa（合作社榨油厂）。了解其阿拉伯语词源有助于记忆，也是文化考点。"
+        "analisis": "名词 almazara 指专门压榨橄榄油的工厂，源自阿拉伯语 al-ma'sara（压榨场所），是阿拉伯语借词在西班牙农业词汇中的典型残留。常见搭配 las almazaras y cooperativas（榨油厂与合作社）、llevar la aceituna a la almazara（把橄榄送到榨油厂）。了解其阿拉伯语词源有助于记忆，也是文化考点。"
+      },
+      {
+        "w": "cooperativa",
+        "m": "合作社",
+        "ejemplo": "Miles de familias dependen directamente de la aceituna, tanto en el campo como en las almazaras y cooperativas.",
+        "analisis": "名词 cooperativa 指由成员共同拥有、民主管理的企业组织形式，农业领域尤为常见。常见搭配 cooperativa agrícola（农业合作社）、cooperativa de aceite（橄榄油合作社）、socio de la cooperativa（合作社社员）。文中橄榄产区家庭在田间、榨油坊与合作社三处谋生；西班牙农业合作社承担收购、加工与销售，是理解其农业经济的关键词。"
       }
     ],
     "quiz": [
@@ -717,25 +711,7 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>条件式与虚拟式</b>（proponen/recomiendan/insisten/exigen）表达建议与要求；<b>条件句</b>（si el salario sigue exento... proponen / si comienza a tributar... recomiendan）；<b>被动与无人称</b>（se sientan a negociar / se traducen / se enmarca）；<b>让步与转折</b>（sin embargo / no obstante / por el contrario / en definitiva）；<b>观点呈现</b>（para los sindicatos... para la patronal...）；<b>高级社会词汇</b>（salario mínimo/sindicato/patronal/tributación/poder adquisitivo）。",
     "hardWords": [
-      {
-        "w": "salario mínimo",
-        "m": "最低工资",
-        "ejemplo": "El salario mínimo interprofesional quedó fijado en 1.184 euros brutos al mes.",
-        "analisis": "固定词组 salario（工资）+ mínimo（最低的），指法律规定的工资下限，正式全称为 salario mínimo interprofesional（SMI）。常见搭配 fijar el salario mínimo（确定最低工资）、subir el salario mínimo（上调最低工资）、perceptor del salario mínimo（最低工资领取者）。与 sueldo（薪水）近义，但 salario 更正式，多用于法律与经济文本。"
-      },
-      {
-        "w": "sindicato",
-        "m": "工会",
-        "ejemplo": "Los sindicatos mayoritarios reclaman un incremento del siete y medio por ciento.",
-        "analisis": "名词 sindicato 指维护劳动者权益的工人组织。常见搭配 sindicato mayoritario（主要工会）、afiliarse a un sindicato（加入工会）、central sindical（工会联合会）。相关词 sindicalista（工会成员）、sindical（工会的，形容词）。西班牙两大工会是 Comisiones Obreras（CCOO）和 UGT，是社会经济新闻的常客。"
-      },
-      {
-        "w": "patronal",
-        "m": "雇主协会",
-        "ejemplo": "La patronal propone una subida del uno y medio por ciento para el año próximo.",
-        "analisis": "名词 patronal 指代表企业主利益的组织，源自 patrón（雇主、老板）。常见搭配 organización patronal（雇主组织）、la patronal CEOE（西班牙企业组织联合会）。与 empresario（企业家）、empresa（企业）相关。在劳资关系中，patronal 与 sindicato（工会）是天然对立的两方，理解这一对立是读懂社会新闻的关键。"
-      },
-      {
+                        {
         "w": "tributación",
         "m": "征税；纳税",
         "ejemplo": "La diferencia entre ambos cálculos depende de la tributación en el IRPF.",
@@ -756,13 +732,13 @@ window.ARTICLES = {
       {
         "w": "horquilla",
         "m": "区间；幅度范围",
-        "ejemplo": "Los expertos plantean una horquilla de subida de entre el tres y el cuatro coma siete por ciento.",
+        "ejemplo": "Esa horquilla revela hasta qué punto el factor fiscal condiciona la cifra final.",
         "analisis": "名词 horquilla 本义为「发卡、叉形物」，在经济语境中引申为「数值区间、幅度范围」，指一组可能取值的上下限。常见搭配 horquilla de precios（价格区间）、una horquilla de subida（涨幅区间）。理解其「区间」引申义而非「发卡」本义，是阅读理解中的典型词汇深度考点。"
       },
       {
         "w": "absorción",
         "m": "吸收；抵扣",
-        "ejemplo": "Los sindicatos exigen que la subida no sea absorbida por los complementos salariales.",
+        "ejemplo": "Los sindicatos exigen un cambio legal para que la subida del SMI no sea absorbida por los complementos salariales, de modo que el aumento llegue al bolsillo del trabajador y no se quede en un simple ajuste contable.",
         "analisis": "名词 absorción 源自动词 absorber（吸收），在劳资语境中特指工资上涨被已有的补贴、津贴所「吸收/抵扣」，使劳动者实际到手的钱没有真正增加。常见搭配 absorción de pluses（津贴吸收）、evitar la absorción（避免被吸收）。这是理解西班牙工资谈判的专业术语，需结合语境理解其特定含义。"
       },
       {
@@ -770,6 +746,18 @@ window.ARTICLES = {
         "m": "放缓；减速",
         "ejemplo": "La negociación se enmarca en un contexto de desaceleración económica.",
         "analisis": "名词 desaceleración 由前缀 des-（否定、去除）+ aceleración（加速）构成，指经济增长速度的放缓。常见搭配 desaceleración económica（经济放缓）、fase de desaceleración（减速阶段）。反义词为 aceleración（加速）、recuperación（复苏）。掌握 des- 前缀的否定义，可举一反三理解 descarbonización、desigualdad 等词。"
+      },
+      {
+        "w": "complementos salariales",
+        "m": "工资附加项；薪资津贴构成",
+        "ejemplo": "Los sindicatos exigen un cambio legal para que la subida del SMI no sea absorbida por los complementos salariales, de modo que el aumento llegue al bolsillo del trabajador y no se quede en un simple ajuste contable.",
+        "analisis": "complemento 指工资中基本工资之外的附加部分，如资历、夜班、危险津贴等。常见搭配 complementos salariales（工资附加项）、salario base（基本工资）。文中工会要求最低工资上调不得被附加项「吸收」抵消；西班牙劳动法语境高频，B2 需理解其与 salario mínimo（最低工资）的关系。"
+      },
+      {
+        "w": "diálogo social",
+        "m": "社会对话（劳资政协商机制）",
+        "ejemplo": "Sin embargo, la tradición del diálogo social hace que el Ejecutivo busque un acuerdo que legitime la decisión y evite una confrontación abierta con patronal o sindicatos.",
+        "analisis": "固定术语，指政府、工会与雇主组织就劳动与社会政策进行制度化协商的机制。常见搭配 mesa de diálogo social（社会对话圆桌）、en el marco del diálogo social（在社会对话框架内）。西班牙最低工资等重大议题均经此机制协商，文中指政府借此寻求协议的合法性；欧盟政治新闻核心词汇。"
       }
     ],
     "quiz": [
