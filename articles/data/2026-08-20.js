@@ -253,7 +253,7 @@ window.ARTICLES = {
         "zh": "原文第 8 段说孩子们很“兴奋”，“想着大海、沙滩和冰淇淋”，故选 B（están nerviosos = 他们很兴奋）。此题考查直接定位。"
       },
       {
-        "q": "Si salen a las seis, ¿a qué hora llegan?",
+        "q": "¿Según Luis, si salen a las seis, a qué hora llegan?",
         "opts": [
           "Antes de las diez.",
           "A las doce del mediodía.",
@@ -423,7 +423,7 @@ window.ARTICLES = {
       },
       {
         "es": "La tecnología agrivoltaica permite, entre otras ventajas, modular la radiación solar sobre el cultivo, evitando el exceso de radiación y disminuyendo los requerimientos de agua, algo especialmente importante en las regiones del sur que sufren escasez de lluvias y sequías prolongadas.",
-        "zh": "农业光伏技术的一大优点是能够调节照射到作物上的太阳辐射，避免辐射过强，并减少用水需求——这在降雨稀缺的地区尤为重要。"
+        "zh": "农业光伏技术的一大优点是能够调节照射到作物上的太阳辐射，避免辐射过强，并减少用水需求——这在遭受降雨稀缺和长期干旱的南部地区尤为重要。"
       },
       {
         "es": "El programa ya demostró su éxito en la primera convocatoria, en la que el Ministerio asignó 148,5 millones de euros a 199 proyectos de renovables innovadoras como la agrivoltaica o la fotovoltaica flotante, que incorporaban almacenamiento en todos los casos.",
@@ -443,7 +443,7 @@ window.ARTICLES = {
       },
       {
         "es": "La convocatoria impulsa también el autoconsumo colectivo con participación de consumidores vulnerables. El despliegue masivo del autoconsumo en España de los últimos años no ha sido igual en instalaciones individuales que colectivas, suponiendo estas últimas un porcentaje todavía muy bajo.",
-        "zh": "本次征集还推动惠及弱势消费者的集体自用。近年来西班牙自用光伏的大规模推广在个人与集体装置之间并不均衡，集体自用所占比例仍然很低。"
+        "zh": "本次征集还推动有弱势消费者参与的集体自用。近年来西班牙自用光伏的大规模推广在个人与集体装置之间并不均衡，集体自用所占比例仍然很低。"
       },
       {
         "es": "Además, debido a la casuística de la vivienda en España, donde más del 70% de la población vive en edificios de pisos, se considera primordial continuar impulsando el desarrollo del autoconsumo colectivo entre las comunidades de vecinos y los pequeños municipios.",
@@ -451,15 +451,15 @@ window.ARTICLES = {
       },
       {
         "es": "Por último, también son subvencionables las instalaciones de bombas de calor renovables, una tecnología que permite avanzar en la electrificación de los procesos térmicos con fuentes renovables y que contribuye de forma directa a reducir las emisiones de los edificios.",
-        "zh": "该计划将继续提高西班牙已安装的自用发电功率，从而帮助实现新版国家综合能源与气候计划中提出的 2030 年 19 吉瓦的宏伟目标。"
-      },
-      {
-        "es": "La fotovoltaica flotante, por su parte, se instala en espacios artificiales como embalses, balsas de riego o antiguas explotaciones mineras, aprovechando superficies acuáticas que no compiten con el suelo agrícola ni con la actividad productiva del territorio donde se ubican.",
         "zh": "最后，可再生热泵装置同样可获得补贴。这项技术能够利用可再生能源推动供热工艺电气化，并有助于减少建筑物的排放。"
       },
       {
-        "es": "El plazo para la realización de las inversiones subvencionables y la ejecución de las actuaciones se extenderá hasta el 30 de junio de 2030. Todos los proyectos financiados deberán respetar además el principio europeo de no causar un daño significativo al medioambiente.",
+        "es": "La fotovoltaica flotante, por su parte, se instala en espacios artificiales como embalses, balsas de riego o antiguas explotaciones mineras, aprovechando superficies acuáticas que no compiten con el suelo agrícola ni con la actividad productiva del territorio donde se ubican.",
         "zh": "漂浮光伏则安装在人工水体上，例如水库、灌溉池塘或旧矿区，利用不与耕地和农业生产争地的水面。"
+      },
+      {
+        "es": "Las inversiones subvencionables y las actuaciones financiadas deberán ejecutarse antes del 30 de junio de 2030, fecha límite establecida para su realización. Asimismo, todos los proyectos deberán respetar el principio europeo de «no causar un daño significativo» al medioambiente.",
+        "zh": "可补贴投资与受资助行动的执行期限截至 2030 年 6 月 30 日。此外，所有受资助项目都必须遵守欧洲“不对环境造成重大损害”的原则。"
       },
       {
         "es": "El plazo para la realización de las inversiones subvencionables y la ejecución de las actuaciones se extenderá hasta el 30 de junio de 2030. Todos los proyectos financiados deberán respetar el principio europeo de no causar un daño significativo al medioambiente.",
@@ -603,7 +603,7 @@ window.ARTICLES = {
           "El autoconsumo colectivo."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 10) que “la línea de incentivos que recibió más ayuda fue la agrivoltaica con almacenamiento, con 77,1 millones de euros para 62 proyectos”.",
+        "es": "El texto dice (párrafo 10) que “la línea de incentivos que recibió más subvención fue la agrivoltaica con almacenamiento, con 77,1 millones de euros para 62 proyectos agrivoltaicos”.",
         "zh": "原文第 10 段说“获得补贴最多的子项是带储能的农业光伏，共 7710 万欧元、62 个项目”，故选 B。此题考查直接定位。"
       },
       {
@@ -680,11 +680,11 @@ window.ARTICLES = {
       },
       {
         "es": "Cabe recordar que la instalación está valorada en 15.000 millones de euros, una cifra que explica el enorme interés económico que despierta la continuidad de la central entre las empresas propietarias y entre los municipios que dependen de su actividad.",
-        "zh": "值得提醒的是，该设施估值高达 150 亿欧元。这一数字解释了电站存续为何会在所有方企业和依赖其活动的市镇中激起巨大的经济利益。"
+        "zh": "值得提醒的是，该设施估值高达 150 亿欧元。这一数字解释了电站存续为何会在拥有该电站的企业和依赖其活动的市镇中激起巨大的经济利益。"
       },
       {
         "es": "Además, el Ministerio resaltó que el escenario geopolítico actual, marcado por las tensiones internacionales y la guerra en Oriente Próximo, ha generado “una volatilidad de precios” en la energía, un contexto de incertidumbre que condiciona todas las decisiones sobre el futuro del parque nuclear español.",
-        "zh": "此外，该部强调，当前地缘政治格局已在能源领域造成“价格波动”，这种国际不确定性的背景影响着所有关于西班牙核电格局未来的决策。"
+        "zh": "此外，该部强调，当前以国际紧张局势和中东战争为特征的地缘政治格局已在能源领域造成“价格波动”，这种国际不确定性的背景影响着所有关于西班牙核电格局未来的决策。"
       },
       {
         "es": "Según el Gobierno, “la prórroga, coyuntural, puede contribuir a moderar la exposición de los consumidores a unos picos de precios de los combustibles fósiles no previstos anteriormente”, un argumento que el Ejecutivo defiende tras años de discusiones con las compañías eléctricas.",
@@ -708,7 +708,7 @@ window.ARTICLES = {
       },
       {
         "es": "A esta organización la han apoyado partidos políticos de todo color en la región, incluyendo el propio PSOE, donde este asunto ha generado una clara discrepancia entre la dirección nacional y la regional, sobre todo tras el fuerte varapalo electoral de diciembre, cuando el partido tocó un suelo histórico del 25,7% de los votos y fue castigado en las urnas.",
-        "zh": "该组织得到了该地区各党派的支持，包括工人社会党自身。在这个问题上，工人社会党的全国领导层与地区领导层之间出现了明显分歧，尤其是在选举失利之后。"
+        "zh": "该组织得到了该地区各党派的支持，包括工人社会党自身。在这个问题上，工人社会党的全国领导层与地区领导层之间出现了明显分歧，尤其是在 12 月选举惨败之后，当时该党得票率跌至 25.7% 的历史低点，并在选举中受挫。"
       },
       {
         "es": "En este contexto, la continuidad de Almaraz ayudará a descomprimir la difícil situación del PSOE en la región, aunque la decisión final sobre el futuro de la central quedará en manos de un nuevo Gobierno tras las próximas elecciones generales.",
@@ -812,7 +812,7 @@ window.ARTICLES = {
           "Hasta 2028."
         ],
         "ans": 2,
-        "es": "El párrafo 7 dice que las compañías “aspiran a llevar su clausura hasta 2060, mucho más allá del calendario actual”. Hay que inferir que 2060 es su objetivo a largo plazo, distinto de la fecha oficial de 2030.",
+        "es": "El párrafo 7 dice que las compañías “aspiran a llevar la clausura de la central hasta 2060, mucho más allá del calendario actual”. Hay que inferir que 2060 es su objetivo a largo plazo, distinto de la fecha oficial de 2030.",
         "zh": "第 7 段说电力公司“希望把关闭推迟到 2060 年，远超当前时间表”。需推断出 2060 是它们的长期目标，与官方 2030 年不同，故选 C。此题考查推理判断。"
       },
       {
