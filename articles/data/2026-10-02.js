@@ -177,7 +177,7 @@ window.ARTICLES = {
       },
       {
         "es": "Vuelve a casa contenta y piensa en preparar una cena rica con su familia.",
-        "zh": "她开心地回到家，想着和家人一起准备一顿丰盛的晚餐。"
+        "zh": "她开心地回到家，想着和家人一起准备一顿美味的晚餐。"
       }
     ],
     "dele": "A1 考点：<b>陈述式现在时</b>（va/abre/saluda/pregunta/compra/vuelve）描述一次市场购物；<b>不规则动词</b>（ir→va、hacer→hace、querer→quiere）；<b>疑问句</b>（¿cuánto cuestan...?）；<b>价格表达</b>（dos euros el kilo / medio kilo）；<b>地点与频率</b>（cerca de / a las ocho / hoy）。",
@@ -225,8 +225,8 @@ window.ARTICLES = {
           "Cinco euros el kilo"
         ],
         "ans": 1,
-        "es": "El párrafo 6 dice: \"las manzanas cuestan dos euros el kilo\". La respuesta correcta es B.",
-        "zh": "第 6 段说：\"las manzanas cuestan dos euros el kilo\"（苹果每公斤两欧元），故选 B。"
+        "es": "El párrafo 5 dice: \"las manzanas cuestan dos euros el kilo\". La respuesta correcta es B.",
+        "zh": "第 5 段说：\"las manzanas cuestan dos euros el kilo\"（苹果每公斤两欧元），故选 B。"
       },
       {
         "q": "¿Qué quiere comprar Marta para la cena?",
@@ -285,7 +285,7 @@ window.ARTICLES = {
         "zh": "朝圣者可以选择不同的路线，但最受欢迎的是法国之路。"
       },
       {
-        "es": "Este camino empieza en los Pirineos y atraviesa pueblos, bosques y campos durante unos ochocientos kilómetros.",
+        "es": "Este camino empieza en los Pirineos y atraviesa pueblos, bosques y campos a lo largo de unos ochocientos kilómetros.",
         "zh": "这条路线始于比利牛斯山脉，途经村庄、森林和田野，全程约八百公里。"
       },
       {
@@ -407,7 +407,7 @@ window.ARTICLES = {
       },
       {
         "es": "La inauguración oficial corrió a cargo del consejero de Economía, Empleo y Transformación Digital, Guillermo Santamaría, que situó este encuentro como un escaparate clave para retener el talento y atraer inversiones hacia la comunidad autónoma de Extremadura.",
-        "zh": "经济、就业与数字化转型部长吉列尔莫·圣塔玛丽亚主持了开幕式，他把这次大会定位为留住人才、为埃斯特雷马杜拉自治区吸引投资的关键展示窗口。"
+        "zh": "经济、就业与数字化转型大臣吉列尔莫·圣塔玛丽亚主持了开幕式，他把这次大会定位为留住人才、为埃斯特雷马杜拉自治区吸引投资的关键展示窗口。"
       },
       {
         "es": "En su intervención, el responsable autonómico puso en valor la fortaleza del sector tecnológico regional con un dato muy revelador: el empleo tecnológico creció en Extremadura durante el último ejercicio a un ritmo ocho veces superior al del mercado laboral general.",
@@ -423,7 +423,7 @@ window.ARTICLES = {
       },
       {
         "es": "El congreso no se limita a las conferencias y los debates. Cuenta también con un amplio programa de ponencias, mesas redondas y un espacio de networking diseñado para conectar a los perfiles cualificados con las empresas del sector.",
-        "zh": "大会不仅限于演讲和讨论，还安排了丰富的讲座、圆桌会议，以及一个专门设计的社交空间，用于把合格的人才与行业企业对接起来。"
+        "zh": "大会不仅限于演讲和讨论，还安排了丰富的专题报告、圆桌会议，以及一个专为对接而设的人脉拓展空间，用于把高素质人才与行业企业对接起来。"
       },
       {
         "es": "Una de las grandes novedades de esta edición es la feria de empleo, un punto de encuentro directo entre las firmas tecnológicas y los profesionales que buscan incorporarse a un mercado laboral en plena transformación digital.",
@@ -579,8 +579,8 @@ window.ARTICLES = {
           "Que solo afecta a las grandes empresas"
         ],
         "ans": 1,
-        "es": "El párrafo 10 dice: \"la automatización no está destruyendo empleo, sino transformándolo... surgen nuevos roles\". La respuesta correcta es B.",
-        "zh": "第 10 段说：\"la automatización no está destruyendo empleo, sino transformándolo\"（自动化不是在摧毁就业，而是在改变就业），故选 B。"
+        "es": "El párrafo 10 dice: \"la automatización no está destruyendo empleo, sino transformándolo... Muchas tareas repetitivas desaparecen, pero a cambio surgen nuevos roles\". La respuesta correcta es B.",
+        "zh": "第 10 段说：\"la automatización no está destruyendo empleo, sino transformándolo... Muchas tareas repetitivas desaparecen, pero a cambio surgen nuevos roles\"（自动化不是在摧毁就业，而是在改变就业……许多重复性任务消失了，但与此同时出现了新角色），故选 B。"
       },
       {
         "q": "¿Cuántos millones de euros se movilizaron desde 2024 para la digitalización de las pymes extremeñas?",
@@ -591,8 +591,8 @@ window.ARTICLES = {
           "Cincuenta millones"
         ],
         "ans": 1,
-        "es": "El párrafo 11 dice: \"los más de veinte millones de euros movilizados desde el año 2024\". La respuesta correcta es B.",
-        "zh": "第 11 段说：\"los más de veinte millones de euros movilizados desde el año 2024\"（自 2024 年起投入的两千多万欧元），故选 B。"
+        "es": "El párrafo 11 dice: \"los más de veinte millones de euros que se han movilizado desde el año 2024\". La respuesta correcta es B.",
+        "zh": "第 11 段说：\"los más de veinte millones de euros que se han movilizado desde el año 2024\"（自 2024 年起已投入的两千多万欧元），故选 B。"
       },
       {
         "q": "¿Qué ley anunció el inicio de su trámite parlamentario durante el congreso?",
@@ -615,8 +615,8 @@ window.ARTICLES = {
           "Aumentar la burocracia"
         ],
         "ans": 1,
-        "es": "El párrafo 15 dice: \"la clave del futuro pasa por la formación... en competencias digitales\". La respuesta correcta es B.",
-        "zh": "第 15 段说：\"la clave del futuro pasa por la formación\"（未来的关键在于培训数字技能），故选 B。此题考查观点辨析。"
+        "es": "El párrafo 15 dice: \"la clave del futuro pasa por la formación\". También indica que habrá que preparar a la población \"en competencias digitales\". La respuesta correcta es B.",
+        "zh": "第 15 段说：\"la clave del futuro pasa por la formación\"（未来的关键在于培训），并指出需要让民众具备“数字技能”。故选 B。此题考查观点辨析。"
       },
       {
         "q": "¿Qué problema menciona el texto sobre el talento joven formado en la región?",
@@ -688,7 +688,7 @@ window.ARTICLES = {
       },
       {
         "es": "El líder sindical defendió que \"las viviendas están para vivir, no para que grandes empresas hagan negocios\", y reclamó modificar la ley hasta donde haga falta para que acaparar viviendas deje de ser una actividad rentable.",
-        "zh": "这位工会领袖主张「住房是用来居住的，不是让大公司做生意的」，并要求对法律进行必要的修改，使囤积住房不再成为一项有利可图的活动。"
+        "zh": "这位工会领袖主张「住房是用来居住的，不是让大公司做生意的」，并要求尽可能修改法律，使囤积住房不再成为一项有利可图的活动。"
       },
       {
         "es": "La patronal y los grandes propietarios, por su parte, advierten de que medidas demasiado restrictivas pueden desincentivar la inversión y reducir todavía más una oferta de alquiler ya de por sí escasa, agravando el problema que se pretende resolver.",
@@ -825,7 +825,7 @@ window.ARTICLES = {
         ],
         "ans": 1,
         "es": "El párrafo 13 cita a Sordo: \"hay que sacar a gorrazos a los fondos buitre y a los fondos de inversión del mercado de la vivienda\". La respuesta correcta es B.",
-        "zh": "第 13 段引用索尔多的话：\"hay que sacar a gorrazos a los fondos buitre del mercado de la vivienda\"（必须把秃鹫基金赶出住房市场），故选 B。此题考查观点辨析。"
+        "zh": "第 13 段引用索尔多的话：\"hay que sacar a gorrazos a los fondos buitre y a los fondos de inversión del mercado de la vivienda\"（必须把秃鹫基金和投资基金从住房市场赶出去），故选 B。此题考查观点辨析。"
       },
       {
         "q": "¿Cómo subirá el IVA a los pisos turísticos según el decreto?",
@@ -861,7 +861,7 @@ window.ARTICLES = {
         ],
         "ans": 0,
         "es": "El párrafo 19 dice: \"no resolverá por sí solo el problema de fondo: la escasez crónica de vivienda asequible\". La respuesta correcta es A.",
-        "zh": "第 19 段说：\"la escasez crónica de vivienda asequible\"（可负担住房的长期短缺），故选 A。此题考查跨段落综合。"
+        "zh": "第 19 段说：\"la escasez crónica de vivienda asequible\"（可负担住房的长期短缺），故选 A。此题考查细节理解。"
       },
       {
         "q": "¿Cuál es el cambio simbólico que marca la norma, según el último párrafo?",
