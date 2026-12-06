@@ -408,7 +408,7 @@ window.ARTICLES = {
       },
       {
         "es": "Ese censo incluye ciento veinticuatro proyectos de investigación, ciento veinticinco proyectos demostradores en entornos reales y ciento cuarenta y cinco iniciativas comerciales, lo que demuestra la madurez creciente del sector en todo el país y su gran dinamismo.",
-        "zh": "这份普查涵盖一百二十四个研究项目、一百二十五个真实环境示范项目，以及一百四十五个商业项目，显示出全国该行业日益成熟。"
+        "zh": "这份普查涵盖一百二十四个研究项目、一百二十五个真实环境示范项目，以及一百四十五个商业项目，显示出全国该行业日益成熟及其巨大活力。"
       },
       {
         "es": "Además, el censo estima que la capacidad de electrólisis para dos mil treinta se situará por encima de los objetivos nacionales anteriores. Se habla de trece coma tres gigavatios, una cifra superior a los doce gigavatios previstos en el Plan Nacional Integrado de Energía y Clima.",
@@ -656,7 +656,7 @@ window.ARTICLES = {
         "zh": "在二手房领域，需求的增长——不仅是居住需求，还有投机需求——使价格上涨甚至超过新房，达到 12.9%，比 2024 年高出五个百分点。"
       },
       {
-        "es": "Los precios han subido en todas las comunidades autónomas, aunque dentro de un margen relativamente estrecho. Cataluña, un mercado más intervenido, con topes al alquiler y un mecanismo para limitar la compra especulativa, registró un incremento del diez coma nueve por ciento, dos puntos por debajo de la media.",
+        "es": "Los precios han subido en todas las comunidades autónomas, aunque dentro de un margen relativamente estrecho. Cataluña, un mercado más intervenido, con topes al alquiler y un mecanismo para limitar la compra especulativa, registró un incremento del diez coma nueve por ciento, casi dos puntos por debajo de la media.",
         "zh": "所有自治区房价都在上涨，但幅度相对接近。加泰罗尼亚是一个干预更多的市场，有租金上限和限制投机购房的机制，其涨幅为 10.9%，比平均水平低两个百分点。"
       },
       {
@@ -849,7 +849,7 @@ window.ARTICLES = {
           "Un estancamiento total."
         ],
         "ans": 0,
-        "es": "El texto dice (párrafo 11) que Tinsa muestra que “el precio medio subió un quince coma cinco por ciento interanual en julio”.",
+        "es": "El texto dice (párrafo 11) que Tinsa muestra que “el precio medio subió un quince coma cinco por ciento interanual en julio”. El texto añade (párrafo 11) que el precio “ya supera en un uno coma ocho por ciento los máximos alcanzados durante la burbuja”, de lo que puede inferirse que el mercado se encuentra en un estado de sobrecalentamiento.",
         "zh": "原文第 11 段说 Tinsa 显示“7 月房价同比上涨 15.5%”，且“已比泡沫时期的历史高点高出 1.8%”。由此可推断当前房价已超越上次泡沫的顶点，市场处于过热状态，故选 A。此题考查推理判断。"
       },
       {
