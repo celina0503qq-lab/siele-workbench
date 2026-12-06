@@ -356,6 +356,15 @@ footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);font-si
 h3 .ic .icn{width:17px;height:17px;vertical-align:-3px}
 button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 .msync .icn{width:18px;height:18px;vertical-align:-3px}
+/* ===== v98.75老通道注册开关：大号拨动开关（58×32） ===== */
+.lgsw{position:relative;display:inline-block;width:58px;height:32px;flex:none;vertical-align:middle}
+.lgsw input{opacity:0;width:0;height:0;position:absolute;margin:0}
+.lgsw .tr{position:absolute;inset:0;border-radius:99px;background:#D8CDB8;transition:.18s;cursor:pointer}
+.lgsw .tr:before{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#FFFDF8;box-shadow:0 1px 4px rgba(90,70,40,.35);transition:.18s}
+.lgsw input:checked + .tr{background:var(--ok)}
+.lgsw input:checked + .tr:before{transform:translateX(26px)}
+.lgsw input:disabled + .tr{opacity:.45;cursor:wait}
+.lgsw input:focus-visible + .tr{outline:2px solid rgba(192,57,43,.35);outline-offset:2px}
 
 </style>
 <link rel="stylesheet" href="admin-opt.css">
@@ -1044,6 +1053,15 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="btn sm gh" onclick="renderAdminInvites()">⟳ 刷新邀请码</button>
     </div>
   </div>
+  <div class="card" id="legacyRegCard" style="margin-bottom:13px">
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <h3 style="margin:0"><span class="ic">🚪</span> 老通道注册</h3>
+      <label class="lgsw"><input type="checkbox" id="legacyRegSw" onchange="legacyRegToggle(this)"><span class="tr"></span></label>
+      <span id="legacyRegState" style="font-size:15px;font-weight:800;color:var(--soft)">正在读取…</span>
+    </div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">关掉后，用户名＋密码＋邀请码的老方式不能再注册新号；老用户登录、绑邮箱、邮箱注册都不受影响。</div>
+    <div class="hint" id="legacyRegNote" style="font-size:11.5px;color:var(--warn);margin-top:4px;line-height:1.6;display:none"></div>
+  </div>
   <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap">
     <button class="btn sm" id="tabUsersBtn" onclick="switchAdminTab('users')" style="font-weight:700">📊 用户列表</button>
     <button class="btn sm gh" id="tabInvitesBtn" onclick="switchAdminTab('invites')">🎫 邀请码管理</button>
@@ -1183,6 +1201,8 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div class="g g2">
         <div class="fld"><label>全站每日上限·元（0＝不限）</label><input id="aiuGDayCap" type="number" min="0" max="100000" step="0.1"></div>
         <div class="fld"><label>全站每月上限·元（0＝不限）</label><input id="aiuGMonthCap" type="number" min="0" max="100000" step="0.1"></div>
+        <div class="fld"><label>GLM 家族总封顶·token（留空＝不改）</label><input id="aiuGlmCap" type="number" min="0" max="100000000" step="1" placeholder="如 300000"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">GLM 全家累计用量到顶后自动跳过 GLM（管理员/站长豁免）；0＝GLM 全停</div></div>
+        <div class="fld"><label>GLM 家族日封顶·token（留空＝不改）</label><input id="aiuGlmDailyCap" type="number" min="0" max="100000000" step="1" placeholder="如 50000"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">GLM 全家单日用量上限，每天零点（北京时间）重计</div></div>
         <div class="fld"><label>答疑单次最大输出 token</label><input id="aiuMaxAsk" type="number" min="100" max="8000" step="50"></div>
         <div class="fld"><label>析句单次最大输出 token</label><input id="aiuMaxAna" type="number" min="100" max="8000" step="50"></div>
       </div>
@@ -4507,6 +4527,56 @@ function renderDeleEditsSection(){
     +'<tbody>'+rows+'</tbody></table></div>'
     +'<div style="font-size:11.5px;color:var(--soft);margin-top:8px">「↩」把该字段还原为原始内容；「恢复此版」把历史快照写回该字段。均需点击两次确认，操作立即同步云端。</div>';
 }
+/* ===== v98.75老通道注册开关：配 siele-auth r19 的 getLegacyRegister／setLegacyRegister（admin 可读写）。
+   r19 未部署时线上无此动作——卡片优雅降级：开关禁用、状态字显「状态未知」、黄字提示「函数升级后生效」，不报错刷屏。
+   函数侧缺省＝开放（register_config 文档缺失时 r19 读作 true），降级时开关按开位呈现与此一致。 ===== */
+var _legacyRegBusy=false;
+function legacyRegPaint(enabled){
+  var sw=$('legacyRegSw'),st=$('legacyRegState');
+  if(!sw||!st)return;
+  sw.checked=!!enabled;
+  st.textContent=enabled?'开放中':'已关闭';
+  st.style.color=enabled?'var(--ok)':'var(--bad)';
+}
+function legacyRegDegrade(){
+  var sw=$('legacyRegSw'),st=$('legacyRegState'),note=$('legacyRegNote');
+  if(sw){sw.checked=true;sw.disabled=true;}
+  if(st){st.textContent='状态未知';st.style.color='var(--soft)';}
+  if(note){note.style.display='block';note.textContent='暂时读不到开关状态——云函数升级到 r19 后此开关生效；当前按函数默认「开放」处理。';}
+}
+async function legacyRegLoad(){
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){legacyRegDegrade();return;}
+  try{
+    var r=await callSieleAuth({action:'getLegacyRegister',sessionToken:ses.sessionToken});
+    if(r&&r.ok&&typeof r.legacyRegisterEnabled==='boolean'){
+      var note=$('legacyRegNote');if(note)note.style.display='none';
+      var sw=$('legacyRegSw');if(sw)sw.disabled=false;
+      legacyRegPaint(r.legacyRegisterEnabled);
+    }else legacyRegDegrade();
+  }catch(e){legacyRegDegrade();}
+}
+async function legacyRegToggle(box){
+  if(_legacyRegBusy)return;
+  var want=!!box.checked;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken){legacyRegPaint(!want);toast('登录态失效，请重新登录','err');return;}
+  _legacyRegBusy=true;box.disabled=true;
+  try{
+    var r=await callSieleAuth({action:'setLegacyRegister',sessionToken:ses.sessionToken,enabled:want});
+    if(r&&r.ok){
+      legacyRegPaint(typeof r.legacyRegisterEnabled==='boolean'?r.legacyRegisterEnabled:want);
+      toast(want?'老通道注册已开放':'老通道注册已关闭');
+    }else{
+      legacyRegPaint(!want);
+      toast('保存失败：'+((r&&r.code)||'未知'),'err');
+    }
+  }catch(e){
+    legacyRegPaint(!want);
+    toast('保存失败：'+(e.message||String(e)),'err');
+  }
+  _legacyRegBusy=false;box.disabled=false;
+}
 async function renderAdminUsers(){
   var el=$('adminUsersContent');
   if(!el)return;
@@ -4515,6 +4585,7 @@ async function renderAdminUsers(){
     el.innerHTML='<div class="note err">仅管理员可访问此页面。</div>';
     return;
   }
+  legacyRegLoad();
   el.innerHTML='<div class="empty">正在加载用户列表…</div>';
   try{
     var result=await callSieleAuth({action:'adminListUsers',sessionToken:ses.sessionToken});
@@ -5110,6 +5181,9 @@ function aiuRenderCfgForm(keepScroll){
   $('aiuGMonthCap').value = _aiCfg.globalMonthlyCapYuan != null ? _aiCfg.globalMonthlyCapYuan : 0;
   $('aiuMaxAsk').value = _aiCfg.maxTokensAsk != null ? _aiCfg.maxTokensAsk : 1200;
   $('aiuMaxAna').value = _aiCfg.maxTokensAnalyze != null ? _aiCfg.maxTokensAnalyze : 900;
+  /* 【v98.75】GLM 家族双封顶回填（函数 v2.5 起归一化必带；旧函数无此键时留空＝不改） */
+  if($('aiuGlmCap')) $('aiuGlmCap').value = _aiCfg.glmTokenCap != null ? _aiCfg.glmTokenCap : '';
+  if($('aiuGlmDailyCap')) $('aiuGlmDailyCap').value = _aiCfg.glmDailyCap != null ? _aiCfg.glmDailyCap : '';
   aiuRenderPrompts();
 }
 function aiPoolRead(){
@@ -5198,6 +5272,10 @@ function aiuHarvestCfgSoft(){
     _aiCfg.globalMonthlyCapYuan = Math.max(0, Number($('aiuGMonthCap').value) || 0);
     _aiCfg.maxTokensAsk = Number($('aiuMaxAsk').value) || 1200;
     _aiCfg.maxTokensAnalyze = Number($('aiuMaxAna').value) || 900;
+    /* 【v98.75】GLM 双封顶：框里留空＝不覆盖现值（不把空当 0 误存成全停） */
+    var _gc = $('aiuGlmCap'), _gd = $('aiuGlmDailyCap');
+    if(_gc && _gc.value !== '') _aiCfg.glmTokenCap = Math.max(0, Math.floor(Number(_gc.value) || 0));
+    if(_gd && _gd.value !== '') _aiCfg.glmDailyCap = Math.max(0, Math.floor(Number(_gd.value) || 0));
   }catch(e){}
 }
 async function aiCfgSave(){
@@ -5210,6 +5288,11 @@ async function aiCfgSave(){
   var patch = { enabled:_aiCfg.enabled, models:pool, tiers:tiers,
     globalDailyCapYuan:_aiCfg.globalDailyCapYuan, globalMonthlyCapYuan:_aiCfg.globalMonthlyCapYuan,
     maxTokensAsk:_aiCfg.maxTokensAsk, maxTokensAnalyze:_aiCfg.maxTokensAnalyze };
+  /* 【v98.75】GLM 双封顶随保存一并提交：仅当输入框非空才带（留空＝不改现值）；
+     函数 v2.5 起对两键做非负数校验、非法整单拒；保存门禁沿用上方 aiuIsOwner（非 owner 先行拦截＋函数侧 requireOwner 兜底） */
+  var _gcEl = $('aiuGlmCap'), _gdEl = $('aiuGlmDailyCap');
+  if(_gcEl && _gcEl.value !== '') patch.glmTokenCap = Math.max(0, Math.floor(Number(_gcEl.value) || 0));
+  if(_gdEl && _gdEl.value !== '') patch.glmDailyCap = Math.max(0, Math.floor(Number(_gdEl.value) || 0));
   try{
     var r = await callSieleAi({ action:'setAiConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ _aiCfg = r.config || _aiCfg; aiuRenderCfgForm(); toast('AI 配置已保存'); }
