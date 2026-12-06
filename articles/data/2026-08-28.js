@@ -213,7 +213,7 @@ window.ARTICLES = {
           "Porque trabajó mucho."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 1) que Marta “se levanta con un fuerte dolor de cabeza y un poco de fiebre”, y su madre le dice que “debe ir a la farmacia”, lo que indica que está enferma.",
+        "es": "El texto dice (párrafo 1) que Marta “se levanta con un fuerte dolor de cabeza y un poco de fiebre”, y su madre le dice que “debes ir a la farmacia”, lo que indica que está enferma.",
         "zh": "原文第 1 段说玛尔塔“起床时头痛得厉害，还发着一点烧”，妈妈让她去药店，说明她生病了，故选 B。此题考查推理判断。"
       },
       {
@@ -342,7 +342,7 @@ window.ARTICLES = {
           "En el País Vasco."
         ],
         "ans": 2,
-        "es": "El texto dice (párrafo 1) que el flamenco “nació en Andalucía hace más de dos siglos”.",
+        "es": "El texto dice (párrafo 1) que el flamenco “nacida en Andalucía hace más de dos siglos”.",
         "zh": "原文第 1 段说弗拉门戈“诞生于安达卢西亚，已有两百多年历史”，故选 C。此题考查直接定位。"
       },
       {
@@ -372,7 +372,7 @@ window.ARTICLES = {
       {
         "q": "¿Cómo participa el público en un espectáculo de flamenco?",
         "opts": [
-          "Con palmas y gritos como “¡olé!”.",
+          "Con gritos de ánimo como “¡olé!”.",
           "Con silencio total.",
           "Con aplausos solo al final.",
           "Con comida y bebida."
@@ -609,7 +609,7 @@ window.ARTICLES = {
           "Solo los mayores de 55 quieren cambiar."
         ],
         "ans": 0,
-        "es": "Hay que combinar el párrafo 8 y el párrafo 9: el primero da el 65% de los jóvenes de 16 a 24 años, y el segundo afirma que el porcentaje “desciende hasta el 17 por ciento entre los ocupados de 55 a 65 años”, confirmando que “disminuye con la edad”. La tendencia se infiere de ambos datos.",
+        "es": "Hay que combinar el párrafo 8 y el párrafo 9: el primero da el 65% de los jóvenes de 16 a 24 años, y el segundo afirma que el porcentaje “desciende hasta el 17 por ciento entre los ocupados de 55 a 65 años”, confirmando que “la disposición a cambiar de puesto disminuye de forma clara con la edad”. La tendencia se infiere de ambos datos.",
         "zh": "需结合原文第 8 段和第 9 段：原文第 8 段给出 16-24 岁的 65%，原文第 9 段说比例“降至 55-65 岁的 17%”，确认“随年龄下降”。从两组数据推断出趋势，故选 A。此题考查推理判断。"
       },
       {
@@ -642,7 +642,7 @@ window.ARTICLES = {
       },
       {
         "es": "Entre las principales propuestas, ambas organizaciones han reclamado acabar con el alquiler turístico para recuperar viviendas destinadas al uso residencial a precios asequibles para la población local, especialmente para los jóvenes y los trabajadores de la isla.",
-        "zh": "在主要主张中，两个组织都要求终结旅游租赁，以便把住房恢复为当地居民可负担的居住用途，特别是面向岛上的年轻人和劳动者。"
+        "zh": "在主要主张中，两个组织都要求终结旅游租赁，以便以当地居民可负担的价格把住房恢复为住宅用途，特别是面向岛上的年轻人和劳动者。"
       },
       {
         "es": "Asimismo, han pedido declarar toda Mallorca como zona de mercado residencial tensionado, una figura legal que permite a las administraciones limitar los precios de los alquileres en las áreas donde la oferta de vivienda resulta insuficiente.",
@@ -674,11 +674,11 @@ window.ARTICLES = {
       },
       {
         "es": "Los datos reflejan la magnitud del problema: el precio medio de la vivienda en las Baleares se encuentra entre los más altos de España, y la presión sobre el alquiler sitúa a muchas familias en una situación de vulnerabilidad.",
-        "zh": "数据反映了问题的严重性：巴利阿里群岛的房价位居西班牙最高之列，租金压力使许多家庭陷入脆弱境地。"
+        "zh": "数据反映了问题的严重性：巴利阿里群岛的平均房价位居西班牙最高之列，租金压力使许多家庭陷入脆弱境地。"
       },
       {
         "es": "La escasez de agua agrava la situación: las organizaciones denuncian que el recurso escasea para la población mientras se consume de forma intensiva en piscinas y campos de golf vinculados a la industria turística de las islas.",
-        "zh": "缺水使局面更加恶化：环保组织谴责说，水资源对居民而言紧缺，却被与群岛旅游业相关的游泳池和高尔夫球场大量消耗。"
+        "zh": "缺水使局面更加恶化：各组织谴责说，水资源对居民而言紧缺，却被与群岛旅游业相关的游泳池和高尔夫球场大量消耗。"
       },
       {
         "es": "El movimiento ciudadano que lidera esta protesta, conocido como Menys Turisme, Més Vida, convocó sus primeras manifestaciones en 2024 y ha ido ganando fuerza en los últimos dos años, con el apoyo de decenas de organizaciones sociales.",
@@ -690,7 +690,7 @@ window.ARTICLES = {
       },
       {
         "es": "Algunos analistas subrayan que la presión social ya ha empezado a producir efectos: varios municipios han aprobado normas para limitar los pisos turísticos y proteger la vivienda residencial, aunque los colectivos las consideran claramente insuficientes.",
-        "zh": "一些分析人士强调，社会压力已开始产生效果：多个市镇已通过规范旅游公寓、保护居民住房的规定，尽管环保团体认为这些明显不够。"
+        "zh": "一些分析人士强调，社会压力已开始产生效果：多个市镇已通过规范旅游公寓、保护居民住房的规定，尽管相关团体认为这些明显不够。"
       },
       {
         "es": "Otros advierten, sin embargo, de que las medidas restrictivas pueden tener efectos no deseados, como la reducción de la oferta de alojamiento legal y el aumento de la competencia por los recursos entre las propias economías locales.",
@@ -698,7 +698,7 @@ window.ARTICLES = {
       },
       {
         "es": "El caso de Mallorca se ha convertido en un símbolo del debate global sobre el turismo de masas, y sus decisiones son observadas con atención por otras regiones turísticas de Europa y del mundo que sufren problemas similares.",
-        "zh": "马略卡案例已成为全球大众旅游辩论的象征，其决策受到欧洲和世界各地面临类似问题旅游地区的密切关注。"
+        "zh": "马略卡案例已成为全球大众旅游辩论的象征，其决策受到欧洲和世界各地面临类似问题的旅游地区的密切关注。"
       },
       {
         "es": "En definitiva, la crisis de la masificación turística en las islas enfrenta dos lógicas difícilmente reconciliables: la del crecimiento económico a corto plazo y la de la sostenibilidad del territorio y de la vida de los residentes a largo plazo.",
@@ -776,7 +776,7 @@ window.ARTICLES = {
           "Prohibir las manifestaciones."
         ],
         "ans": 0,
-        "es": "El texto dice (párrafo 1) que las organizaciones han reclamado “poner fin al alquiler turístico y frenen la urbanización del suelo rústico”.",
+        "es": "El texto dice (párrafo 1) que las organizaciones han reclamado “pongan fin al alquiler turístico y frenen la urbanización del suelo rústico”.",
         "zh": "原文第 1 段说这些组织要求“终结旅游租赁、遏制乡村土地的城市化”，故选 A。此题考查直接定位。"
       },
       {
@@ -800,7 +800,7 @@ window.ARTICLES = {
           "El impuesto de plusvalía."
         ],
         "ans": 0,
-        "es": "El texto dice (párrafo 5) que han pedido “declarar toda Mallorca como zona de mercado residencial tensionado, una figura legal que permite limitar los precios de los alquileres”.",
+        "es": "El texto dice (párrafo 5) que han pedido “declarar toda Mallorca como zona de mercado residencial tensionado, una figura legal que permite a las administraciones limitar los precios de los alquileres en las áreas donde la oferta de vivienda resulta insuficiente”.",
         "zh": "原文第 5 段说他们要求“宣布整个马略卡为住房市场紧张区域——一种允许限制租金价格的法律工具”，故选 A。此题考查直接定位。"
       },
       {
@@ -860,7 +860,7 @@ window.ARTICLES = {
           "Que no hay solución posible."
         ],
         "ans": 0,
-        "es": "Hay que integrar el párrafo 19 y el párrafo 20: el primero contrasta las dos lógicas “difícilmente reconciliables”, y el segundo concluye que el futuro “dependerá de la capacidad de las instituciones para... equilibrar la actividad turística con el derecho de los habitantes a una vivienda digna”. La respuesta combina ambos pasajes.",
+        "es": "Hay que integrar el párrafo 19 y el párrafo 20: el primero contrasta las dos lógicas “difícilmente reconciliables”, y el segundo concluye que el futuro “dependerá de la capacidad de las instituciones para... diseñar un modelo que equilibre la actividad turística con el derecho de los habitantes a una vivienda digna”. La respuesta combina ambos pasajes.",
         "zh": "需综合原文第 19 段和第 20 段：原文第 19 段对比两种“难以调和”的逻辑，原文第 20 段总结未来“取决于各机构……平衡旅游活动与居民享有体面住房和宜居领土的权利”。结合两段才能得出答案，故选 A。此题考查跨段落综合。"
       }
     ]
