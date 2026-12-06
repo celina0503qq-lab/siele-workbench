@@ -142,7 +142,7 @@ window.ARTICLES = {
   "a1": {
     "paragraphs": [
       { "es": "Hoy es viernes y Carlos va al gimnasio después de trabajar.", "zh": "今天是星期五，卡洛斯下班后去健身房。" },
-      { "es": "Se pone ropa deportiva y unas zapatillas cómodas en la mochila.", "zh": "他在背包里放上运动服和一双舒适的运动鞋。" },
+      { "es": "Se pone ropa deportiva y mete unas zapatillas cómodas en la mochila.", "zh": "他在背包里放上运动服和一双舒适的运动鞋。" },
       { "es": "El gimnasio está cerca de su casa, a cinco minutos a pie.", "zh": "健身房离他家很近，步行五分钟。" },
       { "es": "En la recepción enseña su tarjeta de socio y saluda a la recepcionista.", "zh": "在接待处他出示会员卡，并向接待员问好。" },
       { "es": "Primero hace diez minutos de calentamiento en la cinta de correr.", "zh": "他先在跑步机上做十分钟热身。" },
@@ -202,7 +202,7 @@ window.ARTICLES = {
     "paragraphs": [
       { "es": "La lotería de Navidad es una de las tradiciones más queridas de España.", "zh": "圣诞彩票是西班牙最受喜爱的传统之一。" },
       { "es": "El sorteo se celebra cada año el 22 de diciembre, unos días antes de Navidad.", "zh": "开奖每年在 12 月 22 日举行，就在圣诞节前几天。" },
-      { "es": "Millones de personas compran un décimo con la esperanza de ganar el premio gordo.", "zh": "数百万人购买十分之一彩票，希望能中头奖。" },
+      { "es": "Millones de personas compran un décimo con la esperanza de ganar el premio gordo.", "zh": "数百万人购买一张（十分之一份额的）彩票，希望能中头奖。" },
       { "es": "El premio gordo reparte cuatro millones de euros por serie.", "zh": "头奖每个系列派发四百万欧元。" },
       { "es": "Muchas familias y amigos comparten el mismo número desde hace años.", "zh": "许多家庭和朋友多年来一直合买同一个号码。" },
       { "es": "En las administraciones de lotería se forman largas colas durante las fiestas.", "zh": "节日期间，彩票销售点前排起长队。" },
@@ -262,19 +262,19 @@ window.ARTICLES = {
       { "es": "El coche eléctrico ha dejado de ser una rareza en las carreteras españolas para convertirse en una alternativa cada vez más habitual entre los conductores que buscan hoy en día un transporte más eficiente y menos contaminante.", "zh": "电动汽车已不再是西班牙公路上的稀罕物，而正成为追求更高效、更清洁出行方式的驾驶者越来越普遍的选择。" },
       { "es": "Durante muchos años, este tipo de vehículo parecía condenado a ocupar una parte muy pequeña del mercado, principalmente por sus precios todavía elevados y por la escasez de puntos de recarga públicos en muchas regiones del país.", "zh": "多年来，这类车辆似乎注定只占市场的很小一部分，主要因为其价格仍然偏高，而且许多地区缺乏充电桩。" },
       { "es": "Sin embargo, los datos más recientes publicados por el sector muestran un cambio de tendencia claro y sostenido, que ha sorprendido incluso a los analistas más prudentes y experimentados de la industria del automóvil en su conjunto.", "zh": "然而，行业最新公布的数据显现出清晰而持续的转变趋势，甚至令汽车行业最谨慎的分析师都感到惊讶。" },
-      { "es": "Durante el mes de julio de 2026 se matricularon en España un total de 25.229 turismos enchufables, una cifra que representa un crecimiento muy notable del 20,1 por ciento en comparación con el mismo mes del año anterior.", "zh": "2026 年 7 月，西班牙共注册了 25229 辆插电式汽车，这一数字与去年同期相比实现了 20.1% 的显著增长。" },
-      { "es": "Ese resultado tan positivo elevó la cuota de mercado de los vehículos electrificados hasta el 24,8 por ciento, lo que constituye el mejor dato jamás registrado en toda la historia del sector en el país.", "zh": "这一积极成果使电动汽车的市场份额升至 24.8%，创下该国历史上的最佳数据。" },
+      { "es": "Durante el mes de julio de 2026 se matricularon en España un total de 25.229 turismos enchufables, una cifra que representa un crecimiento muy notable del 20,1 por ciento en comparación con el mismo mes del año anterior.", "zh": "2026 年 7 月，西班牙共注册了 25229 辆插电式乘用车，这一数字与去年同期相比实现了 20.1% 的显著增长。" },
+      { "es": "Ese resultado tan positivo elevó la cuota de mercado de los vehículos electrificados hasta el 24,8 por ciento, lo que constituye el mejor dato jamás registrado en toda la historia del sector en el país.", "zh": "这一积极成果使电动化车辆的市场份额升至 24.8%，创下该国历史上的最佳数据。" },
       { "es": "Es decir, prácticamente uno de cada cuatro coches nuevos vendidos en España durante ese mes llevaba ya instalado algún tipo de enchufe, algo que habría resultado completamente impensable hace apenas unos pocos años atrás, sin ninguna duda.", "zh": "也就是说，当月西班牙售出的汽车中几乎每四辆就有一辆是插电式的，这在短短几年前是难以想象的。" },
-      { "es": "Dentro de ese crecimiento general, los híbridos enchufables siguen llevando la delantera, con un total de 14.507 unidades matriculadas durante el mes de julio, tal y como reflejan con claridad los datos oficiales del sector.", "zh": "在这一整体增长中，插电式混合动力车仍居领先，根据官方数据，根据行业官方数据，7 月共注册了 14507 辆。" },
-      { "es": "Los eléctricos puros, por su parte, alcanzaron las 10.722 matriculaciones en el mismo periodo, una cifra que también crece con fuerza y de forma constante si se compara con los resultados obtenidos durante el año anterior.", "zh": "纯电动汽车同期则达到 10722 辆，这一数字与去年同期相比同样强劲增长。" },
+      { "es": "Dentro de ese crecimiento general, los híbridos enchufables siguen llevando la delantera, con un total de 14.507 unidades matriculadas durante el mes de julio, tal y como reflejan con claridad los datos oficiales del sector.", "zh": "在这一整体增长中，插电式混合动力车仍居领先，根据行业官方数据，7 月共注册了 14507 辆。" },
+      { "es": "Los eléctricos puros, por su parte, alcanzaron las 10.722 matriculaciones en el mismo periodo, una cifra que también crece con fuerza y de forma constante si se compara con los resultados obtenidos durante el año anterior.", "zh": "纯电动汽车同期则达到 10722 辆，这一数字与去年相比同样强劲增长。" },
       { "es": "Muchos conductores valoran la posibilidad de circular a diario en modo eléctrico para ahorrar combustible, pero al mismo tiempo agradecen disponer de un motor de gasolina convencional para afrontar los viajes más largos sin preocupaciones.", "zh": "许多驾驶者看重日常能以电动模式行驶以节省燃油，但同时乐于保留传统汽油发动机，以安心应对长途旅行。" },
-      { "es": "Esa es precisamente la razón principal por la que los híbridos enchufables continúan siendo la opción preferida por una parte muy importante de los compradores que todavía dudan a la hora de elegir entre ambas tecnologías.", "zh": "这正是插电式混合动力车仍是相当一部分在选择两种技术时仍犹豫不决的买家的首选。" },
+      { "es": "Esa es precisamente la razón principal por la que los híbridos enchufables continúan siendo la opción preferida por una parte muy importante de los compradores que todavía dudan a la hora de elegir entre ambas tecnologías.", "zh": "这正是插电式混合动力车仍是在两种技术间犹豫不决的相当一部分买家的首选的主要原因。" },
       { "es": "El crecimiento registrado no parece ser fruto de un solo buen mes, sino de una tendencia sólida y constante que se extiende de manera ininterrumpida a lo largo de todo el primer semestre del presente año.", "zh": "这一增长似乎并非单月的好表现，而是贯穿今年整个上半年的一种稳固而持续的势头。" },
-      { "es": "Entre los meses de enero y julio ya se habían matriculado 166.371 turismos electrificados en el conjunto del país, lo que supone un incremento cercano al 35 por ciento respecto al mismo periodo del año pasado.", "zh": "1 月至 7 月间，全国已注册了 166371 辆电动汽车，比去年同期增长了近 35%。" },
-      { "es": "La gran sorpresa llega al analizar los modelos eléctricos puros más vendidos, porque el líder del ranking no fue un Tesla ni un BYD, tal y como muchos analistas del sector habían previsto inicialmente en sus informes.", "zh": "分析最畅销的纯电动车型时出现了重大意外：排行榜冠军既不是特斯拉也不是比亚迪，正如许多行业分析师最初在报告中预料的那样。" },
+      { "es": "Entre los meses de enero y julio ya se habían matriculado 166.371 turismos electrificados en el conjunto del país, lo que supone un incremento cercano al 35 por ciento respecto al mismo periodo del año pasado.", "zh": "1 月至 7 月间，全国已注册了 166371 辆电动化乘用车，比去年同期增长了近 35%。" },
+      { "es": "La gran sorpresa llega al analizar los modelos eléctricos puros más vendidos, porque el líder del ranking no fue un Tesla ni un BYD, tal y como muchos analistas del sector habían previsto inicialmente en sus informes.", "zh": "分析最畅销的纯电动车型时出现了重大意外：排行榜冠军既不是特斯拉也不是比亚迪，而非许多分析师最初在报告中预测的那样（特斯拉或比亚迪夺冠）。" },
       { "es": "El modelo más vendido durante el mes de julio fue el Leapmotor B10, con 506 matriculaciones, una cifra especialmente llamativa si tenemos en cuenta que este modelo lleva todavía muy poco tiempo a la venta en el mercado español.", "zh": "7 月最畅销的车型是 Leapmotor B10，注册 506 辆，考虑到它进入西班牙市场的时间还很短，这一数字尤为引人注目。" },
       { "es": "Detrás de este modelo se situaron el Kia EV3, con 454 unidades, y el BYD Atto 2, con 434 coches, en un podio que quedó completamente dominado por las marcas procedentes de distintos países asiáticos.", "zh": "紧随其后的是 Kia EV3（454 辆）和 BYD Atto 2（434 辆），前三名完全被亚洲品牌占据。" },
-      { "es": "El liderazgo de este modelo demuestra hasta qué punto puede cambiar el mercado en muy poco tiempo, con nuevos protagonistas que ganan terreno con gran rapidez y desplazan poco a poco a los fabricantes europeos más tradicionales.", "zh": "这一车型的领先表明市场能在极短时间内发生巨变，新竞争者迅速赢得地盘，并逐步取代了较传统的欧洲制造商。" },
+      { "es": "El liderazgo de este modelo demuestra hasta qué punto puede cambiar el mercado en muy poco tiempo, con nuevos protagonistas que ganan terreno con gran rapidez y desplazan poco a poco a los fabricantes europeos más tradicionales.", "zh": "这一车型的领先表明市场能在极短时间内发生巨变，新竞争者迅速赢得地盘，并逐步取代较传统的欧洲制造商。" },
       { "es": "Su fórmula de éxito resulta en realidad bastante sencilla: un formato de todoterreno urbano, un equipamiento abundante de serie, una autonomía competitiva y, sobre todo, un precio final muy atractivo para el comprador medio del mercado.", "zh": "它的制胜之道相当简单：城市 SUV 造型、丰富的标准配置、有竞争力的续航，尤其是对市场中普通买家极具吸引力的最终价格。" },
       { "es": "Los expertos del sector coinciden plenamente en que, si la red pública de recarga sigue creciendo al ritmo actual, el vehículo eléctrico consolidará definitivamente y sin duda su posición dominante en el mercado durante los próximos años.", "zh": "行业专家一致认为，如果公共充电网络保持当前增速，电动汽车必将在未来几年彻底巩固其市场主导地位。" }
     ],
@@ -346,29 +346,29 @@ window.ARTICLES = {
         "q": "¿Qué porcentaje del mercado alcanzaron los vehículos electrificados en julio de 2026?",
         "opts": ["El 10,5 por ciento", "El 20,1 por ciento", "El 24,8 por ciento", "El 35 por ciento"],
         "ans": 2,
-        "es": "El párrafo 5 dice: \"elevó la cuota de mercado... hasta el 24,8 por ciento\". La respuesta correcta es C.",
-        "zh": "第 5 段说：\"elevó la cuota de mercado... hasta el 24,8 por ciento\"（市场份额升至 24.8%），故选 C。"
+        "es": "El párrafo 5 dice: \"elevó la cuota de mercado de los vehículos electrificados hasta el 24,8 por ciento\". La respuesta correcta es C.",
+        "zh": "第 5 段说：\"elevó la cuota de mercado de los vehículos electrificados hasta el 24,8 por ciento\"（将电动汽车市场份额提升至 24.8%），故选 C。"
       },
       {
         "q": "¿Cuántos híbridos enchufables se matricularon en julio?",
         "opts": ["10.722", "14.507", "25.229", "166.371"],
         "ans": 1,
-        "es": "El párrafo 7 dice: \"los híbridos enchufables... con 14.507 unidades matriculadas\". La respuesta correcta es B.",
-        "zh": "第 7 段说：\"los híbridos enchufables... con 14.507 unidades matriculadas\"（插电式混合动力车注册 14507 辆），故选 B。"
+        "es": "El párrafo 7 dice: \"los híbridos enchufables... con un total de 14.507 unidades matriculadas\". La respuesta correcta es B.",
+        "zh": "第 7 段说：\"los híbridos enchufables... con un total de 14.507 unidades matriculadas\"（插电式混合动力车……共注册 14507 辆），故选 B。"
       },
       {
         "q": "¿Cuál fue el modelo eléctrico más vendido en julio?",
         "opts": ["El Tesla Model 3", "El BYD Atto 2", "El Kia EV3", "El Leapmotor B10"],
         "ans": 3,
-        "es": "El párrafo 14 dice: \"El modelo más vendido durante julio fue el Leapmotor B10\". La respuesta correcta es D.",
-        "zh": "第 14 段说：\"El modelo más vendido durante julio fue el Leapmotor B10\"（7 月最畅销车型是 Leapmotor B10），故选 D。"
+        "es": "El párrafo 14 dice: \"El modelo más vendido durante el mes de julio fue el Leapmotor B10\". La respuesta correcta es D.",
+        "zh": "第 14 段说：\"El modelo más vendido durante el mes de julio fue el Leapmotor B10\"（7 月最畅销车型是 Leapmotor B10），故选 D。"
       },
       {
         "q": "¿Por qué muchos conductores prefieren los híbridos enchufables?",
         "opts": ["Porque son más baratos que los de gasolina", "Porque combinan el modo eléctrico diario con un motor de gasolina para viajes largos", "Porque no necesitan ningún tipo de recarga", "Porque solo los fabrican las marcas europeas"],
         "ans": 1,
-        "es": "El párrafo 9 dice: \"valoran poder circular a diario en modo eléctrico, pero agradecen disponer de un motor de gasolina para los viajes largos\". La respuesta correcta es B.",
-        "zh": "第 9 段说：\"valoran poder circular a diario en modo eléctrico, pero agradecen disponer de un motor de gasolina para los viajes largos\"（看重日常电动行驶，又乐于保留汽油发动机跑长途），故选 B。此题考查长句理解"
+        "es": "El párrafo 9 dice: \"valoran la posibilidad de circular a diario en modo eléctrico... pero... agradecen disponer de un motor de gasolina convencional para afrontar los viajes más largos\". La respuesta correcta es B.",
+        "zh": "第 9 段说：\"valoran la posibilidad de circular a diario en modo eléctrico... pero... agradecen disponer de un motor de gasolina convencional para afrontar los viajes más largos\"（看重日常电动行驶的可能性……但又乐于拥有常规汽油发动机应对长途出行），故选 B。此题考查长句理解"
       },
       {
         "q": "¿Qué incremento acumuló el mercado electrificado entre enero y julio?",
@@ -381,46 +381,46 @@ window.ARTICLES = {
         "q": "Según el texto, ¿qué sorprendió a los analistas del sector?",
         "opts": ["Que las marcas europeas desaparecieran del mercado", "Que el coche eléctrico más vendido no fuera un Tesla ni un BYD", "Que los precios subieran de repente", "Que nadie comprara híbridos"],
         "ans": 1,
-        "es": "El párrafo 13 dice: \"la sorpresa llega... porque el líder no fue un Tesla ni un BYD\". La respuesta correcta es B.",
-        "zh": "第 13 段说：\"la sorpresa llega... porque el líder no fue un Tesla ni un BYD\"（意外在于领先者既非特斯拉也非比亚迪），故选 B。此题考查推理判断"
+        "es": "El párrafo 13 dice: \"La gran sorpresa llega... porque el líder del ranking no fue un Tesla ni un BYD\". La respuesta correcta es B.",
+        "zh": "第 13 段说：\"La gran sorpresa llega... porque el líder del ranking no fue un Tesla ni un BYD\"（最大的意外在于……排名领先者既非特斯拉也非比亚迪），故选 B。此题考查推理判断"
       },
       {
         "q": "¿Qué caracteriza la fórmula de éxito del Leapmotor B10?",
         "opts": ["Precio bajo, SUV, buen equipamiento y autonomía competitiva", "Solo un motor de gasolina tradicional", "Precio muy alto y diseño exclusivo", "Fabricación europea tradicional"],
         "ans": 0,
-        "es": "El párrafo 17 dice: \"formato de todoterreno urbano, equipamiento abundante de serie, autonomía competitiva y un precio atractivo\". La respuesta correcta es A.",
-        "zh": "第 17 段说：\"formato de todoterreno urbano, equipamiento abundante de serie, autonomía competitiva y un precio atractivo\"（城市 SUV、丰富标配、有竞争力的续航和诱人价格），故选 A。"
+        "es": "El párrafo 17 dice: \"un formato de todoterreno urbano, un equipamiento abundante de serie, una autonomía competitiva y... un precio final muy atractivo\". La respuesta correcta es A.",
+        "zh": "第 17 段说：\"un formato de todoterreno urbano, un equipamiento abundante de serie, una autonomía competitiva y... un precio final muy atractivo\"（城市 SUV 外观、丰富的原厂配置、有竞争力的续航，以及……非常有吸引力的最终价格），故选 A。"
       },
       {
         "q": "¿Qué condición señalan los expertos para que el eléctrico consolide su posición?",
         "opts": ["Que bajen los impuestos de la gasolina", "Que la red de recarga siga creciendo", "Que desaparezcan los híbridos", "Que suban los precios de los eléctricos"],
         "ans": 1,
-        "es": "El párrafo 18 dice: \"si la red de recarga sigue creciendo, el vehículo eléctrico consolidará su posición\". La respuesta correcta es B.",
-        "zh": "第 18 段说：\"si la red de recarga sigue creciendo, el vehículo eléctrico consolidará su posición\"（若充电网络持续扩张，电动汽车将巩固地位），故选 B。此题考查观点辨析"
+        "es": "El párrafo 18 dice: \"si la red pública de recarga sigue creciendo... el vehículo eléctrico consolidará... su posición dominante\". La respuesta correcta es B.",
+        "zh": "第 18 段说：\"si la red pública de recarga sigue creciendo... el vehículo eléctrico consolidará... su posición dominante\"（若公共充电网络持续增长……电动汽车将巩固……其主导地位），故选 B。此题考查观点辨析"
       }
     ]
   },
   "b2": {
     "paragraphs": [
       { "es": "El sistema público de pensiones atraviesa en estos momentos un periodo de una intensa presión demográfica, marcado sobre todo por la jubilación masiva y progresiva de la generación conocida popularmente como la del baby boom.", "zh": "公共养老金体系目前正经历严峻的人口压力时期，其标志尤其是被称为婴儿潮一代的大规模、渐进式退休。" },
-      { "es": "En este delicado contexto, el Congreso de los Diputados ha admitido a trámite una proposición de ley que permitiría a los trabajadores prejubilarse sin sufrir ningún tipo de penalización una vez cumplidos los cuarenta años de cotización exigidos.", "zh": "在这一微妙的背景下，众议院受理了一项法案，允许劳动者在缴费满四十年后无罚金提前退休。" },
+      { "es": "En este delicado contexto, el Congreso de los Diputados ha admitido a trámite una proposición de ley que permitiría a los trabajadores prejubilarse sin sufrir ningún tipo de penalización una vez cumplidos los cuarenta años de cotización exigidos.", "zh": "在这一微妙的背景下，众议院受理了一项法案，允许劳动者在缴满所要求的四十年缴费年限后无罚金提前退休。" },
       { "es": "La iniciativa, impulsada por el grupo parlamentario de Podemos, reabre un debate profundo y antiguo sobre la equidad del sistema y sobre quién debe asumir realmente el elevado coste que suponen las largas carreras de cotización.", "zh": "这项由「我们能」议会党团推动的提案，重新开启了关于体系公平性以及谁应真正承担长期缴费成本这一古老而深刻的辩论。" },
       { "es": "El diputado socialista Alberto Mayoral defendió durante el pleno que este debate interpela directamente a todas aquellas personas que, según sus propias palabras, \"se dejaron lo mejor de su juventud para empezar a cotizar\" desde muy pronto.", "zh": "社会党议员阿尔韦托·马约拉尔在全会期间辩称，这场辩论直接关系到那些用他自己的话说「很早就为开始缴费而付出了最好青春年华」的人。" },
-      { "es": "Mayoral llamó además a alcanzar \"un gran acuerdo\" en la Comisión del Pacto de Toledo, que es el foro tradicional donde los principales partidos españoles discuten y pactan desde hace ya varias décadas la política de pensiones del país.", "zh": "马约拉尔还呼吁在《托莱多公约》委员会达成「一项伟大协议」，这是几十年来西班牙各政党讨论并协商养老金政策的传统论坛。" },
+      { "es": "Mayoral llamó además a alcanzar \"un gran acuerdo\" en la Comisión del Pacto de Toledo, que es el foro tradicional donde los principales partidos españoles discuten y pactan desde hace ya varias décadas la política de pensiones del país.", "zh": "马约拉尔还呼吁在《托莱多公约》委员会达成「一项伟大协议」，这是几十年来西班牙各主要政党讨论并协商养老金政策的传统论坛。" },
       { "es": "Desde el Partido Popular, el diputado Miguel Ángel Paniagua consideró que la propuesta resulta \"inasumible\" para las cuentas públicas y criticó con especial dureza que la propuesta no vaya acompañada de ningún cálculo serio de su impacto económico.", "zh": "人民党议员米格尔·安赫尔·帕尼亚瓜认为，该提案对公共财政而言「无法接受」，并严厉批评其未附带任何经济影响测算。" },
       { "es": "El dirigente popular recordó además que la reforma de pensiones aprobada en 2021, con el PSOE al frente de la Seguridad Social, no corrigió precisamente aquello que ahora se pretende enmendar con esta nueva ley.", "zh": "这位人民党领导人还提醒，2021 年由社工党主导社保时通过的养老金改革，恰恰没有纠正现在这项新法想要修改的问题。" },
       { "es": "En la misma línea, advirtió de que el Gobierno \"pone en peligro el futuro de las pensiones\" y pidió que se analice con seriedad la situación de los jubilados que actualmente sufren penalizaciones por haberse retirado antes de tiempo.", "zh": "同样地，他警告政府「正危及养老金的未来」，并要求认真分析那些因提前退休而正承受罚金的退休者处境。" },
       { "es": "Junts, un partido que rara vez respalda las propuestas de índole laboral o de Seguridad Social procedentes de los grupos de izquierdas, votó a favor de la admisión a trámite, en un gesto que sorprendió a muchos observadores.", "zh": "「一起为了加泰」这个很少支持左翼阵营劳工或社保类提案的政党，投票赞成受理，这一姿态令许多观察人士感到意外。" },
       { "es": "Su diputado Josep Maria Cervera subrayó que muchas personas con cuarenta años cotizados no dejan de trabajar por voluntad propia, sino porque el propio mercado laboral las expulsa de forma prematura y, en muchos casos, sin alternativa posible.", "zh": "其议员何塞普·玛丽亚·塞尔韦拉强调，许多缴费满四十年者并非自愿停止工作，而是被劳动力市场过早地、且在许多情况下毫无其他选择地淘汰。" },
-      { "es": "Sumar votó a favor de la propuesta, pero su portavoz Aina Vidal consideró que el planteamiento de exigir exactamente cuarenta años \"es demasiado rígido\" y propuso que el derecho se abra de forma gradual y progresiva.", "zh": "「汇总」党投了赞成票，但其发言人艾娜·比达尔认为，要求恰好四十年这一方案「过于僵化」，并提议逐步、渐进地放开该权利。" },
+      { "es": "Sumar votó a favor de la propuesta, pero su portavoz Aina Vidal consideró que el planteamiento de exigir exactamente cuarenta años \"es demasiado rígido\" y propuso que el derecho se abra de forma gradual y progresiva.", "zh": "「苏马尔」党投了赞成票，但其发言人艾娜·比达尔认为，要求恰好四十年这一方案「过于僵化」，并提议逐步、渐进地放开该权利。" },
       { "es": "Vox, por el contrario, rechazó frontalmente la iniciativa y su diputado Juan José Aizcorbe la calificó de \"un paripé sin escrúpulos\", en plena coherencia con su oposición habitual y sistemática a las medidas de carácter social impulsadas por la izquierda.", "zh": "与之相反，「呼声」党坚决反对，其议员胡安·何塞·艾斯科尔贝称之为「一场毫无顾忌的作秀」，这与其对左翼推动的社会措施一贯、系统的反对立场完全一致。" },
       { "es": "El telón de fondo de todo este debate es un sistema sometido a una enorme presión: prestaciones cada vez más altas y cada vez más numerosas, impulsadas en gran medida por la revalorización automática ligada al IPC.", "zh": "整场辩论的深层背景是一个承受巨大压力的体系：养老金金额越来越高、领取人数越来越多，这在很大程度上是由与消费价格指数挂钩的自动调涨推动的。" },
       { "es": "Un estudio reciente de la fundación Fedea sostiene, sin embargo, que las reformas llevadas a cabo en los últimos cinco años han mejorado claramente la sostenibilidad futura del sistema durante las próximas dos décadas, hasta 2050.", "zh": "然而，应用经济研究基金会最近的一项研究认为，过去五年实施的改革已明显改善了体系在未来二十年、直至 2050 年的可持续性。" },
       { "es": "Esa mejora, según explican los autores del informe, se fundamenta sobre todo en dos elementos concretos: la rebaja de la generosidad de las pensiones y el aumento de los ingresos obtenidos mediante las cotizaciones sociales.", "zh": "根据报告作者的说法，这一改善主要建立在两个具体要素上：降低养老金的慷慨程度，以及增加通过社保缴费获得的收入。" },
       { "es": "El debate enfrenta, por tanto, dos visiones que parecen irreconciliables: quienes priorizan la justicia para los trabajadores veteranos que han cotizado durante décadas, y quienes anteponen por encima de todo la solvencia financiera del sistema público en su conjunto.", "zh": "因此，这场辩论呈现出两种看似难以调和的立场：一方优先考虑缴费数十年的老员工的公平，另一方则把整个公共体系的财政偿付能力置于首位。" },
-      { "es": "Los defensores de la medida argumentan que penalizar a quien ha cotizado cuatro décadas resulta profundamente injusto, porque esa persona ya ha contribuido de manera sobrada y generosa al sostenimiento del sistema público durante toda su vida laboral.", "zh": "支持者主张，处罚缴费四十年者是极不公平的，因为这些人已在整整一生的工作生涯中，为公共体系的维持做出了充分而慷慨的贡献。" },
-      { "es": "Los críticos responden, en cambio, que abrir esta puerta sin un cálculo riguroso y detallado de su verdadero coste económico podría disparar el gasto público y terminar comprometiendo gravemente las pensiones de las generaciones futuras.", "zh": "批评者则回应，若无对其成本的严谨测算就打开这扇门，可能推高公共支出，并最终严重危及未来几代人的养老金。" },
-      { "es": "El Pacto de Toledo será ahora el escenario donde se negocie si la propuesta avanza tal como está planteada, si se modifica sustancialmente o si queda finalmente aparcada, todo ello en un equilibrio político que resulta especialmente delicado y frágil.", "zh": "《托莱多公约》如今将成为谈判的舞台，决定提案是按原样推进、大幅修改还是最终搁置，这一政治平衡尤为微妙。" },
+      { "es": "Los defensores de la medida argumentan que penalizar a quien ha cotizado cuatro décadas resulta profundamente injusto, porque esa persona ya ha contribuido de manera sobrada y generosa al sostenimiento del sistema público durante toda su vida laboral.", "zh": "该措施的支持者主张，处罚缴费四十年者是极不公平的，因为这些人已在整整一生的工作生涯中，为公共体系的维持做出了充分而慷慨的贡献。" },
+      { "es": "Los críticos responden, en cambio, que abrir esta puerta sin un cálculo riguroso y detallado de su verdadero coste económico podría disparar el gasto público y terminar comprometiendo gravemente las pensiones de las generaciones futuras.", "zh": "批评者则回应，若无对其真实经济成本的严谨测算就打开这扇门，可能推高公共支出，并最终严重危及未来几代人的养老金。" },
+      { "es": "El Pacto de Toledo será ahora el escenario donde se negocie si la propuesta avanza tal como está planteada, si se modifica sustancialmente o si queda finalmente aparcada, todo ello en un equilibrio político que resulta especialmente delicado y frágil.", "zh": "《托莱多公约》如今将成为谈判的舞台，决定提案是按原样推进、大幅修改还是最终搁置，这一政治平衡尤为微妙且脆弱。" },
       { "es": "Lo que está en juego, coinciden la mayoría de los analistas, es nada menos que la confianza de los ciudadanos en un sistema público que, para poder cumplir su función, debe sostenerse de manera estable durante muchas décadas.", "zh": "多数分析人士一致认为，这关系到的正是公民对一个必须稳定维系数十年才能履行其职能的公共体系的信任。" }
     ],
     "dele": "B2 考点：<b>条件式</b>（permitiría/disparar/podría）表达假设与可能；<b>过去未完成时虚拟式</b>（se dejaron→se dejaran）；<b>直接与间接引语</b>（calificó de / sostiene que / consideró que）；<b>让步与转折</b>（sin embargo / por tanto / mientras）；<b>议论文衔接词</b>（en este contexto / el telón de fondo / por su parte）；<b>专业词汇</b>（cotización/prestación/revalorización/sostenibilidad）。",
@@ -491,15 +491,15 @@ window.ARTICLES = {
         "q": "¿Qué permitiría la proposición de ley admitida a trámite?",
         "opts": ["Jubilarse a los cincuenta años", "Prejubilarse sin penalización con cuarenta años cotizados", "Subir todas las pensiones un 11 por ciento", "Eliminar la Seguridad Social"],
         "ans": 1,
-        "es": "El párrafo 2 dice: \"permitiría prejubilarse sin penalización tras cuarenta años de cotización\". La respuesta correcta es B.",
-        "zh": "第 2 段说：\"permitiría prejubilarse sin penalización tras cuarenta años de cotización\"（允许缴费满四十年后无罚金提前退休），故选 B。"
+        "es": "El párrafo 2 dice: \"permitiría a los trabajadores prejubilarse sin sufrir ningún tipo de penalización una vez cumplidos los cuarenta años de cotización exigidos\". La respuesta correcta es B.",
+        "zh": "第 2 段说：\"permitiría a los trabajadores prejubilarse sin sufrir ningún tipo de penalización una vez cumplidos los cuarenta años de cotización exigidos\"（允许劳动者在满足所要求的四十年缴费年限后提前退休而不受任何处罚），故选 B。"
       },
       {
         "q": "¿Quién impulsó la iniciativa?",
         "opts": ["El Partido Popular", "Junts", "Podemos", "Vox"],
         "ans": 2,
-        "es": "El párrafo 3 dice: \"La iniciativa, impulsada por Podemos\". La respuesta correcta es C.",
-        "zh": "第 3 段说：\"La iniciativa, impulsada por Podemos\"（该提案由「我们能」党推动），故选 C。"
+        "es": "El párrafo 3 dice: \"La iniciativa, impulsada por el grupo parlamentario de Podemos\". La respuesta correcta es C.",
+        "zh": "第 3 段说：\"La iniciativa, impulsada por el grupo parlamentario de Podemos\"（该提案由「我们能」党议会党团推动），故选 C。"
       },
       {
         "q": "¿Cómo calificó el PP la propuesta?",
@@ -512,36 +512,36 @@ window.ARTICLES = {
         "q": "¿Por qué sorprendió el voto de Junts a favor de la admisión?",
         "opts": ["Porque suele apoyar todas las medidas sociales", "Porque rara vez respalda las propuestas laborales de la izquierda", "Porque siempre vota con Vox", "Porque no tiene representación parlamentaria"],
         "ans": 1,
-        "es": "El párrafo 9 dice: \"Junts, que rara vez respalda las propuestas laborales de la izquierda, votó a favor\". La respuesta correcta es B.",
-        "zh": "第 9 段说：\"Junts, que rara vez respalda las propuestas laborales de la izquierda, votó a favor\"（很少支持左翼劳工提案的 Junts 投了赞成票），故选 B。此题考查推理判断"
+        "es": "El párrafo 9 dice: \"Junts, un partido que rara vez respalda las propuestas de índole laboral o de Seguridad Social procedentes de los grupos de izquierdas, votó a favor\". La respuesta correcta es B.",
+        "zh": "第 9 段说：\"Junts, un partido que rara vez respalda las propuestas de índole laboral o de Seguridad Social procedentes de los grupos de izquierdas, votó a favor\"（作为很少支持左翼团体提出的劳工或社保性质提案的政党，Junts 投了赞成票），故选 B。此题考查推理判断"
       },
       {
         "q": "¿Qué argumentó el diputado de Junts sobre los trabajadores veteranos?",
         "opts": ["Que dejan de trabajar por voluntad propia", "Que el mercado laboral los expulsa", "Que cobran demasiado dinero", "Que no quieren jubilarse nunca"],
         "ans": 1,
-        "es": "El párrafo 10 dice: \"no dejan de trabajar por voluntad propia, sino porque el mercado laboral las expulsa\". La respuesta correcta es B.",
-        "zh": "第 10 段说：\"no dejan de trabajar por voluntad propia, sino porque el mercado laboral las expulsa\"（并非自愿停止工作，而是被劳动力市场淘汰），故选 B。此题考查观点辨析"
+        "es": "El párrafo 10 dice: \"muchas personas con cuarenta años cotizados no dejan de trabajar por voluntad propia, sino porque el propio mercado laboral las expulsa\". La respuesta correcta es B.",
+        "zh": "第 10 段说：\"muchas personas con cuarenta años cotizados no dejan de trabajar por voluntad propia, sino porque el propio mercado laboral las expulsa\"（许多缴费满四十年的人并非自愿停止工作，而是被劳动力市场本身淘汰），故选 B。此题考查观点辨析"
       },
       {
         "q": "¿Qué sostiene el estudio de Fedea sobre el sistema de pensiones?",
         "opts": ["Que es insostenible a corto plazo", "Que las reformas han mejorado la sostenibilidad hasta 2050", "Que debe privatizarse por completo", "Que las pensiones bajarán un 11 por ciento"],
         "ans": 1,
-        "es": "El párrafo 14 dice: \"las reformas... han mejorado la sostenibilidad del sistema hasta 2050\". La respuesta correcta es B.",
-        "zh": "第 14 段说：\"las reformas... han mejorado la sostenibilidad del sistema hasta 2050\"（改革已将体系在 2050 年前的可持续性改善），故选 B。"
+        "es": "El párrafo 14 dice: \"las reformas... han mejorado claramente la sostenibilidad futura del sistema... hasta 2050\". La respuesta correcta es B.",
+        "zh": "第 14 段说：\"las reformas... han mejorado claramente la sostenibilidad futura del sistema... hasta 2050\"（改革……明显改善了体系未来的可持续性……直至 2050 年），故选 B。"
       },
       {
         "q": "Según el texto, ¿en qué se fundamenta la mejora de la sostenibilidad?",
         "opts": ["En subir los impuestos directos", "En rebajar la generosidad y aumentar los ingresos por cotizaciones", "En eliminar las pensiones mínimas", "En retrasar la jubilación a los 70 años"],
         "ans": 1,
-        "es": "El párrafo 15 dice: \"se fundamenta en la rebaja de la generosidad de las pensiones y en el aumento de los ingresos por cotizaciones\". La respuesta correcta es B.",
-        "zh": "第 15 段说：\"se fundamenta en la rebaja de la generosidad de las pensiones y en el aumento de los ingresos por cotizaciones\"（建立在降低养老金慷慨程度和增加缴费收入的基础上），故选 B。此题考查长句理解"
+        "es": "El párrafo 15 dice: \"se fundamenta sobre todo en dos elementos concretos: la rebaja de la generosidad de las pensiones y el aumento de los ingresos obtenidos mediante las cotizaciones sociales\". La respuesta correcta es B.",
+        "zh": "第 15 段说：\"se fundamenta sobre todo en dos elementos concretos: la rebaja de la generosidad de las pensiones y el aumento de los ingresos obtenidos mediante las cotizaciones sociales\"（主要建立在两个具体要素上：降低养老金慷慨程度和增加通过社保缴费获得的收入），故选 B。此题考查长句理解"
       },
       {
         "q": "¿Cuáles son las dos visiones irreconciliables que enfrenta el debate?",
         "opts": ["La de los jóvenes y la de los ancianos", "La justicia para los trabajadores veteranos frente a la solvencia del sistema", "La de los bancos y la del Estado", "La subida de impuestos frente a su bajada"],
         "ans": 1,
-        "es": "El párrafo 16 dice: \"quienes priorizan la justicia para los trabajadores veteranos y quienes anteponen la solvencia del sistema\". La respuesta correcta es B.",
-        "zh": "第 16 段说：\"quienes priorizan la justicia para los trabajadores veteranos y quienes anteponen la solvencia del sistema\"（优先考虑老员工公平的一方，与把体系偿付能力置于首位的一方），故选 B。此题考查跨段落综合"
+        "es": "El párrafo 16 dice: \"quienes priorizan la justicia para los trabajadores veteranos... y quienes anteponen... la solvencia financiera del sistema público\". La respuesta correcta es B.",
+        "zh": "第 16 段说：\"quienes priorizan la justicia para los trabajadores veteranos... y quienes anteponen... la solvencia financiera del sistema público\"（优先考虑老员工公平的一方……与把公共体系财务偿付能力置于首位的一方），故选 B。此题考查观点辨析"
       }
     ]
   }
