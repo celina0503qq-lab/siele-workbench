@@ -2839,7 +2839,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.73-202612060142';
+window.swVer = 'v98.75-202612061219';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -29586,13 +29586,20 @@ var AI_CSS = [
 '.ai-inline-entries{display:flex;flex-direction:column;gap:2px}',
 '.ai-entry{border-top:1px dashed rgba(226,164,120,.28);padding-top:6px;margin-top:6px}',
 '.ai-entry:first-child{border-top:0;padding-top:0;margin-top:0}',
-'.ai-entry-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:#8A6D4A;padding:1px 0;text-align:left}',
-'.ai-entry-head .ai-caret{margin-left:auto;color:#B8A888;font-weight:400}',
+'.ai-entry-head,.ai-follow-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;background:none;border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:700;color:#8A6D4A;padding:1px 0;text-align:left}',
+'.ai-entry-head .ai-caret,.ai-follow-head .ai-caret{margin-left:auto;color:#B8A888;font-weight:400}',
 '.ai-entry-body{margin-top:4px}',
 '.ai-follow-list{margin-top:7px;display:flex;flex-direction:column;gap:8px}',
-'.ai-followrow{margin-top:9px}',
+/* 【v98.74】追问行可收起/展开：开关头复用条目头样式，默认展开；收起只剩开关头一行 */
+'.ai-follow-head{margin-top:9px}',
+'.ai-follow-head:disabled{opacity:.55;cursor:wait}',
+'.ai-followrow{margin-top:5px}',
 '.ai-analyzed-mark{font:inherit;font-size:10.5px;font-weight:700;color:var(--tr,#C2410C);background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.32));border:1px solid rgba(226,164,120,.45);border-radius:999px;padding:1px 8px;margin-left:8px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(120,60,40,.06)}',
 '.ai-analyze-bar{position:fixed;z-index:960;display:flex;align-items:center;gap:6px;width:min(336px,calc(100vw - 16px));box-sizing:border-box;background:linear-gradient(135deg,rgba(255,253,248,.97),rgba(250,240,226,.94));border:1px solid rgba(226,164,120,.4);border-radius:999px;padding:4px 4px 4px 13px;box-shadow:0 10px 26px rgba(120,60,40,.18)}',
+/* 【v98.74】浮条 hidden 必须真隐藏：.ai-analyze-bar 的 display:flex 会压过 [hidden] 的 UA 默认 display:none，
+   此前 aiHideAnalyzeBar／滚动隐藏都只改了属性、视觉上不生效——析句结果出来后浮条一直杵在卡上方（站长看预览图点报）。
+   补此行（与 .rf2-hwpop 等同款写法）后：发起析句即收起、结果出来自然不见，滚动隐藏恢复原设计，点句再浮出不变 */
+'.ai-analyze-bar[hidden]{display:none}',
 '.ai-analyze-bar input{flex:1;min-width:0;font:inherit;font-size:12px;border:0;background:transparent;outline:none;color:var(--ink,#3d2b1f)}',
 '.ai-analyze-bar .ai-analyze-btn{position:static;flex:none}'
 ].join('\n');
@@ -29902,13 +29909,15 @@ function aiHideAnalyzeBar(){
 }
 /* 析句就地卡：状态按 qkey 存；卡片插在被点句子所在行（.refine-para-row）之后，随正文流排布。
    【v98.73】状态改 turns 全量：turns 与记录同构——q 以「（析句）」起头的 turn 是一条析句，
-   其后不以此起头的 turn 是挂在该条析句下的追问（ask）。分组渲染由 aiAnalyzeEntries 完成。 */
+   其后不以此起头的 turn 是挂在该条析句下的追问（ask）。分组渲染由 aiAnalyzeEntries 完成。
+   【v98.74】追问行可收起/展开（followOpen 按卡记忆、默认展开）；未发草稿存 followDraft，
+   每次重渲染前先从现行输入框回收、渲染后回填，拨条目/卡头折叠不再清草稿。 */
 var _aiInline = {};
 function aiInlineId(qkey){ return 'aian-' + String(qkey).replace(/[^a-zA-Z0-9_-]/g, '_'); }
 function aiInlineState(qkey, info){
   var st = _aiInline[qkey];
   if(!st){
-    st = _aiInline[qkey] = { info:info || null, turns:[], loaded:false, open:true, busy:false, busyKind:'', err:'', ferr:'', quota:null, entryOpen:{} };
+    st = _aiInline[qkey] = { info:info || null, turns:[], loaded:false, open:true, busy:false, busyKind:'', err:'', ferr:'', quota:null, entryOpen:{}, followOpen:true, followDraft:'' };
   }
   if(info) st.info = info;
   return st;
@@ -29937,6 +29946,9 @@ function aiInlineCard(info){
 function aiRenderInline(qkey){
   var st = _aiInline[qkey]; if(!st) return;
   var card = document.getElementById(aiInlineId(qkey)); if(!card) return;
+  /* 【v98.74】重渲染前先回收追问框里未发的草稿，渲染后按 followDraft 回填——任何折叠/刷新都不清草稿 */
+  var curTa = document.getElementById('aiif-' + aiInlineId(qkey));
+  if(curTa) st.followDraft = curTa.value;
   var entries = aiAnalyzeEntries(st.turns);
   var latest = entries.length ? entries[entries.length - 1] : null;
   var lt = latest && latest.turn;
@@ -29966,9 +29978,14 @@ function aiRenderInline(qkey){
     + (quota ? '<span>' + aiEsc(quota) + '</span>' : '')
     + (aiHasSession() ? '' : '<span>登录后问答记录会跨设备同步</span>') + '</div>';
   if(lt){
-    body += '<div class="ai-askrow ai-followrow"><textarea id="aiif-' + aiInlineId(qkey) + '" rows="1" maxlength="500" placeholder="对这句追问：如 这个从句为什么用虚拟式？（计 1 次）"></textarea>'
-      + '<button type="button" class="ai-send ai-follow-send"' + (st.busy ? ' disabled' : '') + '>追问</button></div>'
-      + (st.ferr ? '<div class="ai-err">' + aiEsc(st.ferr) + '</div>' : '');
+    /* 【v98.74】追问行带自己的开关头：默认展开（followOpen !== false），收起只剩开关头一行、不挡阅读 */
+    var fOpen = st.followOpen !== false;
+    body += '<button type="button" class="ai-follow-head"' + (st.busy ? ' disabled' : '') + '><span>对这句追问</span><span class="ai-caret">' + (fOpen ? '▴' : '▾') + '</span></button>';
+    if(fOpen){
+      body += '<div class="ai-askrow ai-followrow"><textarea id="aiif-' + aiInlineId(qkey) + '" rows="1" maxlength="500" placeholder="对这句追问：如 这个从句为什么用虚拟式？（计 1 次）">' + aiEsc(st.followDraft || '') + '</textarea>'
+        + '<button type="button" class="ai-send ai-follow-send"' + (st.busy ? ' disabled' : '') + '>追问</button></div>';
+    }
+    if(st.ferr) body += '<div class="ai-err">' + aiEsc(st.ferr) + '</div>';
   }
   card.innerHTML = '<button type="button" class="ai-inline-head">' + head + '</button>'
     + '<div class="ai-inline-body"' + (st.open ? '' : ' hidden') + '>' + body + '</div>';
@@ -29989,10 +30006,23 @@ function aiRenderInline(qkey){
   }
   var fb = card.querySelector('.ai-follow-send');
   if(fb) fb.addEventListener('click', function(){ window._aiInlineFollow(qkey); });
+  var fhb = card.querySelector('.ai-follow-head');
+  if(fhb) fhb.addEventListener('click', function(){ window._aiInlineFollowToggle(qkey); });
+  var nta = card.querySelector('.ai-followrow textarea');
+  if(nta && st.followDraft) nta.value = st.followDraft;
 }
 window._aiInlineToggle = function(qkey){
   var st = _aiInline[qkey]; if(!st) return;
   st.open = !st.open;
+  aiRenderInline(qkey);
+};
+/* 【v98.74】追问行收起/展开：按卡记忆（followOpen 存卡片状态、不随条目走）；
+   发送中禁用（钮 disabled＋此处守卫双保险）；切换前先把未发草稿存进状态再渲染 */
+window._aiInlineFollowToggle = function(qkey){
+  var st = _aiInline[qkey]; if(!st || st.busy) return;
+  var ta = document.getElementById('aiif-' + aiInlineId(qkey));
+  if(ta) st.followDraft = ta.value;
+  st.followOpen = st.followOpen === false;
   aiRenderInline(qkey);
 };
 window._aiInlineAgain = function(qkey){
@@ -30025,6 +30055,10 @@ window._aiInlineFollow = function(qkey){
       st.turns.push(turn);
       if(r.quota) st.quota = r.quota;
       aiSaveTurn(panel, turn);
+      /* 【v98.74】发送成功才清草稿（失败保留原稿可改了重发）：先清现行输入框再渲染，防渲染回收把已发问句带回 */
+      st.followDraft = '';
+      var liveTa = document.getElementById('aiif-' + aiInlineId(qkey));
+      if(liveTa) liveTa.value = '';
     } else {
       st.ferr = aiErrText(r);
     }
@@ -30057,6 +30091,7 @@ function aiUpdateAnalyzeMark(info){
 }
 window._aiInlineOpenFromMark = function(qkey){
   var st = _aiInline[qkey]; if(!st || !st.info) return;
+  aiHideAnalyzeBar(); /* 【v98.74】点标记展开已存结果读卡时，浮条一并收起、不杵在卡上方 */
   st.open = true;
   if(!aiInlineCard(st.info)) return;
   aiRenderInline(qkey);
@@ -30108,13 +30143,16 @@ document.addEventListener('click', function(e){
   var idx = mm ? mm[2] : '';
   var date = '';
   try{ date = window.__REFINE_DATE__ || (typeof currentRefineDate !== 'undefined' ? currentRefineDate : '') || ''; }catch(e2){}
+  var prevQk = _aiSelSent && _aiSelSent.qkey;
   aiClearSentSel(false);
   _aiSelSent = { qkey:'rf:' + date + ':' + lvKey + ':' + idx, sentence:sentence, rowId:(row && row.id) || '', rowEl:row || null,
     source:'精炼 ' + date + (lvKey ? (' · ' + lvKey) : '') + (idx !== '' ? (' · 第 ' + (Number(idx) + 1) + ' 句') : '') };
   es.classList.add('ai-sent-sel');
   var bar = aiAnalyzeBar();
   var fi = bar.querySelector('#aiAnalyzeFocus');
-  if(fi) fi.value = '';
+  /* 【v98.74】未发出的关注点：换句清空（关注点是每句一份）、同句重开保留（打字后滚动/误触收起再回来不丢）；
+     已发出的在 aiRunAnalyze 里消费即清，不在此残留 */
+  if(fi && prevQk !== _aiSelSent.qkey) fi.value = '';
   var r = es.getBoundingClientRect();
   bar.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 344)) + 'px';
   bar.style.top = Math.max(8, r.top - 50) + 'px';
@@ -30132,6 +30170,7 @@ function aiRunAnalyze(infoArg){
   if(!infoArg){
     var fi = document.getElementById('aiAnalyzeFocus');
     focus = ((fi && fi.value) || '').trim();
+    if(fi) fi.value = ''; /* 【v98.74】关注点发出即消费清空：同句重开浮条时不残留上次已发的关注点 */
   }
   aiHideAnalyzeBar();
   if(!info) return;
