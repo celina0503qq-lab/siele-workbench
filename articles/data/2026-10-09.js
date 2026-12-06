@@ -252,18 +252,18 @@ window.ARTICLES = {
         "q": "¿Dónde disfruta la gente del café al aire libre?",
         "opts": ["En las terrazas", "En la barra", "En la cocina", "En la oficina"],
         "ans": 0,
-        "es": "El párrafo 9 dice: \"En las terrazas... la gente disfruta del café al aire libre\". Por eso, la respuesta correcta es A.",
-        "zh": "第 9 段说：\"En las terrazas... la gente disfruta del café al aire libre\"（在露天座位，人们享受户外的咖啡时光），故选 A。"
+        "es": "El párrafo 9 dice: \"En las terrazas, sobre todo en verano, la gente disfruta del café al aire libre\". Por eso, la respuesta correcta es A.",
+        "zh": "第 9 段说：\"En las terrazas, sobre todo en verano, la gente disfruta del café al aire libre\"（在露天座位，尤其是夏天，人们享受户外的咖啡时光），故选 A。"
       }
     ]
   },
   "b1": {
     "paragraphs": [
       { "es": "El Gobierno ha presentado el Plan IA360, una hoja de ruta de doce meses para acelerar el despliegue responsable de la inteligencia artificial en la economía española. El plan combina inversión pública, formación y apoyo a las empresas para convertir la tecnología en un motor de crecimiento.", "zh": "政府公布了 IA360 计划，这是一份为期十二个月的路线图，旨在加快 AI 在西班牙经济中的负责任部署。该计划结合公共投资、培训和企业支持，让技术成为增长引擎。" },
-      { "es": "Pedro Sánchez ha anunciado la creación de un Bono Inteligencia Artificial para impulsar la incorporación de esta tecnología en pymes y autónomos. La iniciativa contará con seiscientos millones de euros en su convocatoria general, prevista antes de que termine 2027.", "zh": "桑切斯宣布设立 AI 补贴，以推动中小企业和自雇者采用这项技术。该举措在正式招标中将获得六亿欧元，预计在 2027 年底前启动。" },
+      { "es": "Pedro Sánchez ha anunciado la creación de un Bono de Inteligencia Artificial para impulsar la incorporación de esta tecnología en pymes y autónomos. La iniciativa contará con seiscientos millones de euros en su convocatoria general, prevista antes de que termine 2027.", "zh": "桑切斯宣布设立 AI 补贴券，以推动中小企业和自雇者采用这项技术。该举措的一般申请批次将有六亿欧元，拟于 2027 年底前推出。" },
       { "es": "El bono financiará servicios basados en IA prestados por empresas europeas que aporten desarrollo, integración o tratamiento de datos. No sufragará, sin embargo, la simple suscripción a licencias, sino que exigirá una incorporación real de la tecnología a los procesos internos.", "zh": "该补贴将资助欧洲公司提供的 AI 服务，涵盖开发、集成或数据处理。但它不会为单纯的授权订阅买单，而是要求技术真正融入内部流程。" },
       { "es": "Para recibir la ayuda, cada empresa deberá hacer antes un diagnóstico de su madurez digital e identificar un caso de uso concreto. Después tendrá que medir el impacto sobre su productividad, de modo que el dinero público se oriente hacia resultados verificables.", "zh": "要获得资助，每家企业须先做数字化成熟度诊断，并确定具体用例。之后还须衡量对生产力的影响，让公共资金流向可验证的成果。" },
-      { "es": "El Ejecutivo pretende que este instrumento ayude a transformar veinticinco mil empresas y a multiplicar por cinco la inversión privada en IA en 2030. La convocatoria general irá precedida por una fase piloto controlada durante el primer semestre de 2027.", "zh": "政府希望这一工具能改造两万五千家企业，并使 2030 年私人对 AI 的投资增长五倍。正式招标前，将在 2027 年上半年进行受控试点。" },
+      { "es": "El Ejecutivo pretende que este instrumento ayude a transformar veinticinco mil empresas y a multiplicar por cinco la inversión privada en IA en 2030. La convocatoria general irá precedida por una fase piloto controlada durante el primer semestre de 2027.", "zh": "政府希望这一工具能改造两万五千家企业，并使 2030 年私人对 AI 的投资增至五倍。正式招标前，将在 2027 年上半年进行受控试点。" },
       { "es": "El bono estará vinculado a la Red Neurona, una red público-privada de centros de demostración de IA para empresas. Esta red permitirá probar soluciones adaptadas a cada sector, facilitando la adopción entre las pymes, que afrontan mayores barreras de entrada.", "zh": "该补贴将与「神经元网络」挂钩，这是一个面向企业的公私合作 AI 展示中心网络。该网络让企业能测试适合自身行业的方案，帮助面临更高准入门槛的中小企业。" },
       { "es": "El plan prevé un primer piloto de la Red Neurona con cien pymes en dos comunidades autónomas antes de fin de año. Después se extenderá hasta alcanzar diez comunidades y cinco mil empresas en 2027, en un despliegue gradual que prueba el modelo antes de escalarlo.", "zh": "该计划预计年底前在两个自治区开展覆盖一百家中小企业的试点。之后将扩展至 2027 年的十个自治区和五千家企业，以渐进方式先验证再扩展。" },
       { "es": "Con estas medidas, el Gobierno persigue elevar del veintiún coma uno por ciento al cincuenta y cinco por ciento la proporción de empresas que usan IA para 2030. Sánchez defiende que la rápida adopción de la tecnología se convierta en motor económico y semillero de talento.", "zh": "通过这些措施，政府力求到 2030 年把使用 AI 的企业比例从 21.1% 提高到 55%。桑切斯主张，技术的快速应用应转化为经济引擎和人才摇篮。" },
@@ -381,8 +381,8 @@ window.ARTICLES = {
         "q": "¿Qué requisito no se exige a las empresas para recibir la ayuda?",
         "opts": ["Hacer un diagnóstico de madurez digital", "Identificar un caso de uso concreto", "Medir el impacto sobre la productividad", "Solo suscribirse a licencias de IA"],
         "ans": 3,
-        "es": "El párrafo 4 describe los requisitos reales, mientras el párrafo 3 aclara que \"no sufragará la simple suscripción a licencias\". Por eso, la respuesta correcta es D.",
-        "zh": "第 4 段描述了真实要求，而第 3 段指出\"no sufragará la simple suscripción a licencias\"（不会为单纯授权订阅买单），故选 D。此题考查跨段落综合。"
+        "es": "El párrafo 4 describe los requisitos reales, mientras el párrafo 3 aclara que \"no sufragará, sin embargo, la simple suscripción a licencias\". Por eso, la respuesta correcta es D.",
+        "zh": "第 4 段描述了真实要求，而第 3 段指出\"no sufragará, sin embargo, la simple suscripción a licencias\"（然而，不会为单纯授权订阅买单），故选 D。此题考查跨段落综合。"
       },
       {
         "q": "¿Qué postura se puede inferir del Gobierno a partir del plan?",
@@ -404,9 +404,9 @@ window.ARTICLES = {
     "paragraphs": [
       { "es": "Pedro Sánchez ha defendido la necesidad de una regulación estricta de la inteligencia artificial y ha propuesto un gran acuerdo de país para que esta tecnología no quede solo en manos de las grandes empresas. Lo hizo durante la clausura del acto IA360 en La Moncloa.", "zh": "桑切斯主张对 AI 进行严格监管，并提出一项全国性协议，以避免这项技术只落入大企业之手。他是在蒙克洛亚宫 IA360 活动闭幕式上作上述表示的。" },
       { "es": "El plan pivota sobre cuatro objetivos: reforzar el músculo tecnológico, convertir la IA en motor económico y semillero de talento, reforzar su gobernanza e impulsar un contrato social. La seguridad ciudadana y la protección de los más vulnerables se sitúan en el centro.", "zh": "该计划围绕四个目标：强化技术实力、让 AI 成为经济引擎和人才摇篮、加强治理、推动社会契约。公民安全和弱势群体保护处于核心。" },
-      { "es": "Entre los proyectos se citan la gigafactoría de IA, el desarrollo de nuevos modelos junto al Barcelona Supercomputing Center, y centros de datos con los mejores estándares energéticos y ambientales que garanticen la autonomía sobre los datos almacenados.", "zh": "在项目中提到了 AI 超级工厂、与巴塞罗那超级计算中心合作开发新模型，以及符合最高能源环境标准并确保数据自主权的数据中心。" },
+      { "es": "Entre los proyectos se citan la gigafactoría de IA, el desarrollo de nuevos modelos junto al Barcelona Supercomputing Center, y centros de datos con los mejores estándares energéticos y ambientales que garanticen la autonomía sobre los datos almacenados.", "zh": "在项目中提到了 AI 超级工厂、与巴塞罗那超级计算中心合作开发新模型，以及符合最高能源环境标准并确保对存储数据的自主权的数据中心。" },
       { "es": "Sánchez promoverá un gran acuerdo de país entre empresas, trabajadores, sindicatos, partidos y poderes públicos, y convocará el próximo mes a los agentes sociales. Cree que hace falta una regulación estricta para no dejar la tecnología en manos de los tecnooligarcas.", "zh": "桑切斯将在企业、劳动者、工会、政党和公共权力机构间推动全国协议，并在下个月召集社会各方。他认为必须严格监管，才能避免技术落入科技寡头之手。" },
-      { "es": "El presidente asegura que la historia ha demostrado que la autorregulación no funciona, porque los incentivos de quienes controlan las empresas punteras no están alineados con el interés general. Por ello aboga por una IA responsable, con una perspectiva humanista.", "zh": "首相断言，历史证明自我监管行不通，因为控制头部企业者的激励与公共利益不一致。因此他主张建设负责任、秉持人文主义视角的 AI。" },
+      { "es": "El presidente asegura que la historia ha demostrado que la autorregulación no funciona, porque los incentivos de quienes controlan las empresas punteras no están alineados con el interés general. Por ello aboga por una IA responsable, con una perspectiva humanista.", "zh": "主席断言，历史证明自我监管行不通，因为控制头部企业者的激励与公共利益不一致。因此他主张建设负责任、秉持人文主义视角的 AI。" },
       { "es": "Sánchez insiste en la urgencia de actuar: una IA desregulada, opaca, en estampida y en manos de unos pocos es, en sus palabras, el cóctel perfecto para que ocurra una desgracia. La imagen subraya su temor a una concentración de poder sin control democrático.", "zh": "桑切斯强调行动的紧迫性：失控、不透明、狂奔且掌握在少数人手中的 AI，用他的话说，是引发灾难的完美配方。这一比喻凸显了他对不受民主约束的权力集中的担忧。" },
       { "es": "El presidente recordó que España ocupa el segundo puesto mundial en gobernanza de la IA y que fue el primer país europeo en crear una Agencia de Supervisión. También citó el Reglamento Europeo de IA, aprobado bajo la presidencia española de la Unión Europea.", "zh": "首相回顾道，西班牙在 AI 治理方面位居世界第二，是欧洲第一个设立 AI 监督机构的国家。他还提到了在西班牙担任欧盟轮值主席国期间通过的欧洲 AI 法规。" },
       { "es": "En la inauguración, el vicepresidente Carlos Cuerpo abogó por un marco en el que la IA amplíe nuestro entendimiento en lugar de sustituirlo, para que nadie tenga que elegir entre un entusiasmo ciego y el miedo. Advirtió de la necesidad de participar en las decisiones.", "zh": "开幕式上，副首相卡洛斯·库埃尔波主张建立让 AI 扩展而非取代理解的框架，使人们不必在盲目热情与恐惧间抉择。他警告必须参与相关决策。" },
@@ -540,8 +540,8 @@ window.ARTICLES = {
         "q": "¿Cuál es, según los observadores, el verdadero reto del proceso regulatorio?",
         "opts": ["Declarar la necesidad de regular", "Definir quién regula, con qué criterios y con qué capacidad de supervisar", "Convocar a los agentes sociales", "Presentar un plan ante la Unión Europea"],
         "ans": 1,
-        "es": "El párrafo 16 dice: \"El verdadero reto... es definir quién regula, con qué criterios y con qué capacidad de supervisar\". Por eso, la respuesta correcta es B.",
-        "zh": "第 16 段说：\"El verdadero reto... es definir quién regula, con qué criterios y con qué capacidad de supervisar\"（真正的挑战在于界定谁来监管、依据什么标准、具备何种监督能力），故选 B。此题考查长句理解。"
+        "es": "El párrafo 16 dice: \"El verdadero reto, señalan, no es declarar la necesidad de regular, sino definir quién regula, con qué criterios y con qué capacidad de supervisar\". Por eso, la respuesta correcta es B.",
+        "zh": "第 16 段说：\"El verdadero reto, señalan, no es declarar la necesidad de regular, sino definir quién regula, con qué criterios y con qué capacidad de supervisar\"（他们指出，真正的挑战不是声明监管的必要性，而是界定谁来监管、依据什么标准、具备何种监督能力），故选 B。此题考查长句理解。"
       }
     ]
   }
