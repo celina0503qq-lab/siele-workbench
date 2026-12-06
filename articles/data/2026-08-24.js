@@ -19,13 +19,13 @@ window.WORDS = [
     tip: "<b>enviar</b> = 寄/发送。<b>envío</b> (m.) = 寄送/包裹。<b>mandar</b> = 寄（同义词，更口语）。<b>enviar un mensaje</b> = 发信息。A1 高频动词。"
   },
   {
-    lema: "sello",
-    ipa: "[ˈse.ʎo]",
-    pos: "m.",
-    significado: "邮票（贴在信封上的邮资凭证）",
-    ejemplo_es: "¿Cuánto cuesta un sello para una carta dentro de España?",
-    ejemplo_zh: "一封西班牙国内的信要多少钱的邮票？",
-    tip: "<b>sello</b> = 邮票。<b>sello postal</b> = 邮票。<b>coleccionar sellos</b> = 集邮。<b>sobre</b> (m.) = 信封。A1 邮局场景词。"
+    lema: "etiqueta",
+    ipa: "[e.tiˈke.ta]",
+    pos: "f.",
+    significado: "标签；标贴（贴在物品上说明信息的纸片）",
+    ejemplo_es: "El empleado imprime una etiqueta y la pega encima del paquete.",
+    ejemplo_zh: "工作人员打印出一张标签，把它贴在包裹上面。",
+    tip: "\u003Cb\u003Eetiqueta\u003C/b\u003E 也可指社交礼仪（\u003Cb\u003Eetiqueta social\u003C/b\u003E）和网络话题标签。\u003Cb\u003Epegar una etiqueta\u003C/b\u003E = 贴标签。A1-A2 邮寄购物场景常用。"
   },
   {
     lema: "paquete",
@@ -62,15 +62,6 @@ window.WORDS = [
     ejemplo_es: "La factura de la luz ha subido mucho este mes por el calor.",
     ejemplo_zh: "这个月因为天气炎热，电费账单涨了很多。",
     tip: "<b>factura</b> = 账单/发票。<b>factura de la luz</b> = 电费单。<b>facturar</b> = 开票/收费。<b>recibo</b> = 收据。B1 经济话题高频词。"
-  },
-  {
-    lema: "subida",
-    ipa: "[suˈβi.ða]",
-    pos: "f.",
-    significado: "上涨；上升（价格或数量的增加）",
-    ejemplo_es: "La subida del precio de la electricidad preocupa a las familias españolas.",
-    ejemplo_zh: "电价的上涨令西班牙家庭担忧。",
-    tip: "<b>subida</b> = 上涨。<b>subir</b> = 上升。<b>aumento</b> = 增加（同义）。<b>bajada</b> = 下降（反义）。B1 经济话题高频词。"
   },
   {
     lema: "precio",
@@ -118,13 +109,13 @@ window.WORDS = [
     tip: "<b>oferta</b> = 供给/报价。<b>oferta y demanda</b> = 供求。<b>escasez de oferta</b> = 供给稀缺。<b>demanda</b> = 需求。B2 经济语汇（供求）。"
   },
   {
-    lema: "hipoteca",
-    ipa: "[i.poˈte.ka]",
+    lema: "potencia",
+    ipa: "[poˈten.θja]",
     pos: "f.",
-    significado: "抵押贷款；按揭（购房贷款）",
-    ejemplo_es: "Muchos jóvenes no pueden pagar ni un alquiler ni una hipoteca.",
-    ejemplo_zh: "许多年轻人既付不起租金，也付不起房贷。",
-    tip: "<b>hipoteca</b> = 按揭/抵押贷款。<b>hipotecar</b> = 抵押。<b>pedir una hipoteca</b> = 申请房贷。<b>cuota hipotecaria</b> = 月供。B2 住房话题词。"
+    significado: "功率；电力功率（用电合同中约定的最大功率）",
+    ejemplo_es: "Para un consumidor medio con una potencia contratada de 4,4 kilovatios y un consumo anual de 3.900 kilovatios-hora, la factura de los primeros veintiún días de agosto alcanza los 61,33 euros.",
+    ejemplo_zh: "对一个签约功率 4.4 千瓦、年用电量 3900 千瓦时的普通消费者来说，八月前 21 天的电费账单达到 61.33 欧元。",
+    tip: "\u003Cb\u003Epotencia contratada\u003C/b\u003E 是西班牙电费单的固定收费项，单位 \u003Cb\u003Ekilovatio (kW)\u003C/b\u003E；用量单位是 \u003Cb\u003Ekilovatio-hora (kWh)\u003C/b\u003E。B1 能源账单话题用词。"
   },
   {
     lema: "vivienda",
@@ -184,23 +175,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "paquete",
-        "m": "包裹"
+        "m": "包裹", "ejemplo": "Quiere enviar un paquete a su abuela, que vive en otra ciudad.", "analisis": "paquete是阳性名词，文中指Ana要邮寄给住在另一座城市的祖母的小件邮政包裹。原文出现搭配enviar un paquete（寄包裹），常见搭配还有paquete postal（邮政包裹），表「打包」的同根标准动词为 paquetar（另有 empaquetar），paquetear 非此义，初学者不要混淆，是邮政场景高频常用词。"
       },
       {
         "w": "oficina de correos",
-        "m": "邮局"
+        "m": "邮局", "ejemplo": "Ana está en la oficina de correos del barrio.", "analisis": "oficina de correos是阴性名词短语，文中指Ana所处的社区线下邮政网点，原文搭配为oficina de correos del barrio（社区邮局）。注意correo单独可指邮件，不要和correo electrónico（电子邮件）的含义混淆，是邮寄场景的基础常用表达。"
       },
       {
         "w": "destinatario",
-        "m": "收件人"
+        "m": "收件人", "ejemplo": "Primero, escriba aquí la dirección del destinatario —responde el empleado con una sonrisa.", "analisis": "destinatario是阳性名词，由动词 destinar（指派、专用于）加指人后缀 -ario 构成，阴性形式为destinataria，文中指该邮政包裹的收件人，原文搭配为dirección del destinatario（收件人地址）。注意不要和表示寄件人的remitente混淆，需掌握其阴阳性变化。"
       },
       {
         "w": "código postal",
-        "m": "邮政编码"
+        "m": "邮政编码", "ejemplo": "Ana escribe el nombre, la calle y el código postal de su abuela en el formulario.", "analisis": "código postal是阳性名词短语，由名词código（编码）和形容词postal（邮政的）组合而成，文中指邮寄表单上需要填写的收件人住址邮政编码，原文搭配为escribir el código postal（填写邮编）。注意不要将作形容词的postal和名词postal（明信片）混淆。"
       },
       {
         "w": "justificante",
-        "m": "凭证；回执"
+        "m": "凭证；回执", "ejemplo": "Sale de la oficina y guarda el justificante en su bolso.", "analisis": "justificante是阳性名词，由动词justificar（证明、佐证）加名词后缀-ante构成，文中指Ana完成邮寄流程后留存的邮政回执，原文搭配为guardar el justificante（留存回执）。注意不要和表“理由、辩解”的同根名词justificación混淆，二者使用场景差异较大。"
       }
     ],
     "quiz": [
@@ -213,8 +204,8 @@ window.ARTICLES = {
           "A una amiga."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 1) que Ana quiere enviar un paquete “a su abuela, que vive en otra ciudad”.",
-        "zh": "原文第 1 段说安娜想给“住在另一座城市的奶奶”寄包裹，故选 B（a su abuela = 给她的奶奶）。此题考查直接定位。"
+        "es": "El párrafo 1 dice que Ana «Quiere enviar un paquete a su abuela, que vive en otra ciudad». Por tanto, el destinatario es claramente la abuela y elegimos B. La opción A es la más engañosa, porque también es un miembro de la familia; sin embargo, el texto nunca menciona a la madre, solo a la abuela. Tampoco aparecen la hermana ni una amiga en ningún párrafo.",
+        "zh": "原文第 1 段写明安娜想寄包裹「a su abuela, que vive en otra ciudad」（给她住在另一座城市的奶奶），由此可确定收件人是奶奶，故选 B。最具迷惑性的是 A（给妈妈）：妈妈同样是家庭成员，但全文从未提到母亲，文中唯一提到的收件人是奶奶。C（姐姐/妹妹）和 D（朋友）在原文中也完全没有出现，均可排除。"
       },
       {
         "q": "¿Qué hay dentro del paquete?",
@@ -225,8 +216,8 @@ window.ARTICLES = {
           "Juguetes y caramelos."
         ],
         "ans": 0,
-        "es": "El texto dice (párrafo 2) que dentro hay “una bufanda, unas fotos y una caja de galletas”.",
-        "zh": "原文第 2 段说包裹里有“一条围巾、几张照片和一盒饼干”，故选 A（una bufanda = 一条围巾）。此题考查直接定位。"
+        "es": "El párrafo 2 dice textualmente: «Dentro hay una bufanda, unas fotos y una caja de galletas para su abuela». Esta frase coincide exactamente con la opción A, así que es la respuesta correcta. Las demás opciones no aparecen en el texto: el paquete contiene una bufanda, pero no zapatos ni juguetes, y ningún párrafo menciona libros, cuadernos o caramelos.",
+        "zh": "原文第 2 段逐字写道「Dentro hay una bufanda, unas fotos y una caja de galletas para su abuela」（里面有一条围巾、几张照片和一盒送给奶奶的饼干），与选项 A 的三项内容完全一致，故选 A。B 提到冬季衣物和鞋子，虽然围巾勉强算衣物，但原文没有任何鞋子的信息；C 的书本笔记本和 D 的玩具糖果更是全篇未提及，均属无中生有的干扰项。"
       },
       {
         "q": "¿A qué ciudad quiere enviar Ana el paquete?",
@@ -237,8 +228,8 @@ window.ARTICLES = {
           "A Valencia."
         ],
         "ans": 2,
-        "es": "El texto dice (párrafo 3) que Ana quiere enviar el paquete “a Sevilla”.",
-        "zh": "原文第 3 段说安娜想把包裹“寄到塞维利亚”，故选 C（Sevilla = 塞维利亚）。此题考查直接定位。"
+        "es": "En el párrafo 3 Ana dice: «Quiero enviar este paquete a Sevilla, por favor». Por eso la ciudad de destino es Sevilla y la respuesta es C. La opción A (Madrid) es la más engañosa para quien lee rápido, porque Madrid es una gran ciudad española como Sevilla, pero el texto no la menciona en ninguna parte. Barcelona y Valencia tampoco aparecen en el texto.",
+        "zh": "第 3 段中安娜亲口说「Quiero enviar este paquete a Sevilla, por favor」（我想把这个包裹寄到塞维利亚），所以目的地是塞维利亚，选 C。最具迷惑性的是 A（马德里）：它和塞维利亚一样是西班牙大城市，容易让粗心的读者误选，但原文从头到尾没有出现马德里。B（巴塞罗那）和 D（瓦伦西亚）同样在文中毫无踪影，均可排除。"
       },
       {
         "q": "¿Cuánto pesa el paquete y cuánto cuesta?",
@@ -249,8 +240,8 @@ window.ARTICLES = {
           "Pesa medio kilo y cuesta tres euros."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 7) que el paquete “pesa un kilo y medio” y cuesta “ocho euros con sesenta céntimos”.",
-        "zh": "原文第 7 段说包裹“重一公斤半”，费用“八欧元六十欧分”，故选 B。此题考查直接定位。"
+        "es": "En el párrafo 7 el empleado dice que el paquete «Pesa un kilo y medio» y cuesta «ocho euros con sesenta céntimos». Estos dos datos aparecen juntos solo en la opción B, así que es la correcta. La opción A es engañosa porque parte del dato es parecido al del texto, pero dice «un kilo» en vez de «un kilo y medio» y un precio completamente distinto. Las opciones C y D combinan pesos y precios que no existen en el texto.",
+        "zh": "第 7 段店员称重后说包裹「Pesa un kilo y medio」（重一公斤半），费用是「ocho euros con sesenta céntimos」（八欧元六十欧分），只有选项 B 把这两个数据完整且正确地对应起来，故选 B。最具迷惑性的是 A：它的句式与原文接近，但把重量错写成一公斤，价格五欧元也完全不符；C 的两公斤十欧元和 D 的半公斤三欧元则是原文没有的错误数据组合。"
       },
       {
         "q": "¿Cómo paga Ana?",
@@ -261,8 +252,8 @@ window.ARTICLES = {
           "Con una transferencia."
         ],
         "ans": 2,
-        "es": "El texto dice (párrafo 8) que “Ana paga con su tarjeta”.",
-        "zh": "原文第 8 段说“安娜用银行卡付款”，故选 C（con su tarjeta = 用她的卡）。此题考查直接定位。"
+        "es": "El párrafo 8 dice textualmente: «Ana paga con su tarjeta». Esto corresponde exactamente a la opción C, que es la correcta. La opción A (efectivo) es la más engañosa porque pagar en efectivo es lo más habitual en una oficina de correos, pero el texto no dice que Ana use dinero, sino su tarjeta. El cheque y la transferencia no se mencionan en ningún momento.",
+        "zh": "原文第 8 段逐字写明「Ana paga con su tarjeta」（安娜用她的银行卡付款），与选项 C 完全对应，故选 C。最具迷惑性的是 A（现金付）：在邮局用现金付款确实常见、容易让人凭常识误选，但原文明确写的是刷卡而非付现金。B（支票）和 D（转账）全文均未提及，可直接排除。"
       }
     ]
   },
@@ -313,23 +304,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "cofradía",
-        "m": "兄弟会；教团"
+        "m": "兄弟会；教团", "ejemplo": "Durante la Semana Santa, las cofradías y hermandades organizan procesiones por las calles del centro histórico.", "analisis": "该词为阴性名词，原文以复数形式cofradías出现，在本文圣周语境下指负责组织宗教游行的宗教教团、兄弟会，常与hermandades并列，搭配organizar procesiones使用，需注意不要将其等同于普通社交类兄弟团体。"
       },
       {
         "w": "nazareno",
-        "m": "苦修士（圣周游行参与者）"
+        "m": "苦修士（圣周游行参与者）", "ejemplo": "Los nazarenos, vestidos con túnicas y capirotes, caminan en silencio llevando velas.", "analisis": "该词为阳性名词，原文以复数形式nazarenos出现，原指拿撒勒人，在本文圣周语境下特指身着túnicas和capirotes、持velas静默参与游行的苦修士，需注意区分其普通含义与圣周专属含义。"
       },
       {
         "w": "paso",
-        "m": "圣像（宗教游行中的雕像）"
+        "m": "圣像（宗教游行中的雕像）", "ejemplo": "Los pasos, que representan escenas religiosas, son llevados a hombros por los costaleros.", "analisis": "该词为阳性名词，原文以复数形式pasos出现，是多义词，常用义为脚步、步骤，在本文圣周语境下特指展现宗教场景、由costaleros肩扛游行的圣像，学习者需重点记忆其专属文化含义，避免和常用义混淆。"
       },
       {
         "w": "torrija",
-        "m": "托里哈（西班牙传统甜点）"
+        "m": "托里哈（西班牙传统甜点）", "ejemplo": "Además de las procesiones, durante estos días se comen dulces típicos como las torrijas, que se preparan con pan, leche, huevo y azúcar.", "analisis": "该词为阴性名词，原文以复数形式torrijas出现，是西班牙圣周期间的特色传统甜点，属于文中提及的dulces típicos，制作原料包含pan、leche、huevo和azúcar，可结合圣周饮食文化关联记忆。"
       },
       {
         "w": "costalero",
-        "m": "扛夫（肩扛圣像的人）"
+        "m": "扛夫（肩扛圣像的人）", "ejemplo": "Los pasos, que representan escenas religiosas, son llevados a hombros por los costaleros.", "analisis": "该词为阳性名词，原文以复数形式costaleros出现，由名词 costal（麻袋；得名于扛夫垫在颈肩的粗布垫）加表示从业者的后缀 -ero 构成，在本文圣周语境下特指肩扛paso（圣像）的扛夫，需注意结合圣周文化理解其含义，不要直译误解。"
       }
     ],
     "quiz": [
@@ -342,8 +333,8 @@ window.ARTICLES = {
           "Mercados de artesanía."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 2) que “las cofradías y hermandades organizan procesiones por las calles del centro histórico”.",
-        "zh": "原文第 2 段说“兄弟会与教团在市中心街道上组织宗教游行”，故选 B（procesiones = 游行）。此题考查直接定位。"
+        "es": "El párrafo 2 dice textualmente: «las cofradías y hermandades organizan procesiones por las calles del centro histórico». Es decir, la actividad que organizan las cofradías son las procesiones, y estas ocurren en las calles del centro, lo que coincide exactamente con la opción B. La opción A es imposible, porque el texto solo habla de bandas que tocan marchas solemnes en las procesiones, no de conciertos de música moderna; el resto de opciones (competiciones, mercados) no aparecen en ninguna parte del texto.",
+        "zh": "定位：第 2 段原文写道「las cofradías y hermandades organizan procesiones por las calles del centro histórico」，即兄弟会与教团在老城区街道上组织游行，与选项 B 逐字对应。推理很简单：题目问的是兄弟会组织什么，原文主谓宾正是「组织游行」。最具迷惑性的干扰项 A 可用第 5 段排除：文中确实有音乐，但那是乐队在游行中奏乐，并非「现代音乐演唱会」，C、D 两项则全文从未提及。"
       },
       {
         "q": "¿Qué llevan los nazarenos en las procesiones?",
@@ -354,8 +345,8 @@ window.ARTICLES = {
           "Comida y bebida."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 3) que los nazarenos van “vestidos con túnicas y capirotes” y “llevando velas”.",
-        "zh": "原文第 3 段说苦修士“身披长袍、头戴尖帽”、“手持蜡烛”，故选 B（túnicas, capirotes y velas）。此题考查直接定位。"
+        "es": "El párrafo 3 dice textualmente: «Los nazarenos, vestidos con túnicas y capirotes, caminan en silencio llevando velas». De esta frase salen los tres elementos de la opción B: las túnicas y los capirotes (ropa) y las velas (lo que llevan en las manos). La opción C es la trampa principal: los instrumentos no los llevan los nazarenos, sino que, según el párrafo 5, los tocan las bandas; además, banderas, flores, comida y bebida no aparecen en el texto.",
+        "zh": "定位：第 3 段原文「Los nazarenos, vestidos con túnicas y capirotes, caminan en silencio llevando velas」，译为「苦修士身穿长袍、头戴尖帽，手持蜡烛 silently 行走」。推理：把这句拆开正好得到 B 的三个要素——长袍、尖帽、蜡烛。最具迷惑性的是 C：第 5 段确实提到乐器，但演奏者是乐队（las bandas），不是苦修士，属于张冠李戴；A、D 内容原文完全没提。"
       },
       {
         "q": "¿Qué ciudades andaluzas son especialmente famosas por sus procesiones?",
@@ -366,8 +357,8 @@ window.ARTICLES = {
           "Valencia y Zaragoza."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 4) que “ciudades como Sevilla y Málaga son especialmente famosas por sus procesiones”.",
-        "zh": "原文第 4 段说“塞维利亚和马拉加等城市”的游行尤为著名，故选 B。此题考查直接定位。"
+        "es": "El párrafo 4 dice textualmente: «ciudades como Sevilla y Málaga son especialmente famosas por sus procesiones», y añade que la Semana Santa allí «atrae a visitantes de todo el mundo». La pregunta pide ciudades andaluzas, y solo la opción B nombra las dos ciudades que el texto asocia a Andalucía. La opción A es la más trampa: Madrid y Barcelona son ciudades españolas muy conocidas, pero el texto nunca las menciona ni dice que estén en Andalucía; Bilbao, San Sebastián, Valencia y Zaragoza tampoco aparecen.",
+        "zh": "定位：第 4 段原文「ciudades como Sevilla y Málaga son especialmente famosas por sus procesiones」，译为「塞维利亚、马拉加等城市的游行尤为著名」。推理：题目有两重限制——既要 famous por procesiones，又要在 Andalucía，只有 B 同时满足。最具迷惑性的是 A：马德里和巴塞罗那是考生最熟知的西班牙城市，容易凭常识误选，但原文从头到尾没提到这两座城市；C、D 中的城市同样均未出现。"
       },
       {
         "q": "¿Con qué ingredientes se preparan las torrijas?",
@@ -378,8 +369,8 @@ window.ARTICLES = {
           "Con patatas, cebolla y aceite."
         ],
         "ans": 0,
-        "es": "El texto dice (párrafo 6) que las torrijas “se preparan con pan, leche, huevo y azúcar”.",
-        "zh": "原文第 6 段说托里哈“是用面包、牛奶、鸡蛋和糖做成的”，故选 A。此题考查直接定位。"
+        "es": "El párrafo 6 dice textualmente que las torrijas «se preparan con pan, leche, huevo y azúcar». Los cuatro ingredientes coinciden uno a uno con la opción A, sin que sobre ni falte ninguno. La opción B es la trampa principal: mezcla ingredientes plausibles de otras comidas, pero ninguno de ellos (arroz, pescado, verduras) aparece en la frase sobre las torrijas; las opciones C y D también enumeran ingredientes que el texto nunca menciona.",
+        "zh": "定位：第 6 段原文「las torrijas... se preparan con pan, leche, huevo y azúcar」，译为「托里哈用面包、牛奶、鸡蛋和糖制成」。推理：将原文四种配料与 A 逐一对齐，完全一致，故选 A。最具迷惑性的是 B：米饭、鱼、蔬菜都是西语初级词汇中常见的食物词，容易让考生凭印象误选，但这三种配料在介绍 torrijas 的句子里一个都没有出现，C、D 同样纯属未提及的组合。"
       },
       {
         "q": "¿Qué otras fiestas populares menciona el texto?",
@@ -390,8 +381,8 @@ window.ARTICLES = {
           "La Nochevieja y el Año Nuevo."
         ],
         "ans": 1,
-        "es": "El texto dice (párrafo 8) que “las Fallas de Valencia o los Sanfermines de Pamplona” también tienen fama internacional.",
-        "zh": "原文第 8 段提到“瓦伦西亚的法雅节或潘普洛纳的奔牛节”，故选 B。此题考查直接定位。"
+        "es": "El párrafo 8 dice textualmente: «Otras fiestas populares, como las Fallas de Valencia o los Sanfermines de Pamplona, también tienen mucha fama internacional». La pregunta pide otras fiestas mencionadas en el texto, y solo la opción B reproduce exactamente los dos nombres con sus ciudades. La opción A es la trampa principal: el carnaval y la Navidad son fiestas muy conocidas, pero el texto no las cita en ninguna parte; lo mismo ocurre con las fiestas de C y D, que son reales pero ajenas al texto.",
+        "zh": "定位：第 8 段原文「Otras fiestas populares, como las Fallas de Valencia o los Sanfermines de Pamplona...」，译为「其他民俗节日，如瓦伦西亚法雅节或潘普洛纳奔牛节」。推理：题目问「文中提到」的其他节日，只有 B 与原文逐字吻合（节日名＋城市都一致）。最具迷惑性的是 A：狂欢节和圣诞节确实是西班牙著名节日，容易凭常识误选，但它们不属于「文中提到」，全篇未出现；C、D 的节日虽真实存在，原文同样只字未提。"
       }
     ]
   },
@@ -473,22 +464,16 @@ window.ARTICLES = {
     "dele": "B1 考点：<b>陈述式过去时与现在完成时</b>（ha traído, superó, aprobó, expiró）— 叙述已完成的事件与持续至今的结果。<b>被动与无人称结构</b>（se ha mantenido, se activa, se redujo）。<b>数据与百分比表达</b>（61,33 euros, 124 euros/MWh, 4,4 kilovatios, 20%, 15%, 55%, 800万）。<b>让步与转折</b>（Sin embargo...; aunque...; mientras que...）。<b>关系从句</b>（centrales... que queman gas; usuarios... que viven）。<b>目的从句</b>（con el objetivo de...; para...）。<b>机构与专有名词</b>（CNMC, Mibgas, PVPC, IVPEE, IVA）。<b>条件句</b>（si los precios suben más de un 15%...）。",
     "hardWords": [
       {
-        "w": "factura",
-        "m": "账单；发票",
-        "ejemplo": "La factura de la luz va a subir más de un veinte por ciento en agosto.",
-        "analisis": "源自拉丁语 factura（制作、加工），由动词 facere（做）派生，后引申为“应付款项的明细单”。常见搭配 pagar la factura（付账单）、factura de la luz/gas（电/气费单）、factura mensual（月账单）。语法上为阴性名词。语境义：本文特指“电费账单”。易混淆词：factura（账单）vs recibo（收据）vs cuenta（账户/账单，餐厅语境）——factura 更正式、常用于水电气等公用事业。"
-      },
-      {
-        "w": "subida",
-        "m": "上涨；上升",
-        "ejemplo": "Esa rebaja expiró, lo que ha dejado a las familias expuestas a la subida de los precios.",
-        "analisis": "由动词 subir（上升）+ 名词后缀 -ida 构成，表示动作的结果。常见搭配 subida de precios（价格上涨）、subida salarial（加薪）、subida del IVA（增值税上调）。语法上为阴性名词，注意与动词 subir（上升）区分。语境义：本文指电价的上涨。反义词为 bajada（下降）。DELE B1 经济类阅读常考 subida/aumento/encarecimiento 三个近义词的辨析：subida 最通用，aumento 偏中性，encarecimiento 特指“变贵”。"
-      },
-      {
         "w": "encarecimiento",
         "m": "涨价；变贵",
         "ejemplo": "El fuerte encarecimiento de la energía en pleno verano refleja la presión sobre el gas.",
         "analisis": "由前缀 en-（使……）+ 形容词 caro（贵的）+ 动词后缀 -ecer + 名词后缀 -miento 构成，指“价格变高的过程”。常见搭配 encarecimiento de la energía（能源涨价）、encarecimiento de los alimentos（食品涨价）。语法上为阳性名词。语境义：本文强调电价“变贵”这一动态过程。DELE B1 常考 encarecer（动词）/ encarecimiento（名词）/ caro（形容词）这一词族的构词与转换。"
+      },
+      {
+        "w": "subida",
+        "m": "上涨；上升",
+        "ejemplo": "El Gobierno ya tomó medidas a principios de año para proteger a los consumidores de las subidas derivadas del conflicto internacional, aprobando un real decreto que redujo el IVA de la electricidad del 21 al 10 por ciento durante los meses de mayor tensión en los mercados.",
+        "analisis": "由动词 subir（上升）+ 名词后缀 -ida 构成，表示动作的结果。常见搭配 subida de precios（价格上涨）、subida salarial（加薪）、subida del IVA（增值税上调）。语法上为阴性名词，注意与动词 subir（上升）区分。语境义：本文指电价的上涨（原文以复数 subidas 出现）。反义词为 bajada（下降）。DELE B1 经济类阅读常考 subida/aumento/encarecimiento 三个近义词的辨析：subida 最通用，aumento 偏中性，encarecimiento 特指“变贵”。"
       },
       {
         "w": "mercado mayorista",
@@ -525,6 +510,12 @@ window.ARTICLES = {
         "m": "售电公司；经销商",
         "ejemplo": "Los clientes del mercado libre dependen de las condiciones pactadas con sus comercializadoras.",
         "analisis": "由动词 comercializar（销售）+ 名词后缀 -dora（表示“做……的人/机构”）构成，指“负责销售电力的公司”。常见搭配 comercializadora de electricidad（售电公司）、cambiar de comercializadora（更换售电公司）。语法上为阴性名词。语境义：本文指向自由市场用户卖电的公司。DELE B1 能源/消费语篇常考，与 distribuidora（配电公司）辨析：comercializadora 管销售，distribuidora 管电网配送。"
+      },
+      {
+        "w": "derechos de emisión",
+        "m": "排放配额；排放权（欧盟碳市场交易的二氧化碳排放许可）",
+        "ejemplo": "A todo ello se suma el encarecimiento de los derechos de emisión de dióxido de carbono, que también influyen en el precio final de la electricidad generada con combustibles fósiles, encareciendo aún más la factura de los consumidores domésticos.",
+        "analisis": "名词短语，阳性复数。指欧盟排放交易体系下企业须购买的二氧化碳排放许可，其价格会传导到电价。本文 «el encarecimiento de los derechos de emisión de dióxido de carbono» 是说碳排放配额涨价也是推高最终电价的因素之一。"
       }
     ],
     "quiz": [
@@ -711,15 +702,9 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>虚拟式与条件式</b>（resulta difícil que los precios se moderen; dependerá de...; deberán abordarse）。<b>间接引语与观点引述</b>（los expertos insisten en que...; advierten de que...; reclaman...; denuncian que...）。<b>让步与转折</b>（no obstante, sin embargo, mientras tanto, frente a ellos）。<b>被动与无人称</b>（se mantenga, se ha agravado, se han multiplicado, se pretende resolver）。<b>正式学术语体</b>（esfuerzo, arrendamiento, vulnerabilidad, precariedad, distorsionar, lastrar）。<b>观点辨析</b>（社会团体 vs 房地产业 vs 房东 vs 专家 vs 社会学家）。<b>复杂复合句</b>（关系从句 + 引语从句 + 让步从句叠加）。<b>数据引用</b>（39%, 29%, 45%, 58%, 18%, 30%, 九座省会）。",
     "hardWords": [
-      {
-        "w": "esfuerzo",
-        "m": "努力；经济负担（占收入的比例）",
-        "ejemplo": "El esfuerzo para acceder a una vivienda ha alcanzado el 39 por ciento de los ingresos.",
-        "analisis": "由动词 esforzar（用力）+ 名词后缀 -o 构成，本义“用力、努力”，在经济/住房语境中特指“某项支出占收入的比例”（esfuerzo financiero）。常见搭配 esfuerzo financiero（经济负担）、esfuerzo de acceso（购房/租房负担）、hacer un esfuerzo（做出努力）。语境义：本文指“租房支出占家庭净收入的百分比”。DELE B2 常考其在住房/经济语篇中的专业含义，与字面义“努力”区分。"
-      },
-      {
+            {
         "w": "arrendamiento",
-        "m": "租赁；租约",
+        "m": "租赁（行为/关系）；租赁合同",
         "ejemplo": "El esfuerzo en arrendamiento supera los umbrales que los expertos consideran razonables.",
         "analisis": "由动词 arrendar（出租/承租）+ 名词后缀 -miento 构成，是“租赁”的正式说法。常见搭配 contrato de arrendamiento（租赁合同）、arrendamiento urbano（城市住房租赁）、precio del arrendamiento（租金）。语法上为阳性名词。语境义：本文用正式语体指“租房”。易混淆词：arrendamiento（租赁，正式/法律语）vs alquiler（租赁，日常）vs renta（租金/收入）——DELE B2 常考三者的语体差异。"
       },
@@ -733,7 +718,7 @@ window.ARTICLES = {
         "w": "umbral",
         "m": "门槛；阈值",
         "ejemplo": "Nueve capitales superan el límite del 30 por ciento recomendado, muy por encima del umbral de referencia.",
-        "analisis": "源自拉丁语 liminaris，本义“门槛”，引申为“触发某事或判断标准的临界值”。常见搭配 umbral de referencia（参考阈值）、superar el umbral（超过阈值）、umbral de pobreza（贫困线）。语法上为阳性名词。语境义：本文指专家建议的“租金占收入 30%”这一合理界限。DELE B2 常考其比喻义，与 límite（界限）、nivel（水平）辨析。"
+        "analisis": "源自拉丁语 liminar（门槛，与 limen 同源），本义“门槛”，引申为“临界值”。常见搭配 umbral de referencia（参考阈值）、superar el umbral（超过阈值）、umbral de pobreza（贫困线）。语法上为阳性名词。语境义：本文指专家建议的“租金占收入 30%”这一合理界限。DELE B2 常考其比喻义，与 límite（界限）、nivel（水平）辨析。"
       },
       {
         "w": "vulnerabilidad",
@@ -755,9 +740,9 @@ window.ARTICLES = {
       },
       {
         "w": "distorsionar",
-        "m": "扭曲；使失真",
+        "m": "扭曲；使失真；干扰、破坏（正常运作）",
         "ejemplo": "Temen que la intervención pública distorsione un sector ya suficientemente regulado.",
-        "analisis": "源自拉丁语 distorquere，由 dis-（分离）+ torquere（扭转）构成，指“使偏离正常状态、扭曲”。常见搭配 distorsionar el mercado（扭曲市场）、distorsionar la realidad（歪曲现实）、distorsionar la competencia（扭曲竞争）。语法上为规则 -ar 动词。语境义：本文指公共干预可能“扭曲”房地产市场的正常运作。DELE B2 常考其与 alterar（改变）、desvirtuar（使失真）的辨析。"
+        "analisis": "源自拉丁语 distorquere，由 dis-（分离）+ torquere（扭转）构成，指“使偏离正常状态、扭曲”。常见搭配 distorsionar el mercado（扭曲市场）、distorsionar la realidad（歪曲现实）、distorsionar la competencia（扭曲竞争）。语法上为规则 -ar 动词（原文命中形式为 distorsione，系虚拟式变位，词条以原形 distorsionar 立目）。语境义：本文指公共干预可能“扭曲”房地产市场的正常运作。DELE B2 常考其与 alterar（改变）、desvirtuar（使失真）的辨析。"
       },
       {
         "w": "precario",

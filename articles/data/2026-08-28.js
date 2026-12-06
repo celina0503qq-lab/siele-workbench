@@ -184,23 +184,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "farmacia",
-        "m": "药店"
+        "m": "药店", "ejemplo": "Creo que debes ir a la farmacia.", "analisis": "farmacia是阴性名词，本文中指街区内售卖药品的药店，是妈妈建议出现头疼发热症状的玛塔前往购药的场所，原文搭配有ir a la farmacia、farmacia del barrio，需注意与表示药剂师的farmacéutica区分，常见搭配还有farmacia de guardia（值班药店），属日常医疗场景高频词。"
       },
       {
         "w": "receta",
-        "m": "处方"
+        "m": "处方", "ejemplo": "—¿Necesito receta médica para estos medicamentos?", "analisis": "receta是阴性名词，本文医疗场景下指医师开具的处方，是玛塔询问购买相关药物时提及的购药凭证，原文固定搭配为receta médica，该词还有菜谱的含义，常见搭配为receta de cocina，使用时需结合场景区分词义。"
       },
       {
         "w": "termómetro",
-        "m": "体温计"
+        "m": "体温计", "ejemplo": "¿Cuánto marca el termómetro?", "analisis": "termómetro是阳性名词，本文中指用于测量体温的体温计，是药剂师询问玛塔发热度数时提到的测量工具，原文搭配为¿Cuánto marca el termómetro?，该词由表温度的前缀termo-加表测量仪器的词根metro构成，也可指其他用途的温度计，需结合语境判断含义。"
       },
       {
         "w": "jarabe",
-        "m": "糖浆"
+        "m": "糖浆", "ejemplo": "—Entonces le recomiendo este jarabe para la tos y estas pastillas para la fiebre.", "analisis": "jarabe是阳性名词，本文医疗场景下指药用止咳糖浆，是药剂师推荐给有咳嗽症状的玛塔的治疗药物，原文搭配有jarabe para la tos、tomar una cucharada de jarabe，该词也可指食用调味糖浆，常见搭配为jarabe de azúcar，使用时可结合场景区分含义。"
       },
       {
         "w": "farmacéutica",
-        "m": "药剂师（女）"
+        "m": "药剂师（女）", "ejemplo": "Necesito algo para el dolor de cabeza y la fiebre, por favor —dice Marta a la farmacéutica.", "analisis": "farmacéutica是阴性职业名词，为阳性名词farmacéutico的阴性形式，本文中指在药店接待玛塔、为她推荐对症药品的女性药剂师，原文搭配为decir algo a la farmacéutica，需注意与表药店的名词farmacia区分，属医疗服务场景高频职业词。"
       }
     ],
     "quiz": [
@@ -313,23 +313,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "cante",
-        "m": "弗拉门戈歌唱"
+        "m": "弗拉门戈歌唱", "ejemplo": "No es solo un baile: es una combinación única de cante, guitarra, baile y palmas que transmite emociones muy profundas.", "analisis": "这是阳性名词，由通用动词cantar（唱歌）名词化而来，专指弗拉门戈艺术中的歌唱部分，原文中与guitarra、baile、palmas并列，是弗拉门戈的核心构成元素，常见搭配为cante flamenco，注意不要和通用表“歌唱”的名词canto混用。"
       },
       {
         "w": "zapateado",
-        "m": "跺脚舞步"
+        "m": "跺脚舞步", "ejemplo": "El baile flamenco se caracteriza por el zapateado, los giros y los movimientos de brazos, siempre con mucha fuerza.", "analisis": "这是阳性名词，由名词zapato（鞋子）加动词后缀-ear派生出zapatear（跺脚）后再名词化而来，在弗拉门戈语境中专指跺脚舞步，原文中是弗拉门戈舞蹈的标志性特征之一，不要直译为普通的跺脚动作，要结合舞蹈语境理解。"
       },
       {
         "w": "tablao",
-        "m": "弗拉门戈表演场所"
+        "m": "弗拉门戈表演场所", "ejemplo": "En los tablaos de Sevilla, Granada y Madrid, artistas de todo el mundo ofrecen espectáculos cada noche a los turistas.", "analisis": "这是阳性名词，源自名词tabla（木板），因早期这类表演场地多为木板搭建得名，是弗拉门戈专属的表演场所，原文中塞维利亚、格拉纳达、马德里的这类场地每晚都会为游客奉上演出，常见搭配为tablao flamenco，不要和通用剧院teatro混淆。"
       },
       {
         "w": "compás",
-        "m": "节拍；拍子"
+        "m": "节拍；拍子", "ejemplo": "Las palmas marcan el compás y animan a los artistas.", "analisis": "这是阳性名词，源自拉丁语，音乐语境下义为节拍、拍子，原文中指弗拉门戈的固定节奏，由拍手动作划定，常见搭配为marcar el compás（打节拍），该词还有“圆规”的常用义，学习者需注意结合语境区分含义。"
       },
       {
         "w": "patrimonio",
-        "m": "遗产；财富"
+        "m": "遗产；财富", "ejemplo": "La UNESCO declaró el flamenco Patrimonio Cultural Inmaterial de la Humanidad en 2010, un gran reconocimiento mundial.", "analisis": "这是阳性名词，源自拉丁语，本义为家族承袭的财产，现泛指各类公共遗产，原文中出现在官方固定搭配Patrimonio Cultural Inmaterial de la Humanidad中，指人类非物质文化遗产，常见搭配还有patrimonio cultural、patrimonio natural，注意和表个人遗产的herencia区分。"
       }
     ],
     "quiz": [
@@ -472,31 +472,13 @@ window.ARTICLES = {
     ],
     "dele": "B1 考点：<b>数字与百分比表达</b>（34%, 48%, 65%, 46%, 38%, 17%, 28%, 22%, 12%, 18%, 19%, 37%, 36%, 35%）。<b>无人称与被动</b>（se produce, se encuentra, se plantea, se sitúan）。<b>让步与对比</b>（no obstante, en cambio, frente a, mientras que, según）。<b>关系从句</b>（quienes contemplan dejar su puesto; un factor que menciona...）。<b>引语转述</b>（considera que..., según Pérez...）。<b>条件与假设</b>（a la hora de valorar un posible cambio）。<b>专有名词与机构</b>（InfoJobs, Mónica Pérez, Unión Europea, comunidades autónomas）。",
     "hardWords": [
-      {
-        "w": "rotación",
-        "m": "流动；轮换（员工更替率）",
-        "ejemplo": "Esta predisposición se produce en un mercado marcado por una elevada rotación, con España a la cabeza de la Unión Europea.",
-        "analisis": "源自拉丁语 rotatio，由动词 rotar（轮转）+ 名词后缀 -ción 构成。常见搭配 rotación laboral（员工流动率）、alta rotación（高流动率）、rotación de personal（人员轮换）。语境义：本文指劳动力市场“员工更换频繁”的现象。语法上为阴性名词。DELE B1 职场语篇常考其与 cambio（变化）、movilidad（流动性）的近义辨析。"
-      },
-      {
+            {
         "w": "predisposición",
         "m": "倾向；意愿",
-        "ejemplo": "Madrid presenta la mayor predisposición al cambio, con un 37 por ciento de trabajadores abiertos a nuevas oportunidades.",
-        "analisis": "由前缀 pre-（预先）+ disposición（安排、意愿）构成，指“事先存在的倾向”。常见搭配 predisposición al cambio（换工作的倾向）、tener predisposición para（有……的天赋/倾向）。语境义：本文指劳动者“换工作的意愿”。语法上为阴性名词。易混淆词：predisposición（倾向）vs disposición（安排/意愿）vs actitud（态度）——DELE B1 常考前缀 pre- 的构词含义。"
+        "ejemplo": "Por comunidades autónomas, Madrid presenta la mayor predisposición al cambio, con un 37 por ciento de trabajadores abiertos a nuevas oportunidades y un 13 por ciento en búsqueda activa, según los datos regionales del informe.",
+        "analisis": "由 predisponer（预先使倾向于）派生，pre-（预先）+ disponer（安排、使倾向于）+ -ción（名词后缀），指“事先形成的倾向/意愿”；disposición 为同源名词。常见搭配 predisposición al cambio（换工作的倾向）、tener predisposición para（有……的天赋/倾向）。语境义：本文指劳动者“换工作的意愿”。语法上为阴性名词。易混淆词：predisposición（倾向）vs disposición（安排/意愿）vs actitud（态度）——DELE B1 常考前缀 pre- 的构词含义。"
       },
-      {
-        "w": "conciliación",
-        "m": "平衡；调和",
-        "ejemplo": "La conciliación entre la vida laboral y familiar pesa para un 20 por ciento de quienes desean cambiar.",
-        "analisis": "源自拉丁语 conciliatio，由动词 conciliar（调和）+ 后缀 -ción 构成，核心搭配 conciliación laboral y familiar（工作家庭平衡）。语境义：本文指“工作与家庭生活的兼顾”，是职场热点概念。语法上为阴性名词。DELE B1 常考其与 equilibrio（平衡）、flexibilidad（灵活性）的搭配关系，以及动词 conciliar 的用法（conciliar dos cosas）。"
-      },
-      {
-        "w": "bienestar",
-        "m": "福祉；幸福",
-        "ejemplo": "Factores relacionados con el bienestar y la satisfacción profesional, como la salud mental, adquieren relevancia.",
-        "analisis": "由 bien（好）+ estar（状态）复合而成，字面义“处于好的状态”。常见搭配 bienestar emocional（情绪健康）、bienestar social（社会福利）、estado de bienestar（福利国家）。语境义：本文指劳动者对“身心良好状态”的重视。语法上为阳性名词。易混淆词：bienestar（幸福/福祉）vs comodidad（舒适）vs felicidad（快乐）——DELE B1 常考复合名词的构成与使用场景。"
-      },
-      {
+                  {
         "w": "tóxico",
         "m": "有毒的；恶劣的（喻指环境有害）",
         "ejemplo": "Salir de un entorno laboral tóxico es un factor destacado entre quienes buscan activamente un cambio.",
@@ -511,12 +493,12 @@ window.ARTICLES = {
       {
         "w": "competencia",
         "m": "能力；竞争力；竞争",
-        "ejemplo": "Atraer y retener talento en un mercado tan competitivo exige cuidar el bienestar de los empleados.",
-        "analisis": "源自拉丁语 competentia（相称、能力），一词多义：可指“能力”（competencias profesionales）、也可指“竞争”（la competencia entre empresas）。常见搭配 mercado competitivo（竞争市场）、competencia profesional（职业能力）。语境义：本文用 competitive 形容“竞争激烈的市场”。语法上为阴性名词。DELE B1 常考一词多义辨析——在本语境中相关词形 competitivo（竞争的）更为活跃。"
+        "ejemplo": "En cambio, entre quienes todavía no buscan activamente adquieren mayor importancia la posibilidad de ampliar competencias, citada por el 18 por ciento, y contar con mayor flexibilidad, un factor que señala el 19 por ciento de este grupo.",
+        "analisis": "源自拉丁语 competentia（相称、能力），一词多义：可指“能力”（competencias profesionales）、也可指“竞争”（la competencia entre empresas）。常见搭配 mercado competitivo（竞争市场）、competencia profesional（职业能力）。语境义：本文以复数 competencias 指（可提升的）职业技能。语法上为阴性名词。DELE B1 常考一词多义辨析；competitivo（竞争的）为其派生形容词。"
       },
       {
-        "w": "encuesta",
-        "m": "调查；问卷",
+        "w": "encuestado",
+        "m": "受访者（常用复数 encuestados）",
         "ejemplo": "Un 22 por ciento de los encuestados cita la búsqueda de un proyecto más motivador como motivo para cambiar.",
         "analisis": "源自法语 enquête，经西班牙语化后指“调查、问卷”。常见搭配 realizar una encuesta（开展调查）、encuesta de opinión（民意调查）、los encuestados（受访者）。语境义：本文指 InfoJobs 所做的就业意向调查。语法上为阴性名词，派生词 encuestado（受访者）常以复数形式出现。DELE B1 常考其与 estudio（研究）、informe（报告）在调查类语篇中的配合使用。"
       },
@@ -525,6 +507,18 @@ window.ARTICLES = {
         "m": "轨迹；职业生涯",
         "ejemplo": "Un 28 por ciento de quienes se plantean cambiar señala la posibilidad de dar un giro a su trayectoria.",
         "analisis": "由名词 trayectoria（源自拉丁语 traiectus，轨迹）引申指“人生或职业的发展道路”。常见搭配 trayectoria profesional（职业生涯）、trayectoria laboral（工作经历）、dar un giro a la trayectoria（改变职业方向）。语法上为阴性名词。语境义：本文指“职业发展路径”。DELE B1 常考其与 carrera（事业）、experiencia（经验）在求职类语篇中的搭配使用。"
+      },
+      {
+        "w": "fidelidad",
+        "m": "忠诚度；忠实",
+        "ejemplo": "En definitiva, el informe confirma que la fidelidad de los trabajadores ya no se compra solo con el sueldo, y que el bienestar emocional se ha convertido en una pieza clave de la ecuación laboral del país.",
+        "analisis": "名词 fidelidad 源自 fiel（忠实的），指对雇主、品牌或关系的持续忠诚。常见搭配 fidelidad de los trabajadores（员工忠诚度）、fidelidad del cliente（客户忠诚度）、programa de fidelidad（忠诚度计划）。文中结论句指出员工忠诚不再能只靠工资买到；与 lealtad 近义，fidelidad 更常用于商业与职场语境。"
+      },
+      {
+        "w": "búsqueda activa",
+        "m": "主动求职；（积极的）求职状态",
+        "ejemplo": "Por comunidades autónomas, Madrid presenta la mayor predisposición al cambio, con un 37 por ciento de trabajadores abiertos a nuevas oportunidades y un 13 por ciento en búsqueda activa, según los datos regionales del informe.",
+        "analisis": "búsqueda（寻找）+ activa（积极的），是就业统计固定说法，指正在主动投递、面试找工作，区别于被动观望机会。常见搭配 estar en búsqueda activa de empleo（正在积极求职）。文中与 receptivo（持开放态度）对照划分求职人群，是 InfoJobs 等就业报告的高频术语。"
       }
     ],
     "quiz": [
@@ -711,13 +705,7 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>虚拟式与条件式</b>（dificultando que los trabajadores puedan vivir; dependerá de...; para que las administraciones limiten...）。<b>观点引述与辨析</b>（el sector advierte de que...; los colectivos insisten en que...; los expertos coinciden en que...; algunos analistas subrayan...; otros advierten...）。<b>让步与转折</b>（por su parte, sin embargo, no obstante, asimismo, en definitiva）。<b>无人称与被动</b>（se ha convertido, son observadas, se consume）。<b>学术语体</b>（reivindicación, urbanización, sostenibilidad, vulnerabilidad, reconciliable）。<b>专有名词与机构</b>（GOB, Terraferida, Menys Turisme Més Vida, Marga Prohens, Antonina Siquier, Govern, Consell）。<b>复杂复合句与数据引用</b>（70.000 personas, precio medio, escasez de agua）。",
     "hardWords": [
-      {
-        "w": "masificación",
-        "m": "过度拥挤；人满为患",
-        "ejemplo": "Siquier considera que solo dos personas pueden tomar medidas contra la masificación turística de Mallorca.",
-        "analisis": "由 masa（人群，源自拉丁语 massa）+ 后缀 -ificar + -ción 构成，指“大量人群聚集造成过度拥挤”。常见搭配 masificación turística（旅游过度拥挤）、masificación urbana（城市拥挤）。语境义：本文指旅游业带来的“人满为患”。语法上为阴性名词。DELE B2 社会议题常考其与 saturación（饱和）、congestión（拥堵）的辨析，及动词 masificar。"
-      },
-      {
+            {
         "w": "reivindicación",
         "m": "诉求；主张",
         "ejemplo": "Las entidades han reclamado medidas como respuesta a las reivindicaciones de la manifestación del 26 de julio.",
@@ -725,7 +713,7 @@ window.ARTICLES = {
       },
       {
         "w": "urbanización",
-        "m": "城市化；土地开发",
+        "m": "（土地的）开发建设，尤指在乡村土地上建房开发（此处非“城市化”义）",
         "ejemplo": "Piden frenar la urbanización del suelo rústico para proteger el territorio natural de la isla.",
         "analisis": "由 urbano（城市的）+ 后缀 -izar + -ción 构成，指“把自然/乡村土地转变为城市用地的过程”。常见搭配 urbanización del suelo（土地开发）、presión urbanística（城市开发压力）、desarrollo urbanístico（城市发展）。语境义：本文指在乡村土地上进行“开发建设”。语法上为阴性名词。DELE B2 城市/环境语篇常考其与 construcción（建设）、desarrollo（发展）的搭配关系。"
       },
@@ -733,15 +721,9 @@ window.ARTICLES = {
         "w": "suelo rústico",
         "m": "乡村土地；非城市用地",
         "ejemplo": "Han pedido prohibir nuevas edificaciones residenciales en suelo rústico y proteger los paisajes.",
-        "analisis": "由 suelo（土地，源自拉丁语 solum）+ rústico（乡村的，源自拉丁语 rusticus）构成，法律术语指“未被划为城市用地的土地”。常见搭配 suelo rústico protegido（受保护乡村土地）、edificación en suelo rústico（乡村土地上的建设）。语境义：本文指环保组织要求保护的“自然乡村土地”。语法上为阳性名词。DELE B2 城市规划类语篇常见，与 suelo urbano（城市用地）相对。"
+        "analisis": "由 suelo（土地，源自拉丁语 solum）+ rústico（乡村的，源自拉丁语 rusticus）构成，法律术语，指规划中明确规定不作城市开发、保留为农业或自然用途的土地（suelo no urbanizable），与 suelo urbano/urbanizable 相对。常见搭配 suelo rústico protegido（受保护乡村土地）、edificación en suelo rústico（乡村土地上的建设）。语境义：本文指环保组织要求保护的“自然乡村土地”。语法上为阳性名词。DELE B2 城市规划类语篇常见，与 suelo urbano（城市用地）相对。"
       },
-      {
-        "w": "moratoria",
-        "m": "暂停令；暂缓期",
-        "ejemplo": "Las organizaciones piden una moratoria inmediata a la construcción de nuevas piscinas en la isla.",
-        "analisis": "源自拉丁语 moratorius（使延迟的），由动词 morar（停留、延迟）派生。常见搭配 moratoria a la construcción（建设暂停令）、decretar una moratoria（颁布暂停令）、levantar la moratoria（解除暂停）。语法上为阴性名词。语境义：本文指“立即暂停新建泳池”的正式决定。DELE B2 政策语篇高频词，与 suspensión（暂停）、prohibición（禁令）辨析。"
-      },
-      {
+            {
         "w": "vulnerabilidad",
         "m": "脆弱性；易受伤害",
         "ejemplo": "La presión sobre el alquiler sitúa a muchas familias de las islas en una situación de vulnerabilidad.",
@@ -751,7 +733,7 @@ window.ARTICLES = {
         "w": "sostenibilidad",
         "m": "可持续性",
         "ejemplo": "La lógica de la sostenibilidad del territorio choca con la del crecimiento económico a corto plazo.",
-        "analisis": "由 sostener（支撑）+ 后缀 -bilidad 构成，指“长期维持的能力”，是环保与经济议题的核心概念。常见搭配 sostenibilidad ambiental（环境可持续性）、desarrollo sostenible（可持续发展）、sostenibilidad económica（经济可持续性）。语境义：本文指“领土与居民生活长期可持续”。语法上为阴性名词。DELE B2 常考其与 desarrollo sostenible 的固定搭配及形容词 sostenible。"
+        "analisis": "由形容词 sostenible + 后缀 -idad 构成，sostenible 源自动词 sostener，指“长期维持的能力”，是环保与经济议题的核心概念。常见搭配 sostenibilidad ambiental（环境可持续性）、desarrollo sostenible（可持续发展）、sostenibilidad económica（经济可持续性）。语境义：本文指“领土与居民生活长期可持续”。语法上为阴性名词。DELE B2 常考其与 desarrollo sostenible 的固定搭配及形容词 sostenible。"
       },
       {
         "w": "expulsar",
@@ -763,7 +745,13 @@ window.ARTICLES = {
         "w": "reconciliable",
         "m": "可调和的；可兼容的",
         "ejemplo": "La crisis enfrenta dos lógicas difícilmente reconciliables: crecimiento económico y sostenibilidad.",
-        "analisis": "由前缀 re-（再）+ conciliar（调和）+ 后缀 -able（可……的）构成，指“能够相互调和的”。常见搭配 difícilmente reconciliable（难以调和的）、intereses reconciliables（可调和利益）。语境义：本文指“经济增长”与“可持续性”两种逻辑“难以兼容”。语法上为形容词，阴阳同形。DELE B2 常考其与动词 conciliar 的词族关系及否定前缀的构词。"
+        "analisis": "由前缀 re-（再）+ conciliar（调和）+ 后缀 -able（可……的）构成，指“能够相互调和的”。常见搭配 difícilmente reconciliable（难以调和的）、intereses reconciliables（可调和利益）。语境义：本文指“经济增长”与“可持续性”两种逻辑“难以兼容”。语法上为形容词，阴阳同形。DELE B2 常考其与动词 conciliar 的词族关系；reconciliable 的 re- 表重复义（re- + conciliar），注意与否定前缀 in-/des- 的构词（如 irrenunciable）区分。"
+      },
+      {
+        "w": "turismo de masas",
+        "m": "大众旅游；大规模旅游",
+        "ejemplo": "El caso de Mallorca se ha convertido en un símbolo del debate global sobre el turismo de masas, y sus decisiones son observadas con atención por otras regiones turísticas de Europa y del mundo que sufren problemas similares.",
+        "analisis": "masas 指「大众、群众」。turismo de masas 指以大规模、低成本为特征的旅游形态，常带贬义，与过度旅游、居民反弹相联系。常见搭配 los efectos del turismo de masas（大众旅游的影响）、turismo masivo（同义说法）。文中马略卡案例被视为全球大众旅游辩论的象征；与 turismo sostenible（可持续旅游）构成对照。"
       }
     ],
     "quiz": [

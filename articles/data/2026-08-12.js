@@ -19,31 +19,31 @@ window.WORDS = [
     tip: "<b>pasillo</b> 来自 <b>paso</b>（步伐），也指走廊。<b>estantería</b> = 货架。<b>al fondo</b> = 尽头。A1-A2 场所方位表达。"
   },
   {
-    lema: "rebaja",
-    ipa: "[re\u02C8\u03B2a.xa]",
+    lema: "lista de la compra",
+    ipa: "[ˈlis.ta ðe la ˈkom.pɾa]",
     pos: "f.",
-    significado: "降价；折扣（商品价格的降低）",
-    ejemplo_es: "Estas galletas tienen un 30% de rebaja porque la fecha de caducidad está próxima.",
-    ejemplo_zh: "这些饼干打七折，因为保质期快到了。",
-    tip: "<b>rebaja</b> 常以复数 <b>rebajas</b> 出现（大减价季）。<b>descuento</b> = 折扣。<b>estar de rebajas</b> = 正在打折。<b>fecha de caducidad</b> = 保质期。A1-A2 购物必考。"
+    significado: "购物清单（去超市前列好的要买的东西）",
+    ejemplo_es: "Coge su bolsa reutilizable, las llaves y la lista de la compra que preparó anoche.",
+    ejemplo_zh: "她拿起可重复使用的购物袋、钥匙和昨晚准备好的购物清单。",
+    tip: "\u003Cb\u003Ehacer la lista de la compra\u003C/b\u003E = 列购物清单；\u003Cb\u003Ehacer la compra\u003C/b\u003E = 买菜、采购日用品。\u003Cb\u003Ebolsa reutilizable\u003C/b\u003E = 环保购物袋。A1 日常生活必备。"
   },
   {
-    lema: "vecindario",
-    ipa: "[be.\u03B8in\u02C8da.\u027Ejo]",
+    lema: "vecino",
+    ipa: "[beˈθi.no]",
     pos: "m.",
-    significado: "邻里；社区（居住在一定区域的人群）",
-    ejemplo_es: "En nuestro vecindario organizamos una fiesta cada verano para que todos los vecinos se conozcan mejor.",
-    ejemplo_zh: "在我们社区，每年夏天都会组织一次聚会，让所有邻居更好地认识彼此。",
-    tip: "<b>vecindario</b> 来自 <b>vecino</b>（邻居）。<b>barrio</b> = 城区/街区。<b>comunidad de vecinos</b> = 业主社区。A2 社会生活词汇。"
+    significado: "邻居；街坊（住在附近的人）",
+    ejemplo_es: "Los vecinos han creado una red de apoyo mutuo que incluye un banco de alimentos, clases gratuitas de español para inmigrantes y un grupo de WhatsApp para emergencias.",
+    ejemplo_zh: "邻居们建立了一个互助网络，包括食物银行、为移民开设的免费西班牙语课程和一个紧急情况 WhatsApp 群。",
+    tip: "\u003Cb\u003Evecino\u003C/b\u003E 指具体的人（邻居），\u003Cb\u003Evecindario\u003C/b\u003E 指邻里这一片区域或群体。\u003Cb\u003Easociación de vecinos\u003C/b\u003E = 居民协会，是西班牙社区自治的基本组织。A1-A2 社区生活必备。"
   },
   {
-    lema: "convivencia",
-    ipa: "[kom.bi\u02C8\u03B2en.\u03B8ja]",
-    pos: "f.",
-    significado: "共处；共存（不同人群和谐生活在一起）",
-    ejemplo_es: "La convivencia entre personas de distintas culturas enriquece la vida del barrio.",
-    ejemplo_zh: "不同文化背景的人们共处丰富了街区的生活。",
-    tip: "<b>convivencia</b> 来自 <b>convivir</b>（共同生活）。<b>convivencia escolar</b> = 校园共处。<b>normas de convivencia</b> = 共处规范。A2-B1 社会话题高频。"
+    lema: "barrio",
+    ipa: "[ˈba.rjo]",
+    pos: "m.",
+    significado: "街区；社区（城市中的居民片区）",
+    ejemplo_es: "Carmen tiene 62 años y vive en el barrio de Lavapiés, en Madrid, desde que nació.",
+    ejemplo_zh: "卡门 62 岁，从出生起就住在马德里的拉瓦皮埃斯街区。",
+    tip: "\u003Cb\u003Ebarrio\u003C/b\u003E 是日常生活的基本单元：\u003Cb\u003Efiesta de barrio\u003C/b\u003E（社区节庆）、\u003Cb\u003Easociación de vecinos\u003C/b\u003E（居民协会）。与 \u003Cb\u003Evecindario\u003C/b\u003E（邻里）近义。A1-A2 城市生活必备。"
   },
   {
     lema: "voluntariado",
@@ -82,13 +82,13 @@ window.WORDS = [
     tip: "<b>transición</b> = 过渡/转型。<b>transición ecológica</b> = 生态转型。<b>descarbonización</b> = 脱碳。B1-B2 环境政策高频词汇。"
   },
   {
-    lema: "huella de carbono",
-    ipa: "[u\u02C8e.\u028Ea \u00F0e kaɾ\u02C8\u03B2o.no]",
-    pos: "f.",
-    significado: "碳足迹（个人或组织活动产生的温室气体总量）",
-    ejemplo_es: "Reducir la huella de carbono es una responsabilidad compartida entre gobiernos, empresas y ciudadanos.",
-    ejemplo_zh: "减少碳足迹是政府、企业和公民的共同责任。",
-    tip: "<b>huella</b> = 足迹/印记。<b>huella ecológica</b> = 生态足迹。<b>emisiones de CO\u2082</b> = 二氧化碳排放。<b>efecto invernadero</b> = 温室效应。B1-B2 环保话题。"
+    lema: "fotovoltaico",
+    ipa: "[fo.to.βolˈtaj.ko]",
+    pos: "adj.",
+    significado: "光伏的（将太阳光直接转化为电能的）",
+    ejemplo_es: "La energía solar fotovoltaica, por su parte, ha experimentado un crecimiento explosivo.",
+    ejemplo_zh: "太阳能光伏发电则经历了爆发式增长。",
+    tip: "\u003Cb\u003Eenergía solar fotovoltaica\u003C/b\u003E = 太阳能光伏发电；机构名 \u003Cb\u003EUnión Española Fotovoltaica (UNEF)\u003C/b\u003E。阴性形式 \u003Cb\u003Efotovoltaica\u003C/b\u003E 修饰 energía/planta 等阴性名词。B2 能源话题用词。"
   },
   {
     lema: "crisis humanitaria",
@@ -100,22 +100,22 @@ window.WORDS = [
     tip: "<b>crisis</b> 单复数同形：<b>la crisis / las crisis</b>。<b>crisis migratoria</b> = 移民危机。<b>ayuda humanitaria</b> = 人道主义援助。B2 国际关系话题。"
   },
   {
-    lema: "desplazado",
-    ipa: "[des.pla\u02C8\u03B8a.\u00F0o]",
+    lema: "migrante",
+    ipa: "[miˈɣɾan.te]",
     pos: "m./f.",
-    significado: "流离失所者（因冲突或灾害被迫离开家园的人）",
-    ejemplo_es: "Miles de desplazados cruzaron la selva del Darién en busca de un futuro mejor.",
-    ejemplo_zh: "成千上万的流离失所者穿越达连丛林，寻找更美好的未来。",
-    tip: "<b>desplazado</b> 来自 <b>desplazar</b>（使迁移）。<b>refugiado</b> = 难民（法律身份）。<b>migrante</b> = 移民。<b>desplazamiento forzado</b> = 被迫流离失所。B2 人权话题。"
+    significado: "移民；迁徙者（离开原居地到别处生活的人）",
+    ejemplo_es: "Venezuela sigue siendo el principal país emisor de migrantes.",
+    ejemplo_zh: "委内瑞拉仍然是主要的移民输出国。",
+    tip: "\u003Cb\u003Emigrante\u003C/b\u003E 是统称，\u003Cb\u003Einmigrante\u003C/b\u003E 强调移入、\u003Cb\u003Eemigrante\u003C/b\u003E 强调移出。\u003Cb\u003Epaís emisor/receptor\u003C/b\u003E = 输出国/接收国。B1-B2 移民话题核心词。"
   },
   {
-    lema: "xenofobia",
-    ipa: "[se.no\u02C8fo.\u03B2ja]",
+    lema: "acogida",
+    ipa: "[a.koˈxi.ða]",
     pos: "f.",
-    significado: "仇外心理；排外情绪（对外国人的恐惧或仇恨）",
-    ejemplo_es: "Los discursos de odio y la xenofobia han aumentado en varios países europeos en los últimos años.",
-    ejemplo_zh: "近年来，仇恨言论和排外情绪在多个欧洲国家有所增加。",
-    tip: "<b>xenofobia</b> 来自希腊语 <b>xenos</b>（外来者）+ <b>phobos</b>（恐惧）。<b>racismo</b> = 种族主义。<b>discriminación</b> = 歧视。<b>discurso de odio</b> = 仇恨言论。B2 社会议题。"
+    significado: "接纳；收容（对移民、难民的接收与安置）",
+    ejemplo_es: "Colombia, Perú, Ecuador y Chile son los principales países de acogida.",
+    ejemplo_zh: "哥伦比亚、秘鲁、厄瓜多尔和智利是主要的接纳国。",
+    tip: "\u003Cb\u003Epaís de acogida\u003C/b\u003E = 接纳国、东道国。\u003Cb\u003Eacoger\u003C/b\u003E（动词，g→j：yo acojo）= 接纳、收容。B1-B2 移民话题高频。"
   },
   {
     lema: "integración",
@@ -152,16 +152,16 @@ window.ARTICLES = {
     ],
     dele: "A1 考点：<b>陈述式现在时</b> — 本段大量使用规则和不规则动词的陈述式现在时（se despierta, decide, coge, va, pide, paga, guarda）。特别注意 <b>ir + a + infinitivo</b>（ir a comprar, ir a la caja）表示近未来或目的。<b>自复动词</b>（se despierta, se dice, se siente）的代词位置。<b>直接宾语代词</b>（las envuelve, se las da）。A1 级别还需掌握<b>超市购物相关词汇</b>和<b>数量表达</b>（un kilo de, un manojo de, un cartón de）。",
     hardWords: [
-      { w: "reutilizable", m: "可重复使用的（re- + utilizar + -able）" },
-      { w: "manojo", m: "一把；一束（量词，用于成束的物品如 zanahorias）" },
-      { w: "semidesnatada", m: "半脱脂的（semi- 一半 + desnatada 脱脂，形容牛奶）" },
-      { w: "dependienta", m: "女店员（dependiente 的女性形式）" },
-      { w: "despensa", m: "储藏室；食品储藏柜（存放干货和食品的地方）" }
+      { w: "reutilizable", m: "可重复使用的（re- + utilizar + -able）", ejemplo: "Coge su bolsa reutilizable, las llaves y la lista de la compra que preparó anoche.", analisis: "本文中该词修饰bolsa，指可重复使用的购物袋，是日常购物场景的常用表达。它由表重复的前缀re-、动词utilizar（使用）的词根和表“可…的”形容词后缀-able构成，常见搭配还有envase reutilizable，注意不要和表“可用的”usable混淆。" },
+      { w: "manojo", m: "一把；一束（量词，用于成束的物品如 zanahorias）", ejemplo: "Coge cuatro manzanas rojas, un kilo de tomates, dos lechugas y un manojo de zanahorias.", analisis: "本文中作为量词使用，搭配zanahorias指一把胡萝卜，是食材采购场景的常用量词。它是阳性名词，常见搭配还有un manojo de llaves、un manojo de flores，用来指代捆扎或簇生的物品，使用时需搭配阳性不定冠词un。" },
+      { w: "semidesnatada", m: "半脱脂的（semi- 一半 + desnatada 脱脂，形容牛奶）", ejemplo: "Coge un cartón de leche semidesnatada, un paquete de queso fresco y seis huevos de gallinas criadas en libertad.", analisis: "本文中修饰leche指半脱脂牛奶，是超市乳品区的常用词汇。它由表一半的前缀semi-和表脱脂的形容词desnatada组合而成，使用时需和修饰的名词保持性数一致，注意和表全脱脂的desnatada区分语义。" },
+      { w: "dependienta", m: "女店员（dependiente 的女性形式）", ejemplo: "“Está calentito”, le dice la dependienta con una sonrisa.", analisis: "本文中指面包店的女店员，是零售服务场景的常用称谓。它是阳性名词dependiente（店员）的阴性形式，常见搭配还有la dependienta del supermercado，使用时需根据指代对象的性别选择对应阴阳性形式，不要混用。" },
+      { w: "despensa", m: "储藏室；食品储藏柜（存放干货和食品的地方）", ejemplo: "De vuelta a casa, Marta guarda la compra en la nevera y en la despensa.", analisis: "本文中和nevera并列，指家中存放常温食品的储藏柜，是居家收纳场景的常用名词。它是阴性名词，常见搭配还有guardar alimentos en la despensa，多用来存放无需冷藏的干货，注意和表冰箱的nevera区分语义。" }
     ],
     quiz: [
       { q: "\u00BFQu\u00E9 hace Marta el s\u00E1bado por la ma\u00F1ana?", opts: ["Va a la oficina", "Va al supermercado", "Va al cine", "Se queda en la cama"], ans: 1, es: "P\u00E1rrafo 1: \u201CDespu\u00E9s de desayunar, decide ir al supermercado.\u201D", zh: "玛尔塔早餐后决定去超市。" },
       { q: "\u00BFQu\u00E9 tipo de leche compra Marta?", opts: ["Leche entera", "Leche semidesnatada", "Leche de soja", "Leche sin lactosa"], ans: 1, es: "P\u00E1rrafo 5: \u201CCoge un cart\u00F3n de leche semidesnatada.\u201D", zh: "玛尔塔买了半脱脂牛奶。" },
-      { q: "\u00BFQu\u00E9 oferta encuentra Marta en el pasillo de limpieza?", opts: ["2x1", "3x2", "50% de descuento", "Segunda unidad a mitad de precio"], ans: 1, es: "P\u00E1rrafo 8: \u201C3x2, dice el cartel amarillo.\u201D", zh: "黄色牌子上写着买二送一。" },
+      { q: "\u00BFQu\u00E9 oferta encuentra Marta en el pasillo de limpieza?", opts: ["2x1", "3x2", "50% de descuento", "Segunda unidad a mitad de precio"], ans: 1, es: "P\u00E1rrafo 8: \u201C3x2, dice el cartel amarillo.\u201D", zh: "黄色牌子上写着买三付二。" },
       { q: "\u00BFCu\u00E1nto paga Marta en total?", opts: ["18,45 \u20AC", "22,30 \u20AC", "28,45 \u20AC", "32,50 \u20AC"], ans: 2, es: "P\u00E1rrafo 9: \u201CSon 28 euros con 45 c\u00E9ntimos.\u201D", zh: "玛尔塔一共付了 28.45 欧元。" },
       { q: "\u00BFCon qu\u00E9 paga Marta?", opts: ["En efectivo", "Con tarjeta", "Con el m\u00F3vil", "Con un cheque"], ans: 1, es: "P\u00E1rrafo 9: \u201CMarta paga con tarjeta.\u201D", zh: "玛尔塔用银行卡付款。" }
     ]
@@ -181,11 +181,11 @@ window.ARTICLES = {
     ],
     dele: "A2 考点：<b>简单过去时 vs. 过去未完成时</b> — 简单过去时（se ha transformado, ha creado）用于完成的变化；过去未完成时（era, conocíamos, ayudábamos）用于过去的习惯和背景描述。<b>现在完成时</b>（ha traído, hemos creado）表达延续到现在的过去动作。<b>直接引语</b>和<b>间接引语</b>的转述结构。<b>最高级</b>（lo mejor, uno de los más multiculturales）。A2 级别还需掌握<b>社区生活词汇</b>和<b>情感表达</b>。",
     hardWords: [
-      { w: "multicultural", m: "多元文化的（multi- 多 + cultural 文化的）" },
-      { w: "guirnaldas", m: "花环；彩带（节日装饰用的彩色纸带或花环）" },
-      { w: "alquiler", m: "房租；租金（alquilar 的名词形式）" },
-      { w: "banco de alimentos", m: "食物银行（收集和分发食品给有需要者的慈善机构）" },
-      { w: "expulsar", m: "驱逐；赶走（此指因租金上涨被迫搬离）" }
+      { w: "multicultural", m: "多元文化的（multi- 多 + cultural 文化的）", ejemplo: "En las últimas décadas, Lavapiés se ha transformado en uno de los barrios más multiculturales de Europa.", analisis: "这个形容词在文中用于修饰Lavapiés街区，指该街区居民来源多样、文化背景丰富（原文提到这里共居着八十多个不同国籍的居民）。它由表“多、多种”的前缀multi-加形容词cultural（文化的）构成，常见搭配有barrio multicultural、sociedad multicultural，学习者需注意不要将其与名词形式multiculturalidad混用。" },
+      { w: "guirnaldas", m: "花环；彩带（节日装饰用的彩色纸带或花环）", ejemplo: "Los vecinos decoran las calles con guirnaldas de colores, montan mesas largas en las plazas y cada familia trae un plato típico para compartir.", analisis: "这个词是阴性名词guirnalda的复数形式，在文中指春季节日期间居民用来装饰街道的彩色花环或彩带，原文搭配为guirnaldas de colores。它常见搭配还有guirnalda de flores（鲜花花环），学习者需注意该词为阴性，不要记错阴阳性或漏写复数尾缀s。" },
+      { w: "alquiler", m: "房租；租金（alquilar 的名词形式）", ejemplo: "El aumento del precio de los alquileres está expulsando a muchos vecinos de toda la vida.", analisis: "这个词是动词alquilar（租赁）派生的阳性名词，文中用复数形式alquileres，指街区的房屋租金，原文搭配为precio de los alquileres，描述租金上涨迫使老住户搬离的情况。它常见搭配还有pagar el alquiler、«alquiler de vivienda»，学习者需注意其词性为阳性，不要与动词变位混淆。" },
+      { w: "banco de alimentos", m: "食物银行（收集和分发食品给有需要者的慈善机构）", ejemplo: "Los vecinos han creado una red de apoyo mutuo que incluye un banco de alimentos, clases gratuitas de español para inmigrantes y un grupo de WhatsApp para emergencias.", analisis: "这是一个固定阳性名词短语，在文中指街区互助网络下设的食物银行，负责收集、分发食品给有需要的居民。其中banco此处不取常用的“银行”义，而是取「库、储备」的引申义，同类搭配还有banco de sangre（血库），学习者需注意结合语境理解词义。" },
+      { w: "expulsar", m: "驱逐；赶走（此指因租金上涨被迫搬离）", ejemplo: "El aumento del precio de los alquileres está expulsando a muchos vecinos de toda la vida.", analisis: "这个词是及物动词，文中采用现在进行时变位está expulsando，此处以抽象事物（价格上涨）作主语（está expulsando…），表示租金上涨导致老住户不得不搬离。常见搭配为expulsar a alguien de un lugar，原文搭配为 expulsar a muchos vecinos de toda la vida，其中 de toda la vida 修饰 vecinos（指在此住了大半辈子的老住户），搭配骨架为 expulsar a alguien de un lugar，学习者需注意结合语境体会其客观迫使的含义。" }
     ],
     quiz: [
       { q: "\u00BFEn qu\u00E9 barrio de Madrid vive Carmen?", opts: ["Malasa\u00F1a", "Lavapi\u00E9s", "Chueca", "La Latina"], ans: 1, es: "P\u00E1rrafo 2: \u201Cvive en el barrio de Lavapi\u00E9s, en Madrid, desde que naci\u00F3.\u201D", zh: "卡门住在马德里的拉瓦皮耶斯街区。" },
@@ -215,25 +215,25 @@ window.ARTICLES = {
     ],
     dele: "B1 考点：<b>现在完成时</b>（se ha posicionado, ha experimentado, ha propuesto）+ <b>过去未完成时 vs. 简单过去时</b>（era, parecía vs. se instalaron, anunciaron）+ <b>虚拟式现在时</b>（para que los ciudadanos sean, cuando la producción supere）。<b>数据引用结构</b>（Según el informe..., un estudio de... sitúa..., la UNEF señala que...）。<b>比较级和最高级</b>（más del 70%, segundo país con más capacidad, solo por detrás de）。<b>条件句</b>（Si se mantienen las políticas..., el país podría alcanzar...）。<b>被动语态和无人称</b>（se espera que, se han instalado）。B1 级别还需掌握<b>百分比和数据表达</b>（56%, 7.000 megavatios, 35%）和<b>转折/让步连接词</b>（sin embargo, por su parte, aunque, mientras tanto）。",
     hardWords: [
-      { w: "aerogenerador", m: "风力发电机（aero- 空气 + generador 发电机）" },
-      { w: "paradigma", m: "范式；模式（理论框架或思维方式）" },
-      { w: "excedente", m: "盈余；过剩（超过需求的部分）" },
-      { w: "desincentivar", m: "抑制；使失去动力（des- 否定 + incentivar 激励）" },
-      { w: "hidrógeno verde", m: "绿氢（通过可再生能源电解水产生的氢气）" },
-      { w: "hub", m: "枢纽；中心（英语借词，指集散中心）" },
-      { w: "paisajístico", m: "景观的（paisaje 景观 + -ístico 形容词后缀）" },
-      { w: "consenso", m: "共识（普遍同意的意见或决定）" },
-      { w: "neutralidad climática", m: "气候中和（碳排放与吸收平衡的状态）" },
-      { w: "tejido empresarial", m: "企业结构；企业网络（tejido 织物，喻指企业生态系统）" }
+      { w: "aerogenerador", m: "风力发电机（aero- 空气 + generador 发电机）", ejemplo: "En días de viento intenso, los aerogeneradores pueden llegar a cubrir más del 70% de la demanda nacional.", analisis: "这个词在文中以复数形式出现，指风电场中利用风能产出电力的风力发电机。它由表空气、风能相关的前缀aero-和generador（发电机）组合而成，常见搭配有parque eólico equipado con aerogeneradores，注意不要和泛指普通发电机的generador混用。" },
+      { w: "paradigma", m: "范式；模式（理论框架或思维方式）", ejemplo: "Es un cambio de paradigma.”", analisis: "这个词在文中搭配原文出现的cambio de paradigma，指能源领域民众从单纯消费者转为兼具生产属性的主体所带来的底层模式变革。它源自希腊语，可指某一领域公认的典范或模式，也可指理论框架、思维范式；原文指能源生产消费模式的根本转变，常见搭配还有paradigma científico，注意不要和发音相近的paradoja（悖论）混淆。" },
+      { w: "excedente", m: "盈余；过剩（超过需求的部分）", ejemplo: "Otro desafío importante es la gestión de los excedentes.", analisis: "这个词在文中以复数形式出现，指可再生能源发电量超出市场用电需求的电力盈余。它兼具名词和形容词词性，常见搭配有原文出现的 gestión de los excedentes，另有 excedente de producción 等，作形容词使用时需和修饰的名词保持性数一致。" },
+      { w: "desincentivar", m: "抑制；使失去动力（des- 否定 + incentivar 激励）", ejemplo: "Cuando la producción renovable supera la demanda, los precios de la electricidad pueden llegar a ser negativos, lo que desincentiva nuevas inversiones.", analisis: "这个词在文中指电力过剩导致的负电价会抑制市场主体对新能源项目的投资意愿。它由否定前缀des-加及物动词incentivar（激励）派生而来，常见搭配有原文出现的desincentivar nuevas inversiones，注意其反义词为incentivar，不要错用前缀含义。" },
+      { w: "hidrógeno verde", m: "绿氢（通过可再生能源电解水产生的氢气）", ejemplo: "El hidrógeno verde es la gran apuesta de futuro.", analisis: "这个词是能源领域专有名词，在文中指西班牙未来重点布局的、通过可再生能源电解制取的绿氢。它由hidrógeno（氢气）和verde（绿色的）组合构成，常见搭配有producción de hidrógeno verde，注意和其他制取方式的氢能概念区分。" },
+      { w: "hub", m: "枢纽；中心（英语借词，指集散中心）", ejemplo: "España aspira a convertirse en el principal hub europeo de producción y exportación de hidrógeno verde gracias a su abundante recurso solar y eólico.", analisis: "这个词是源自英语的外来词，在文中指西班牙计划打造的欧洲绿氢生产与出口集散枢纽。它在西语经济、能源领域被广泛使用，常见搭配有hub energético、hub logístico，hub 为阳性名词，复数形式为 hubs，遵循西语名词复数变化规则。" },
+      { w: "paisajístico", m: "景观的（paisaje 景观 + -ístico 形容词后缀）", ejemplo: "Aunque las encuestas muestran un apoyo mayoritario a las renovables, algunos proyectos han generado rechazo local por su impacto paisajístico o por el uso de terrenos agrícolas.", analisis: "这个词在文中搭配原文出现的impacto paisajístico，指部分新能源项目可能对当地自然景观造成的负面影响。它由名词paisaje（景观）加形容词后缀-ístico派生而来，常见搭配还有protección paisajística，使用时需和修饰的名词保持性数一致。" },
+      { w: "consenso", m: "共识（普遍同意的意见或决定）", ejemplo: "“El reto no es técnico, es político y social: necesitamos consenso y visión a largo plazo.”", analisis: "这个词在文中指西班牙推进能源转型所需的、社会多方共同认可的共识。它源自拉丁语，指多方协商后达成的一致意见，常见搭配有alcanzar un consenso、consenso social，注意拼写不要误写为常见错形concenso。" },
+      { w: "neutralidad climática", m: "气候中和（碳排放与吸收平衡的状态）", ejemplo: "El gobierno ha propuesto acelerar la reducción de emisiones para alcanzar la neutralidad climática en 2045, cinco años antes del objetivo comunitario.", analisis: "这个词是气候环境领域的固定专有名词，在文中指西班牙计划2045年实现的碳排放与碳吸收量平衡的目标。它由neutralidad（中和）和climática（气候的）组合构成，常见搭配有原文出现的alcanzar la neutralidad climática，是环保议题的高频表达。" },
+      { w: "tejido", m: "织物；喻指（经济/企业）结构、生态（原文搭配 el tejido de pymes innovadoras，指创新型中小企业网络）", ejemplo: "Pero el tejido de pymes innovadoras también está floreciendo, con startups que desarrollan desde paneles solares más eficientes hasta sistemas de gestión inteligente de la energía.", analisis: "这个词本义为织物，在文中用比喻义，搭配原文出现的el tejido de pymes innovadoras指创新型中小企业共同组成的产业生态网络。它的常见比喻搭配还有tejido empresarial、tejido social，使用该比喻义时通常采用单数阳性形式。" }
     ],
     quiz: [
       { q: "\u00BFQu\u00E9 porcentaje de electricidad provino de fuentes renovables en Espa\u00F1a en 2025?", opts: ["M\u00E1s del 46%", "M\u00E1s del 56%", "M\u00E1s del 66%", "M\u00E1s del 76%"], ans: 1, es: "P\u00E1rrafo 1: \u201Cm\u00E1s del 56% de la electricidad generada en el pa\u00EDs provino de fuentes renovables.\u201D", zh: "2025 年超过 56% 的电力来自可再生能源。" },
       { q: "\u00BFCu\u00E1ntos megavatios de nueva potencia solar se instalaron en 2025?", opts: ["M\u00E1s de 5.000 MW", "M\u00E1s de 7.000 MW", "M\u00E1s de 9.000 MW", "M\u00E1s de 11.000 MW"], ans: 1, es: "P\u00E1rrafo 3: \u201CSe instalaron m\u00E1s de 7.000 megavatios de nueva potencia solar.\u201D", zh: "2025 年新增了超过 7,000 兆瓦太阳能装机容量。" },
-      { q: "\u00BFSeg\u00FAn Antonio Barrero, qu\u00E9 ha supuesto el autoconsumo?", opts: ["Ha encarecido la electricidad", "Ha democratizado la energ\u00EDa", "Ha reducido el empleo", "Ha frenado la innovaci\u00F3n"], ans: 1, es: "P\u00E1rrafo 5: \u201CEl autoconsumo ha democratizado la energ\u00EDa.\u201D", zh: "自发自用使能源大众化，公民不再只是消费者也是生产者。" },
+      { q: "\u00BFSeg\u00FAn Antonio Barrero, qu\u00E9 ha supuesto el autoconsumo?", opts: ["Ha encarecido la electricidad", "Ha democratizado la energ\u00EDa", "Ha reducido el empleo", "Ha frenado la innovaci\u00F3n"], ans: 1, es: "P\u00E1rrafo 5, cita textual: \u00ABEl autoconsumo ha democratizado la energ\u00EDa\u00BB, a\u00F1adiendo Barrero que \u00ABlos ciudadanos no son solo consumidores, sino tambi\u00E9n productores\u00BB. La inferencia es directa: la frase aparece entrecomillada como declaraci\u00F3n del propio Barrero, as\u00ED que la opci\u00F3n B reproduce literalmente su opini\u00F3n. La opci\u00F3n A contradice el texto, ya que el p\u00E1rrafo 14 afirma que el autoconsumo permite ahorrar una media de 500 euros al a\u00F1o.", zh: "第5段原文引述：「El autoconsumo ha democratizado la energía」（自发自用使能源大众化），并补充说公民「no son solo consumidores, sino también productores」（不只是消费者，也是生产者）。由于这句话是 Barrero 的直接引语，选项 B 与其观点逐字对应。最具迷惑性的错误项是 A：第14段明确说自发自用家庭每年平均省电费 500 欧元，故「使电价更贵」与原文相反。" },
       { q: "\u00BFCu\u00E1ntas personas trabajan actualmente en el sector renovable espa\u00F1ol?", opts: ["M\u00E1s de 80.000", "M\u00E1s de 100.000", "M\u00E1s de 130.000", "M\u00E1s de 200.000"], ans: 2, es: "P\u00E1rrafo 6: \u201CEl sector de las energ\u00EDas renovables emplea ya a m\u00E1s de 130.000 personas.\u201D", zh: "可再生能源行业已雇用超过 13 万人。" },
       { q: "\u00BFQu\u00E9 problema genera el exceso de producci\u00F3n renovable?", opts: ["Aumenta el precio de la luz", "Los precios pueden volverse negativos", "Las centrales tienen que cerrar", "Se desperdicia toda la energ\u00EDa"], ans: 1, es: "P\u00E1rrafo 8: \u201CCuando la producci\u00F3n renovable supera la demanda, los precios de la electricidad pueden llegar a ser negativos.\u201D", zh: "当产量超过需求时，电价可能变为负值。" },
       { q: "\u00BFEn qu\u00E9 a\u00F1o propone Espa\u00F1a alcanzar la neutralidad clim\u00E1tica?", opts: ["En 2035", "En 2040", "En 2045", "En 2050"], ans: 2, es: "P\u00E1rrafo 9: \u201CEl gobierno ha propuesto acelerar la reducci\u00F3n de emisiones para alcanzar la neutralidad clim\u00E1tica en 2045.\u201D", zh: "西班牙提议在 2045 年实现气候中和。" },
-      { q: "\u00BFQu\u00E9 es el corredor H2Med?", opts: ["Un tren de alta velocidad", "Un gasoducto de gas natural", "Un proyecto de conexi\u00F3n de hidr\u00F3geno verde con Europa", "Una autopista ecol\u00F3gica"], ans: 2, es: "P\u00E1rrafo 10: \u201CEl corredor H2Med, que conectar\u00E1 la pen\u00EDnsula ib\u00E9rica con el resto de Europa a trav\u00E9s de Francia.\u201D", zh: "H2Med 是通过法国连接伊比利亚与欧洲的绿氢走廊。" },
+      { q: "\u00BFQu\u00E9 es el corredor H2Med?", opts: ["Un tren de alta velocidad", "Un gasoducto de gas natural", "Un proyecto de conexi\u00F3n de hidr\u00F3geno verde con Europa", "Una autopista ecol\u00F3gica"], ans: 2, es: "P\u00E1rrafo 10, cita textual: \u00ABEl corredor H2Med, que conectar\u00E1 la pen\u00EDnsula ib\u00E9rica con el resto de Europa a trav\u00E9s de Francia, es el proyecto estrella\u00BB. Para identificar de qu\u00E9 es el corredor hay que enlazar esta frase con la primera oraci\u00F3n del mismo p\u00E1rrafo, \u00ABEl hidr\u00F3geno verde es la gran apuesta de futuro\u00BB: se deduce que H2Med es una infraestructura para conectar la producci\u00F3n de hidr\u00F3geno verde espa\u00F1ol con Europa, lo que valida la opci\u00F3n C. El distractor m\u00E1s peligroso es B, porque un corredor que \u00ABconecta\u00BB a trav\u00E9s de Francia sugiere un gasoducto; sin embargo, el texto nunca habla de gas natural, sino de hidr\u00F3geno verde.", zh: "第10段原文：「El corredor H2Med, que conectará la península ibérica con el resto de Europa a través de Francia, es el proyecto estrella」（通过法国连接伊比利亚半岛与欧洲其他地区的 H2Med 走廊是旗舰项目）。需将此句与同段首句「El hidrógeno verde es la gran apuesta de futuro」（绿氢是未来最大押注）结合推理，才能得出它是连接西班牙绿氢与欧洲的项目，对应 C。最强干扰项是 B：由「conecta」「a través de Francia」容易联想到天然气管道，但原文通篇只提绿氢，从未提及天然气。" },
       { q: "\u00BFCu\u00E1nto ahorran los hogares con autoconsumo al a\u00F1o?", opts: ["200 euros", "350 euros", "500 euros", "700 euros"], ans: 2, es: "P\u00E1rrafo 14: \u201CLos hogares con autoconsumo ahorran una media de 500 euros al a\u00F1o en electricidad.\u201D", zh: "自发自用家庭每年平均节省 500 欧元电费。" }
     ]
   },
@@ -252,21 +252,20 @@ window.ARTICLES = {
       { es: "El sociólogo ecuatoriano Dr. Carlos Maldonado, autor del libro \u201CFronteras de la desigualdad\u201D, ofrece una perspectiva crítica: \u201CLa migración masiva no es la enfermedad, es el síntoma. La enfermedad es un sistema económico global que concentra la riqueza en pocas manos mientras condena a regiones enteras a la precariedad. Si no atacamos las causas, seguiremos gestionando consecuencias.\u201D", zh: "厄瓜多尔社会学家、《不平等的前沿》一书作者卡洛斯·马尔多纳多博士提供了一个批判性视角：\u201C大规模移民不是疾病，而是症状。疾病是一个将财富集中在少数人手中、同时让整个地区陷入困境的全球经济体系。如果我们不解决原因，就会一直处理后果。\u201D" },
       { es: "La respuesta internacional ha sido insuficiente. Aunque la ONU ha lanzado varios llamamientos humanitarios, la financiación cubre apenas el 30% de las necesidades estimadas. Mientras tanto, los países donantes destinan recursos muy superiores al control de fronteras que a la cooperación para el desarrollo en los países de origen.", zh: "国际应对措施不足。尽管联合国发起了多次人道主义呼吁，但资金仅覆盖估计需求的 30%。与此同时，捐助国用于边境控制的资源远高于用于来源国发展合作的资源。" },
       { es: "En medio de este panorama desolador, surgen iniciativas esperanzadoras. En Medellín, Colombia, el programa \u201CCocinas que unen\u201D reúne a mujeres colombianas y venezolanas para gestionar restaurantes comunitarios. En Lima, una red de más de 200 empresas ofrece empleo formal a migrantes con el apoyo de la OIM. Son ejemplos de que la integración es posible cuando hay voluntad.", zh: "在这片令人沮丧的景象中，出现了充满希望的倡议。在哥伦比亚麦德林，\u201C团结厨房\u201D项目将哥伦比亚和委内瑞拉妇女聚集在一起，经营社区餐厅。在利马，一个由 200 多家企业组成的网络在国际移民组织支持下为移民提供正规就业。这些例子表明，只要有意愿，融合是可能的。" },
-      { es: "\u201CLa integración no es un acto de caridad, es una inversión en el futuro de todos\u201D, subraya la doctora Restrepo. \u201CCuando un migrante puede trabajar legalmente, pagar impuestos, llevar a sus hijos al colegio y contribuir a su comunidad, todos ganan. El desafío es crear las condiciones para que eso ocurra.\u201D", zh: "\u201C融合不是慈善行为，而是对所有人未来的投资\u201D，雷斯特雷波博士强调。\u201C当一个移民可以合法工作、纳税、送孩子上学并为社区做贡献时，所有人都赢了。\u201D气候变化增添了紧迫性：世界银行预测，到 2050 年全球变暖可能导致拉美超过 1,700 万人流离失所。" },
+      { es: "\u201CLa integración no es un acto de caridad, es una inversión en el futuro de todos\u201D, subraya la doctora Restrepo. \u201CCuando un migrante puede trabajar legalmente, pagar impuestos, llevar a sus hijos al colegio y contribuir a su comunidad, todos ganan. El desafío es crear las condiciones para que eso ocurra.\u201D", zh: "\u201C\u878D\u5408\u4E0D\u662F\u6148\u5584\u884C\u4E3A\uFF0C\u800C\u662F\u5BF9\u6240\u6709\u4EBA\u672A\u6765\u7684\u6295\u8D44\u201D\uFF0C\u96F7\u65AF\u7279\u96F7\u6CE2\u535A\u58EB\u5F3A\u8C03\u3002\u201C\u5F53\u4E00\u4E2A\u79FB\u6C11\u53EF\u4EE5\u5408\u6CD5\u5DE5\u4F5C\u3001\u7EB3\u7A0E\u3001\u9001\u5B69\u5B50\u4E0A\u5B66\u5E76\u4E3A\u793E\u533A\u505A\u8D21\u732E\u65F6\uFF0C\u6240\u6709\u4EBA\u90FD\u8D62\u4E86\u3002\u201D" },
       { es: "Al final, la crisis migratoria latinoamericana plantea preguntas incómodas sobre el modelo de desarrollo global, la responsabilidad de los países ricos y el verdadero significado de la solidaridad internacional. Como escribe el periodista Martín Caparrós: \u201CNadie abandona su tierra, su lengua y sus afectos si no es empujado por una fuerza más grande que el arraigo. Entender eso es el primer paso para responder con humanidad.\u201D", zh: "最终，拉美移民危机对全球发展模式、富国的责任和国际团结的真正意义提出了令人不安的问题。正如记者马丁·卡帕罗斯所写：\u201C没有人会抛弃自己的土地、语言和情感，除非被比扎根更强大的力量所驱使。理解这一点是人性化回应的第一步。\u201D" }
     ],
     dele: "B2 考点：<b>虚拟式过去未完成时</b>（como si no hubiera, que asuman solos, que eso ocurra）+ <b>复合条件式</b>（podrían contribuir, habría que atacar）+ <b>学术引用结构</b>（Según ACNUR..., un estudio del BID estima..., la doctora Restrepo describe..., el sociólogo Maldonado ofrece...）+ <b>抽象名词化</b>（la externalización, la saturación, la precariedad, el arraigo）。<b>对立观点衔接</b>（sin embargo, no obstante, mientras tanto, en medio de, al final）+ <b>引语嵌套</b>（直接引语和间接引语的交错使用）。<b>数据对比</b>（22 millones vs. 7,7 millones vs. 500.000）。B2 级别需展示对复杂社会议题的<b>批判性分析</b>、<b>多视角呈现</b>和<b>修辞性语言理解</b>（tormenta perfecta, síntoma vs. enfermedad）。",
     hardWords: [
-      { w: "éxodo", m: "大规模出走；出走潮（大批人同时离开一个地方）" },
-      { w: "inhóspita", m: "不适宜居住的；荒凉的（in- 否定 + hospitalario 好客的）" },
-      { w: "dilema", m: "困境；两难选择（在两种或多种选择间难以抉择）" },
-      { w: "paradigmático", m: "典范的；典型的（paradigma 的形容词，代表性案例）" },
-      { w: "xenófobo", m: "排外的；仇外的（xenofobia 的形容词形式）" },
-      { w: "precariedad", m: "不稳定；不牢靠（precario 的名词，指生活/工作条件缺乏保障）" },
-      { w: "arraigo", m: "扎根；归属感（来自 arraigar 扎根，指对土地的情感联系）" },
-      { w: "llamamiento", m: "呼吁；号召（llamar 的名词，指正式请求帮助或行动）" },
-      { w: "virado", m: "转向（virar 的过去分词，指政策方向的改变）" },
-      { w: "Corredor Seco", m: "干旱走廊（中美洲受气候变化影响最严重的干旱地区）" }
+      { w: "éxodo", m: "大规模出走；出走潮（大批人同时离开一个地方）", ejemplo: "Más de 7,7 millones de venezolanos han salido de su país desde 2014, en lo que constituye el mayor éxodo de la historia reciente de América Latina.", analisis: "本文中该词指2014年以来超770万委内瑞拉人离境的大规模人口出走潮，是拉美近年规模最大的同类移民事件。它为阳性名词，词源可追溯至希腊语表“出口、离开”的词汇，常见搭配有éxodo migratorio、éxodo masivo，书写时注意不要漏写首字母的重音符号。" },
+      { w: "inhóspita", m: "不适宜居住的；荒凉的（in- 否定 + hospitalario 好客的）", ejemplo: "000 personas cruzaron esta jungla inhóspita, según datos de la Organización Internacional para las Migraciones (OIM).", analisis: "本文中该词用来修饰达连地区的丛林，指这片丛林环境恶劣、完全不适宜人类停留居住。它源自拉丁语 inhospitus，与 hospitalario（好客的）同根而非由其派生，是其阴性形式（hospitalario 并无『宜居的』义），需与修饰的阴性名词性数配合，常见搭配有jungla inhóspita、lugar inhóspito，书写注意保留重音符号。" },
+      { w: "dilema", m: "困境；两难选择（在两种或多种选择间难以抉择）", ejemplo: "Los países receptores, muchos de ellos con recursos limitados, se enfrentan a un dilema complejo.", analisis: "本文中该词指资源有限的移民接收国，要在承担人道主义责任和保障本国公共服务承载力间抉择的复杂两难困境。它为阳性名词，源自古希腊语表“双重假设”的词汇，常见搭配有dilema complejo、enfrentarse a un dilema，侧重无最优解的选择难题，勿与普通问题problema混淆。" },
+      { w: "paradigmático", m: "典范的；典型的（paradigma 的形容词，代表性案例）", ejemplo: "Chile es un caso paradigmático.", analisis: "本文中该词用来修饰智利的移民政策变化案例，指这一案例是同类移民政策转向中极具代表性的典型样本。它由名词paradigma（范式、典范）加形容词后缀-tico派生而来，需与修饰的名词性数配合，常见搭配有caso paradigmático、ejemplo paradigmático。" },
+      { w: "xenófobo", m: "排外的；仇外的（xenofobia 的形容词形式）", ejemplo: "En varios países de la región han surgido discursos xenófobos que culpan a los migrantes de problemas estructurales preexistentes.", analisis: "本文中该词用来形容部分拉美国家出现的将本土结构性问题归咎于移民的排外、仇外言论。它是名词xenofobia（仇外心理）的形容词形式，词根来自古希腊语表“外国人”和“恐惧”的词汇，常见搭配有discurso xenófobo、actitud xenófoba，使用时注意阴阳性配合。" },
+      { w: "precariedad", m: "不稳定；不牢靠（precario 的名词，指生活/工作条件缺乏保障）", ejemplo: "La enfermedad es un sistema económico global que concentra la riqueza en pocas manos mientras condena a regiones enteras a la precariedad.", analisis: "本文中该词指不合理的全球经济体系，导致部分区域民众陷入缺乏生活保障、就业与生存状态不稳定的境况。它是形容词precario（无保障的、不稳定的）加名词后缀-dad派生的阴性名词，常见搭配有precariedad laboral、precariedad económica，侧重保障缺失而非单纯物资稀缺。" },
+      { w: "arraigo", m: "扎根；归属感（来自 arraigar 扎根，指对土地的情感联系）", ejemplo: "Como escribe el periodista Martín Caparrós: “Nadie abandona su tierra, su lengua y sus afectos si no es empujado por una fuerza más grande que el arraigo.", analisis: "本文中该词指人对故土、母语、亲友的深厚情感联结，是普通人不会轻易选择离乡的核心情感羁绊。它来自动词arraigar（扎根、定居），为阳性名词，常见搭配有arraigo territorial、arraigo familiar，侧重情感与社会层面的归属感，勿与具象的“根”raíz混淆。" },
+      { w: "llamamiento", m: "呼吁；号召（llamar 的名词，指正式请求帮助或行动）", ejemplo: "Aunque la ONU ha lanzado varios llamamientos humanitarios, la financiación cubre apenas el 30% de las necesidades estimadas.", analisis: "本文中该词指联合国针对拉美移民人道主义危机发起的，请求各方提供资金等支持的正式公开呼吁。它由动词llamar（呼叫、号召）加名词后缀-miento派生而来，为阳性名词，常见搭配有lanzar un llamamiento、llamamiento humanitario，侧重正式的公共诉求而非普通呼叫。" },
+      { w: "virado", m: "转向（virar 的过去分词，指政策方向的改变）", ejemplo: "Tras una década de recepción migratoria relativamente abierta, el país ha virado hacia políticas más restrictivas.", analisis: "本文中该词是动词virar的过去分词，与助动词ha搭配构成现在完成时，指智利在实施十年相对开放的移民接收政策后，转向了更严格的限制性移民政策。动词virar本义指航行转向，后引申为抽象的方向转变，常见搭配有virar hacia，使用时注意时态配合。" }
     ],
     quiz: [
       { q: "\u00BFSeg\u00FAn ACNUR, cu\u00E1ntas personas se han visto obligadas a abandonar sus hogares en Am\u00E9rica Latina?", opts: ["M\u00E1s de 12 millones", "M\u00E1s de 17 millones", "M\u00E1s de 22 millones", "M\u00E1s de 30 millones"], ans: 2, es: "P\u00E1rrafo 1: \u201CM\u00E1s de 22 millones de personas se han visto obligadas a abandonar sus hogares en la regi\u00F3n.\u201D", zh: "超过 2,200 万人在拉美被迫离开家园。" },

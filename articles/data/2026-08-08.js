@@ -9,31 +9,31 @@ window.WORDS = [
     "tip": "<b>jornada</b> 指\"工作日/工时\"，<b>intensiva</b> 来自 intensivo（密集的）。<b>jornada continua</b>（连续工时无午休）和 <b>jornada partida</b>（上下午分开）是西班牙职场最常见的两种工时制度。A2 考试常考：区别 jornada continua vs partida。"
   },
   {
-    "lema": "plazo de entrega",
-    "ipa": "[ˈpla.θo ðe eŋˈtɾe.ɣa]",
+    "lema": "horario",
+    "ipa": "[oˈɾa.ɾjo]",
     "pos": "m.",
-    "significado": "交付期限；交货期（合同或任务中规定的最晚完成时间）",
-    "ejemplo_es": "El plazo de entrega del informe es el viernes que viene.",
-    "ejemplo_zh": "报告的交付期限是下周五。",
-    "tip": "<b>plazo</b> = 期限，<b>entrega</b> = 交付/递交。<b>dentro del plazo</b>（在期限内）vs <b>fuera de plazo</b>（逾期）。邮件常用句式 \"Quisiera confirmar el plazo de entrega...\" 确认交货期，是职场邮件核心表达。"
+    "significado": "时间表；作息时间（活动或机构的起止时间安排）",
+    "ejemplo_es": "El horario de septiembre es diferente: las clases empiezan a las nueve y terminan a las dos de la tarde.",
+    "ejemplo_zh": "九月的时间表不一样：课程九点开始，下午两点结束。",
+    "tip": "\u003Cb\u003Ehorario escolar/laboral/comercial\u003C/b\u003E = 上课/工作/营业时间。\u003Cb\u003Ehorario partido\u003C/b\u003E = 分段作息（中间长休），\u003Cb\u003Ehorario intensivo\u003C/b\u003E = 连续作息。A1-A2 日常生活必备。"
   },
   {
-    "lema": "aprovechar",
-    "ipa": "[a.pɾo.βeˈtʃaɾ]",
-    "pos": "v.",
-    "significado": "利用；充分利用（时间、机会、资源）",
-    "ejemplo_es": "Voy a aprovechar el descanso para estudiar un poco de español.",
-    "ejemplo_zh": "我打算利用休息时间学一会儿西语。",
-    "tip": "核心高频动词。<b>aprovechar algo para + inf.</b>（利用某事做某事）。常见搭配：<b>aprovechar el tiempo / la oferta / la oportunidad</b>。B1 写作常考：和 <b>desaprovechar</b>（浪费）反义对比。西语里 che 发音类似 \"ch\"（英格兰音），勿发成 \"k\"。"
+    "lema": "termómetro",
+    "ipa": "[teɾˈmo.me.tɾo]",
+    "pos": "m.",
+    "significado": "温度计；体温计（测量温度的仪器）",
+    "ejemplo_es": "En ciudades como Sevilla y Córdoba, el termómetro ha llegado a marcar 44 grados a la sombra.",
+    "ejemplo_zh": "在塞维利亚和科尔多瓦等城市，温度计在阴凉处一度测到 44 度。",
+    "tip": "新闻里常以 \u003Cb\u003Eel termómetro marca/sube\u003C/b\u003E 代指气温本身。\u003Cb\u003Etermómetro\u003C/b\u003E 也可量体温：\u003Cb\u003Eponerse el termómetro\u003C/b\u003E。A2 天气与健康场景常用。"
   },
   {
-    "lema": "atajo",
-    "ipa": "[aˈta.xo]",
-    "pos": "m.",
-    "significado": "捷径；近路（也指电脑/软件的快捷方式）",
-    "ejemplo_es": "Si tomamos este atajo, llegaremos en diez minutos en vez de media hora.",
-    "ejemplo_zh": "如果我们走这条近路，十分钟就能到，不用半小时。",
-    "tip": "本义：地理上的捷径。引申义：解决问题的高效方法、软件的快捷方式（<b>atajo de teclado</b> 键盘快捷键）。口语高频：\"Conozco un atajo.\"（我知道一条近路/诀窍）。注意 <b>atajo</b> 是阳性名词 (el atajo)。"
+    "lema": "sombra",
+    "ipa": "[ˈsom.bɾa]",
+    "pos": "f.",
+    "significado": "阴凉处；影子（阳光照不到的地方）",
+    "ejemplo_es": "Los árboles dan sombra y reducen la temperatura hasta cinco grados.",
+    "ejemplo_zh": "树木提供阴凉，能把温度降低多达五度。",
+    "tip": "\u003Cb\u003Ea la sombra\u003C/b\u003E = 在阴凉处（气温报道常说阴凉处温度）。\u003Cb\u003Edar sombra\u003C/b\u003E = 遮阴。与 \u003Cb\u003Esol\u003C/b\u003E 相对：\u003Cb\u003Esol y sombra\u003C/b\u003E。A1-A2 天气话题常用。"
   },
   {
     "lema": "refugio climático",
@@ -94,19 +94,19 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "cafetera",
-        "m": "咖啡机"
+        "m": "咖啡机", "ejemplo": "Voy a la cocina y enciendo la cafetera.", "analisis": "这是阴性名词，文中指制作咖啡的家电咖啡机，原文搭配为encender la cafetera（启动咖啡机）。该词由名词café加阴性名词后缀-era构成，表与咖啡相关的器具，注意不要和拼写相近的cafetería（咖啡馆）混淆。"
       },
       {
         "w": "despertar",
-        "m": "醒来，使清醒"
+        "m": "醒来，使清醒", "ejemplo": "El café me ayuda a despertar.", "analisis": "该词兼具动词和名词词性，文中作不及物动词原形，指从睡眠状态中清醒过来，原文搭配为ayuda a despertar（帮助清醒）。它作及物动词时表示“叫醒某人”，常见搭配为despertar a alguien，要注意区分及物与不及物的用法差异。"
       },
       {
         "w": "estómago",
-        "m": "胃"
+        "m": "胃", "ejemplo": "El café ya está en mi estómago.", "analisis": "这是阳性名词，指人体的消化器官胃，文中表示喝下的咖啡已经进入胃部，搭配定冠词时需用el。该词常见搭配有doler el estómago（胃疼）、en el estómago（在胃里），不要误判阴阳性搭配错冠词。"
       },
       {
         "w": "placer",
-        "m": "乐趣，愉快"
+        "m": "乐趣，愉快", "ejemplo": "El café de la mañana es un pequeño placer.", "analisis": "这是阳性名词，指让人感到愉悦满足的感受或事物，文中将晨间喝咖啡称为un pequeño placer（一件小乐事）。常见固定搭配有con placer（乐意地）、es un placer hacer algo（做某事很荣幸），注意不要和拼写相近的plazo（期限）混淆。"
       }
     ],
     "quiz": [
@@ -119,7 +119,7 @@ window.ARTICLES = {
           "A las diez"
         ],
         "ans": 1,
-        "es": "A las ocho de la mañana, abro los ojos. (第三段开头)",
+        "es": "A las ocho de la mañana, abro los ojos. (第二段开头)",
         "zh": "主人公在早上八点睁开眼睛。"
       },
       {
@@ -219,23 +219,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "vuelta al cole",
-        "m": "开学（vuelta=返回，cole=colégio 学校口语）"
+        "m": "开学（vuelta=返回，cole=colegio（学校）的口语缩略）", "ejemplo": "En España, el mes de septiembre marca la vuelta al cole.", "analisis": "本文中是西班牙本土常用口语表达，指暑假结束后学生返校开学的时段。构词上vuelta来自动词volver的名词形式，表返回，cole是colegio（学校）的口语缩略，固定搭配为la vuelta al cole，注意不要漏写前置词a与定冠词el的缩合形式al。"
       },
       {
         "w": "material escolar",
-        "m": "学习用品"
+        "m": "学习用品", "ejemplo": "Las familias compran material escolar nuevo: cuadernos, lápices, mochilas y libros de texto.", "analisis": "本文中指家庭为开学采购的各类学生在校所需物品，即学习用品。它是固定名词短语，material表材料、用品，escolar是形容词意为学校的，表整套学习用品时常用单数形式，近义表达为útiles escolares，注意不要随意将material变为复数。"
       },
       {
         "w": "mochila",
-        "m": "书包"
+        "m": "书包", "ejemplo": "Las familias compran material escolar nuevo: cuadernos, lápices, mochilas y libros de texto.", "analisis": "本文中指上学使用的书包，该词是阴性名词，复数形式为mochilas，除指代书包外，还可泛指各类背包，常见搭配有mochila escolar、mochila de viaje，注意使用时不要搞错阴阳性，搭配定冠词la而非el。"
       },
       {
         "w": "extraescolares",
-        "m": "课外活动（形容词作名词）"
+        "m": "课外活动（形容词作名词）", "ejemplo": "Por la tarde, los niños hacen actividades extraescolares: fútbol, inglés, música o robótica.", "analisis": "本文中以复数形式出现，和actividades搭配指课后开展的课外活动，也可单独作名词指代课外活动。该词由前缀extra（在…之外）加escolar（学校的）构成，本义为校外的、课外的，使用时注意单复数要和修饰的名词保持一致。"
       },
       {
         "w": "aula",
-        "m": "教室"
+        "m": "教室", "ejemplo": "Los profesores preparan las aulas con decoración nueva.", "analisis": "本文中指老师布置装饰的教学教室，该词为阴性名词，因首字母a为重读音节，单数形式搭配定冠词el而非la，复数形式为las aulas，常见搭配有aula de clases，注意不要混淆它的阴阳性和单数冠词的使用规则。"
       }
     ],
     "quiz": [
@@ -368,43 +368,35 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "ola de calor",
-        "m": "热浪"
+        "m": "热浪", "ejemplo": "La ola de calor terminará la próxima semana, según las previsiones.", "analisis": "这个短语在本文中指西班牙正在经历的大范围极端持续高温天气，是气象报道常用表达。构词上ola本意为海浪，此处引申为浪潮、峰值，calor意为炎热，组合后通用译法为热浪，原文可见搭配olas de calor más intensas，注意不要按字面直译为热的海浪。"
       },
       {
         "w": "golpe de calor",
-        "m": "中暑"
+        "m": "中暑", "ejemplo": "Los médicos han atendido a más personas mayores con golpes de calor y problemas cardíacos.", "analisis": "这个短语在本文中指极端高温下人体可能出现的中暑病症，属于健康类常用表达。构词上golpe本指撞击、突发状况，calor意为炎热，原文出现复数形式golpes de calor，常见搭配还有sufrir un golpe de calor，注意不要将其等同于普通发热。"
       },
-      {
-        "w": "refugio climático",
-        "m": "气候避难所"
-      },
-      {
-        "w": "jornada intensiva",
-        "m": "集中工时制"
-      },
-      {
+                  {
         "w": "socorrista",
-        "m": "救生员"
+        "m": "救生员", "ejemplo": "En las playas, los socorristas trabajan doce horas al día para atender a los bañistas.", "analisis": "这个词在本文中指在海滩值守、保障人员安全的救生员，是职业类常用名词。它来自动词socorrer（救援、救助），加表从事某活动或职业的人的后缀 -ista 构成，原文用复数形式socorristas，该词阴阳性同形，常见搭配有socorrista de playa。"
       },
       {
         "w": "bañista",
-        "m": "游泳者，戏水者"
+        "m": "游泳者，戏水者", "ejemplo": "En las playas, los socorristas trabajan doce horas al día para atender a los bañistas.", "analisis": "这个词在本文中指在海滩游玩、下水戏水的人员，是海滨场景的常用名词。它来自动词bañar（沐浴、戏水），加表示从事或参与某活动的人的后缀 -ista 构成，原文用复数形式bañistas，注意不要和指代专业游泳运动员的nadador混淆。"
       },
       {
         "w": "rescate",
-        "m": "救援"
+        "m": "救援", "ejemplo": "El número de rescates ha aumentado un 30% este verano.", "analisis": "这个词在本文中指海滩救生员对遇险戏水者开展的救援行动，属于应急类常用名词。它来自动词rescatar（营救、救援），原文出现复数形式rescates，常见搭配有operación de rescate，注意与 salvación 的区别：rescate 多用于具体营救行动，salvación 多用于宗教或抽象拯救语境。"
       },
       {
         "w": "escaparate",
-        "m": "橱窗"
+        "m": "橱窗", "ejemplo": "Para ahorrar energía, el gobierno ha pedido a los comercios que apaguen los escaparates a partir de las diez de la noche.", "analisis": "这个词在本文中指商铺临街的商品展示橱窗，是商业场景常用名词。其词源与日耳曼语中表示橱柜/展示架的词有关（DRAE 标为源自中古荷兰语 schaprade），原文出现复数形式escaparates，原文搭配有apagar los escaparates，注意不要和指代店内柜台的mostrador混淆。"
       },
       {
         "w": "vulnerable",
-        "m": "脆弱的"
+        "m": "脆弱的", "ejemplo": "Los más vulnerables —ancianos, niños y personas sin hogar— son los que más sufren las consecuencias del calor extremo.", "analisis": "这个词在本文中指难以抵御高温影响、更易受到健康伤害的，用于修饰高风险群体，属于社会话题常用形容词。它源自拉丁语vulnerabilis，词根vulner-意为伤口，原文出现最高级用法los más vulnerables，常见搭配有grupo vulnerable，该词阴阳性同形，复数直接加s。"
       },
       {
         "w": "episodio",
-        "m": "事件，现象"
+        "m": "事件，现象", "ejemplo": "Sin embargo, los expertos advierten que vendrán más episodios similares durante el mes de agosto.", "analisis": "这个词在本文中指后续可能出现的阶段性极端高温天气现象，是气象报道常用名词。它源自希腊语 epeisodion（ἐπεισόδιον），原指戏剧插曲，现引申为阶段性的事件、过程，原文出现复数形式episodios，常见搭配有episodio meteorológico，注意不要和指代普通小事的caso混淆。"
       }
     ],
     "quiz": [
@@ -415,7 +407,7 @@ window.ARTICLES = {
       {"q": "¿Cuál de las siguientes afirmaciones es FALSA según el texto?", "opts": ["Las temperaturas superan los 40 grados en varias ciudades", "Los comercios deben apagar escaparates a las diez de la noche", "Las autoridades recomiendan hacer deporte al mediodía", "Los trabajadores en jornada intensiva salen a las tres"], "ans": 2, "es": "El texto dice que las autoridades recomiendan evitar salir en las horas centrales, no hacer deporte al mediodía. (第十段)", "zh": "当局建议避免中午外出，而非在中午做运动。"},
       {"q": "¿Qué consecuencia NO menciona el texto sobre la ola de calor?", "opts": ["Aumento de rescates en playas", "Cierre de escuelas por calor", "Petición de apagar escaparates de comercios", "Trabajadores que salen antes del trabajo"], "ans": 1, "es": "El texto no menciona el cierre de escuelas. Sí menciona rescates (+30%), apagar escaparates (22:00) y jornada intensiva (salida a las 15:00). (第六段+第十一段+第十三段)", "zh": "文中未提及学校因高温关闭。其他三项均有提到。（第六段+第十一段+第十三段）"},
       {"q": "La expresión \u201Clas horas más calurosas\u201D se refiere aproximadamente a:", "opts": ["Las primeras horas de la mañana", "El mediodía y las primeras horas de la tarde", "La noche", "La madrugada"], "ans": 1, "es": "\u201CLas horas más calurosas\u201D se refiere al período de máxima radiación solar, aproximadamente entre las 12:00 y las 16:00. (第六段)", "zh": "\u201C最热的时段\u201D指正午和下午早些时候（12:00-16:00）。（第六段）"},
-      {"q": "¿Qué inferencia es más razonable a partir del texto sobre el futuro de los veranos en España?", "opts": ["Los veranos serán cada vez más frescos", "Las olas de calor serán más frecuentes e intensas", "Las playas estarán vacías", "La jornada intensiva desaparecerá"], "ans": 1, "es": "El texto indica que \u201Cestos fenómenos serán más comunes en el futuro\u201D, por lo que se infiere que la tendencia continuará. (第八段)", "zh": "文章指出极端天气现象因气候变化变得更加频繁和强烈，因此可推断这一趋势将继续。"}
+      {"q": "¿Qué inferencia es más razonable a partir del texto sobre el futuro de los veranos en España?", "opts": ["Los veranos serán cada vez más frescos", "Las olas de calor serán más frecuentes e intensas", "Las playas estarán vacías", "La jornada intensiva desaparecerá"], "ans": 1, "es": "La clave est\u00E1 en el p\u00E1rrafo 8: \u00ABEl cambio clim\u00E1tico es una de las causas de estas olas de calor m\u00E1s frecuentes. Los cient\u00EDficos dicen que estos fen\u00F3menos ser\u00E1n m\u00E1s comunes en el futuro\u00BB. Como los cient\u00EDficos afirman que los fen\u00F3menos extremos ser\u00E1n m\u00E1s comunes, es razonable inferir que las olas de calor ser\u00E1n m\u00E1s frecuentes, lo que corresponde a la opci\u00F3n B. La opci\u00F3n A es la trampa principal: contradice directamente el texto, porque el calor va en aumento, no disminuye. Las opciones C y D no tienen apoyo textual: el texto solo dice que los rescates en playas han aumentado y que las empresas han adoptado la jornada intensiva, sin insinuar que las playas se vac\u00EDen o que esta modalidad desaparezca.", "zh": "关键定位在第8段：「El cambio climático es una de las causas de estas olas de calor más frecuentes. Los científicos dicen que estos fenómenos serán más comunes en el futuro」。既然科学家明确说这类极端天气现象未来会更常见，即可合理推断热浪将更加频繁（结合全文气温屡破44度，也更强烈），故选B。最具迷惑性的是A项：它与原文直接矛盾——文中热浪和气温呈上升趋势，而非夏天越来越凉爽。C、D两项纯属无中生有：原文只说海滩救援增加30%、企业已采用紧凑工作制，并未暗示海滩会变空或该制度会消失。"}
     ]
   },
   "b2": {
@@ -438,17 +430,17 @@ window.ARTICLES = {
     ],
     "dele": "B2 考点：<b>虚拟式</b>(es necesario que exista, después de que alcanzaran, para que las personas puedan)；<b>条件式完成时</b>(podrían haber fallecido, superarían, se volverían)；<b>被动语态与无人称</b>(se han registrado, se puede dar por seguro, se han vuelto)；<b>复合连接词</b>(sin embargo, a causa de, debido a, en lo que va de año, a raíz de)；<b>过去完成时</b>(habían alcanzado)；<b>将来完成时推测</b>(se habrán batido récords)；<b>抽象学术词汇</b>(resiliencia, sin precedentes, drásticamente, generalizado, imprescindible)。",
     "hardWords": [
-      {"w": "abrasador", "m": "灼热的、炙烤的 (calor abrasador 酷热)"},
-      {"w": "sin precedentes", "m": "史无前例的 (ola de calor sin precedentes)"},
-      {"w": "a la vanguardia", "m": "在前沿、处于领先地位"},
-      {"w": "resiliencia", "m": "韧性、恢复力 (C1级借词，社会科学高频)"},
-      {"w": "batir récords", "m": "打破纪录 (batir = 击碎/打破)"}
+      {"w": "abrasador", "m": "灼热的、炙烤的 (calor abrasador 酷热)", "ejemplo": "Europa y gran parte de Estados Unidos están experimentando un verano de un calor abrasador.", "analisis": "本文中与calor搭配，形容欧美地区遭遇的夏日热浪灼热难耐，是描述极端高温的常用形容词。该词源自动词abrasar（灼烧、烤炙），需根据修饰的名词做性数变化，常见搭配还有sol abrasador、verano abrasador，注意勿与拼写相近的abrasivo混淆。"},
+      {"w": "sin precedentes", "m": "史无前例的 (ola de calor sin precedentes)", "ejemplo": "Francia registró más de 2.000 fallecimientos durante la ola de calor sin precedentes de finales de junio.", "analisis": "本文中用来修饰ola de calor，说明法国六月末遭遇的热浪规模与强度前所未有。这是西语常用固定短语，由前置词sin加复数名词precedentes（先例）构成，多置于名词后作定语，常见搭配还有crisis sin precedentes，注意常用复数形式 sin precedentes，也可使用单数 sin precedente。"},
+      {"w": "a la vanguardia", "m": "在前沿、处于领先地位", "ejemplo": "El condado de Maricopa, donde se encuentra la ciudad, se sitúa a la vanguardia de la lucha por la seguridad frente al calor.", "analisis": "本文中用于说明马里科帕县在高温安全保障工作中处于行业前沿、领先位置。这是西语常用固定短语，源自名词vanguardia（先锋、前卫），常见搭配有situarse/estar a la vanguardia de，注意短语后接所属领域时需加前置词de。"},
+      {"w": "resiliencia", "m": "韧性、恢复力 (C1级借词，社会科学高频)", "ejemplo": "“Tenemos que dejar de planificar en función de las olas de calor históricas y empezar a planificar en función del calor que vamos a sufrir en los próximos cinco a diez años”, afirma Ladd Keith, director de la Iniciativa de Resiliencia frente al Calor de la Universidad de Arizona.", "analisis": "本文中出现在亚利桑那大学的高温应对项目名称中，指城市系统应对极端高温、快速恢复的韧性能力。该词是社会科学领域高频借词，属C1级词汇，常见搭配有resiliencia climática、resiliencia urbana，注意勿与拼写相近的residencia混淆。"},
+      {"w": "batir récords", "m": "打破纪录（batir un récord / batir récords 为固定搭配；batir 本义为搅拌、攻打、拍打，不单独表击碎）", "ejemplo": "Se van a batir récords, se puede dar casi por seguro, año tras año en todo el mundo”.", "analisis": "本文中用于预测未来全球高温天气会不断刷新历史数值，是描述极端气候的常用固定搭配。该短语为动宾结构，batir此处不取本义“搅拌、拍打”，而表示“打破”，也可使用单数形式batir un récord，注意récord的复数为récords。"}, {"w": "centro de refrigeración", "m": "避暑中心；制冷避难中心", "ejemplo": "El condado ofrece acceso constante y gratuito a centros de refrigeración, algunos abiertos las 24 horas.", "analisis": "refrigeración 指制冷、降温。此词指极端高温期间向公众开放的空调公共场所（如图书馆、体育馆），供无力降温的居民避暑。常见搭配 abrir centros de refrigeración（开放避暑中心）。文中介绍凤凰城全天开放的避暑中心，是气候适应新闻的新兴术语，理解时抓住「公共纳凉点」即可。"}, {"w": "nueva normalidad", "m": "新常态", "ejemplo": "Los científicos han advertido que estas temperaturas extremas se han convertido en la nueva normalidad.", "analisis": "固定表达，指重大变革或危机之后形成的、与过去不同的新日常状态。常见搭配 convertirse en la nueva normalidad（成为新常态）、adaptarse a la nueva normalidad（适应新常态）。疫情后在西语媒体中高频使用，文中指极端高温已成常态；翻译时需保留其「回不到过去」的言外之意。"}, {"w": "aviso rojo", "m": "红色预警", "ejemplo": "En España, la Agencia Estatal de Meteorología (AEMET) ha activado avisos rojos en ocho comunidades autónomas este verano.", "analisis": "aviso 指警报、通告。西班牙气象局 AEMET 按黄、橙、红三级发布气象预警，aviso rojo 为最高级别，表示极端危险天气。常见搭配 activar un aviso rojo（发布红色预警）、aviso naranja/amarillo（橙色/黄色预警）。文中指 AEMET 在八个自治区发布高温红色预警，是西班牙天气新闻的固定术语。"}
     ],
     "quiz": [
       {"q": "Según el texto, ¿cuántos fallecimientos se registraron en Francia durante la ola de calor de junio?", "opts": ["Menos de 1.000", "Más de 2.000", "Más de 3.000", "No se registraron"], "ans": 1, "es": "Francia registró más de 2.000 fallecimientos durante la ola de calor sin precedentes. (第二段)", "zh": "法国在那场史无前例的热浪中记录了超过2000人死亡。"},
       {"q": "¿Qué ciudad fue la primera del mundo en contratar a un responsable de la gestión del calor?", "opts": ["Madrid", "Nueva York", "Phoenix", "Londres"], "ans": 2, "es": "Phoenix fue la primera ciudad del mundo en contratar a un responsable de la gestión del calor en 2021. (第八段)", "zh": "凤凰城在2021年成为全球首个聘请高温管理官员的城市。"},
       {"q": "¿Cuántos fallecimientos relacionados con el calor se registraron en el condado de Maricopa en 2023?", "opts": ["405", "645", "282", "23"], "ans": 1, "es": "Los fallecimientos alcanzaron un máximo de 645 en 2023, y luego descendieron a 405 en 2025. (第九段)", "zh": "2023年高温相关死亡达到645人的峰值。"},
-      {"q": "La expresión \u201Cla tendencia a la baja no está garantizada\u201D significa que:", "opts": ["Las temperaturas seguirán bajando", "No es seguro que las muertes sigan disminuyendo", "El condado dejará de financiar los centros de refrigeración", "Los expertos no confían en los datos"], "ans": 1, "es": "En lo que va de año, a fecha de 11 de julio, ya hay 23 muertes confirmadas y otras 282 bajo investigación: la reducción no está asegurada. (第十一段)", "zh": "今年（截至7月11日）已确认23例死亡、另有282例在调查中，下降趋势不能保证。"},
+      {"q": "La expresión \u201Cla tendencia a la baja no está garantizada\u201D significa que:", "opts": ["Las temperaturas seguirán bajando", "No es seguro que las muertes sigan disminuyendo", "El condado dejará de financiar los centros de refrigeración", "Los expertos no confían en los datos"], "ans": 1, "es": "En lo que va de año, a fecha de 11 de julio, el condado ha registrado 23 muertes relacionadas con el calor y hay otras 282 bajo investigación: la reducción no está asegurada. (第十一段)", "zh": "今年（截至7月11日）已确认23例死亡、另有282例在调查中，下降趋势不能保证。"},
       {"q": "¿A qué se refiere \u201Cpara ello\u201D en \u201Cpara ello, señalan los expertos, es necesario que exista un reconocimiento generalizado\u201D?", "opts": ["A los centros de refrigeración", "A crear instalaciones similares en otras regiones", "A la coordinación y comunicación", "A reducir las emisiones"], "ans": 1, "es": "\u201CPara ello\u201D se refiere a crear instalaciones como centros de refrigeración en otras partes del mundo. (第十二段)", "zh": "\u201CPara ello\u201D 指代在其他地区建立类似制冷中心的设施。"},
       {"q": "¿Cuál de las siguientes NO es una consecuencia del calor extremo mencionada en el texto?", "opts": ["Deformación de carreteras", "Retrasos en vuelos", "Aumento del nivel del mar", "Muertes entre personas sin hogar"], "ans": 2, "es": "El texto menciona carreteras deformadas, retrasos de vuelos y muertes de personas sin hogar. No menciona el aumento del nivel del mar. (第十段+第十四段)", "zh": "文中提及道路变形、航班延误、无家可归者死亡。未提及海平面上升。"},
       {"q": "Según Ladd Keith, ¿en qué debemos basar la planificación futura contra el calor?", "opts": ["En las olas de calor del pasado", "En el calor que se sufrirá en los próximos 5-10 años", "En los modelos climáticos del siglo pasado", "En la experiencia de los países nórdicos"], "ans": 1, "es": "Keith afirma: \u201Cempezar a planificar en función del calor que vamos a sufrir en los próximos cinco a diez años\u201D. (第十五段)", "zh": "基思说应根据未来五到十年将要遭受的高温来规划。"},

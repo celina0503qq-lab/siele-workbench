@@ -100,13 +100,13 @@ window.WORDS = [
     tip: "<b>recurso hídrico</b> = 水资源。<b>agua potable</b> = 饮用水。<b>gestión del agua</b> = 水资源管理。<b>zona árida</b> = 干旱地区。B2 环境政策话题。"
   },
   {
-    lema: "mitigar",
-    ipa: "[mi.tiˈɣaɾ]",
-    pos: "v.",
-    significado: "缓解；减轻（降低问题的严重程度）",
-    ejemplo_es: "Plantar más árboles ayuda a mitigar los efectos del calor en las ciudades.",
-    ejemplo_zh: "种植更多树木有助于缓解城市中的高温影响。",
-    tip: "<b>mitigar</b> = 缓解。<b>mitigación</b> = 缓解措施。<b>reducir</b> = 减少。<b>paliar</b> = 缓和。B2 环境政策高频动词。"
+    lema: "refugio climático",
+    ipa: "[reˈfu.xjo kliˈma.ti.ko]",
+    pos: "m.",
+    significado: "气候避难所（高温时供公众纳凉休息的公共空间）",
+    ejemplo_es: "En verano, muchas bibliotecas abren como refugios climáticos, ofreciendo aire acondicionado, agua fresca y un lugar tranquilo para descansar.",
+    ejemplo_zh: "夏天，许多图书馆会作为气候避难所开放，提供空调、凉水和安静的休息场所。",
+    tip: "\u003Cb\u003Erefugio climático\u003C/b\u003E 是西班牙城市应对热浪的新概念，多设在图书馆、文化中心等公共建筑。原文用复数 \u003Cb\u003Erefugios climáticos\u003C/b\u003E。B1-B2 气候话题用词。"
   },
   {
     lema: "gobernanza",
@@ -152,18 +152,18 @@ window.ARTICLES = {
     ],
     dele: "A1 考点：<b>陈述式现在时</b> — 全文以规则动词（salir, llevar, jugar, comer）和不规则动词（ir→van, decir→dice, querer→quieren, hacer→hace）的现在时为主。<b>自复动词</b>（se sientan, se sientan）表示\"坐下\"。<b>时间表达</b>（a las diez, a la una, por la tarde, a las seis）。<b>hay</b> 表示\"有\"（hay una fuente, hay puestos）。<b>直接引语</b>用破折号表示对话。<b>物主形容词</b>（su casa, los niños）。A1 还需掌握<b>家庭和公园相关词汇</b>以及<b>星期和钟点表达</b>。",
     hardWords: [
-      { w: "fuente", m: "喷泉；水源（公园中的装饰性喷水池）" },
-      { w: "sombra", m: "阴凉处；影子（阳光被遮挡的地方）" },
-      { w: "columpio", m: "秋千（儿童游乐设施）" },
-      { w: "césped", m: "草坪；草地（修剪过的草地）" },
-      { w: "refrescarse", m: "纳凉；使自己凉快（自复动词）" }
+      { w: "fuente", m: "喷泉；水源（公园中的装饰性喷水池）", ejemplo: "El parque tiene árboles altos, una fuente y un lago pequeño con patos.", analisis: "阴性名词，本文中指公园里的装饰性喷水池，对应原文搭配una fuente。该词也可表示天然水源，还能引申指信息、资料的来源，常见搭配fuente de agua，其复数形式fuentes常用来指代学术写作的参考资料。" },
+      { w: "sombra", m: "阴凉处；影子（阳光被遮挡的地方）", ejemplo: "Los abuelos se sientan en un banco a la sombra.", analisis: "阴性名词，本文中指阳光被遮挡形成的阴凉处，对应原文固定搭配a la sombra。该词也可指人或物体投下的影子，还可构成sombra de ojos（眼影）等常用搭配，注意表示在阴凉处时固定用前置词a，不要错用en。" },
+      { w: "columpio", m: "秋千（儿童游乐设施）", ejemplo: "Después, los niños juegan en los columpios mientras los padres descansan.", analisis: "阳性名词，动词 columpiar（摆动）由本词派生而来，本文中指供儿童玩耍的秋千，原文使用复数形式columpios，对应搭配jugar en los columpios。该词多以复数指代游乐场的秋千设施，注意不要和表示滑梯的tobogán混淆。" },
+      { w: "césped", m: "草坪；草地（修剪过的草地）", ejemplo: "A la una, la familia come en el césped.", analisis: "阳性名词，本文中指经过修剪、可供休憩野餐的草坪，对应原文搭配en el césped。该词泛指人工养护的草地，常见搭配cortar el césped（修剪草坪），注意它为可数名词，有复数 céspedes，un césped artificial 等用法常见。" },
+      { w: "refrescarse", m: "纳凉；使自己凉快（自复动词）", ejemplo: "Todos se sientan cerca de la fuente para refrescarse.", analisis: "自复动词，由动词refrescar（使凉爽）加自复代词se构成，本文中指天气炎热时纳凉、让自己变得凉快，对应原文搭配para refrescarse。常见同根名词为refresco（冷饮），使用时注意自复代词要和主语保持人称数的一致，不要遗漏se。" }
     ],
     quiz: [
-      { q: "¿A qué hora sale de casa la familia López?", opts: ["A las nueve", "A las diez", "A las once", "A las ocho"], ans: 1, es: "Párrafo 1: \"La familia López sale de casa a las diez.\"", zh: "洛佩斯一家十点出门。" },
-      { q: "¿Qué hay en el parque?", opts: ["Una piscina y un gimnasio", "Árboles, una fuente y un lago", "Un cine y una tienda", "Una escuela y una iglesia"], ans: 1, es: "Párrafo 2: \"El parque tiene árboles altos, una fuente y un lago pequeño.\"", zh: "公园里有树、喷泉和一个小湖。" },
-      { q: "¿Qué llevan los niños al parque?", opts: ["Un helado de fresa", "Una pelota y una bicicleta", "Un libro y un lápiz", "Una mochila y una botella"], ans: 1, es: "Párrafo 3: \"Los niños, Marta y Pablo, llevan una pelota y una bicicleta.\"", zh: "玛尔塔和巴勃罗带了一个球和一辆自行车。" },
-      { q: "¿Dónde se sientan los abuelos?", opts: ["En el césped", "En un banco a la sombra", "Cerca de la fuente", "En los columpios"], ans: 1, es: "Párrafo 4: \"Los abuelos se sientan en un banco a la sombra.\"", zh: "爷爷奶奶坐在树荫下的长椅上。" },
-      { q: "¿Qué comen para el picnic?", opts: ["Pizza y ensalada", "Bocadillos, fruta y zumo", "Arroz y pollo", "Pescado y patatas"], ans: 1, es: "Párrafo 8: \"Llevan bocadillos, fruta y zumo. Es un picnic.\"", zh: "他们带了三明治、水果和果汁野餐。" }
+      { q: "¿A qué hora sale de casa la familia López?", opts: ["A las nueve", "A las diez", "A las once", "A las ocho"], ans: 1, es: "Párrafo 1: «La familia López sale de casa a las diez». La pregunta pide la hora de salida, y el texto la indica de forma directa, sin cálculos. La opción C (las once) y la A (las nueve) no aparecen en ningún momento; la única hora del párrafo 1 es diez, y las otras horas del texto (la una, las seis) se refieren a la comida y a la vuelta a casa.", zh: "第1段原文「La familia López sale de casa a las diez」（洛佩斯一家十点出门），问句问的正是出门时间，原文直接给出答案，无需推理。C项「十一点」和A项「九点」全文均未出现；文中其他时间——一点（第8段吃饭）和六点（第10段回家）——都不是出门时间，故选B。" },
+      { q: "¿Qué hay en el parque?", opts: ["Una piscina y un gimnasio", "Árboles, una fuente y un lago", "Un cine y una tienda", "Una escuela y una iglesia"], ans: 1, es: "Párrafo 2: «El parque tiene árboles altos, una fuente y un lago pequeño con patos». La frase enumera exactamente lo que hay en el parque: árboles, fuente y lago, que coincide con la opción B. Las opciones A, C y D mencionan lugares (piscina, cine, escuela, etc.) que no aparecen en ninguna parte del texto; es sobre todo la A la que confunde, porque el lago del parque puede hacer pensar en una piscina, pero el texto dice claramente «lago pequeño», no piscina.", zh: "第2段原文「El parque tiene árboles altos, una fuente y un lago pequeño con patos」（公园里有高高的树、一座喷泉和一个有鸭子的小湖），列举内容与B项一一对应。最具迷惑性的是A项：公园里有湖，容易联想到「游泳池」，但原文明确写的是「小湖」而非泳池；C、D项中的电影院、商店、学校、教堂全文均未出现。" },
+      { q: "¿Qué llevan los niños al parque?", opts: ["Un helado de fresa", "Una pelota y una bicicleta", "Un libro y un lápiz", "Una mochila y una botella"], ans: 1, es: "Párrafo 3: «Los niños, Marta y Pablo, llevan una pelota y una bicicleta». La pregunta pide qué llevan los niños, y el verbo «llevan» aparece justo en esta frase con los dos objetos de la opción B. La opción A es la más engañosa: un helado sí aparece en el texto (párrafo 6-7), pero Pablo quiere uno de chocolate y lo compran más tarde; además, el helado no es algo que llevan desde casa, sino algo que compran en la feria.", zh: "第3段原文「Los niños, Marta y Pablo, llevan una pelota y una bicicleta」（孩子们玛尔塔和巴勃罗带了一个球和一辆自行车），动词llevan（带着）直接对应B项。最具迷惑性的是A项：冰淇淋确实出现在第6-7段，但那是巴勃罗想在集市上买的巧克力冰淇淋，是后来买的，不是孩子从家里带去公园的东西，且口味也不符（草莓）。" },
+      { q: "¿Dónde se sientan los abuelos?", opts: ["En el césped", "En un banco a la sombra", "Cerca de la fuente", "En los columpios"], ans: 1, es: "Párrafo 4: «Los abuelos se sientan en un banco a la sombra». La frase da la ubicación de los abuelos de forma literal, que coincide exactamente con la opción B. La opción A es la más tentadora, porque en el césped come toda la familia en el picnic (párrafo 8); pero el sujeto de esa acción es «la familia», no «los abuelos», y el lugar de los abuelos ya está fijado en el párrafo 4. Las opciones C y D corresponden a otros momentos y personas: los padres y niños están cerca de la fuente por la tarde (párrafo 9) y los niños juegan en los columpios (párrafo 7).", zh: "第4段原文「Los abuelos se sientan en un banco a la sombra」（爷爷奶奶坐在阴凉处的长椅上），与B项逐字对应。最具迷惑性的是A项：全家确实在草坪上野餐（第8段），但主语是「全家」而非爷爷奶奶，且爷爷奶奶的座位在第4段已明确。C项「喷泉边」是下午全家乘凉处（第9段），D项「秋千」是孩子们玩的地方（第7段），都与爷爷奶奶无关。" },
+      { q: "¿Qué comen para el picnic?", opts: ["Pizza y ensalada", "Bocadillos, fruta y zumo", "Arroz y pollo", "Pescado y patatas"], ans: 1, es: "Párrafo 8: «Llevan bocadillos, fruta y zumo. Es un picnic muy agradable». La enumeración de la comida coincide palabra por palabra con la opción B, y la frase siguiente confirma que se trata del picnic. La opción C y la D mencionan platos (arroz con pollo, pescado con patatas) que no aparecen en el texto; la opción A es la más pegada al contexto del picnic, pero la pizza tampoco se menciona nunca: lo que llevan son bocadillos, no pizza.", zh: "第8段原文「Llevan bocadillos, fruta y zumo. Es un picnic muy agradable」（他们带了三明治、水果和果汁。这是一次非常愉快的野餐），列举的食物与B项完全一致。A项最贴近野餐语境但「披萨」全文未提，文中带的是三明治；C、D项的米饭配鸡肉、鱼配土豆也均未出现。" }
     ]
   },
   a2: {
@@ -181,11 +181,11 @@ window.ARTICLES = {
     ],
     dele: "A2 考点：<b>现在完成时</b>（han vivido, se han convertido, ha crecido, me ha cambiado）表示延续到现在的变化。<b>过去未完成时 vs. 简单过去时</b>（Antes la gente venía... Ahora viene...）。<b>比较级</b>（más de, supera en un 15%, ha crecido un 40%）。<b>直接引语</b>与<b>间接引语</b>。A2 还需掌握<b>频率和数量表达</b>（más de 30 millones, un 40%, más de 500）以及<b>转折连接词</b>（lejos de, mientras que, sin embargo）。",
     hardWords: [
-      { w: "frecuentado", m: "常去的；受欢迎的（frecuentar 的过去分词，指人经常光顾的）" },
-      { w: "coworking", m: "联合办公（英语借词，指共享办公空间）" },
-      { w: "auge", m: "兴起；高潮（某事物迅速发展的时期）" },
-      { w: "jubilado", m: "退休的（jubilarse 的过去分词，指退休人员）" },
-      { w: "reinventarse", m: "重塑自己；转型（自复动词，指彻底改变自身）" }
+      { w: "frecuentado", m: "常去的；受欢迎的（frecuentar 的过去分词，指人经常光顾的）", ejemplo: "Lejos de desaparecer con la era digital, se han convertido en espacios de encuentro cada vez más frecuentados.", analisis: "这是动词frecuentar的过去分词作形容词，文中修饰图书馆的聚会空间，指这类空间越来越受人们青睐、被经常光顾。该词与名词frecuencia（频率）同源，使用时需和修饰的名词保持性数一致，常见搭配 lugar frecuentado，espacio frecuentado。" },
+      { w: "coworking", m: "联合办公（英语借词，指共享办公空间）", ejemplo: "Las bibliotecas modernas ofrecen ahora talleres, clubes de lectura, salas de estudio y hasta espacios para el coworking y la creación digital.", analisis: "这是从英语借入的阳性名词，西语中直接保留原拼写使用，文中指图书馆提供的共享联合办公服务模式。常见搭配 espacio de coworking；原文作 espacios para el coworking，无需强行改写为西语化拼写，日常使用直接沿用原词即可。" },
+      { w: "auge", m: "兴起；高潮（某事物迅速发展的时期）", ejemplo: "Un fenómeno especialmente notable es el auge de los clubes de lectura.", analisis: "这是阳性名词，文中指读书俱乐部蓬勃兴起的发展热潮。常见搭配为 el auge de 加相关事物，固定短语 estar en auge 表示某事物正处于兴盛期，使用时要搭配阳性定冠词el，注意不要和拼写相近的词混淆。" },
+      { w: "jubilado", m: "退休的（jubilarse 的过去分词，指退休人员）", ejemplo: "\"El club de lectura me ha cambiado la vida\", confiesa Carmen, una jubilada de 68 años.", analisis: "这是自复动词jubilarse的过去分词，可作形容词或名词，文中用阴性形式jubilada指代那位68岁的退休女性。该词有阴阳性、单复数变化，常见搭配 persona jubilada，使用时要和指代对象的性数保持一致。" },
+      { w: "reinventarse", m: "重塑自己；转型（自复动词，指彻底改变自身）", ejemplo: "Combinando su misión tradicional de promover la lectura con nuevos servicios comunitarios, se han reinventado como verdaderos centros de vida social y cultural.", analisis: "这是自复动词，由前缀re-（重新）加动词inventar（创造）再加自复代词se构成，文中用第三人称复数现在完成时形式，指图书馆主动重塑自身定位、完成公共服务转型。常见搭配 reinventarse como algo，使用时注意不要遗漏自复代词 se。" }
     ],
     quiz: [
       { q: "¿Cuántas personas visitaron las bibliotecas públicas en 2025?", opts: ["Más de 20 millones", "Más de 30 millones", "Más de 40 millones", "Más de 50 millones"], ans: 1, es: "Párrafo 2: \"en 2025 más de 30 millones de personas visitaron las bibliotecas.\"", zh: "2025 年超过 3000 万人访问了公共图书馆。" },
@@ -215,16 +215,16 @@ window.ARTICLES = {
     ],
     dele: "B1 考点：<b>现在完成时</b>（ha cerrado, ha subido, han empezado, ha devuelto）+ <b>过去未完成时 vs. 简单过去时</b>（era, sufrían vs. aumentaron, anunció）。<b>数据引用结构</b>（Según el INE..., el Observatorio... estima que...）。<b>条件句</b>（Si descuidamos alguno de estos pilares...）。<b>对比连接词</b>（sin embargo, paralelamente, en lugar de, en definitiva）。<b>被动 se</b>（se promueven, se distribuyen, se convierten）。B1 还需掌握<b>百分比和数字表达</b>（94 millones, 12,8%, 68%, 3.400 millones）以及<b>间接引语中的虚拟式</b>。",
     hardWords: [
-      { w: "saturación", m: "饱和；过度拥挤（达到极限、无法承受更多）" },
-      { w: "masificación", m: "大众化；过度集中（人群过度聚集的现象）" },
-      { w: "pernoctación", m: "过夜住宿（旅游统计中游客住宿一晚的计量单位）" },
-      { w: "despoblación", m: "人口流失；人口减少（居民离开某地区）" },
-      { w: "desestacionalización", m: "淡旺季均衡（分散旅游需求、减少季节集中）" },
-      { w: "incentivo", m: "激励；刺激（鼓励某种行为的措施）" },
-      { w: "valor añadido", m: "附加值（产品或服务超出基础价值的额外价值）" },
-      { w: "cohesión social", m: "社会凝聚力（社会成员间的团结和融合）" },
-      { w: "encrucijada", m: "十字路口；抉择关头（面临重要选择的时刻）" },
-      { w: "descuidar", m: "忽视；疏忽（没有给予应有的关注）" }
+      { w: "saturación", m: "饱和；过度拥挤（达到极限、无法承受更多）", ejemplo: "El turismo de sol y playa, que durante décadas fue el motor de la costa mediterránea, muestra signos de saturación.", analisis: "saturación是阴性名词，派生自动词saturar（使饱和），后缀-ción表动作的结果。本文中指阳光沙滩旅游模式的承载量达到极限、出现过度拥挤的状态，常见搭配有nivel de saturación、saturación turística，和侧重人群过度聚集的masificación语义侧重有区别。" },
+      { w: "masificación", m: "过度拥挤；过度聚集（某地人或物数量过多、超出承受能力）", ejemplo: "\"El problema no es el turismo, sino la masificación\", explica Laura Navarro, profesora de Economía del Turismo en la Universidad de Alicante.", analisis: "masificación是阴性名词，由masa（人群、大众）加后缀-ificación表动作过程构成。本文里特指旅游目的地游客数量过多、超出当地承载能力的过度聚集问题，常见搭配masificación turística，侧重人群过载，和表容量饱和的saturación有细微差别。" },
+      { w: "pernoctación", m: "过夜住宿（旅游统计中游客住宿一晚的计量单位）", ejemplo: "Según el INE, las pernoctaciones en casas rurales aumentaron un 22% en 2025.", analisis: "pernoctación是阴性名词，派生自动词pernoctar（过夜、留宿），后缀-ción表行为结果。本文中属于旅游统计术语，指游客在住宿设施留宿的计量单位，常用复数形式出现，常见搭配pernoctaciones hoteleras、tasa de pernoctación。" },
+      { w: "despoblación", m: "人口流失；人口减少（居民离开某地区）", ejemplo: "Pueblos que hace una década sufrían despoblación hoy reciben visitantes que buscan naturaleza, silencio y productos locales.", analisis: "despoblación是阴性名词，由否定前缀des-加población（人口）构成，指居民外流导致的地区人口减少。本文中用来描述西班牙乡村过去面临的人口流失困境，常见搭配despoblación rural、sufrir despoblación，不要和superpoblación（人口过剩）混淆。" },
+      { w: "desestacionalización", m: "淡旺季均衡（分散旅游需求、减少季节集中）", ejemplo: "El reto de la desestacionalización es igualmente crucial.", analisis: "desestacionalización是阴性名词，由否定前缀des-加estacionalización（季节性化）派生而来，属于旅游领域专用术语。本文中指打破旅游需求集中在旺季的规律、均衡淡旺季客流的过程，常见搭配desestacionalización turística，注意不要漏写否定前缀des-。" },
+      { w: "incentivo", m: "激励；刺激（鼓励某种行为的措施）", ejemplo: "El programa \"España todo el año\" ofrece incentivos a quienes viajan entre octubre y marzo, con descuentos en transporte y alojamiento.", analisis: "incentivo是阳性名词，指外部给予的激励、刺激措施。本文中指西班牙政府为鼓励民众淡季出游推出的优惠类激励政策，表这类措施时常用复数形式，常见搭配ofrecer incentivos、incentivo fiscal，和表内在动机的motivo语义有区别。" },
+      { w: "valor añadido", m: "附加值（产品或服务超出基础价值的额外价值）", ejemplo: "El futuro pasa por un turismo de mayor valor añadido.", analisis: "valor añadido是固定阳性名词短语，由动词añadir（增加）的过去分词añadido修饰valor构成，指产品或服务的附加值。本文中指西班牙旅游转型要提升的、超出基础观光价值的额外价值，常见搭配alto valor añadido、generar valor añadido。" },
+      { w: "cohesión social", m: "社会凝聚力（社会成员间的团结和融合）", ejemplo: "Los expertos coinciden en que el modelo debe equilibrar tres objetivos: rentabilidad económica, cohesión social y protección ambiental.", analisis: "cohesión social是固定阴性名词短语，其中cohesión派生自动词cohesionar（使凝聚），指社会成员间的团结融合。本文中是西班牙旅游转型需要平衡的三大目标之一，常见搭配fomentar la cohesión social，拼写cohesión时不要遗漏中间的不发音h。" },
+      { w: "encrucijada", m: "十字路口；抉择关头（面临重要选择的时刻）", ejemplo: "En definitiva, España se encuentra ante una encrucijada histórica.", analisis: "encrucijada是阴性名词，本义指道路交汇的十字路口，多引申为面临重大选择的抉择关头。本文中指西班牙旅游产业发展走到的历史性选择节点，常见搭配encrucijada histórica、estar en una encrucijada，抽象引申义的使用频率远高于具体本义。" },
+      { w: "descuidar", m: "忽视；疏忽（没有给予应有的关注）", ejemplo: "\"Si descuidamos alguno de estos pilares, el turismo deja de ser una oportunidad y se convierte en una amenaza\", advierte Navarro.", analisis: "descuidar是及物动词，由否定前缀des-加cuidar（关注、照料）构成，指未给予应有关注的忽视、疏忽。本文中指如果放松对三大发展支柱的重视，旅游就会从机遇转为威胁，常见搭配descuidar los objetivos，和表遗忘的olvidar语义侧重不同。" }
     ],
     quiz: [
       { q: "¿Qué posición ocupa España en el ranking mundial de turismo en 2025?", opts: ["La primera", "La segunda, después de Francia", "La tercera", "La cuarta"], ans: 1, es: "Párrafo 1: \"España ha cerrado 2025 como el segundo destino turístico más visitado del mundo, solo por detrás de Francia.\"", zh: "西班牙是仅次于法国的全球第二大旅游目的地。" },
@@ -257,16 +257,16 @@ window.ARTICLES = {
     ],
     dele: "B2 考点：<b>虚拟式现在时</b>（para que la IA... — 实际本文涉及：que el agua sea, que nos obligue, aunque la inversión... sea）配合<b>主句表态动词</b>（afirma, sostiene, argumenta, concluye）。<b>复合条件式</b>（podría restar, debería ser）。<b>被动语态与被动 se</b>（se ha reducido, se están sustituyendo, se ha vuelto）。<b>学术引用结构</b>（Según Copernicus..., el IPCC concluye..., la doctora Domínguez afirma...）。<b>对立观点衔接</b>（sin embargo, no obstante, esta visión es rebatida, mientras）。<b>抽象名词化</b>（la adaptación, la resiliencia, la gobernanza, la reutilización）。<b>修辞手法</b>（punto de inflexión, islas de frescor, ensayo general）。B2 需展示对复杂争议议题的<b>批判性分析</b>、<b>多视角呈现</b>与<b>数据批判性解读</b>能力。",
     hardWords: [
-      { w: "contundente", m: "有力的；不容置疑的（形容论据或数据非常有说服力）" },
-      { w: "embalse", m: "水库（蓄水以供灌溉、饮用或发电的人工湖）" },
-      { w: "caudal", m: "流量；水量（河流单位时间内通过的水量）" },
-      { w: "secano", m: "旱地（依靠自然降水、无人工灌溉的农田）" },
-      { w: "regadío", m: "灌溉地（有人工灌溉系统的农田）" },
-      { w: "desaladora", m: "海水淡化厂（将海水转化为淡水的设施）" },
-      { w: "reutilización", m: "再利用（对资源或废水的重复利用）" },
-      { w: "permeable", m: "可渗透的（允许水通过的表面或材料）" },
-      { w: "transfronterizo", m: "跨境的（跨越国家边界的）" },
-      { w: "ensayo general", m: "预演；彩排（正式演出前的完整演练，喻指前兆）" }
+      { w: "contundente", m: "有力的；不容置疑的（形容论据或数据非常有说服力）", ejemplo: "Los datos son contundentes.", analisis: "这个词在文中修饰气候统计数据，指数据确凿可信、具备不容置疑的说服力。它是形容词，性数随修饰名词变化，常见搭配还有argumento contundente、prueba contundente，多搭配证据、言论类名词；其本义与钝击有关（如 arma contundente、golpe contundente），文中为引申义『有说服力的、确凿的』。" },
+      { w: "embalse", m: "水库（蓄水以供灌溉、饮用或发电的人工湖）", ejemplo: "El verano de 2026 ha dejado una imagen que los europeos tardarán en olvidar: ríos reducidos a hilos de agua, embalses en mínimos históricos y campos amarillentos que se extienden hasta el horizonte.", analisis: "文中指干旱背景下水位降至历史低位的人工蓄水水库。它来自动词embalsar（筑坝蓄水）的名词化，为阳性名词，常见搭配nivel de embalse、embalse para riego，注意它指蓄水湖区，而presa指拦水坝体，不要混淆。" },
+      { w: "caudal", m: "流量；水量（河流单位时间内通过的水量）", ejemplo: "El Instituto Kiel para la Economía Mundial estima que la baja del caudal podría restar un 0,4% al PIB alemán, similar a la sequía de 2018.", analisis: "文中特指莱茵河单位时间内通过的河流水量，流量下降会限制船舶载货量进而影响经济。它是阳性名词，常见搭配caudal fluvial、caudal ecológico，该词还有“财富、资产”的引申义，读环境类文本要注意区分义项。" },
+      { w: "secano", m: "旱地（依靠自然降水、无人工灌溉的农田）", ejemplo: "Mientras los grandes productores con sistemas de riego eficientes resisten, los pequeños agricultores de secano ven cómo sus cosechas se pierden.", analisis: "文中指没有人工灌溉设施、仅依靠自然降水耕种的旱地，这类小农户的作物在干旱中极易绝收。它是阳性农业术语，常见搭配cultivo de secano、agricultura de secano，和表灌溉地的regadío是反义对应词。" },
+      { w: "regadío", m: "灌溉地（有人工灌溉系统的农田）", ejemplo: "España ha aprobado un Plan Nacional de Adaptación que incluye la modernización de los regadíos, la reutilización de aguas residuales y la construcción de nuevas desaladoras.", analisis: "文中指配备人工灌溉系统的农用土地，是西班牙气候适应计划中现代化改造的对象。它来自动词regar（灌溉）的派生，可作名词也可作形容词，常见搭配zona de regadío、sistema de regadío，和secano为反义词汇。" },
+      { w: "desaladora", m: "海水淡化厂（将海水转化为淡水的设施）", ejemplo: "España ha aprobado un Plan Nacional de Adaptación que incluye la modernización de los regadíos, la reutilización de aguas residuales y la construcción de nuevas desaladoras.", analisis: "文中指可将海水处理为可用淡水的海水淡化厂，属于西班牙应对水资源短缺的基础设施。它来自动词desalar（使脱盐、淡化海水）的派生，为阴性名词，常见搭配planta desaladora，注意它指实体设施，desalación指淡化过程。" },
+      { w: "reutilización", m: "再利用（对资源或废水的重复利用）", ejemplo: "España ha aprobado un Plan Nacional de Adaptación que incluye la modernización de los regadíos, la reutilización de aguas residuales y la construcción de nuevas desaladoras.", analisis: "文中指对处理后的废水进行重复利用的节水举措，是西班牙气候适应计划的组成部分。它由表重复的前缀re-加utilización（利用）构成，为阴性名词，常见搭配reutilización de recursos、reutilización de aguas residuales，和reciclaje语义侧重不同。" },
+      { w: "permeable", m: "可渗透的（允许水通过的表面或材料）", ejemplo: "Ciudades como París y Barcelona están sustituyendo el asfalto por superficies permeables, plantando árboles de sombra y creando \"islas de frescor\" para reducir el efecto de isla de calor urbano.", analisis: "文中形容城市改造中采用的可允许水分穿透的透水铺装表面，用于缓解城市热岛效应。它是形容词，性数随修饰名词变化，常见搭配suelo permeable、material permeable，其反义词为impermeable（不透水的），可成对记忆。" },
+      { w: "transfronterizo", m: "跨境的（跨越国家边界的）", ejemplo: "Los ríos transfronterizos como el Rin, el Danubio o el Tajo generan tensiones entre países que compiten por un recurso cada vez más escaso, en un anticipo de los conflictos futuros.", analisis: "文中指跨越多个国家国境线的跨境河流，相关水资源分配容易引发国家间的紧张关系。它由表跨越的前缀trans-加fronterizo（边境的）构成，为形容词，常见搭配comercio transfronterizo、contaminación transfronteriza，使用时要和修饰的名词保持性数一致。" },
+      { w: "ensayo general", m: "预演；彩排（正式演出前的完整演练，喻指前兆）", ejemplo: "La sequía de 2026 debería ser una advertencia, no un ensayo general de lo que está por venir.\"", analisis: "该短语本义指戏剧、演出正式开始前的完整彩排，文中用其比喻义，指2026年的干旱是未来气候危机的提前演练，作者强调它应当是警示而非未来灾难的预演。常见搭配为ensayo general de algo，注意区分本义和环境议题中的比喻用法。" }
     ],
     quiz: [
       { q: "Según Copernicus, ¿cuánto superó la temperatura media de Europa occidental al periodo 1991-2020?", opts: ["1,79 °C", "2,79 °C", "3,79 °C", "2,29 °C"], ans: 1, es: "Párrafo 2: \"una temperatura media 2,79 °C superior a la del periodo 1991-2020.\"", zh: "西欧平均气温比 1991-2020 年高出 2.79°C。" },

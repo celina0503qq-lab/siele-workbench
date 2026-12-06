@@ -90,13 +90,13 @@ window.WORDS = [
     "tip": "\u6E90\u81EA\u62C9\u4E01\u8BED <b>ingesta</b>\uFF08\u541E\u4E0B\u53BB\u7684\u4E1C\u897F\uFF09\u3002\u4E0E <b>consumo</b> \u7684\u533A\u522B\uFF1Aingesta \u66F4\u504F\u533B\u5B66/\u8425\u517B\u5B66\uFF0Cconsumo \u66F4\u65E5\u5E38\u3002\u5E38\u89C1\u642D\u914D\uFF1A<b>ingesta cal\u00F3rica</b>\uFF08\u70ED\u91CF\u6444\u5165\uFF09\u3001<b>ingesta diaria</b>\uFF08\u6BCF\u65E5\u6444\u5165\u91CF\uFF09\u3002"
   },
   {
-    "lema": "sedentario",
-    "ipa": "[se.\u00F0en\u02C8ta.\u027Ejo]",
-    "pos": "adj.",
-    "significado": "\u4E45\u5750\u7684\uFF1B\u7F3A\u4E4F\u8FD0\u52A8\u7684\u751F\u6D3B\u65B9\u5F0F",
-    "ejemplo_es": "El estilo de vida sedentario, combinado con una mala alimentaci\u00F3n, aumenta el riesgo de obesidad.",
-    "ejemplo_zh": "\u4E45\u5750\u7684\u751F\u6D3B\u65B9\u5F0F\u52A0\u4E0A\u4E0D\u826F\u996E\u98DF\uFF0C\u589E\u52A0\u4E86\u80A5\u80D6\u7684\u98CE\u9669\u3002",
-    "tip": "\u6CE8\u610F\u53D1\u97F3\uFF1A<b>se-den-ta-rio</b>\uFF0C\u91CD\u97F3\u5728 <b>ta</b>\u3002\u5E38\u89C1\u642D\u914D\uFF1A<b>vida sedentaria</b>\uFF08\u4E45\u5750\u751F\u6D3B\uFF09\u3001<b>trabajo sedentario</b>\uFF08\u684C\u9762\u5DE5\u4F5C\uFF09\u3002A2/B1 \u5065\u5EB7\u8BDD\u9898\u5E38\u8003\u3002"
+    "lema": "consumo",
+    "ipa": "[konˈsu.mo]",
+    "pos": "m.",
+    "significado": "消费；消耗（购买或使用商品的行为）",
+    "ejemplo_es": "Sin embargo, en los últimos años, el consumo de alimentos ultraprocesados ha aumentado mucho en España, especialmente entre los jóvenes.",
+    "ejemplo_zh": "然而，近年来西班牙超加工食品的消费量大幅上升，在年轻人中尤其明显。",
+    "tip": "\u003Cb\u003Econsumo\u003C/b\u003E（名词）→ \u003Cb\u003Econsumir\u003C/b\u003E（动词）、\u003Cb\u003Econsumidor\u003C/b\u003E（消费者）。\u003Cb\u003Esociedad de consumo\u003C/b\u003E = 消费社会。B1-B2 经济健康话题高频。"
   },
   {
     "lema": "bioseguridad",
@@ -182,39 +182,39 @@ window.ARTICLES = {
     ],
     "dele": "A1 \u8003\u70B9\uFF1A<b>\u9648\u8FF0\u5F0F\u73B0\u5728\u65F6</b>(es, hablan, comemos, comen)\uFF1B<b>\u949F\u70B9\u8868\u8FBE</b>(A las dos de la tarde)\uFF1B<b>\u5B58\u5728\u52A8\u8BCD hay</b>(hay una paella, hay pan)\uFF1B<b>\u5F62\u5BB9\u8BCD\u4E0E\u540D\u8BCD\u6027\u6570\u4E00\u81F4</b>(una paella grande, una ensalada fresca)\uFF1B<b>\u559C\u597D\u8868\u8FBE</b>(les encanta)\uFF1B<b>\u5BB6\u5EAD\u6210\u5458\u8BCD\u6C47</b>(abuela, padre, madre, ni\u00F1os)\u3002",
     "hardWords": [
-      { "w": "paella", "m": "\u6D77\u9C9C\u996D\uFF08\u897F\u73ED\u7259\u56FD\u83DC\uFF09" },
-      { "w": "mariscos", "m": "\u6D77\u9C9C" },
-      { "w": "aceite de oliva", "m": "\u6A44\u6984\u6CB9" },
-      { "w": "casera", "m": "\u5BB6\u505A\u7684\uFF0C\u81EA\u5236\u7684" }
+      { "w": "paella", "m": "\u6D77\u9C9C\u996D\uFF08\u897F\u73ED\u7259\u56FD\u83DC\uFF09", "ejemplo": "En la mesa hay una paella grande con mariscos.", "analisis": "paella是阴性名词，为西班牙特色国菜，文中对应搭配paella grande con mariscos，指餐桌上摆放的大份海鲜饭。该词源自瓦伦西亚方言，常见搭配还有paella de pollo，学习者需注意其阴性词性，定冠词要搭配la使用。" },
+      { "w": "mariscos", "m": "\u6D77\u9C9C", "ejemplo": "En la mesa hay una paella grande con mariscos.", "analisis": "mariscos是可数名词marisco的复数形式，文中指制作海鲜饭所用的海鲜食材，对应搭配paella grande con mariscos。该词表海鲜含义时通常用复数形式，常见搭配还有sopa de mariscos，学习者注意不要误用单数形式。" },
+      { "w": "aceite de oliva", "m": "\u6A44\u6984\u6CB9", "ejemplo": "También hay pan, aceite de oliva y una ensalada fresca.", "analisis": "aceite de oliva是由名词aceite（油）加定语de oliva（橄榄的）构成的名词短语，文中指餐桌上的餐用橄榄油，对应原文搭配pan, aceite de oliva y una ensalada fresca。常见搭配还有aceite de oliva virgen，学习者注意oliva此处用单数即可。" },
+      { "w": "casera", "m": "\u5BB6\u505A\u7684\uFF0C\u81EA\u5236\u7684", "ejemplo": "Es una tarta de manzana casera.", "analisis": "casera是形容词casero的阴性单数形式，文中修饰阴性名词tarta de manzana，指家常自制的苹果派，对应搭配tarta de manzana casera。其阳性形式为casero，常见搭配还有comida casera，学习者需注意形容词要和修饰的名词保持性数一致。" }
     ],
     "quiz": [
       {
         "q": "\u00BFA qu\u00E9 hora se sienta la familia a comer?",
         "opts": ["A la una", "A las dos", "A las tres", "A las cuatro"],
         "ans": 1,
-        "es": "A las dos de la tarde, toda la familia se sienta a la mesa. (\u7B2C\u4E8C\u6BB5)",
-        "zh": "\u4E0B\u5348\u4E24\u70B9\u5168\u5BB6\u4EBA\u5750\u5230\u684C\u524D\u3002"
+        "es": "En el segundo p\u00E1rrafo leemos: \u00ABA las dos de la tarde, toda la familia se sienta a la mesa\u00BB. Por eso la familia come a las dos. La opci\u00F3n D es la m\u00E1s trampa: las cuatro es la hora en que termina la comida, seg\u00FAn el noveno p\u00E1rrafo, no la hora de empezar.",
+        "zh": "\u7B2C\u4E8C\u6BB5\u660E\u786E\u5199\u9053\u300CA las dos de la tarde, toda la familia se sienta a la mesa\u300D\uFF08\u4E0B\u5348\u4E24\u70B9\u5168\u5BB6\u4EBA\u5750\u5230\u684C\u524D\uFF09\uFF0C\u6240\u4EE5\u5F00\u996D\u65F6\u95F4\u662F\u4E24\u70B9\u3002\u6700\u5177\u8FF7\u60D1\u6027\u7684\u662FD\u9879\uFF1A\u4E0B\u5348\u56DB\u70B9\u51FA\u73B0\u5728\u7B2C\u4E5D\u6BB5\uFF0C\u662F\u5348\u9910\u7ED3\u675F\u7684\u65F6\u95F4\uFF0C\u800C\u4E0D\u662F\u5F00\u59CB\u7684\u65F6\u95F4\uFF0C\u6CE8\u610F\u533A\u5206\u3002"
       },
       {
         "q": "\u00BFQu\u00E9 hay de primer plato?",
         "opts": ["Pollo con patatas", "Sopa de verduras", "Paella", "Ensalada"],
         "ans": 1,
-        "es": "De primer plato comemos sopa de verduras. (\u7B2C\u516D\u6BB5)",
-        "zh": "\u7B2C\u4E00\u9053\u83DC\u662F\u852C\u83DC\u6C64\u3002"
+        "es": "El sexto p\u00E1rrafo dice: \u00ABDe primer plato comemos sopa de verduras\u00BB. As\u00ED que el primer plato es la sopa de verduras. El pollo con patatas no puede ser la respuesta, porque el s\u00E9ptimo p\u00E1rrafo lo presenta como segundo plato.",
+        "zh": "\u7B2C\u516D\u6BB5\u539F\u53E5\u300CDe primer plato comemos sopa de verduras\u300D\uFF08\u7B2C\u4E00\u9053\u83DC\u6211\u4EEC\u559D\u852C\u83DC\u6C64\uFF09\u76F4\u63A5\u7ED9\u51FA\u7B54\u6848B\u3002\u6700\u5927\u7684\u5E72\u6270\u9879\u662FA\uFF1A\u9E21\u8089\u914D\u571F\u8C46\u51FA\u73B0\u5728\u7B2C\u4E03\u6BB5\uFF0C\u4F46\u539F\u6587\u8BF4\u5B83\u662F\u300CDe segundo plato\u300D\uFF08\u7B2C\u4E8C\u9053\u83DC\uFF09\uFF0C\u4E0D\u662F\u7B2C\u4E00\u9053\u3002"
       },
       {
         "q": "\u00BFQu\u00E9 postre prepara la abuela?",
         "opts": ["Tarta de chocolate", "Tarta de manzana", "Flan", "Fruta"],
         "ans": 1,
-        "es": "la abuela trae el postre. Es una tarta de manzana casera. (\u7B2C\u516B\u6BB5)",
-        "zh": "\u5976\u5976\u7AEF\u6765\u5BB6\u505A\u7684\u82F9\u679C\u86CB\u7CD5\u3002"
+        "es": "En el octavo p\u00E1rrafo se lee: \u00ABla abuela trae el postre. Es una tarta de manzana casera\u00BB. La abuela prepara, por tanto, una tarta de manzana. La opci\u00F3n A es trampa: el texto solo menciona \u00ABtarta\u00BB, pero especifica que es de manzana, no de chocolate.",
+        "zh": "\u7B2C\u516B\u6BB5\u5199\u9053\u300Cla abuela trae el postre. Es una tarta de manzana casera\u300D\uFF08\u5976\u5976\u7AEF\u6765\u751C\u70B9\uFF0C\u662F\u81EA\u5BB6\u505A\u7684\u82F9\u679C\u86CB\u7CD5\uFF09\uFF0C\u7B54\u6848\u4E3AB\u3002\u9700\u6CE8\u610FA\u9879\u6700\u5177\u8FF7\u60D1\u6027\uFF1A\u539F\u6587\u867D\u63D0\u5230\u300Ctarta\u300D\uFF08\u86CB\u7CD5\uFF09\uFF0C\u4F46\u660E\u786E\u53E3\u5473\u662F\u82F9\u679C\uFF0C\u6587\u4E2D\u5B8C\u5168\u6CA1\u6709\u5DE7\u514B\u529B\u3002"
       },
       {
         "q": "\u00BFA qu\u00E9 hora termina la comida?",
         "opts": ["A las dos", "A las tres", "A las cuatro", "A las cinco"],
         "ans": 2,
-        "es": "La comida termina a las cuatro de la tarde. (\u7B2C\u4E5D\u6BB5)",
-        "zh": "\u5348\u9910\u4E0B\u5348\u56DB\u70B9\u7ED3\u675F\u3002"
+        "es": "El noveno p\u00E1rrafo afirma: \u00ABLa comida termina a las cuatro de la tarde\u00BB. La comida acaba, pues, a las cuatro. Hay que no confundir con el segundo p\u00E1rrafo, donde \u00ABa las dos\u00BB marca el comienzo, no el final.",
+        "zh": "\u7B2C\u4E5D\u6BB5\u539F\u53E5\u300CLa comida termina a las cuatro de la tarde\u300D\uFF08\u5348\u9910\u4E0B\u5348\u56DB\u70B9\u7ED3\u675F\uFF09\u76F4\u63A5\u5BF9\u5E94\u7B54\u6848C\u3002\u8981\u7279\u522B\u6CE8\u610F\u4E0E\u7B2C1\u9898\u533A\u5206\uFF1A\u7B2C\u4E8C\u6BB5\u7684\u300CA las dos de la tarde\u300D\u662F\u5168\u5BB6\u5165\u5EA7\u5F00\u996D\u7684\u65F6\u95F4\uFF0C\u4E24\u70B9\u662F\u5F00\u59CB\u800C\u975E\u7ED3\u675F\uFF0C\u6545A\u9879\u9519\u8BEF\u3002"
       },
       {
         "q": "\u00BFPor qu\u00E9 son especiales los domingos seg\u00FAn el texto?",
@@ -270,47 +270,47 @@ window.ARTICLES = {
     ],
     "dele": "A2 \u8003\u70B9\uFF1A<b>\u5F62\u5BB9\u8BCD\u6700\u9AD8\u7EA7</b>(el m\u00E1s valorado, el mayor productor)\uFF1B<b>\u9648\u8FF0\u5F0F\u73B0\u5728\u5B8C\u6210\u65F6</b>(han demostrado, ha aumentado)\uFF1B<b>\u4ECB\u8BCD</b>(desde hace, en oto\u00F1o, entre octubre y enero)\uFF1B<b>\u539F\u56E0\u4ECE\u53E5</b>(por falta de tiempo)\uFF1B<b>\u88AB\u52A8\u6001</b>(fue declarada)\uFF1B<b>\u5BF9\u7ACB\u8FDE\u8BCD</b>(sin embargo, como resultado)\u3002",
     "hardWords": [
-      { "w": "olivo", "m": "\u6A44\u6984\u6811" },
-      { "w": "aceituna", "m": "\u6A44\u6984\u679C\u5B9E" },
-      { "w": "virgen extra", "m": "\u7279\u7EA7\u521D\u69A8" },
-      { "w": "precocinado", "m": "\u9884\u5236\u83DC\uFF0C\u534A\u6210\u54C1" },
-      { "w": "Patrimonio Cultural Inmaterial", "m": "\u975E\u7269\u8D28\u6587\u5316\u9057\u4EA7" }
+      { "w": "olivo", "m": "\u6A44\u6984\u6811", "ejemplo": "El olivo es uno de los árboles más antiguos y representativos de la región mediterránea.", "analisis": "这是阳性名词，文中指地中海地区极具代表性的古老树种橄榄树，常见固定搭配为aceite de oliva（橄榄油），学习时要注意区分它和表示橄榄果实的aceituna，不要混淆二者的指代范围。" },
+      { "w": "aceituna", "m": "\u6A44\u6984\u679C\u5B9E", "ejemplo": "Se obtiene directamente de las aceitunas y solo mediante procedimientos mecánicos.", "analisis": "这是阴性名词，文中指榨取橄榄油的原料橄榄果实，原文中出现复数形式aceitunas，常见搭配有recoger las aceitunas（采摘橄榄），要注意它指代橄榄果实，和指代橄榄树的olivo词义不同，不要混用。" },
+      { "w": "virgen extra", "m": "\u7279\u7EA7\u521D\u69A8", "ejemplo": "El aceite de oliva virgen extra es el más valorado.", "analisis": "这是橄榄油分级的固定专用表述，文中指等级最高、最受认可的特级初榨品类，仅通过机械工艺直接从橄榄果实制取，常和aceite de oliva搭配使用，属于食品行业固定术语，不要随意拆分释义。" },
+      { "w": "precocinado", "m": "\u9884\u5236\u83DC\uFF0C\u534A\u6210\u54C1", "ejemplo": "Prefieren comidas rápidas y precocinadas por falta de tiempo.", "analisis": "该词可作形容词也可作阳性名词，文中用阴性复数形式precocinadas修饰comidas，指提前加工完成的预制餐、半成品食物，前缀pre-表“预先”，由其与cocinado（烹饪完成的）组合构成，常见搭配comida precocinada。" },
+      { "w": "Patrimonio Cultural Inmaterial", "m": "\u975E\u7269\u8D28\u6587\u5316\u9057\u4EA7", "ejemplo": "La dieta mediterránea fue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2010, junto con España, Italia, Grecia y Marruecos.", "analisis": "这是文化领域的正式专有名词，首字母通常大写，文中指联合国教科文组织评定的非物质文化遗产，固定完整搭配为Patrimonio Cultural Inmaterial de la Humanidad（人类非物质文化遗产），使用时要注意大写规范。" }
     ],
     "quiz": [
       {
         "q": "\u00BFCu\u00E1nto tiempo hace que se cultiva el olivo?",
         "opts": ["M\u00E1s de 1.000 a\u00F1os", "M\u00E1s de 3.000 a\u00F1os", "M\u00E1s de 6.000 a\u00F1os", "M\u00E1s de 10.000 a\u00F1os"],
         "ans": 2,
-        "es": "Se cultiva desde hace m\u00E1s de 6.000 a\u00F1os. (p\u00E1rrafo 1)",
-        "zh": "\u6A44\u6984\u6811\u5DF2\u88AB\u79CD\u690D\u8D85\u8FC76000\u5E74\u3002"
+        "es": "El p\u00E1rrafo 1 dice textualmente: \u00ABSe cultiva desde hace m\u00E1s de 6.000 a\u00F1os\u00BB. Por tanto, la respuesta correcta es C. Las opciones A (m\u00E1s de 1.000 a\u00F1os) y B (m\u00E1s de 3.000 a\u00F1os) son inferiores a la cifra real, y D (m\u00E1s de 10.000 a\u00F1os) la supera, pero el texto solo menciona 6.000 a\u00F1os y no apoya ninguna de ellas.",
+        "zh": "\u7B2C1\u6BB5\u539F\u6587\u9010\u5B57\u5199\u9053\uFF1A\u300CSe cultiva desde hace m\u00E1s de 6.000 a\u00F1os\u300D\uFF08\u79CD\u690D\u5DF2\u8D85\u8FC76000\u5E74\uFF09\uFF0C\u63A8\u7406\u94FE\u4E3A\uFF1A\u95EE\u9898\u95EE\u79CD\u690D\u65F6\u957F\uFF0C\u539F\u6587\u6570\u5B57\u53736.000\u5E74\uFF0C\u6545\u9009C\u3002A\u3001B\u7684\u65F6\u95F4\u5C11\u4E8E\u539F\u6587\u6570\u5B57\uFF0CD\u5219\u8D85\u8FC7\u539F\u6587\u6570\u5B57\u4E14\u539F\u6587\u5E76\u672A\u63D0\u53CA\uFF0C\u5747\u65E0\u4F9D\u636E\u3002"
       },
       {
         "q": "\u00BFCu\u00E1les son las principales regiones productoras de aceite de oliva de Espa\u00F1a seg\u00FAn el texto?",
         "opts": ["Catalu\u00F1a", "Galicia", "Andaluc\u00EDa", "Pa\u00EDs Vasco"],
         "ans": 2,
-        "es": "Las principales regiones productoras son Andaluc\u00EDa, Castilla-La Mancha y Extremadura. (\u7B2C\u4E8C\u6BB5)",
-        "zh": "\u5B89\u8FBE\u5362\u897F\u4E9A\u662F\u6700\u91CD\u8981\u7684\u6A44\u6984\u6CB9\u4EA7\u533A\u4E4B\u4E00\u3002"
+        "es": "El p\u00E1rrafo 2 se\u00F1ala: \u00ABLas principales regiones productoras son Andaluc\u00EDa, Castilla-La Mancha y Extremadura\u00BB. Como Andaluc\u00EDa aparece en esta lista, la opci\u00F3n C es correcta. En cambio, Catalu\u00F1a, Galicia y Pa\u00EDs Vasco no figuran entre las regiones productoras mencionadas en el texto.",
+        "zh": "\u7B2C2\u6BB5\u539F\u6587\u5199\u9053\uFF1A\u300CLas principales regiones productoras son Andaluc\u00EDa, Castilla-La Mancha y Extremadura\u300D\uFF08\u4E3B\u8981\u4EA7\u533A\u662F\u5B89\u8FBE\u5362\u897F\u4E9A\u3001\u5361\u65AF\u8482\u5229\u4E9A-\u62C9\u66FC\u6070\u548C\u57C3\u65AF\u7279\u96F7\u9A6C\u675C\u62C9\uFF09\u3002C\u9879Andaluc\u00EDa\u6070\u5728\u6240\u5217\u4E09\u4EA7\u533A\u4E4B\u4E2D\uFF0C\u6545\u6B63\u786E\uFF1B\u6700\u5177\u8FF7\u60D1\u6027\u7684\u662F\u5176\u4F59\u4E09\u4E2A\u5927\u533A\u867D\u662F\u897F\u73ED\u7259\u771F\u5B9E\u5B58\u5728\u7684\u5730\u540D\uFF0C\u4F46\u539F\u6587\u5E76\u672A\u5C06\u5B83\u4EEC\u5217\u5165\u4E3B\u8981\u4EA7\u533A\uFF0C\u5C5E\u65E0\u4E2D\u751F\u6709\u7684\u5E72\u6270\u3002"
       },
       {
         "q": "\u00BFCu\u00E1ndo se recogen las aceitunas?",
         "opts": ["En primavera", "En verano", "Entre octubre y enero", "En febrero"],
         "ans": 2,
-        "es": "Los agricultores recogen las aceitunas en oto\u00F1o, entre octubre y enero. (\u7B2C\u56DB\u6BB5)",
-        "zh": "\u6A44\u6984\u5728\u79CB\u5929\uFF08\u5341\u6708\u81F3\u4E00\u6708\uFF09\u91C7\u6458\u3002"
+        "es": "El p\u00E1rrafo 4 indica: \u00ABLos agricultores recogen las aceitunas en oto\u00F1o, entre octubre y enero\u00BB. La opci\u00F3n C repite exactamente este periodo, as\u00ED que es la correcta. Las opciones A (primavera) y B (verano) no coinciden con el oto\u00F1o mencionado, y D (febrero) queda fuera del rango de octubre a enero.",
+        "zh": "\u7B2C4\u6BB5\u539F\u6587\u5199\u9053\uFF1A\u300Crecogen las aceitunas en oto\u00F1o, entre octubre y enero\u300D\uFF08\u519C\u6C11\u5728\u79CB\u5929\u5373\u5341\u6708\u81F3\u4E00\u6708\u91C7\u6458\u6A44\u6984\uFF09\uFF0CC\u9879\u4E0E\u539F\u6587\u65F6\u95F4\u5B8C\u5168\u4E00\u81F4\u3002A\u6625\u5B63\u3001B\u590F\u5B63\u4E0E\u539F\u6587\u7684\u79CB\u5B63\u4E0D\u7B26\uFF1BD\u4E8C\u6708\u867D\u63A5\u8FD1\u51AC\u5B63\uFF0C\u4F46\u8D85\u51FA\u4E86\u539F\u6587\u7ED9\u51FA\u7684\u5341\u6708\u5230\u4E00\u6708\u7684\u65F6\u95F4\u8303\u56F4\uFF0C\u540C\u6837\u9519\u8BEF\u3002"
       },
       {
         "q": "\u00BFPor qu\u00E9 muchas familias ya no cocinan con aceite de oliva?",
         "opts": ["Porque es muy caro", "Porque no les gusta el sabor", "Por falta de tiempo", "Porque ya no se vende"],
         "ans": 2,
-        "es": "Prefieren comidas r\u00E1pidas y precocinadas por falta de tiempo. (\u7B2C\u4E03\u6BB5)",
-        "zh": "\u56E0\u7F3A\u5C11\u65F6\u95F4\u800C\u504F\u597D\u5FEB\u9910\u548C\u9884\u5236\u83DC\u3002"
+        "es": "El p\u00E1rrafo 7 explica: \u00ABPrefieren comidas r\u00E1pidas y precocinadas por falta de tiempo\u00BB. La causa dada en el texto es la falta de tiempo, lo que corresponde a la opci\u00F3n C. El texto no menciona el precio del aceite (A), el sabor (B) ni que se haya dejado de vender (D); de hecho, el p\u00E1rrafo dice que muchas familias simplemente ya no lo usan a diario, no que no exista.",
+        "zh": "\u7B2C7\u6BB5\u539F\u6587\u5199\u9053\uFF1A\u300CPrefieren comidas r\u00E1pidas y precocinadas por falta de tiempo\u300D\uFF08\u56E0\u4E3A\u7F3A\u5C11\u65F6\u95F4\uFF0C\u4ED6\u4EEC\u504F\u597D\u5FEB\u9910\u548C\u9884\u5236\u83DC\uFF09\uFF0C\u660E\u786E\u628A\u539F\u56E0\u5F52\u7ED3\u4E3A\u6CA1\u65F6\u95F4\uFF0C\u6545\u9009C\u3002\u6700\u5177\u8FF7\u60D1\u6027\u7684\u662FA\uFF1A\u867D\u7136\u73B0\u5B9E\u4E2D\u6A44\u6984\u6CB9\u53EF\u80FD\u6602\u8D35\uFF0C\u4F46\u539F\u6587\u4ECE\u672A\u63D0\u53CA\u4EF7\u683C\u95EE\u9898\uFF0CB\u53E3\u5473\u548CD\u505C\u552E\u540C\u6837\u5728\u539F\u6587\u4E2D\u627E\u4E0D\u5230\u4EFB\u4F55\u4F9D\u636E\uFF0C\u5C5E\u4E8E\u4E3B\u89C2\u8054\u60F3\u7684\u5E72\u6270\u9879\u3002"
       },
       {
         "q": "\u00BFQu\u00E9 organizaci\u00F3n declar\u00F3 la dieta mediterr\u00E1nea como patrimonio cultural?",
         "opts": ["La OMS", "La UNESCO", "La Uni\u00F3n Europea", "La ONU"],
         "ans": 1,
-        "es": "Fue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2010. (\u7B2C\u4E5D\u6BB5)",
-        "zh": "\u5730\u4E2D\u6D77\u996E\u98DF\u4E8E2010\u5E74\u88AB\u8054\u5408\u56FD\u6559\u79D1\u6587\u7EC4\u7EC7\u5217\u4E3A\u975E\u7269\u8D28\u6587\u5316\u9057\u4EA7\u3002"
+        "es": "El p\u00E1rrafo 9 afirma: \u00ABLa dieta mediterr\u00E1nea fue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2010\u00BB. La frase une directamente la declaraci\u00F3n de patrimonio con la UNESCO y el a\u00F1o 2010, as\u00ED que la respuesta es B. La OMS, la Uni\u00F3n Europea y la ONU no aparecen en el texto como la organizaci\u00F3n que hizo esta declaraci\u00F3n; la UNESCO forma parte de la ONU, pero el texto nombra expresamente a la UNESCO.",
+        "zh": "\u7B2C9\u6BB5\u539F\u6587\u5199\u9053\uFF1A\u300Cfue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2010\u300D\uFF08\u4E8E2010\u5E74\u88AB\u8054\u5408\u56FD\u6559\u79D1\u6587\u7EC4\u7EC7\u5217\u4E3A\u4EBA\u7C7B\u975E\u7269\u8D28\u6587\u5316\u9057\u4EA7\uFF09\uFF0C\u5F15\u6587\u540C\u65F6\u7ED9\u51FA\u4E86\u5BA3\u8A00\u673A\u6784UNESCO\u4E0E\u5E74\u4EFD2010\uFF0C\u4E24\u8005\u5BF9\u5E94\u65E0\u8BEF\uFF0C\u6545\u9009B\u3002D\u6700\u5177\u8FF7\u60D1\u6027\uFF1AUNESCO\u867D\u96B6\u5C5E\u8054\u5408\u56FD\u7CFB\u7EDF\uFF0C\u4F46\u539F\u6587\u660E\u786E\u5199\u7684\u662FUNESCO\u800C\u975EONU\u672C\u8EAB\uFF1BA\u548CC\u5219\u5B8C\u5168\u6CA1\u6709\u5728\u539F\u6587\u4E2D\u51FA\u73B0\u3002"
       }
     ]
   },
@@ -379,16 +379,13 @@ window.ARTICLES = {
     ],
     "dele": "B1 \u8003\u70B9\uFF1A<b>\u9648\u8FF0\u5F0F\u73B0\u5728\u5B8C\u6210\u65F6</b>(ha sido considerada, se ha perdido, se ha cuadruplicado)\uFF1B<b>\u8FC7\u53BB\u672A\u5B8C\u6210\u65F6</b>(llevaba, atend\u00EDa)\uFF1B<b>\u865A\u62DF\u5F0F\u73B0\u5728\u65F6</b>(para que los ni\u00F1os sean m\u00E1s activos)\uFF1B<b>\u6761\u4EF6\u5F0F</b>(podr\u00EDa aumentar)\uFF1B<b>\u88AB\u52A8\u6001</b>(fue dise\u00F1ado, se puede resumir)\uFF1B<b>\u539F\u56E0\u4ECE\u53E5</b>(ya que, porque)\uFF1B<b>\u6570\u636E\u5F15\u7528\u8868\u8FBE</b>(seg\u00FAn datos de, m\u00E1s del 40%, m\u00E1s de mil millones)\u3002",
     "hardWords": [
-      { "w": "cuna espiritual", "m": "\u7CBE\u795E\u6447\u7BEE\uFF08\u8D77\u6E90\u5730\uFF09" },
-      { "w": "sobrepeso", "m": "\u8D85\u91CD" },
-      { "w": "obesidad", "m": "\u80A5\u80D6\u75C7" },
-      { "w": "alarmante", "m": "\u4EE4\u4EBA\u8B66\u60D5\u7684" },
-      { "w": "legumbres", "m": "\u8C46\u7C7B" },
-      { "w": "subyacente", "m": "\u6F5C\u5728\u7684\uFF0C\u6839\u672C\u7684" },
-      { "w": "ingesta", "m": "\u6444\u5165\u91CF" },
-      { "w": "trastorno alimentario", "m": "\u8FDB\u98DF\u969C\u7887" },
-      { "w": "cuadruplicarse", "m": "\u589E\u957F\u56DB\u500D" },
-      { "w": "reinicio metab\u00F3lico", "m": "\u4EE3\u8C22\u91CD\u7F6E" }
+      { "w": "cuna espiritual", "m": "\u7CBE\u795E\u6447\u7BEE\uFF08\u8D77\u6E90\u5730\uFF09", "ejemplo": "Italia ha sido considerada durante décadas como la cuna espiritual de la dieta mediterránea, reconocida mundialmente por sus beneficios para la salud.", "analisis": "这是阴性名词短语，由名词cuna（本意为摇篮，常引申为发源地）和形容词espiritual（精神的）构成，文中指意大利是公认的地中海饮食的精神起源地。常见搭配为cuna espiritual de加文化或传统类名词，注意不要仅按字面直译，需结合其“起源地”的引申义。" },
+            { "w": "obesidad", "m": "\u80A5\u80D6\u75C7", "ejemplo": "La localidad de Ponticelli, en las afueras de Nápoles, se ha ganado la poco envidiable reputación de ser una de las capitales mundiales de la obesidad infantil.", "analisis": "这是阴性名词，源自拉丁语obesitas，指体内脂肪过度堆积引发的慢性代谢疾病，即肥胖症，文中用来指代儿童群体的肥胖问题，常见搭配有obesidad infantil、obesidad grave，注意不要与表超重的sobrepeso混淆，二者程度存在差异。" },
+      { "w": "alarmante", "m": "\u4EE4\u4EBA\u8B66\u60D5\u7684", "ejemplo": "Cada vez son más jóvenes, y eso resulta alarmante.”", "analisis": "这是形容词，由动词alarmar（使警觉）派生而来，可修饰不同性数的名词，文中指肥胖症患者越来越低龄化的趋势令人警惕，常见搭配有situación alarmante、dato alarmante，注意拼写不要遗漏中间的辅音m。" },
+      { "w": "legumbres", "m": "\u8C46\u7C7B", "ejemplo": "Según el doctor Longo, la dieta italiana moderna se puede resumir con lo que él llama las “cinco P”: pizza, pasta, papas, proteínas y pan, muy alejada del modelo tradicional rico en verduras y legumbres.", "analisis": "这是阴性名词legumbre的复数形式，源自拉丁语legumen，指可食用的豆科作物，即豆类，是地中海传统饮食的重要食材，文中与verduras并列出现，常见搭配有legumbres secas，注意不要将其与泛指蔬菜的verdura混淆。" },
+      { "w": "subyacente", "m": "\u6F5C\u5728\u7684\uFF0C\u6839\u672C\u7684", "ejemplo": "Según Berni Canani, acuden a la consulta por otros síntomas como tos o dolor de estómago, sin darse cuenta de que la causa subyacente es el peso del niño.", "analisis": "这是形容词，由前缀sub-（表在下方）和词根 yacente（躺着的、位于下方的，源自 yacer 躺、位于）构成，引申为潜在的、根本的，文中指儿童体重超标是引发咳嗽、胃痛等症状的根本原因，常见搭配为causa subyacente，使用时通常置于被修饰的名词之后。" },
+            { "w": "trastorno alimentario", "m": "\u8FDB\u98DF\u969C\u788D", "ejemplo": "El pediatra Berni Canani teme que imponer restricciones alimentarias a los adolescentes podría aumentar el riesgo de trastornos alimentarios, como la anorexia y la dismorfia corporal.", "analisis": "这是阳性名词短语，由名词trastorno（紊乱、障碍）和形容词alimentario（进食的）构成，指与进食行为相关的心理生理疾病，即进食障碍，文中指限制青少年饮食可能诱发这类问题，常见搭配为padecer un trastorno alimentario，使用时注意性数配合。" },
+      { "w": "cuadruplicar", "m": "\u589E\u957F\u56DB\u500D\uFF08\u539F\u6587\u4E3A\u5206\u8BCD\u5F62\u5F0F cuadruplicado\uFF09", "ejemplo": "Según la OMS, más de mil millones de personas padecen obesidad en el mundo y la tasa de obesidad infantil se ha cuadruplicado desde 1990.", "analisis": "这是及物动词，由表『四』的词根 cuadru-（源自拉丁语 quadruplus）和来自拉丁语 -plicare 的词尾 -plicar 构成，与 duplicar、triplicar 同族，指数值增长为原来的四倍，文中用其过去分词cuadruplicado构成现在完成时表述儿童肥胖率的增幅，常见搭配有cuadruplicar la cantidad，使用时注意自复形式cuadruplicarse的用法。" }, {"w": "poner en marcha", "m": "\u542F\u52A8\uFF1B\u5F00\u5C55\uFF1B\u63A8\u884C", "ejemplo": "En respuesta a esta crisis, la regi\u00F3n de Campania ha puesto en marcha un programa en el que m\u00E1s de 17.000 alumnos de 25 escuelas participan en talleres de nutrici\u00F3n impartidos por la Fundaci\u00F3n Valter Longo.", "analisis": "\u56FA\u5B9A\u77ED\u8BED\uFF0C\u5B57\u9762\u300C\u4F7F\u5F00\u59CB\u8FD0\u8F6C\u300D\uFF0C\u6307\u542F\u52A8\u9879\u76EE\u3001\u8BA1\u5212\u6216\u673A\u5236\u3002\u5E38\u89C1\u642D\u914D poner en marcha un programa/un plan/una reforma\uFF08\u542F\u52A8\u8BA1\u5212/\u6539\u9769\uFF09\u3002\u6587\u4E2D\u6307\u574E\u5E15\u5C3C\u4E9A\u5927\u533A\u542F\u52A8\u513F\u7AE5\u5065\u5EB7\u9879\u76EE\uFF1B\u540C\u4E49\u8868\u8FBE iniciar\u3001echar a andar\uFF0C\u4F46 poner en marcha \u6700\u5E38\u7528\u4E8E\u653F\u7B56\u4E0E\u65B0\u95FB\u8BED\u5883\uFF0CDELE \u9605\u8BFB\u9AD8\u9891\u3002"}
     ],
     "quiz": [
       {
@@ -409,26 +406,26 @@ window.ARTICLES = {
         "q": "\u00BFCu\u00E1ntos pacientes participan en el ensayo de la \u201Cdieta que imita el ayuno\u201D?",
         "opts": ["100 adolescentes", "200 adolescentes", "300 adolescentes", "500 adolescentes"],
         "ans": 2,
-        "es": "Los investigadores est\u00E1n reclutando a 300 adolescentes con sobrepeso. (\u7B2C\u5341\u4E09\u6BB5)",
+        "es": "Los investigadores tambi\u00E9n est\u00E1n reclutando a 300 adolescentes con sobrepeso para probar una \u201Cdieta que imita el ayuno\u201D. (\u7B2C\u5341\u4E09\u6BB5)",
         "zh": "\u7814\u7A76\u4EBA\u5458\u62DB\u52DF300\u540D\u8D85\u91CD\u9752\u5C11\u5E74\u3002"
       },
       {
         "q": "La expresi\u00F3n \u201Ccinco P\u201D se refiere a:",
         "opts": ["Cinco comidas principales", "Pizza, pasta, papas, prote\u00EDnas y pan", "Cinco pa\u00EDses mediterr\u00E1neos", "Cinco programas de salud"],
         "ans": 1,
-        "es": "Longo resume la dieta italiana moderna con las \u201Ccinco P\u201D: pizza, pasta, papas, prote\u00EDnas y pan. (\u7B2C\u4E03\u6BB5)",
+        "es": "Seg\u00FAn el doctor Longo, la dieta italiana moderna se puede resumir con lo que \u00E9l llama las \u201Ccinco P\u201D: pizza, pasta, papas, prote\u00EDnas y pan. (\u7B2C\u4E03\u6BB5)",
         "zh": "\u201C\u4E94\u4E2AP\u201D\u6307\u6BD4\u8428\u3001\u610F\u9762\u3001\u571F\u8C46\u3001\u86CB\u767D\u8D28\u548C\u9762\u5305\u3002"
       },
       {
         "q": "\u00BFCu\u00E1l de las siguientes afirmaciones es FALSA seg\u00FAn el texto?",
         "opts": ["Italia aprob\u00F3 una ley reconociendo la obesidad como enfermedad cr\u00F3nica en 2025", "La OMS estima que m\u00E1s de mil millones de personas padecen obesidad", "Todos los expertos italianos apoyan la dieta que imita el ayuno", "La obesidad infantil se ha cuadruplicado desde 1990"],
         "ans": 2,
-        "es": "El doctor Berni Canani teme que la dieta restrictiva pueda aumentar el riesgo de trastornos alimentarios. (\u7B2C\u5341\u56DB\u6BB5)",
+        "es": "El pediatra Berni Canani teme que imponer restricciones alimentarias a los adolescentes podr\u00EDa aumentar el riesgo de trastornos alimentarios. (\u7B2C\u5341\u56DB\u6BB5)",
         "zh": "\u5E76\u975E\u6240\u6709\u4E13\u5BB6\u90FD\u652F\u6301\u201C\u6A21\u62DF\u7981\u98DF\u996E\u98DF\u201D\uFF0C\u8D1D\u5C3C\u00B7\u5361\u7EB3\u5C3C\u8868\u793A\u62C5\u5FC3\u3002"
       },
       {
         "q": "\u00BFQu\u00E9 consecuencia NO menciona el texto sobre la p\u00E9rdida de la dieta mediterr\u00E1nea en Italia?",
-        "opts": ["Aumento de la obesidad infantil", "Mayor consumo de alimentos ultraprocesados", "Disminuci\u00F3n del n\u00FAmero de escuelas", "Pacientes de obesidad cada vez m\u00E1s j\u00F3venes"],
+        "opts": ["Aumento de la obesidad infantil", "Aumento del riesgo de trastornos alimentarios", "Disminuci\u00F3n del n\u00FAmero de escuelas", "Pacientes de obesidad cada vez m\u00E1s j\u00F3venes"],
         "ans": 2,
         "es": "El texto no menciona una disminuci\u00F3n del n\u00FAmero de escuelas. S\u00ED menciona los otros tres fen\u00F3menos. (\u5168\u6587)",
         "zh": "\u6587\u4E2D\u672A\u63D0\u53CA\u5B66\u6821\u6570\u91CF\u51CF\u5C11\u3002\u5176\u4ED6\u4E09\u9879\u5747\u6709\u63D0\u5230\u3002"
@@ -514,16 +511,11 @@ window.ARTICLES = {
     ],
     "dele": "B2 \u8003\u70B9\uFF1A<b>\u865A\u62DF\u5F0F</b>(es necesario que desarrolle, para que los riesgos no superen, que la gobernanza evolucione)\uFF1B<b>\u6761\u4EF6\u5F0F\u5B8C\u6210\u65F6</b>(habr\u00EDa sido utilizado, podr\u00EDan haberse creado, llegar\u00EDa a ser)\uFF1B<b>\u88AB\u52A8\u8BED\u6001\u4E0E\u65E0\u4EBA\u79F0</b>(fueron creados, se ha utilizado, se est\u00E1 empezando a dise\u00F1ar)\uFF1B<b>\u590D\u5408\u8FDE\u63A5\u8BCD</b>(sin embargo, no obstante, por primera vez, en lugar de)\uFF1B<b>\u8FC7\u53BB\u5B8C\u6210\u65F6</b>(hab\u00EDan entrenado, hab\u00EDan excluido)\uFF1B<b>\u62BD\u8C61\u5B66\u672F\u8BCD\u6C47</b>(bioseguridad, gen\u00F3mico, terap\u00E9utico, regulatorio, gobernanza, pat\u00F3geno)\u3002",
     "hardWords": [
-      { "w": "genoma", "m": "\u57FA\u56E0\u7EC4" },
-      { "w": "bacteri\u00F3fago", "m": "\u566C\u83CC\u4F53" },
-      { "w": "sintetizar", "m": "\u5408\u6210\uFF08\u751F\u7269\u5B66\uFF09" },
-      { "w": "bioseguridad", "m": "\u751F\u7269\u5B89\u5168" },
-      { "w": "punto de inflexi\u00F3n", "m": "\u8F6C\u6298\u70B9\uFF08\u6BD4\u55BB\u91CD\u5927\u53D8\u5316\uFF09" },
-      { "w": "gen\u00F3mico", "m": "\u57FA\u56E0\u7EC4\u7684\uFF08\u5F62\u5BB9\u8BCD\uFF09" },
-      { "w": "terap\u00E9utico", "m": "\u6CBB\u7597\u7684\uFF0C\u7597\u6CD5\u7684" },
-      { "w": "pat\u00F3geno", "m": "\u75C5\u539F\u4F53" },
-      { "w": "inmunoterapia", "m": "\u514D\u75AB\u7597\u6CD5" },
-      { "w": "gobernanza", "m": "\u6CBB\u7406\uFF0C\u7BA1\u7406\u4F53\u5236" }
+                                    { "w": "gen\u00F3mico", "m": "\u57FA\u56E0\u7EC4\u7684\uFF08\u5F62\u5BB9\u8BCD\uFF09", "ejemplo": "Su importancia va mucho más allá de los fagos: sugiere que los modelos de lenguaje genómico están empezando a aprender los principios de diseño codificados por la evolución, lo que abre la puerta a la escritura de genomas asistida por IA.", "analisis": "\u540D\u8BCD genoma\uFF08\u57FA\u56E0\u7EC4\uFF09\u7684\u5F62\u5BB9\u8BCD\u5F62\u5F0F\uFF0C\u610F\u4E3A\u300C\u4E0E\u57FA\u56E0\u7EC4\u76F8\u5173\u7684\u300D\uFF1B\u4E0E genoma \u6307\u751F\u7269\u4F53\u5168\u90E8\u9057\u4F20\u4FE1\u606F\u672C\u8EAB\u4E0D\u540C\uFF0Cgen\u00F3mico \u53EA\u4F5C\u4FEE\u9970\u8BED\uFF0C\u6587\u4E2D\u642D\u914D modelos de lenguaje gen\u00F3mico\uFF08\u57FA\u56E0\u7EC4\u8BED\u8A00\u6A21\u578B\uFF09\u3002" },
+      { "w": "terap\u00E9utico", "m": "\u6CBB\u7597\u7684\uFF0C\u7597\u6CD5\u7684", "ejemplo": "El potencial terapéutico de esta tecnología es inmenso —el desarrollo de nuevos fagos podría dar lugar a tratamientos innovadores contra infecciones resistentes a los antibióticos, un problema que, según la OMS, causa aproximadamente 1,27 millones de muertes directas al año en todo el mundo—, pero el equilibrio entre innovación y seguridad será determinante para el futuro de la biología sintética.", "analisis": "terapéutico是形容词，意为治疗的、疗法的，文中搭配potencial terapéutico，指AI设计噬菌体技术可用于研发抗生素耐药性感染创新疗法的治疗潜力。它源自名词terapia（疗法），有阴阳性单复数变化，常见搭配还有efecto terapéutico，学习者易将其与名词terapia混淆，需注意词性差异。" },
+      { "w": "pat\u00F3geno", "m": "\u75C5\u539F\u4F53", "ejemplo": "Los expertos advierten que el problema ya no es “si existirá el diseño generativo de genomas virales”, sino si se puede utilizar sin “causar daños graves”, especialmente si la misma tecnología llegara a ser utilizada con fines maliciosos para crear nuevos patógenos que pudieran afectar a los seres humanos.", "analisis": "patógeno兼具名词和形容词词性，作名词时意为病原体，文中以复数形式出现在nuevos patógenos中，指技术若被恶意使用可能造出的、会危害人类的新病原体。它源自古希腊语，常见搭配有patógeno viral，作形容词时表示致病的，学习者常忽略其形容词用法。" },
+      { "w": "inmunoterapia", "m": "\u514D\u75AB\u7597\u6CD5", "ejemplo": "El profesor Güell señaló que este avance abre la puerta al desarrollo de enzimas para tratar trastornos genéticos y anticuerpos que podrían utilizarse en inmunoterapia, campos que representan algunas de las fronteras más prometedoras de la medicina moderna.", "analisis": "inmunoterapia是阴性名词，意为免疫疗法，文中指该技术研发的抗体可应用的医学领域，属于现代医学前沿方向。它由表免疫相关的前缀inmuno-加名词terapia（疗法）组合而成，常见搭配有inmunoterapia oncológica，使用时需注意其阴性属性，搭配定冠词la。" },
+      { "w": "gobernanza", "m": "\u6CBB\u7406\uFF08\u4F53\u5236\uFF09\uFF1B\uFF08\u6B64\u5904\u6307\u79D1\u5B66\u7814\u7A76\u7684\uFF09\u76D1\u7BA1\u6CBB\u7406", "ejemplo": "“Por primera vez en la historia, estamos empezando a diseñar la biología en una computadora”, reiteró Güell, subrayando la necesidad de que la gobernanza científica evolucione al mismo ritmo que la tecnología para evitar que los riesgos superen a los beneficios.", "analisis": "gobernanza是阴性名词，意为治理、治理体制，文中搭配gobernanza científica，指需与技术同步迭代的科学研究监管治理体系，用于防控技术风险、保障技术收益。它来自动词gobernar（治理）的名词化派生，常见搭配还有gobernanza de datos，学习者易与表示政府的gobierno混淆，前者侧重治理机制而非具体行政机构。" }, {"w": "biolog\u00EDa sint\u00E9tica", "m": "\u5408\u6210\u751F\u7269\u5B66", "ejemplo": "Sin embargo, este avance ha sido calificado como \u201Cun punto de inflexi\u00F3n muy significativo\u201D que podr\u00EDa inaugurar una nueva era en la biolog\u00EDa sint\u00E9tica y el tratamiento de enfermedades.", "analisis": "biolog\u00EDa\uFF08\u751F\u7269\u5B66\uFF09+ sint\u00E9tica\uFF08\u5408\u6210\u7684\uFF09\uFF0C\u6307\u4EE5\u5DE5\u7A0B\u5B66\u65B9\u6CD5\u8BBE\u8BA1\u3001\u6539\u9020\u4E43\u81F3\u4ECE\u5934\u6784\u5EFA\u751F\u7269\u7CFB\u7EDF\u4E0E\u57FA\u56E0\u5E8F\u5217\u7684\u65B0\u5174\u5B66\u79D1\u3002\u5E38\u89C1\u642D\u914D laboratorio de biolog\u00EDa sint\u00E9tica\uFF08\u5408\u6210\u751F\u7269\u5B66\u5B9E\u9A8C\u5BA4\uFF09\u3002\u6587\u4E2D\u6307\u7528 AI \u8BBE\u8BA1\u75C5\u6BD2\u57FA\u56E0\u7EC4\u7684\u7814\u7A76\u9886\u57DF\uFF1B\u4E0E biolog\u00EDa molecular\uFF08\u5206\u5B50\u751F\u7269\u5B66\uFF09\u76F8\u6BD4\uFF0C\u5B83\u5F3A\u8C03\u300C\u8BBE\u8BA1\u4E0E\u5236\u9020\u300D\u800C\u975E\u4EC5\u89C2\u5BDF\u5206\u6790\u3002"}, {"w": "marco regulatorio", "m": "\u76D1\u7BA1\u6846\u67B6", "ejemplo": "No obstante, la comunidad cient\u00EDfica internacional coincide en que ser\u00E1 necesario desarrollar marcos regulatorios m\u00E1s robustos.", "analisis": "marco \u672C\u4E49\u300C\u6846\u67B6\u300D\uFF0Cregulatorio \u6E90\u81EA regular\uFF08\u89C4\u8303\u3001\u76D1\u7BA1\uFF09\uFF0C\u6307\u67D0\u4E00\u9886\u57DF\u5168\u90E8\u6CD5\u5F8B\u6CD5\u89C4\u6784\u6210\u7684\u603B\u4F53\u6846\u67B6\u3002\u5E38\u89C1\u642D\u914D desarrollar un marco regulatorio\uFF08\u5EFA\u7ACB\u76D1\u7BA1\u6846\u67B6\uFF09\u3001marco regulatorio europeo\uFF08\u6B27\u76DF\u76D1\u7BA1\u6846\u67B6\uFF09\u3002\u4E0E ley\uFF08\u5355\u90E8\u6CD5\u5F8B\uFF09\u4E0D\u540C\uFF0Cmarco regulatorio \u5F3A\u8C03\u6574\u4F53\u5236\u5EA6\u73AF\u5883\uFF0C\u662F\u79D1\u6280\u4E0E\u7ECF\u6D4E\u653F\u7B56\u6587\u672C\u7684\u9AD8\u9891\u8868\u8FBE\u3002"}, {"w": "catedr\u00E1tico", "m": "\u5927\u5B66\u6B63\u6559\u6388\uFF1B\u8BB2\u5E2D\u6559\u6388", "ejemplo": "El profesor Patrick Cai, catedr\u00E1tico de gen\u00F3mica sint\u00E9tica del Instituto de Biotecnolog\u00EDa de Manchester, afirm\u00F3 que el estudio representa un \u201Chito importante\u201D: \u201CSu importancia va mucho m\u00E1s all\u00E1 de los fagos: sugiere que los modelos de lenguaje gen\u00F3mico est\u00E1n empezando a aprender los principios de dise\u00F1o codificados por la evoluci\u00F3n, lo que abre la puerta a la escritura de genomas asistida por IA.\u201D", "analisis": "\u540D\u8BCD catedr\u00E1tico \u6E90\u81EA c\u00E1tedra\uFF08\u8BB2\u5E2D\u3001\u6559\u5E2D\uFF09\uFF0C\u6307\u5927\u5B66\u4E2D\u6700\u9AD8\u7EA7\u522B\u7684\u6559\u6388\u804C\u79F0\u3002\u5E38\u89C1\u642D\u914D catedr\u00E1tico de universidad\uFF08\u5927\u5B66\u6B63\u6559\u6388\uFF09\u3001catedr\u00E1tico de gen\u00F3mica\uFF08\u57FA\u56E0\u7EC4\u5B66\u6559\u6388\uFF09\u3002\u897F\u73ED\u7259\u5927\u5B66\u804C\u79F0\u7531\u4F4E\u81F3\u9AD8\u4E3A ayudante\u3001titular\u3001catedr\u00E1tico\uFF1B\u6587\u4E2D\u7528\u4E8E\u4ECB\u7ECD\u53D7\u8BBF\u5B66\u8005\u8EAB\u4EFD\uFF0C\u65B0\u95FB\u5F15\u8FF0\u4E13\u5BB6\u65F6\u5E38\u89C1\u3002"}
     ],
     "quiz": [
       {

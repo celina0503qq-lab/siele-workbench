@@ -82,22 +82,22 @@ window.WORDS = [
       "tip": "<b>orden de desahucio</b> = 驱逐令。<b>desahuciar</b> = 驱逐（动词）。<b>PAH</b>（Plataforma de Afectados por la Hipoteca）= 西班牙著名反驱逐社会组织。B2 社会议题核心词。"
     },
     {
-      "lema": "especulación inmobiliaria",
-      "ipa": "[es.pe.ku.laˈθjon in.mo.βiˈlja.ɾja]",
+      "lema": "inversión",
+      "ipa": "[im.beɾˈsjon]",
       "pos": "f.",
-      "significado": "房地产投机；炒房",
-      "ejemplo_es": "La especulación inmobiliaria ha disparado los precios de la vivienda en las grandes ciudades.",
-      "ejemplo_zh": "房地产投机使大城市的房价暴涨。",
-      "tip": "<b>inmobiliaria</b> = 房地产公司。<b>burbuja inmobiliaria</b> = 房地产泡沫（2008年西班牙大危机根源）。<b>especular</b> = 投机。B2 经济类议论文核心词汇。"
+      "significado": "投资（为获得收益而投入资金）",
+      "ejemplo_es": "Fondos de inversión como Blackstone han acumulado carteras de decenas de miles de viviendas en toda Europa.",
+      "ejemplo_zh": "像黑石这样的投资基金已经在全欧洲积累了数以万计的住房资产组合。",
+      "tip": "\u003Cb\u003Efondo de inversión\u003C/b\u003E = 投资基金。\u003Cb\u003Einvertir\u003C/b\u003E（动词，e→ie 变位）= 投资。\u003Cb\u003Einversor\u003C/b\u003E = 投资者。B1-B2 经济与住房话题高频。"
     },
     {
-      "lema": "urgencias",
-      "ipa": "[uɾˈxen.θjas]",
-      "pos": "f. pl.",
-      "significado": "急诊室；急救中心",
-      "ejemplo_es": "Si te duele mucho el pecho, no esperes: ve directamente a urgencias.",
-      "ejemplo_zh": "如果胸口很痛，别等了：直接去急诊室。",
-      "tip": "常用复数！<b>ir a urgencias</b> = 去急诊。<b>servicio de urgencias</b> = 急诊服务。<b>urgencia</b>（单数）= 紧急情况。西班牙公立医院急诊免费但排队很久。A2 必备。"
+      "lema": "centro de salud",
+      "ipa": "[ˈθen.tɾo ðe saˈluð]",
+      "pos": "m.",
+      "significado": "社区医疗中心；保健中心（看全科医生的基层医疗机构）",
+      "ejemplo_es": "Llamo al centro de salud para pedir cita con mi médico de cabecera.",
+      "ejemplo_zh": "我打电话到社区医疗中心，预约我的全科医生。",
+      "tip": "\u003Cb\u003Ecentro de salud\u003C/b\u003E 是西班牙基层医疗第一站，先在这里看 \u003Cb\u003Emédico de cabecera\u003C/b\u003E（全科医生），需要时再转 \u003Cb\u003Eespecialista\u003C/b\u003E。重症才去医院的 \u003Cb\u003Eurgencias\u003C/b\u003E（急诊）。A2-B1 医疗场景必备。"
     },
     {
       "lema": "compartir piso",
@@ -109,13 +109,13 @@ window.WORDS = [
       "tip": "<b>compañero de piso</b> = 室友。<b>piso compartido</b> = 合租公寓。<b>gastos aparte</b> = 杂费另计（租房广告常见）。<b>habitación en alquiler</b> = 单间出租。A2 生活场景。"
     },
     {
-      "lema": "diagnóstico",
-      "ipa": "[djaɣˈnos.ti.ko]",
-      "pos": "m.",
-      "significado": "诊断；诊断结果",
-      "ejemplo_es": "El diagnóstico fue claro: tenía una infección respiratoria que necesitaba tratamiento inmediato.",
-      "ejemplo_zh": "诊断结果很明确：他有呼吸道感染，需要立即治疗。",
-      "tip": "<b>diagnosticar</b> = 诊断（动词）。<b>diagnóstico precoz</b> = 早期诊断。<b>prueba diagnóstica</b> = 诊断检查。注意重音在 ó。B1 医疗场景。"
+      "lema": "especialista",
+      "ipa": "[es.pe.θjaˈlis.ta]",
+      "pos": "m./f.",
+      "significado": "专科医生；专家（在某一领域受过专门训练的人）",
+      "ejemplo_es": "Para una consulta con el especialista, la espera media es de 87 días.",
+      "ejemplo_zh": "看一次专科医生，平均要等 87 天。",
+      "tip": "\u003Cb\u003Eel/la especialista\u003C/b\u003E 阴阳性同形，靠冠词区分。\u003Cb\u003Econsulta con el especialista\u003C/b\u003E = 专科就诊。与 \u003Cb\u003Emédico de cabecera\u003C/b\u003E（全科医生）相对。B1 医疗话题高频。"
     },
     {
       "lema": "vivienda social",
@@ -185,23 +185,23 @@ window.ARTICLES = {
       "hardWords": [
         {
           "w": "faringitis",
-          "m": "咽炎（faringe 咽 + -itis 炎症后缀）"
+          "m": "咽炎（faringe 咽 + -itis 炎症后缀）", "ejemplo": "Dice que tengo una faringitis.", "analisis": "本文中是医生为“我”检查咽喉和耳朵后给出的诊断，指咽炎这种呼吸道疾病。该词由表示“咽”的faringe加表示炎症的后缀-itis构成，为阴性名词，常用搭配为tener una faringitis，表示患上咽炎，-itis是西语构造炎症类疾病名词的常用后缀。"
         },
         {
           "w": "tarjeta sanitaria",
-          "m": "医疗卡（公立医疗必备证件）"
+          "m": "医疗卡（公立医疗必备证件）", "ejemplo": "Enseño mi tarjeta sanitaria en la ventanilla.", "analisis": "本文中是“我”抵达医疗中心后，在窗口出示的公立医疗就医必备证件。该短语由阴性名词tarjeta（卡片）和形容词sanitaria（卫生的、医疗的）构成，形容词需和名词保持性数一致，常见搭配有enseñar la tarjeta sanitaria。"
         },
         {
           "w": "tensión arterial",
-          "m": "血压（tomar la tensión = 量血压）"
+          "m": "血压（tomar la tensión = 量血压）", "ejemplo": "Me toma la temperatura y la tensión arterial.", "analisis": "本文中是护士为“我”测量的两项生命体征之一，即血压。该短语由tensión（压力）加arterial（动脉的）构成，字面含义为动脉压力，常用搭配有tomar la tensión arterial，需注意区分tensión表情绪紧张和表血压的不同用法。"
         },
         {
           "w": "jarabe",
-          "m": "糖浆（jarabe para la tos = 止咳糖浆）"
+          "m": "糖浆（jarabe para la tos = 止咳糖浆）", "ejemplo": "Me receta un antibiótico y un jarabe para la tos.", "analisis": "本文中是医生为“我”开具的、用于缓解咳嗽的药用糖浆，属于处方药物。该词为阳性名词，常用搭配为jarabe para la tos（止咳糖浆），指某一种类的糖浆时可加不定冠词un，需注意不要和表示鲜榨果汁的zumo混淆词义。"
         },
         {
           "w": "ventanilla",
-          "m": "小窗口；服务窗口（ventana 的指小词）"
+          "m": "小窗口；服务窗口（ventana 的指小词）", "ejemplo": "Enseño mi tarjeta sanitaria en la ventanilla.", "analisis": "本文中是“我”在医疗中心出示医疗卡的办事服务窗口。该词是名词ventana（窗户）加指小后缀-illa构成的指小词，原指小窗户，在公共服务场景中延伸为服务窗口的含义，常见搭配有en la ventanilla。"
         }
       ],
       "quiz": [
@@ -314,23 +314,23 @@ window.ARTICLES = {
       "hardWords": [
         {
           "w": "prorrogable",
-          "m": "可续期的（prorrogar = 延长）"
+          "m": "可续期的（prorrogar = 延长）", "ejemplo": "El contrato de alquiler suele ser por un año, prorrogable hasta cinco años como máximo.", "analisis": "本文中该词用于描述租房合同，指合同或期限可以被延长；原文 prorrogable hasta cinco años 指一年期合同最长可延至五年。它是动词prorrogar（延长）派生的形容词，表可被延长的，使用时需与修饰的名词保持性数一致，注意不要和名词prórroga（延期）混淆。"
         },
         {
           "w": "amueblada",
-          "m": "带家具的（amueblar = 配置家具）"
+          "m": "带家具的（amueblar = 配置家具）", "ejemplo": "En los anuncios verás abreviaturas como \"1 hab, salón, cocina amueblada, gastos aparte\".", "analisis": "本文出现在租房广告的缩略语中，原文搭配为cocina amueblada，指厨房已经配备好橱柜等基本设施，无需租客自行添置。它来自动词amueblar（配置家具），是过去分词活用为形容词，使用时要和修饰的名词保持性数一致，租房场景常见搭配还有 piso amueblado（指整套住宅家具齐全，与 cocina amueblada 专指厨房固定设施略有不同）。"
         },
         {
           "w": "presupuesto",
-          "m": "预算（ajustarse al presupuesto = 符合预算）"
+          "m": "预算（ajustarse al presupuesto = 符合预算）", "ejemplo": "Mi amiga Laura tardó tres meses en encontrar un piso que se ajustara a su presupuesto.", "analisis": "本文中指Laura租房能够承担的费用额度，原文用到固定搭配ajustarse al presupuesto，指找到的房源符合自身的预算范围。它是阳性名词，最初指提前预估的收支计划，租房场景还常搭配presupuesto mensual，注意不要和表示实际支出的gasto混淆。"
         },
         {
           "w": "gastos aparte",
-          "m": "杂费另计（水电煤气不包含在租金内）"
+          "m": "杂费另计（水电煤气不包含在租金内）", "ejemplo": "En los anuncios verás abreviaturas como \"1 hab, salón, cocina amueblada, gastos aparte\".", "analisis": "本文是租房广告中的常用说明，指水电煤气等杂费不包含在公示的租金内，需要租客额外支付。这是西班牙语租房场景的固定短语，由复数名词gastos（费用）和副词aparte（另外）构成，看到该表述可提前和房东确认额外费用的具体范畴。"
         },
         {
-          "w": "comunicación",
-          "m": "交通；联络（buena comunicación = 交通便利）"
+          "w": "garantía",
+          "m": "担保；保证金（租房语境中指房东额外收取的担保金额）", "ejemplo": "Pero muchos caseros piden dos o tres meses adicionales como garantía.", "analisis": "名词，阴性。日常义是\"保修、保证\"，但在西班牙租房语境中指房东在法定押金之外另行收取的担保金。本文 «piden dos o tres meses adicionales como garantía» 是说房东还要多收两三个月租金作担保，不要误解成\"保修期\"。"
         }
       ],
       "quiz": [
@@ -343,8 +343,8 @@ window.ARTICLES = {
             "Booking, Airbnb y Trivago"
           ],
           "ans": 1,
-          "es": "Las páginas más usadas son Idealista, Fotocasa y Milanuncios. (第三段)",
-          "zh": "最常用的是 Idealista、Fotocasa 和 Milanuncios。"
+          "es": "El texto lo dice directamente en el tercer párrafo: «Las páginas web más usadas para buscar piso son Idealista, Fotocasa y Milanuncios». Por tanto, la respuesta correcta es la B, porque los tres nombres coinciden exactamente con el texto. Las demás opciones son plataformas que existen, pero ninguna aparece en el texto: Wallapop y eBay son de compraventa, Booking o Airbnb son de viajes y alojamientos, y Facebook o Instagram son redes sociales, no portales de búsqueda de piso.",
+          "zh": "定位第三段原文：「Las páginas web más usadas para buscar piso son Idealista, Fotocasa y Milanuncios」（找房子最常用的网站是 Idealista、Fotocasa 和 Milanuncios），与选项 B 完全对应，故选 B。干扰项并非任意编造：A 中的 Wallapop、eBay 是二手买卖平台，D 中的 Booking、Airbnb 是旅行住宿平台，C 是社交媒体，原文均未提及且与找租房网站无关。"
         },
         {
           "q": "¿Cuánto ha subido el precio medio del alquiler en Madrid?",
@@ -355,8 +355,8 @@ window.ARTICLES = {
             "Más de 20 euros/m²"
           ],
           "ans": 2,
-          "es": "El precio medio ha subido a más de 16 euros por metro cuadrado. (第六段)",
-          "zh": "平均房租涨到每平方米超过16欧元。"
+          "es": "La clave está en el sexto párrafo: «El precio medio del alquiler en Madrid ha subido a más de 16 euros por metro cuadrado». El dato «más de 16 euros» corresponde exactamente a la opción C. Las otras cifras son parecidas pero no coinciden: la A y la B quedan por debajo del dato real y la D (20 euros) es mayor que lo que afirma el texto.",
+          "zh": "定位第六段原文：「El precio medio del alquiler en Madrid ha subido a más de 16 euros por metro cuadrado」（马德里平均房租已涨到每平方米超过16欧元），「más de 16 euros」与选项 C 完全一致。干扰项数字与原文相近，最易误选 D（超过20欧元），但原文只说超过16欧元，并未提到20这一数字；A、B 则低于原文数据。"
         },
         {
           "q": "¿Qué documentos te piden normalmente para alquilar?",
@@ -367,8 +367,8 @@ window.ARTICLES = {
             "Certificado médico y factura de luz"
           ],
           "ans": 1,
-          "es": "Te piden: nómina, contrato de trabajo y referencias. (第七段)",
-          "zh": "要求提供工资单、工作合同和推荐信。"
+          "es": "El séptimo párrafo enumera claramente los documentos: «Para alquilar, normalmente te piden: nómina, contrato de trabajo y referencias de anteriores caseros». Estos tres elementos son exactamente los de la opción B. Las demás opciones no aparecen en el texto: ni el pasaporte, ni el DNI solo, ni certificados médicos forman parte de la lista; la más engañosa es la D, porque mezcla conceptos reales (documentos) con otros que el texto nunca menciona.",
+          "zh": "定位第七段原文：「Para alquilar, normalmente te piden: nómina, contrato de trabajo y referencias de anteriores caseros」（租房通常要求：工资单、工作合同和前房东的推荐信），三项与选项 B 一一对应。干扰项中的护照、仅身份证、医疗证明和电费单原文均未提及；最具迷惑性的 D 看似也是「文件清单」，但内容纯属原文没有的信息。"
         },
         {
           "q": "¿Cuánto tiempo puede durar como máximo un contrato de alquiler?",
@@ -379,8 +379,8 @@ window.ARTICLES = {
             "Diez años"
           ],
           "ans": 2,
-          "es": "El contrato suele ser por un año, prorrogable hasta cinco años como máximo. (第八段)",
-          "zh": "合同最多可续到五年。"
+          "es": "El texto aclara en el octavo párrafo: «El contrato de alquiler suele ser por un año, prorrogable hasta cinco años como máximo». Hay que distinguir dos datos: un año es la duración inicial y cinco años es el límite máximo tras las prórrogas. La pregunta pide el máximo, así que la respuesta es C; la A (un año) es el distractor más peligroso porque es cierto según el texto, pero responde a la duración inicial, no a la máxima.",
+          "zh": "定位第八段原文：「El contrato de alquiler suele ser por un año, prorrogable hasta cinco años como máximo」（租房合同通常为一年，最多可续至五年）。本句含两个数字：一年是初始期限，五年才是续约后的最长期限；题目问「最多」，故选 C。最易混淆的是 A（一年），该数字虽在原文出现，但对应的是初始租期而非最长期限，答非所问。"
         },
         {
           "q": "¿Cuánto tardó Laura en encontrar piso?",
@@ -391,8 +391,8 @@ window.ARTICLES = {
             "Seis meses"
           ],
           "ans": 2,
-          "es": "Laura tardó tres meses en encontrar un piso. (第十段)",
-          "zh": "Laura 花了三个月才找到房子。"
+          "es": "La información está al final del texto, en el décimo párrafo: «Mi amiga Laura tardó tres meses en encontrar un piso que se ajustara a su presupuesto». La estructura «tardar tres meses en...» indica claramente que la duración fue de tres meses, es decir, la opción C. Ningún otro número de meses aparece en el texto, así que las opciones A, B y D son datos que no se mencionan en ninguna parte.",
+          "zh": "定位第十段原文：「Mi amiga Laura tardó tres meses en encontrar un piso que se ajustara a su presupuesto」（我的朋友Laura花了三个月才找到符合预算的房子），「tardó tres meses en...」这一结构明确表明时长为三个月，故选 C。其他选项中的一个月、两个月、六个月原文均未出现，属于无中生有的干扰数据。"
         }
       ]
     },
@@ -463,23 +463,43 @@ window.ARTICLES = {
       "hardWords": [
         {
           "w": "agrietarse",
-          "m": "出现裂缝；出现裂痕（agrietar 的被动式）"
+          "m": "出现裂缝；（体制、系统等）出现裂痕、开始削弱（agrietarse 为代词式动词，此处指体制自身正在出现裂痕，非被动式）", "ejemplo": "\"El sistema sigue siendo bueno, pero se está agrietando\", afirma María Sánchez, portavoz de la Federación de Asociaciones para la Defensa de la Sanidad Pública (FADSP).", "analisis": "这是代词式动词，本文中并非指代实物开裂，而是用来描述西班牙公共医疗体系逐渐出现运转漏洞、体制根基开始削弱的状态。该词由名词 grieta（裂缝）加前缀 a- 及动词后缀 -ar 构成，使用时常为代词式动词 agrietarse，动作作用于体系自身，不可误判为被动语态，常见搭配还有agrietarse una pared（墙面开裂）。"
         },
         {
           "w": "plazas MIR",
-          "m": "住院医师名额（MIR = Médico Interno Residente）"
+          "m": "住院医师名额（MIR = Médico Interno Residente）", "ejemplo": "800 plazas MIR (Médico Interno Residente) disponibles, lo que obliga a muchos profesionales a emigrar.", "analisis": "这是西班牙医疗行业的专属术语，MIR是Médico Interno Residente的缩写，指住院医师规范化培训名额，本文中提到这类名额供给少于医学院毕业生数量，不足的名额迫使不少医疗从业者外流。注意缩写MIR需始终大写，不可等同于普通工作岗位。"
         },
-        {
-          "w": "copago farmacéutico",
-          "m": "药品共付额（个人承担的药费比例）"
-        },
-        {
+                {
           "w": "dos velocidades",
-          "m": "双轨制（sanidad de dos velocidades）"
+          "m": "双轨制（sanidad de dos velocidades）", "ejemplo": "\"El riesgo es que acabemos con un sistema de dos velocidades: una sanidad pública para los que no pueden pagar y una privada para los que sí\", advierte Sánchez.", "analisis": "该短语字面义为“两种速度”，在公共政策语境中引申为双轨制，本文里具体指西班牙医疗体系可能分化为面向无力付费群体的公立医疗、面向有付费能力群体的私立医疗两套差异显著的体系，不可直接按字面直译。"
         },
         {
           "w": "resiliencia",
-          "m": "韧性；复原力（capacidad de resiliencia）"
+          "m": "韧性；复原力（capacidad de resiliencia）", "ejemplo": "La pandemia de COVID-19 puso a prueba el sistema y reveló sus fragilidades, pero también demostró su capacidad de resiliencia y la dedicación de sus profesionales.", "analisis": "这是阴性名词，本文中用来指西班牙公共医疗体系在遭遇新冠疫情冲击后，自我调整、恢复正常运转的韧性与复原力。该词源自拉丁语，原本指材料的回弹能力，现广泛用于社会、组织领域，常见搭配为capacidad de resiliencia，注意勿与表“抵抗力”的resistencia混淆。"
+        },
+        {
+          "w": "atención primaria",
+          "m": "初级医疗；基层医疗",
+          "ejemplo": "La atención primaria es la más afectada.",
+          "analisis": "由 atención（照护）+ primaria（首要的）构成，指患者接触医疗系统的第一层级，包括全科门诊、社区诊所与预防服务。常见搭配 centro de salud（社区卫生中心）。与 atención hospitalaria（医院专科医疗）相对，是西班牙公立医疗体系的入口，DELE B1 医疗类阅读高频词。"
+        },
+        {
+          "w": "intervención quirúrgica",
+          "m": "外科手术",
+          "ejemplo": "Según datos del Ministerio de Sanidad de 2025, el tiempo medio para una intervención quirúrgica es de 121 días, frente a los 89 días de 2019.",
+          "analisis": "intervención 在医疗语境指「手术干预」，quirúrgica 源自 cirugía（外科）。常见搭配 someterse a una intervención quirúrgica（接受手术）、lista de espera quirúrgica（手术等待名单）。文中与等待天数连用；日常口语常简称 operación，但正式新闻与医疗文本偏好 intervención quirúrgica。"
+        },
+        {
+          "w": "esperanza de vida",
+          "m": "预期寿命",
+          "ejemplo": "La esperanza de vida en España es de 84 años, una de las más altas del mundo, solo por detrás de Japón y Suiza.",
+          "analisis": "字面「生命的希望」，是人口统计固定术语，指某一人群平均预期可存活的年数。常见搭配 esperanza de vida al nacer（出生时预期寿命）、aumentar la esperanza de vida（提高预期寿命）。西班牙语新闻报道健康与人口议题时几乎必用，DELE 阅读常结合数字理解。"
+        },
+        {
+          "w": "deterioro",
+          "m": "恶化；变质；退化",
+          "ejemplo": "Sin embargo, en los últimos años han surgido voces críticas que alertan sobre el deterioro progresivo de la sanidad pública.",
+          "analisis": "名词 deterioro 源自动词 deteriorar（使恶化、损坏），指状况、质量或关系的逐步变坏。常见搭配 deterioro progresivo（逐渐恶化）、deterioro cognitivo（认知衰退）。文中指公立医疗的渐进式衰退；与 daño（损害，多为一次性）相比，deterioro 强调过程性。"
         }
       ],
       "quiz": [
@@ -648,23 +668,41 @@ window.ARTICLES = {
       "hardWords": [
         {
           "w": "financiarización",
-          "m": "金融化（把住房变成金融投机资产的过程）"
+          "m": "金融化（把住房变成金融投机资产的过程）", "ejemplo": "La financiarización de la vivienda —convertida en un activo de inversión global en lugar de un derecho básico— es quizás la más determinante.", "analisis": "本文中该词指住房脱离居住属性、被转化为全球金融投资资产的过程，是推动本次欧洲住房危机的核心因素之一。它由动词financiar加表“…化”的名词后缀-ización派生而来，常见搭配还有financiarización económica，注意不要与表融资的financiación混淆。"
         },
         {
           "w": "vertiginosa",
-          "m": "令人眩晕的；极快的（subida vertiginosa）"
+          "m": "令人眩晕的；极快的（subida vertiginosa）", "ejemplo": "Los alquileres han experimentado una subida aún más vertiginosa.", "analisis": "本文中该词为阴性形容词，修饰名词subida，指租金上涨速度极快、涨幅高到令人咋舌。它源自名词vértigo（眩晕），加形容词后缀-oso派生而来，常用来形容变化、节奏等，常见搭配还有crecimiento vertiginoso，通常不用于修饰具体实体。"
         },
         {
           "w": "lanzamiento judicial",
-          "m": "法院强制搬迁（desahucio 的法律术语）"
+          "m": "法院强制搬迁（desahucio 的法律术语）", "ejemplo": "En 2024 se registraron más de 120.000 lanzamientos judiciales en España, según el Consejo General del Poder Judicial.", "analisis": "本文中是西班牙司法领域的专门术语，指法院作出的强制腾退搬迁，也就是日常所说的desahucio的正式法律表述。其中lanzamiento此处取法律义项“强制迁出”，并非常见的“发射、推出”义，常见搭配还有lanzamiento por impago de alquiler。"
         },
         {
           "w": "emancipación",
-          "m": "独立；自立（emancipación juvenil = 年轻人搬出父母家）"
+          "m": "独立；自立（emancipación juvenil = 年轻人搬出父母家）", "ejemplo": "La edad media de emancipación en España es de 30,4 años, la más alta de la UE junto con Italia.", "analisis": "本文中该词特指年轻人脱离原生家庭、独立居住生活的青年自立行为，文中提到西班牙人群的平均自立年龄为欧盟最高水平。它源自古罗马法律术语，原指解除父权从属关系，常见搭配为emancipación juvenil，住房议题中不要仅取泛义的“解放”理解。"
         },
         {
           "w": "asequibilidad",
-          "m": "可负担性（umbral de asequibilidad = 可负担性阈值）"
+          "m": "可负担性（umbral de asequibilidad = 可负担性阈值）", "ejemplo": "Mientras tanto, millones de europeos siguen dedicando más del 40% de sus ingresos al pago de la vivienda, muy por encima del 30% que la OMS considera el umbral de la asequibilidad.", "analisis": "本文中该词指住房价格处于居民收入可承受范围内的属性，即可负担性，世卫组织将住房支出占收入30%作为其衡量阈值。它由形容词asequible加抽象名词后缀-idad派生而来，常见搭配还有asequibilidad de servicios públicos，住房语境中不要泛解为“可获得性”。"
+        },
+        {
+          "w": "zonas tensionadas",
+          "m": "（住房）紧张区；租金管制区",
+          "ejemplo": "Solo Cataluña ha declarado formalmente zonas tensionadas hasta la fecha.",
+          "analisis": "行政术语，指被官方宣布为住房市场紧张、从而可启动租金上限等干预措施的区域。tensionada 源自 tensión（紧张）。常见搭配 declarar una zona tensionada（宣布为紧张区）、mercado tensionado（紧张市场）。出自西班牙住房法，是住房政策新闻的核心概念，B2 阅读需结合其法律含义理解。"
+        },
+        {
+          "w": "exención",
+          "m": "免除；豁免（尤指税费）",
+          "ejemplo": "Desde 2023, los propietarios que alquilan a precios asequibles pueden beneficiarse de una exención total del IRPF sobre esos ingresos.",
+          "analisis": "名词 exención 源自 eximir（免除），指免除某项义务，尤指税费减免。常见搭配 exención fiscal（税收豁免）、exención total/parcial（全额/部分免除）、estar exento de（被免除……）。文中指房东按可负担价格出租可享所得税全额免除；与 deducción（扣除额）不同，exención 是整体免除而非部分抵扣。"
+        },
+        {
+          "w": "hipotecar",
+          "m": "抵押；使承担长期负担",
+          "ejemplo": "\"Estamos hipotecando el futuro de toda una generación\", sentencia Rodríguez.",
+          "analisis": "动词 hipotecar 本义「以房产作抵押」，由 hipoteca（抵押贷款）派生。文中用其比喻义 hipotecar el futuro（抵押未来），指当下决策使未来背上沉重代价。常见搭配 hipotecar la vivienda（抵押住房）、hipotecar el futuro de una generación（透支一代人的未来）。新闻评论中比喻用法高频，B2 需识别其引申义。"
         }
       ],
       "quiz": [

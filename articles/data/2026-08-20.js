@@ -91,22 +91,22 @@ window.WORDS = [
     tip: "<b>prórroga</b> = 延期。<b>prorrogar</b> = 延长。<b>ampliación</b> = 扩大/延期。<b>plazo</b> (m.) = 期限。B2 正式语体高频词。"
   },
   {
-    lema: "descarbonización",
-    ipa: "[des.kaɾ.βo.ni.θaˈθjon]",
-    pos: "f.",
-    significado: "脱碳（减少或消除碳排放的过程）",
-    ejemplo_es: "La descarbonización de la economía es uno de los grandes objetivos de la Unión Europea.",
-    ejemplo_zh: "经济脱碳是欧盟的重大目标之一。",
-    tip: "<b>descarbonización</b> = 脱碳。<b>des-</b> 前缀 = 去除。<b>carbono</b> = 碳。<b>emisiones de CO₂</b> = 二氧化碳排放。B2 学术/环境词汇。"
+    lema: "incentivo",
+    ipa: "[in.θenˈti.βo]",
+    pos: "m.",
+    significado: "激励；补贴措施（鼓励某种行为的政策优惠）",
+    ejemplo_es: "En aquella primera convocatoria, la línea de incentivos que recibió más subvención fue la agrivoltaica con almacenamiento, con 77,1 millones de euros para 62 proyectos agrivoltaicos.",
+    ejemplo_zh: "在第一轮征集中，获得补贴最多的激励方向是带储能的农光互补项目，62 个项目共获得 7710 万欧元。",
+    tip: "\u003Cb\u003Eincentivo\u003C/b\u003E 泛指各类激励，\u003Cb\u003Esubvención\u003C/b\u003E 专指政府补贴金。\u003Cb\u003Eincentivar\u003C/b\u003E = 激励、鼓励。B2 能源政策话题高频。"
   },
   {
-    lema: "apagón",
-    ipa: "[a.paˈɣon]",
+    lema: "cierre",
+    ipa: "[ˈθje.re]",
     pos: "m.",
-    significado: "停电；大停电（电力供应中断）",
-    ejemplo_es: "El apagón masivo del año pasado reabrió el debate sobre la seguridad del sistema eléctrico.",
-    ejemplo_zh: "去年的大规模停电重新引发了关于电力系统安全的辩论。",
-    tip: "<b>apagón</b> = 停电。<b>apagar</b> = 关掉。<b>corte de luz</b> = 断电。<b>suministro eléctrico</b> = 电力供应。B2 时事高频词。"
+    significado: "关闭；关停（设施或机构停止运营）",
+    ejemplo_es: "El Ejecutivo asegura que el impacto es limitado y que la hoja de ruta de cierres no cambia, pero lo cierto es que el primero de ellos se aplaza.",
+    ejemplo_zh: "政府保证影响有限、关停路线图不变，但事实是其中第一座（核电站）的关闭被推迟了。",
+    tip: "\u003Cb\u003Ecierre\u003C/b\u003E（名词）→ \u003Cb\u003Ecerrar\u003C/b\u003E（动词，e→ie）。\u003Cb\u003Ehoja de ruta de cierres\u003C/b\u003E = 关停路线图。\u003Cb\u003Ecierre definitivo\u003C/b\u003E = 永久关闭。B1-B2 高频。"
   },
   {
     lema: "exposición",
@@ -127,13 +127,13 @@ window.WORDS = [
     tip: "<b>coalición</b> = 联盟/联合政府。<b>coalición de Gobierno</b> = 执政联盟。<b>socio</b> = 伙伴/盟党。<b>partido</b> = 政党。B2 政治语汇。"
   },
   {
-    lema: "viabilidad",
-    ipa: "[bja.βi.liˈðað]",
-    pos: "f.",
-    significado: "可行性；可持续性（能否实现或维持）",
-    ejemplo_es: "Los expertos debaten sobre la viabilidad económica de prolongar las centrales nucleares.",
-    ejemplo_zh: "专家们正在争论延长核电站运行的经济可行性。",
-    tip: "<b>viabilidad</b> = 可行性。<b>viable</b> = 可行的。<b>inviable</b> = 不可行的。<b>factible</b> = 可行的（同义词）。B2 学术写作高频词。"
+    lema: "reactor",
+    ipa: "[re.akˈtoɾ]",
+    pos: "m.",
+    significado: "反应堆（核电站中产生核反应的核心装置）",
+    ejemplo_es: "La instalación, que produce en sus dos reactores en torno al 7% de la energía eléctrica que consume España, seguirá operativa durante tres años más.",
+    ejemplo_zh: "这座（核电站）设施拥有两座反应堆，发电量约占西班牙用电量的 7%，将再运行三年。",
+    tip: "\u003Cb\u003Ereactor nuclear\u003C/b\u003E = 核反应堆。\u003Cb\u003Ecentral nuclear\u003C/b\u003E（核电站）由一至数座 reactor 组成。B2 能源话题用词。"
   }
 ];
 window.ARTICLES = {
@@ -183,24 +183,24 @@ window.ARTICLES = {
     "dele": "A1 考点：<b>陈述式现在时</b> — 全文以规则动词（mirar, meter, preparar, revisar）和少量不规则动词（hacer→hace, decir→dice, querer→quiere, ir→va）为主。<b>自复动词</b>（se acuestan）表示“上床睡觉”。<b>直接引语</b>用破折号引导对话。<b>时间表达</b>（por la tarde, a las seis, por la noche, mañana）。<b>hay/hace</b> 表示存在与天气（hace mucho calor）。<b>祈使句</b>（no olvides, mira）。<b>物主形容词</b>（mi, mis）。<b>si</b> 引导条件句（si salimos...）。",
     "hardWords": [
       {
-        "w": "maleta",
-        "m": "行李箱"
+        "w": "bañadores",
+        "m": "泳裤；泳装（bañador 的复数）", "ejemplo": "Mete ropa ligera, toallas, protector solar y los bañadores de los niños.", "analisis": "名词，阳性。指游泳时穿的泳裤/泳装，词根是 bañarse（洗澡、游泳）。本文去海滩要带 «los bañadores de los niños»，即孩子们的泳衣。"
       },
       {
-        "w": "vacaciones",
-        "m": "假期"
+        "w": "bocadillos",
+        "m": "三明治（bocadillo 的复数，西班牙长棍面包夹馅）", "ejemplo": "Carmen prepara bocadillos y una botella grande de agua para el viaje.", "analisis": "名词，阳性。西班牙的 bocadillo 是用法棍类长面包夹火腿、奶酪等的三明治，与拉美的 sándwich 不完全同形。本文 «prepara bocadillos» 是出行前做三明治。"
       },
       {
         "w": "carretera",
-        "m": "公路"
+        "m": "公路", "ejemplo": "Quiere ir a la playa, pero la carretera está muy llena en agosto.", "analisis": "carretera是阴性名词，词义为公路，本文中泛指公路，原文用la carretera está muy llena描述八月公路十分拥堵的状态。常见搭配还有carretera de peaje（收费公路），学习者易和表示城市街道的calle混淆，要注意使用场景的区别。"
       },
       {
         "w": "protector solar",
-        "m": "防晒霜"
+        "m": "防晒霜", "ejemplo": "Mete ropa ligera, toallas, protector solar y los bañadores de los niños.", "analisis": "protector solar是阳性名词短语，意思是防晒霜，本文中指Carmen收拾度假行李时放进去的防晒用品。它由表防护物的protector（源自动词proteger，意为保护）和表太阳的solar组成，常见搭配还有protector solar de factor alto（高倍防晒霜），注意别漏了solar导致语义不清。"
       },
       {
         "w": "bañador",
-        "m": "泳衣"
+        "m": "泳衣", "ejemplo": "Mete ropa ligera, toallas, protector solar y los bañadores de los niños.", "analisis": "bañador是阳性名词，意思是泳衣，本文里用的是复数形式bañadores，对应原文los bañadores de los niños，指Carmen给孩子们准备的泳衣。该词源自表示洗浴、游泳的动词bañar，部分西语地区也用traje de baño表示相同含义，使用时要注意单复数变形规则。"
       }
     ],
     "quiz": [
@@ -313,23 +313,23 @@ window.ARTICLES = {
     "hardWords": [
       {
         "w": "feria",
-        "m": "集市；庙会"
+        "m": "集市；庙会", "ejemplo": "En Málaga, la feria empieza a mediados de agosto y dura una semana.", "analisis": "该词在本文语境中指马拉加八月节庆活动（西班牙地方节庆期间的节庆活动整体）。它源自拉丁语表“假日、节庆日”的feria，常见搭配有feria de día、feria de noche、recinto ferial，学习者需注意它并非仅指普通商业集市，节庆语境下多附带游乐、餐饮等活动属性。"
       },
       {
         "w": "casetas",
-        "m": "帐篷（节庆摊位）"
+        "m": "帐篷（节庆摊位）", "ejemplo": "Las calles se llenan de luces, casetas y gente que baila.", "analisis": "casetas是阴性名词caseta的复数形式，本文语境中指西班牙节庆期间街道上设置的临时节庆摊位帐篷，供参与者聚会、消费使用。该词指代小型临时建筑，常见搭配为caseta de feria，学习者注意不要和表示“房子”的casa混淆，也不要直译为普通固定房屋。"
       },
       {
         "w": "fuegos artificiales",
-        "m": "烟花"
+        "m": "烟花", "ejemplo": "Durante las fiestas hay conciertos al aire libre, fuegos artificiales, competiciones deportivas y juegos tradicionales vascos.", "analisis": "这是西语常用固定复数短语，字面可理解为“人工火焰”，本文语境中指节庆活动里燃放的烟花，是西班牙八月节庆的经典活动项目。它通常仅以复数形式出现，常见搭配有lanzar fuegos artificiales，学习者注意不要直译为“人工火”，也避免误用单数形式。"
       },
       {
         "w": "desfile",
-        "m": "游行"
+        "m": "游行", "ejemplo": "Las familias salen a la calle para comer juntas, ver los desfiles y disfrutar del buen ambiente.", "analisis": "desfile是阳性名词，本文中用复数形式desfiles，语境指西班牙八月节庆期间举办的街头游行活动，是当地居民节庆期间的常规观赏项目。该词来自动词desfilar（列队行进），常见搭配有desfile de carnaval，学习者需注意它是阳性名词，不要搭配错误的阴性冠词。"
       },
       {
         "w": "reserva",
-        "m": "预订"
+        "m": "预订", "ejemplo": "Las reservas de hoteles suben mucho en estas fechas.", "analisis": "reserva是阴性名词，本文中用复数形式reservas，语境指八月西班牙节庆期间的酒店预订量，因游客大量到访而出现大幅上涨。该词来自动词reservar（预订、预留），常见搭配有reserva de hotel，学习者需注意它还有“储备、自然保护区”等义项，不要和本文语境混淆。"
       }
     ],
     "quiz": [
@@ -472,34 +472,16 @@ window.ARTICLES = {
     ],
     "dele": "B1 考点：<b>陈述式过去时与现在完成时</b>（fue publicado, recibió, asignó, ha puesto en marcha）— 叙述已完成的动作与持续至今的结果。<b>被动结构</b>（son subvencionables, se divide, se tendrán en cuenta）。<b>数据与百分比的表达</b>（202,5 millones, 368,5 millones, 148,5 millones, 70%, 19 gigavatios, 4 metros）。<b>目的与结果从句</b>（de modo que + 虚拟式：de modo que los cultivos puedan seguir creciendo）。<b>关系从句</b>（proyectos que incorporaban...; una tecnología que permite...）。<b>无人称与泛指结构</b>（se considera primordial, se trata de）。<b>机构与计划名称</b>（IDAE, PNIEC, REPowerEU, Next Generation）。",
     "hardWords": [
-      {
-        "w": "subvención",
-        "m": "补贴；补助",
-        "ejemplo": "Estas subvenciones forman parte del programa RENOINN 2.",
-        "analisis": "源自拉丁语 subventio（援助），词根 sub-（在下）+ venire（来），指“从上级/公共机构下达的资金援助”。常见搭配 conceder/otorgar una subvención（发放补贴）、solicitar una subvención（申请补贴）、subvención pública（公共补助）。在 B1 经济类阅读中常与 ayuda、financiación、préstamo 并列考查辨析：subvención 通常无需偿还，préstamo 需偿还。语境义：本文中指政府用公共资金支持能源项目。"
-      },
-      {
-        "w": "almacenamiento",
-        "m": "储存；蓄能",
-        "ejemplo": "incorporarán 2.320,72 megavatios-hora de capacidad de almacenamiento de energía.",
-        "analisis": "由动词 almacenar（储存）+ 名词后缀 -miento 构成，词根为 almacén（仓库，源自阿拉伯语 al-maḫzan）。常见搭配 almacenamiento de energía（储能）、capacidad de almacenamiento（储存容量）、almacenamiento de datos（数据存储）。语法上为阳性名词（el almacenamiento）。语境义：本文特指“电力蓄能”，而非普通仓储。DELE B1 常考查其在能源/科技语境中的专业含义。"
-      },
-      {
+                  {
         "w": "agrivoltaico",
         "m": "农业光伏的",
-        "ejemplo": "234 millones de euros se destinó a 118 proyectos agrivoltaicos.",
+        "ejemplo": "Entre los proyectos subvencionables destaca la agrivoltaica, que permite un uso simultáneo del suelo: los paneles se colocan sobre los cultivos, de modo que la tierra produce a la vez alimentos y electricidad, una fórmula con muy buena acogida en los últimos años.",
         "analisis": "复合词，由 agri-（农业，源自拉丁语 ager“田地”）+ voltaico（光伏的，源自意大利物理学家 Volta 伏特）构成，指“农业与光伏发电结合”。这是近年能源转型领域的新词，DELE 阅读中常以学术新词形式出现。语境义：本文指在农田上方架设太阳能板，实现“板上发电、板下种田”。搭配 instalación agrivoltaica、parque agrivoltaico。"
       },
-      {
-        "w": "autoconsumo",
-        "m": "自发自用；自用",
-        "ejemplo": "El autoconsumo colectivo también recibió un fuerte impulso.",
-        "analisis": "由前缀 auto-（自己）+ consumo（消费）构成，指“自己生产并消费（能源）”。常见搭配 autoconsumo fotovoltaico（光伏自用）、autoconsumo colectivo（集体自用）、autoconsumo individual（个人自用）。语法上为阳性名词。语境义：本文指社区/家庭自建光伏设施自发电自用。DELE B1 考查其与 consumo（消费）、autonomía（自主）的词义区分。"
-      },
-      {
+            {
         "w": "embalse",
         "m": "水库；蓄水",
-        "ejemplo": "la mayoría ubicados en embalses de riego agrícola.",
+        "ejemplo": "La fotovoltaica flotante, por su parte, se instala en espacios artificiales como embalses, balsas de riego o antiguas explotaciones mineras, aprovechando superficies acuáticas que no compiten con el suelo agrícola ni con la actividad productiva del territorio donde se ubican.",
         "analisis": "源自动词 embalsar（筑坝蓄水），词根 balso 与水坝相关。常见搭配 embalse de riego（灌溉水库）、construir un embalse（建水库）、nivel del embalse（水库水位）。语法上为阳性名词，注意与 embalsar（蓄水）区分。语境义：本文指农业灌溉用水库，用于在其上安装漂浮太阳能板。易混淆词：presa（大坝，指建筑本身）vs embalse（水库，指蓄水的水体）。"
       },
       {
@@ -511,7 +493,7 @@ window.ARTICLES = {
       {
         "w": "fotovoltaica",
         "m": "光伏的（太阳能发电）",
-        "ejemplo": "en su mayoría fotovoltaica, al sistema eléctrico español.",
+        "ejemplo": "Estas iniciativas de la primera edición prevén aportar al sistema eléctrico 299,6 megavatios de generación, mayoritariamente fotovoltaica, así como 351,6 megavatios-hora de capacidad de almacenamiento, una cifra que refleja la apuesta decidida por la energía solar en el conjunto del país.",
         "analisis": "由 foto-（光，源自希腊语 phōs）+ voltaica（伏打的）构成，指“利用光能直接发电”。常见搭配 energía fotovoltaica（光伏能源）、panel fotovoltaico（光伏板）、planta fotovoltaica（光伏电站）。这是能源领域的专业形容词。语境义：本文指西班牙新增的可再生发电能力“大部分是光伏”。DELE B1 科技阅读高频词，常与 solar（太阳能的）、térmica（热力的）辨析。"
       },
       {
@@ -524,13 +506,19 @@ window.ARTICLES = {
         "w": "infraestructura",
         "m": "基础设施",
         "ejemplo": "integran energías renovables en infraestructuras ya existentes.",
-        "analisis": "由前缀 infra-（在下、基础）+ estructura（结构）构成，指“支撑经济/社会运转的基础设施”。常见搭配 infraestructura energética（能源基础设施）、infraestructuras públicas（公共基础设施）、construir infraestructuras（建设基础设施）。语法上为阴性名词。语境义：本文指污水处理厂、旧矿区等“现有基础设施”，在其上整合可再生能源。DELE B1 经济/城市话题高频词。"
+        "analisis": "由前缀 infra-（在下、基础）+ estructura（结构）构成，指“支撑经济/社会运转的基础设施”。常见搭配 infraestructura energética（能源基础设施）、infraestructuras públicas（公共基础设施）、construir infraestructuras（建设基础设施）。语法上为阴性名词。语境义：本文指第五条资助线中将可再生能源整合进现有基础设施这一类别。DELE B1 经济/城市话题高频词。"
       },
       {
         "w": "vulnerable",
         "m": "弱势的；易受伤害的",
-        "ejemplo": "beneficiarán a más de 9.000 consumidores vulnerables.",
+        "ejemplo": "La convocatoria impulsa también el autoconsumo colectivo con participación de consumidores vulnerables.",
         "analisis": "源自拉丁语 vulnerabilis（可受伤的），词根 vulnus（伤口）。常见搭配 consumidores vulnerables（弱势消费者）、grupos vulnerables（弱势群体）、situación vulnerable（脆弱的处境）。语法上为形容词，阴阳同形（vulnerable）。语境义：本文指“经济上脆弱的能源消费者”，即难以负担电费的人群。DELE B1 社会议题常考，与 pobre（贫穷）、desfavorecido（处于不利地位的）辨析。"
+      },
+      {
+        "w": "subvencionable",
+        "m": "可获补贴的；符合补贴条件的",
+        "ejemplo": "Por último, también son subvencionables las instalaciones de bombas de calor renovables, una tecnología que permite avanzar en la electrificación de los procesos térmicos con fuentes renovables y que contribuye de forma directa a reducir las emisiones de los edificios.",
+        "analisis": "形容词，由 subvención（补贴）+ 后缀 -ble（可……的）构成，指符合官方补贴申请条件的（项目、投资或支出）。常见搭配 gastos subvencionables（可补贴开支）、proyectos subvencionables（可补贴项目）。是西班牙与欧盟资助文本的程式化用词，文中多次修饰 inversiones 与 proyectos，B1 阅读抓住「能拿补贴」这一核心义即可。"
       }
     ],
     "quiz": [
@@ -723,13 +711,7 @@ window.ARTICLES = {
         "ejemplo": "El Gobierno ha dado una patada hacia adelante con la prórroga.",
         "analisis": "字面义为“向前踢一脚”，是西班牙语中表示“把难题推迟到以后、逃避当下解决”的惯用表达。常见搭配 dar una patada hacia adelante（把问题往后拖）。语境义：本文指政府用延期的方式回避了核电站关闭这一棘手决定，把它推给下一届政府。DELE B2 常考这类习语/惯用表达的语境义，不能按字面理解。"
       },
-      {
-        "w": "prórroga",
-        "m": "延期；展期",
-        "ejemplo": "la prórroga de la central nuclear de Almaraz.",
-        "analisis": "源自拉丁语 prorogare（延长），由 pro-（向前）+ rogare（请求）构成。常见搭配 prórroga de un contrato（合同延期）、conceder una prórroga（批准延期）、solicitar una prórroga（申请延期）。语法上为阴性名词。语境义：本文特指核电站运行许可的续期。DELE B2 常考其与 ampliación、extensión 的辨析：prórroga 侧重“期限届满前的续期”。"
-      },
-      {
+            {
         "w": "clausura",
         "m": "关闭；停运",
         "ejemplo": "se incumple el calendario de clausura pactado.",
@@ -747,19 +729,7 @@ window.ARTICLES = {
         "ejemplo": "el escenario geopolítico actual ha generado “una volatilidad de precios”.",
         "analisis": "源自拉丁语 volatilis（会飞的、易变的），词根 volare（飞）。指“价格或市场剧烈、频繁变动的特性”。常见搭配 volatilidad de precios（价格波动）、volatilidad del mercado（市场波动）、alta volatilidad（高波动性）。语境义：本文指中东局势导致的能源价格剧烈波动，是政府为延期辩护的核心论据。DELE B2 经济类阅读高频词。"
       },
-      {
-        "w": "exposición",
-        "m": "暴露；风险敞口",
-        "ejemplo": "moderar la exposición de los consumidores a unos picos de precios.",
-        "analisis": "源自拉丁语 expositio，由 ex-（向外）+ ponere（放置）构成。一词多义：①暴露（exposición al sol）②风险敞口（exposición al riesgo，金融/能源语境）③展览（exposición de arte）。语境义：本文取“风险敞口”这一专业义，指消费者面临价格飙升风险的程度。DELE B2 常考多义辨析。易混淆词：exposición vs explosión（爆炸，词形相近）。"
-      },
-      {
-        "w": "coalición",
-        "m": "联盟；联合政府",
-        "ejemplo": "el calendario pactado entre los socios de la coalición del Gobierno.",
-        "analisis": "源自拉丁语 coalitio（联合）。指“政党为共同执政组成的联盟”。常见搭配 coalición de Gobierno（执政联盟）、socio de coalición（联盟伙伴）、formar una coalición（组建联盟）。语法上为阴性名词。语境义：本文指西班牙 PSOE 与 Sumar 组成的左翼执政联盟。DELE B2 政治语篇常考，与 alianza（同盟）、pacto（协议）辨析。"
-      },
-      {
+                  {
         "w": "discrepancia",
         "m": "分歧；不一致",
         "ejemplo": "este asunto ha generado una clara discrepancia entre la dirección nacional y la regional.",
@@ -772,10 +742,16 @@ window.ARTICLES = {
         "analisis": "由前缀 des-（去除）+ comprimir（压缩）构成，本义“减压”，引申为“缓解紧张/压力”。常见搭配 descomprimir la situación（缓解局势）、descomprimir la tensión（缓解紧张）、descomprimir un archivo（解压文件，计算机义）。语境义：本文用比喻义，指核电站延期能“缓解” PSOE 在当地的选举困境。DELE B2 常考其引申义（政治/社会语境）vs 本义（技术语境）的区分。"
       },
       {
-        "w": "castigado",
-        "m": "受惩罚的；受重创的",
-        "ejemplo": "el PSOE en la región, castigado en las últimas elecciones autonómicas.",
-        "analisis": "源自动词 castigar（惩罚，源自拉丁语 castigare），此处用过去分词作形容词，指“在选举中遭受挫败、被选民惩罚”。常见搭配 partido castigado（受挫的政党）、castigar en las urnas（在投票中惩罚）、castigo electoral（选举惩罚）。语境义：本文指 PSOE 在埃斯特雷马杜拉自治区选举中得票大跌、被选民“惩罚”。DELE B2 政治语篇常考 castigado 的比喻义（非字面“体罚”）。"
+        "w": "coyuntural",
+        "m": "时局性的；临时应景的",
+        "ejemplo": "Según el Gobierno, “la prórroga, coyuntural, puede contribuir a moderar la exposición de los consumidores a unos picos de precios de los combustibles fósiles no previstos anteriormente”, un argumento que el Ejecutivo defiende tras años de discusiones con las compañías eléctricas.",
+        "analisis": "形容词，源自 coyuntura（局势、时局）。指因应当下局势而采取的、非长久之计的。本文政府称延寿是 «la prórroga, coyuntural»，即\"这次延期是因时制宜的临时之举\"。"
+      },
+      {
+        "w": "permitirse el lujo",
+        "m": "负担得起；有条件（做某事）",
+        "ejemplo": "“España no puede permitirse el lujo de cerrar las nucleares”, aseguraba hace tan solo un par de meses el consejero delegado de Iberdrola España, Mario Ruiz-Tagle, en una declaración que resume la posición de las grandes eléctricas ante el debate nuclear.",
+        "analisis": "固定短语，lujo 本义「奢侈」，permitirse el lujo de 做某事指「有足够的条件去做某事」，常用于否定句表示承担不起某种代价。常见搭配 no poder permitirse el lujo de（承担不起……）。文中 «España no puede permitirse el lujo de cerrar las nucleares» 并非谈奢侈，而是断言关闭核电站的代价不可承受，B2 需识别其修辞用法。"
       }
     ],
     "quiz": [
@@ -872,8 +848,8 @@ window.ARTICLES = {
           "La energía nuclear dejará de usarse en 2026."
         ],
         "ans": 1,
-        "es": "Hay que integrar los párrafos 1, 4, 5, 8-10 y 20: la decisión se describe como “una patada hacia adelante”, el cierre queda para “una nueva legislatura”, y hay conflicto entre Gobierno, PP, PSOE regional, Sumar, eléctricas y plataformas locales. La conclusión es que se trata de un conflicto abierto y trasladado al futuro.",
-        "zh": "需综合第 1、4、5、8-10、20 段：决定被描述为“把问题往后踢”，关闭被推到“新一届议会任期”，且政府、人民党、地区工人社会党、苏马尔党、电力公司和地方平台之间存在冲突。结论是这是一个悬而未决、被推迟到未来的深层政治经济领土冲突，故选 B。此题考查跨段落综合。"
+        "es": "Hay que integrar los párrafos 1, 3, 4, 5, 8-10 y 20: la decisión se describe como “una patada hacia adelante”, el cierre queda para “una nueva legislatura”, y hay conflicto entre Gobierno, PP, PSOE regional, Sumar, eléctricas y plataformas locales. La conclusión es que se trata de un conflicto abierto y trasladado al futuro.",
+        "zh": "需综合第 1、3、4、5、8-10、20 段：决定被描述为“把问题往后踢”，关闭被推到“新一届议会任期”，且政府、人民党、地区工人社会党、苏马尔党、电力公司和地方平台之间存在冲突。结论是这是一个悬而未决、被推迟到未来的深层政治经济领土冲突，故选 B。此题考查跨段落综合。"
       }
     ]
   }
