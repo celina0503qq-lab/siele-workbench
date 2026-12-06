@@ -288,7 +288,7 @@ window.ARTICLES = {
       },
       {
         "es": "Ir de tapas, o tapear, es una costumbre social muy arraigada: los amigos pasan de bar en bar probando distintas especialidades.",
-        "zh": "去吃塔帕斯（tapear）是一种根深蒂固的社交习惯：朋友们一家酒吧接一家酒吧地品尝不同的特色小吃。"
+        "zh": "去吃塔帕斯（或称 tapear）是一种根深蒂固的社交习惯：朋友们一家酒吧接一家酒吧地品尝不同的特色小吃。"
       },
       {
         "es": "En muchos bares, la tapa se sirve gratis con la bebida, sobre todo en el sur y en el centro de España.",
@@ -457,7 +457,7 @@ window.ARTICLES = {
       },
       {
         "es": "El sector reclama, no obstante, herramientas para evitar los vaivenes bruscos del mercado. Las organizaciones agrarias piden mecanismos de autorregulación que permitan retirar aceite del mercado en momentos de sobreoferta y sostener así unos precios dignos para el agricultor.",
-        "zh": "不过，该行业要求拥有避免市场剧烈波动的工具。农业组织呼吁建立自律机制，以便在供过于求时从市场撤出部分橄榄油，从而为农民维持合理价格。"
+        "zh": "不过，该行业要求拥有避免市场剧烈波动的工具。农业组织呼吁建立自律机制，以便在供过于求时从市场撤出橄榄油，从而为农民维持合理价格。"
       },
       {
         "es": "La innovación también se abre paso en el olivar, desde el riego por goteo hasta la recolección mecanizada y la agricultura de precisión. Estas técnicas buscan hacer más eficiente el uso del agua y reducir los costes de producción en un cultivo tradicionalmente muy ligado al secano.",
@@ -576,7 +576,7 @@ window.ARTICLES = {
         ],
         "ans": 1,
         "es": "El párrafo 5 dice: \"las altas temperaturas del verano en las principales zonas productoras moderaron esas expectativas\". La respuesta correcta es B.",
-        "zh": "第 5 段说：\"las altas temperaturas del verano... moderaron esas expectativas\"（夏季高温压低了预期），故选 B。"
+        "zh": "第 5 段说：\"las altas temperaturas del verano en las principales zonas productoras moderaron esas expectativas\"（主要产区夏季的高温压低了这些预期），故选 B。"
       },
       {
         "q": "¿Qué tipo de datos son los publicados por el Ministerio, según el texto?",
@@ -612,7 +612,7 @@ window.ARTICLES = {
         ],
         "ans": 1,
         "es": "El párrafo 13 dice: \"La sequía de los últimos años puso en jaque al sector y disparó los precios del aceite\". La respuesta correcta es B.",
-        "zh": "第 13 段说：\"La sequía... disparó los precios del aceite\"（干旱推高了橄榄油价格），故选 B。此题考查推理判断。"
+        "zh": "第 13 段说：\"La sequía de los últimos años puso en jaque al sector y disparó los precios del aceite\"（近年干旱使行业陷入困境并推高了橄榄油价格），故选 B。此题考查推理判断。"
       },
       {
         "q": "¿Qué conclusión general se extrae sobre la campaña que comienza?",
@@ -684,7 +684,7 @@ window.ARTICLES = {
       },
       {
         "es": "El debate se complica porque el SMI ya es, en algunas regiones, el salario más frecuente entre los trabajadores. Esto significa que pequeños incrementos porcentuales se traducen en efectos muy visibles sobre la nómina de cientos de miles de personas, pero también sobre los costes laborales de las empresas.",
-        "zh": "争论之所以复杂，是因为在某些地区，最低工资已是劳动者中最常见的工资水平。这意味着哪怕是微小的百分比涨幅，也会对成千上万人的工资单以及企业的用工成本产生非常明显的影响。"
+        "zh": "争论之所以复杂，是因为在某些地区，最低工资已是劳动者中最常见的工资水平。这意味着哪怕是微小的百分比涨幅，也会对数十万人的工资单以及企业的用工成本产生非常明显的影响。"
       },
       {
         "es": "La negociación se enmarca en un contexto de desaceleración económica y de presión sobre los márgenes empresariales. La patronal insiste en que no es el momento de subir costes, mientras que los sindicatos replican que la inflación acumulada hace imprescindible una mejora sustancial del salario mínimo.",
@@ -830,8 +830,8 @@ window.ARTICLES = {
           "Por la jornada laboral"
         ],
         "ans": 1,
-        "es": "El párrafo 10 dice: \"El Ministerio de Hacienda defiende que el SMI empiece a tributar... mientras que el Ministerio de Trabajo se resiste\". La respuesta correcta es B.",
-        "zh": "第 10 段说：\"El Ministerio de Hacienda defiende que el SMI empiece a tributar... mientras que el Ministerio de Trabajo se resiste\"（财政部主张征税，劳工部反对），故选 B。此题考查观点辨析。"
+        "es": "El párrafo 10 dice: \"El Ministerio de Hacienda defiende que el SMI empiece a tributar para ampliar la base imponible, mientras que el Ministerio de Trabajo se resiste a que los perceptores pierdan parte de la subida\". La respuesta correcta es B.",
+        "zh": "第 10 段说：\"El Ministerio de Hacienda defiende que el SMI empiece a tributar para ampliar la base imponible, mientras que el Ministerio de Trabajo se resiste a que los perceptores pierdan parte de la subida\"（财政部主张SMI开始纳税以扩大税基，而劳工部反对让领取者失去部分涨幅），故选 B。此题考查观点辨析。"
       },
       {
         "q": "¿Qué implica la diferencia entre los dos escenarios de los expertos?",
@@ -842,8 +842,8 @@ window.ARTICLES = {
           "Que no hay negociación posible"
         ],
         "ans": 0,
-        "es": "El párrafo 5 dice: \"La diferencia entre ambos cálculos revela hasta qué punto el factor fiscal condiciona la cifra final\". La respuesta correcta es A.",
-        "zh": "第 5 段说：\"La diferencia... revela hasta qué punto el factor fiscal condiciona la cifra final\"（两个方案的差异揭示了税收因素对最终数字的影响），故选 A。此题考查推理判断。"
+        "es": "El párrafo 5 dice: \"Esa horquilla revela hasta qué punto el factor fiscal condiciona la cifra final\". La respuesta correcta es A.",
+        "zh": "第 5 段说：\"Esa horquilla revela hasta qué punto el factor fiscal condiciona la cifra final\"（这一区间揭示出税收因素在多大程度上影响最终数字），故选 A。此题考查推理判断。"
       },
       {
         "q": "¿Qué significa la palabra horquilla en el contexto del texto?",
