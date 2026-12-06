@@ -220,8 +220,8 @@ window.ARTICLES = {
         "q": "\u00BFPor qu\u00E9 son especiales los domingos seg\u00FAn el texto?",
         "opts": ["Porque no hay trabajo", "Porque toda la familia come y habla junta", "Porque la abuela cocina", "Porque es un d\u00EDa de fiesta"],
         "ans": 1,
-        "es": "Los domingos son as\u00ED: comer, hablar y estar juntos. (\u6700\u540E\u4E00\u6BB5)",
-        "zh": "\u661F\u671F\u5929\u7279\u6B8A\u662F\u56E0\u4E3A\u5168\u5BB6\u5728\u4E00\u8D77\u5403\u996D\u804A\u5929\u3002"
+        "es": "Los domingos son as\u00ED: comer, hablar y estar juntos. (\u7B2C\u5341\u6BB5)",
+        "zh": "\u661F\u671F\u5929\u7279\u6B8A\u662F\u56E0\u4E3A\u5168\u5BB6\u5728\u4E00\u8D77\u5403\u996D\u804A\u5929\u3002\uFF08\u7B2C\u5341\u6BB5\uFF09"
       }
     ]
   },
@@ -261,7 +261,7 @@ window.ARTICLES = {
       },
       {
         "es": "La dieta mediterr\u00E1nea fue declarada Patrimonio Cultural Inmaterial de la Humanidad por la UNESCO en 2010, junto con Espa\u00F1a, Italia, Grecia y Marruecos.",
-        "zh": "\u5730\u4E2D\u6D77\u996E\u98DF\u4E8E2010\u5E74\u88AB\u8054\u5408\u56FD\u6559\u79D1\u6587\u7EC4\u7EC7\u5217\u4E3A\u975E\u7269\u8D28\u6587\u5316\u9057\u4EA7\uFF0C\u6DB5\u76D6\u897F\u73ED\u7259\u3001\u610F\u5927\u5229\u3001\u5E0C\u814A\u548C\u6469\u6D1B\u54E5\u3002"
+        "zh": "\u5730\u4E2D\u6D77\u996E\u98DF\u4E8E2010\u5E74\u88AB\u8054\u5408\u56FD\u6559\u79D1\u6587\u7EC4\u7EC7\u5217\u4E3A\u975E\u7269\u8D28\u6587\u5316\u9057\u4EA7\uFF0C\u8FD9\u662F\u4E0E\u897F\u73ED\u7259\u3001\u610F\u5927\u5229\u3001\u5E0C\u814A\u548C\u6469\u6D1B\u54E5\u5171\u540C\u7533\u62A5\u7684\u3002"
       },
       {
         "es": "Proteger el olivo y la cocina tradicional no solo es importante para la salud, sino tambi\u00E9n para conservar una cultura de miles de a\u00F1os.",
@@ -281,11 +281,11 @@ window.ARTICLES = {
         "q": "\u00BFCu\u00E1nto tiempo hace que se cultiva el olivo?",
         "opts": ["M\u00E1s de 1.000 a\u00F1os", "M\u00E1s de 3.000 a\u00F1os", "M\u00E1s de 6.000 a\u00F1os", "M\u00E1s de 10.000 a\u00F1os"],
         "ans": 2,
-        "es": "Se cultiva desde hace m\u00E1s de 6.000 a\u00F1os. (\u7B2C\u4E00\u6BB5)",
+        "es": "Se cultiva desde hace m\u00E1s de 6.000 a\u00F1os. (p\u00E1rrafo 1)",
         "zh": "\u6A44\u6984\u6811\u5DF2\u88AB\u79CD\u690D\u8D85\u8FC76000\u5E74\u3002"
       },
       {
-        "q": "\u00BFCu\u00E1l es la regi\u00F3n productora de aceite de oliva m\u00E1s importante de Espa\u00F1a seg\u00FAn el texto?",
+        "q": "\u00BFCu\u00E1les son las principales regiones productoras de aceite de oliva de Espa\u00F1a seg\u00FAn el texto?",
         "opts": ["Catalu\u00F1a", "Galicia", "Andaluc\u00EDa", "Pa\u00EDs Vasco"],
         "ans": 2,
         "es": "Las principales regiones productoras son Andaluc\u00EDa, Castilla-La Mancha y Extremadura. (\u7B2C\u4E8C\u6BB5)",
@@ -370,11 +370,11 @@ window.ARTICLES = {
       },
       {
         "es": "No obstante, no todos los expertos est\u00E1n de acuerdo. El pediatra Berni Canani teme que imponer restricciones alimentarias a los adolescentes podr\u00EDa aumentar el riesgo de trastornos alimentarios, como la anorexia y la dismorfia corporal.",
-        "zh": "\u7136\u800C\uFF0C\u5E76\u975E\u6240\u6709\u4E13\u5BB6\u90FD\u8D5E\u540C\u3002\u513F\u79D1\u533B\u751F\u8D1D\u5C3C\u00B7\u5361\u7EB3\u5C3C\u62C5\u5FC3\uFF0C\u5BF9\u9752\u5C11\u5E74\u65BD\u52A0\u996E\u98DF\u9650\u5236\u53EF\u80FD\u589E\u52A0\u8FDB\u98DF\u969C\u7887\u3001\u53AD\u98DF\u75C7\u548C\u8EAB\u4F53\u7578\u5F62\u6050\u60E7\u75C7\u7684\u98CE\u9669\u3002"
+        "zh": "\u7136\u800C\uFF0C\u5E76\u975E\u6240\u6709\u4E13\u5BB6\u90FD\u8D5E\u540C\u3002\u513F\u79D1\u533B\u751F\u8D1D\u5C3C\u00B7\u5361\u7EB3\u5C3C\u62C5\u5FC3\uFF0C\u5BF9\u9752\u5C11\u5E74\u65BD\u52A0\u996E\u98DF\u9650\u5236\u53EF\u80FD\u589E\u52A0\u8FDB\u98DF\u969C\u788D\u3001\u538C\u98DF\u75C7\u548C\u8EAB\u4F53\u7578\u5F62\u6050\u60E7\u75C7\u7684\u98CE\u9669\u3002"
       },
       {
         "es": "Mientras tanto, la obesidad sigue siendo una epidemia mundial. Seg\u00FAn la OMS, m\u00E1s de mil millones de personas padecen obesidad en el mundo y la tasa de obesidad infantil se ha cuadruplicado desde 1990.",
-        "zh": "\u4E0E\u6B64\u540C\u65F6\uFF0C\u80A5\u80D6\u4ECD\u662F\u5168\u7403\u6D41\u884C\u75C5\u3002\u636E\u4E16\u536B\u7EC4\u7EC7\u6570\u636E\uFF0C\u5168\u7403\u8D85\u8FC710\u4EBF\u4EBA\u60A3\u80A5\u80D6\u75C7\uFF0C\u513F\u7AE5\u80A5\u80D6\u7387\u81EA1990\u5E74\u4EE5\u6765\u5DF2\u589E\u957F\u56DB\u500D\u3002"
+        "zh": "\u4E0E\u6B64\u540C\u65F6\uFF0C\u80A5\u80D6\u4ECD\u662F\u5168\u7403\u6D41\u884C\u75C5\u3002\u636E\u4E16\u536B\u7EC4\u7EC7\u6570\u636E\uFF0C\u5168\u7403\u8D85\u8FC710\u4EBF\u4EBA\u60A3\u80A5\u80D6\u75C7\uFF0C\u513F\u7AE5\u80A5\u80D6\u7387\u81EA1990\u5E74\u4EE5\u6765\u5DF2\u589E\u957F\u81F3\u539F\u6765\u7684\u56DB\u500D\u3002"
       }
     ],
     "dele": "B1 \u8003\u70B9\uFF1A<b>\u9648\u8FF0\u5F0F\u73B0\u5728\u5B8C\u6210\u65F6</b>(ha sido considerada, se ha perdido, se ha cuadruplicado)\uFF1B<b>\u8FC7\u53BB\u672A\u5B8C\u6210\u65F6</b>(llevaba, atend\u00EDa)\uFF1B<b>\u865A\u62DF\u5F0F\u73B0\u5728\u65F6</b>(para que los ni\u00F1os sean m\u00E1s activos)\uFF1B<b>\u6761\u4EF6\u5F0F</b>(podr\u00EDa aumentar)\uFF1B<b>\u88AB\u52A8\u6001</b>(fue dise\u00F1ado, se puede resumir)\uFF1B<b>\u539F\u56E0\u4ECE\u53E5</b>(ya que, porque)\uFF1B<b>\u6570\u636E\u5F15\u7528\u8868\u8FBE</b>(seg\u00FAn datos de, m\u00E1s del 40%, m\u00E1s de mil millones)\u3002",
@@ -395,7 +395,7 @@ window.ARTICLES = {
         "q": "Seg\u00FAn la OMS, \u00BFqu\u00E9 posici\u00F3n ocupan los ni\u00F1os italianos en cuanto a sobrepeso en Europa?",
         "opts": ["Los que menos sobrepeso tienen", "Est\u00E1n en la media europea", "Entre los que presentan mayores \u00EDndices", "No hay datos disponibles"],
         "ans": 2,
-        "es": "los ni\u00F1os italianos se encuentran entre los que presentan mayores \u00EDndices de sobrepeso de toda Europa. (\u7B2C\u4E8C\u6BB5)",
+        "es": "los ni\u00F1os italianos se encuentran entre los que presentan mayores \u00EDndices de sobrepeso de toda Europa. (p\u00E1rrafo 2)",
         "zh": "\u610F\u5927\u5229\u513F\u7AE5\u7684\u8D85\u91CD\u7387\u4F4D\u5C45\u5168\u6B27\u6D32\u524D\u5217\u3002"
       },
       {
@@ -445,7 +445,7 @@ window.ARTICLES = {
         "opts": ["Se recuperar\u00E1 autom\u00E1ticamente sin intervenci\u00F3n", "Requiere pol\u00EDticas p\u00FAblicas y educaci\u00F3n para revertir su declive", "Ha desaparecido completamente para siempre", "Solo es relevante para las personas mayores"],
         "ans": 1,
         "es": "El texto describe programas escolares, leyes nacionales y ensayos cl\u00EDnicos como medidas activas, lo que sugiere que se necesitan intervenciones coordinadas. (\u7B2C\u5341\u4E00\u3001\u5341\u4E8C\u3001\u5341\u4E09\u6BB5)",
-        "zh": "\u6587\u7AE0\u63CF\u8FF0\u4E86\u5B66\u6821\u8BA1\u5212\u3001\u56FD\u5BB6\u6CD5\u5F8B\u548C\u4E34\u5E8A\u8BD5\u9A8C\u7B49\u79EF\u6781\u63AA\u65BD\uFF0C\u8868\u660E\u9700\u8981\u534F\u8C03\u5E72\u9884\u624D\u80FD\u626D\u8F6C\u8870\u9000\u8D8B\u52BF\u3002"
+        "zh": "\u6587\u7AE0\u63CF\u8FF0\u4E86\u5B66\u6821\u8BA1\u5212\u3001\u56FD\u5BB6\u6CD5\u5F8B\u548C\u4E34\u5E8A\u8BD5\u9A8C\u7B49\u79EF\u6781\u63AA\u65BD\uFF0C\u8868\u660E\u9700\u8981\u534F\u8C03\u5E72\u9884\u624D\u80FD\u626D\u8F6C\u8870\u9000\u8D8B\u52BF\u3002\uFF08\u7B2C\u5341\u4E00\u3001\u5341\u4E8C\u3001\u5341\u4E09\u6BB5\uFF09"
       }
     ]
   },
@@ -464,7 +464,7 @@ window.ARTICLES = {
         "zh": "\u65AF\u5766\u798F\u5927\u5B66\u52A9\u7406\u6559\u6388\u5E03\u83B1\u6069\u00B7\u5E0C\u5411BBC\u89E3\u91CA\u9053\uFF1A\u201C\u8FD9\u662F\u751F\u6210\u5F0FAI\u8BBE\u8BA1\u590D\u6742\u5EA6\u7684\u53C8\u4E00\u6B65\u63D0\u5347\uFF1B\u8FD9\u662F\u9996\u6B21\u4F7F\u7528\u751F\u6210\u5F0FAI\u8BBE\u8BA1\u5B8C\u6574\u57FA\u56E0\u7EC4\uFF0C\u8FD9\u79CD\u57FA\u56E0\u7EC4\u80FD\u591F\u81EA\u6211\u590D\u5236\u5E76\u5728\u7EC6\u80DE\u5185\u6267\u884C\u5176\u4ED6\u529F\u80FD\u2026\u2026\u8FD9\u5BF9\u6211\u4EEC\u6765\u8BF4\u662F\u5168\u65B0\u7684\u9886\u57DF\u3002\u201D"
       },
       {
-        "es": "La tecnolog\u00EDa funciona de manera an\u00E1loga a los grandes modelos de lenguaje como ChatGPT, pero en lugar de predecir palabras, los modelos Evo1 y Evo2 predicen secuencias de ADN. Fueron entrenados con c\u00F3digos gen\u00E9ticos de virus, bacterias, plantas y seres humanos, y posteriormente refinados para producir bacteriofagos funcionales.",
+        "es": "La tecnolog\u00EDa funciona de manera an\u00E1loga a los grandes modelos de lenguaje como ChatGPT, pero en lugar de predecir palabras, los modelos Evo1 y Evo2 predicen secuencias de ADN. Fueron entrenados con c\u00F3digos gen\u00E9ticos de virus, bacterias, plantas y seres humanos, y posteriormente refinados para producir bacteri\u00F3fagos funcionales.",
         "zh": "\u8BE5\u6280\u672F\u7684\u5DE5\u4F5C\u539F\u7406\u7C7B\u4F3C\u4E8EChatGPT\u7B49\u5927\u578B\u8BED\u8A00\u6A21\u578B\uFF0C\u4F46\u4E0D\u662F\u9884\u6D4B\u5355\u8BCD\uFF0C\u800C\u662FEvo1\u548CEvo2\u6A21\u578B\u9884\u6D4BDNA\u5E8F\u5217\u3002\u5B83\u4EEC\u7ECF\u8FC7\u75C5\u6BD2\u3001\u7EC6\u83CC\u3001\u690D\u7269\u548C\u4EBA\u7C7B\u57FA\u56E0\u4EE3\u7801\u7684\u8BAD\u7EC3\uFF0C\u968F\u540E\u88AB\u4F18\u5316\u4EE5\u751F\u4EA7\u529F\u80FD\u6027\u566C\u83CC\u4F53\u3002"
       },
       {
@@ -476,7 +476,7 @@ window.ARTICLES = {
         "zh": "\u5DF4\u585E\u7F57\u90A3\u5E9E\u4F69\u6CD5\u5E03\u62C9\u5927\u5B66\u5408\u6210\u751F\u7269\u5B66\u5B9E\u9A8C\u5BA4\u7684\u9A6C\u514B\u00B7\u53E4\u57C3\u5C14\u6559\u6388\u5C06\u8FD9\u9879\u7814\u7A76\u79F0\u4E3A\u201C\u975E\u5E38\u91CD\u5927\u7684\u8F6C\u6298\u70B9\u201D\uFF0C\u56E0\u4E3A\u201C\u4EBA\u7C7B\u5386\u53F2\u4E0A\u9996\u6B21\u5F00\u59CB\u5728\u7535\u8111\u4E0A\u8BBE\u8BA1\u751F\u7269\u5B66\u201D\uFF0C\u8FD9\u201C\u8BA9\u6211\u4EEC\u80FD\u591F\u5E7B\u60F3\u89E3\u51B3\u4EBA\u7C7B\u6700\u5927\u6311\u6218\u7684\u6FC0\u52A8\u4EBA\u5FC3\u7684\u53EF\u80FD\u6027\u201D\u3002"
       },
       {
-        "es": "El c\u00F3digo gen\u00E9tico de estos bacteriofagos tiene aproximadamente 5.400 pares de bases, una cifra modesta en comparaci\u00F3n con el genoma humano de 3.000 millones de pares de bases o incluso el genoma m\u00E1s peque\u00F1o de una c\u00E9lula viva, de unos 500.000 pares de bases. Pero Hie afirma que intentar crear organismos simples completos \u201Cno ser\u00EDa imposible\u201D en el futuro.",
+        "es": "El c\u00F3digo gen\u00E9tico de estos bacteri\u00F3fagos tiene aproximadamente 5.400 pares de bases, una cifra modesta en comparaci\u00F3n con el genoma humano de 3.000 millones de pares de bases o incluso el genoma m\u00E1s peque\u00F1o de una c\u00E9lula viva, de unos 500.000 pares de bases. Pero Hie afirma que intentar crear organismos simples completos \u201Cno ser\u00EDa imposible\u201D en el futuro.",
         "zh": "\u8FD9\u4E9B\u566C\u83CC\u4F53\u7684\u57FA\u56E0\u4EE3\u7801\u7EA6\u67095400\u4E2A\u78B1\u57FA\u5BF9\uFF0C\u4E0E\u4EBA\u7C7B\u57FA\u56E0\u7EC4\u768430\u4EBF\u78B1\u57FA\u5BF9\u6216\u751A\u81F3\u6700\u5C0F\u6D3B\u7EC6\u80DE\u57FA\u56E0\u7EC4\u7684\u7EA650\u4E07\u78B1\u57FA\u5BF9\u76F8\u6BD4\uFF0C\u8FD9\u662F\u4E00\u4E2A\u5FAE\u4E0D\u8DB3\u9053\u7684\u6570\u5B57\u3002\u4F46\u5E0C\u8868\u793A\uFF0C\u5C1D\u8BD5\u521B\u5EFA\u5B8C\u6574\u7684\u7B80\u5355\u751F\u7269\u4F53\u5728\u672A\u6765\u201C\u4E0D\u662F\u4E0D\u53EF\u80FD\u7684\u201D\u3002"
       },
       {
@@ -492,7 +492,7 @@ window.ARTICLES = {
         "zh": "\u4E13\u5BB6\u8B66\u544A\uFF0C\u95EE\u9898\u5DF2\u4E0D\u662F\u201C\u662F\u5426\u4F1A\u51FA\u73B0\u75C5\u6BD2\u57FA\u56E0\u7EC4\u7684\u751F\u6210\u5F0F\u8BBE\u8BA1\u201D\uFF0C\u800C\u662F\u80FD\u5426\u5728\u4E0D\u201C\u9020\u6210\u4E25\u91CD\u4F24\u5BB3\u201D\u7684\u524D\u63D0\u4E0B\u4F7F\u7528\u5B83\uFF0C\u5C24\u5176\u662F\u5982\u679C\u540C\u6837\u7684\u6280\u672F\u88AB\u7528\u4E8E\u6076\u610F\u76EE\u7684\u6765\u521B\u9020\u80FD\u5F71\u54CD\u4EBA\u7C7B\u7684\u65B0\u75C5\u539F\u4F53\u3002"
       },
       {
-        "es": "Los investigadores de Stanford tomaron medidas de seguridad espec\u00EDficas: excluyeron de la base de datos de entrenamiento los virus capaces de infectar organismos complejos, trabajaron exclusivamente con bacteriofagos inofensivos para humanos y realizaron todos los experimentos en un laboratorio de alta seguridad. \u201CLas medidas de seguridad existentes contribuyen en gran medida a garantizar que la tecnolog\u00EDa se utilice para el bien\u201D, sostuvo Hie.",
+        "es": "Los investigadores de Stanford tomaron medidas de seguridad espec\u00EDficas: excluyeron de la base de datos de entrenamiento los virus capaces de infectar organismos complejos, trabajaron exclusivamente con bacteri\u00F3fagos inofensivos para humanos y realizaron todos los experimentos en un laboratorio de alta seguridad. \u201CLas medidas de seguridad existentes contribuyen en gran medida a garantizar que la tecnolog\u00EDa se utilice para el bien\u201D, sostuvo Hie.",
         "zh": "\u65AF\u5766\u798F\u7684\u7814\u7A76\u4EBA\u5458\u91C7\u53D6\u4E86\u5177\u4F53\u7684\u5B89\u5168\u63AA\u65BD\uFF1A\u4ECE\u8BAD\u7EC3\u6570\u636E\u5E93\u4E2D\u6392\u9664\u4E86\u80FD\u611F\u67D3\u590D\u6742\u751F\u7269\u4F53\u7684\u75C5\u6BD2\uFF0C\u4EC5\u4F7F\u7528\u5BF9\u4EBA\u7C7B\u65E0\u5BB3\u7684\u566C\u83CC\u4F53\uFF0C\u5E76\u5728\u9AD8\u5B89\u5168\u7EA7\u522B\u5B9E\u9A8C\u5BA4\u4E2D\u5B8C\u6210\u6240\u6709\u5B9E\u9A8C\u3002\u5E0C\u8868\u793A\uFF1A\u201C\u73B0\u6709\u7684\u5B89\u5168\u63AA\u65BD\u5927\u5927\u6709\u52A9\u4E8E\u786E\u4FDD\u6280\u672F\u88AB\u7528\u4E8E\u5584\u826F\u76EE\u7684\u3002\u201D"
       },
       {
