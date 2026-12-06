@@ -2781,7 +2781,13 @@ window.__grammarApplyKey = function(key, parsed){
   }catch(e){}
 };
 /* 首访前置拉包：缺哪包拉哪包；拉到即写缓存＋立即应用，不等下次打开。
-   无会话且游客未激活时静默（登录走整页重载、进游客由 guest-mode.js enterGuest 钩子再触发）。 */
+   无会话且游客未激活时静默（登录走整页重载、进游客由 guest-mode.js enterGuest 钩子再触发）。
+   失败处理（2026-12-06 站长裁定，替代原「语法本地兜底」方案）：不往前端塞本地语法数据、
+   不做浏览器缓存兜底——单包拉取失败自动重试 2 次（间隔 900ms／2200ms 递增）；仍失败则置
+   __grammarLoadFailed，语法页显示明确提示＋「重新加载」按钮（见 renderGrammar），
+   绝不静默以「共 0 条」冒充空库。 */
+window.__grammarLoadFailed = false;
+window.__grammarRetryCount = 0;
 window.__grammarFetchNow = function(){
   try{
     if(window.__grammarLoaded && window.GRAMMAR_QUIZ_MAP) return;
@@ -2792,45 +2798,75 @@ window.__grammarFetchNow = function(){
     if(window.__grammarFetching && (Date.now() - (window.__grammarFetchingAt || 0) < 30000)) return;
     window.__grammarFetching = true;
     window.__grammarFetchingAt = Date.now();
+    window.__grammarLoadFailed = false;
+    window.__grammarRetryCount = 0;
     var pending = 0;
     var fin = function(){ if(--pending <= 0){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; } };
+    var RETRY_DELAYS = [900, 2200];
+    /* 单次拉取：成功应用返回 true；网络失败／回包不 ok／数据不可解析返回 false（不抛错） */
+    var fetchOnce = function(key){
+      var call;
+      try{
+        if(logged){
+          call = window._deleCloudCall('getDataBundle', {key: key});
+        } else {
+          var lsKey = 'siele_guest_bundle_v1_' + key;
+          var cur = null;
+          try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+          call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+            /* 游客通道归一：服务端未变更（ok 但不回数据）时本地游客缓存即现行包，包装成带 data 的回包走统一应用路径 */
+            if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && cur && typeof cur.data === 'string' && cur.data){
+              return { ok: true, data: cur.data, updatedAt: cur.updatedAt || '', __fromGuestCache: true };
+            }
+            return resp;
+          });
+        }
+      }catch(e){ return Promise.resolve(false); }
+      return Promise.resolve(call).then(function(resp){
+        try{
+          if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return false;
+          var parsed = null; try{ parsed = JSON.parse(resp.data); }catch(e){}
+          if(!parsed) return false;
+          if(!resp.__fromGuestCache){
+            try{ localStorage.setItem(logged ? ('siele_bundle_v1_' + key) : ('siele_guest_bundle_v1_' + key), JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+          }
+          window.__grammarApplyKey(key, parsed);
+          return true;
+        }catch(e){ return false; }
+      }).catch(function(){ return false; });
+    };
+    /* 带重试的拉取：失败后按 RETRY_DELAYS 递增间隔重试；耗尽仍失败——grammar 主包置失败标记并重渲染出提示 */
+    var fetchKey = function(key, attempt){
+      return fetchOnce(key).then(function(ok){
+        if(ok) return true;
+        if(attempt < RETRY_DELAYS.length){
+          if(key === 'grammar') window.__grammarRetryCount = attempt + 1;
+          return new Promise(function(resolve){
+            setTimeout(function(){ fetchKey(key, attempt + 1).then(resolve); }, RETRY_DELAYS[attempt]);
+          });
+        }
+        if(key === 'grammar'){ window.__grammarLoadFailed = true; window.__grammarRerender(); }
+        return false;
+      });
+    };
     ['grammar','grammar_quiz_map'].forEach(function(key){
       if(key === 'grammar' && window.__grammarLoaded) return;
       if(key === 'grammar_quiz_map' && window.GRAMMAR_QUIZ_MAP) return;
       pending++;
-      if(logged){
-        window._deleCloudCall('getDataBundle', {key: key}).then(function(resp){
-          try{
-            if(resp && resp.ok && typeof resp.data === 'string' && resp.data){
-              try{ localStorage.setItem('siele_bundle_v1_' + key, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
-              var parsed = null; try{ parsed = JSON.parse(resp.data); }catch(e){}
-              window.__grammarApplyKey(key, parsed);
-            }
-          }catch(e){}
-        }).catch(function(){}).then(fin);
-      } else {
-        var lsKey = 'siele_guest_bundle_v1_' + key;
-        var cur = null;
-        try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
-        window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
-          try{
-            if(resp && resp.ok && typeof resp.data === 'string' && resp.data){
-              try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
-              var parsed = null; try{ parsed = JSON.parse(resp.data); }catch(e){}
-              window.__grammarApplyKey(key, parsed);
-              return;
-            }
-            /* 服务端未变更（不回数据）：本地游客缓存即现行包，直接应用 */
-            if(cur && typeof cur.data === 'string' && cur.data){
-              var cached = null; try{ cached = JSON.parse(cur.data); }catch(e){}
-              window.__grammarApplyKey(key, cached);
-            }
-          }catch(e){}
-        }).catch(function(){}).then(fin);
-      }
+      fetchKey(key, 0).then(fin);
     });
     if(pending === 0){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; }
   }catch(e){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; }
+};
+/* 手动重新加载（语法页提示区按钮）：清失败标记与在途标记，重新走一轮带重试的拉取并重渲染 */
+window.__grammarManualReload = function(){
+  try{
+    window.__grammarLoadFailed = false;
+    window.__grammarFetching = false;
+    window.__grammarFetchingAt = 0;
+    window.__grammarFetchNow();
+    window.__grammarRerender();
+  }catch(e){}
 };
 /* 开页即建：缓存预置命中时同步建好（与原文件行为一致）；未命中保持空占位，等前置拉包补齐 */
 if(window.__BUNDLE_GRAMMAR) window.__grammarApply(window.__BUNDLE_GRAMMAR);
@@ -2841,7 +2877,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.79-20261206173144';
+window.swVer = 'v98.80-20261207013313';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7244,8 +7280,26 @@ function renderGrammar(){
       });
     }
   }catch(e){}
-  let h = `<div class="tb"><div><h2>语法库${renderModuleAccentToggle('grammar')}</h2><div class="d">共 ${GFLAT.length} 条语法 · 点击展开查看详情和例句 · 勾选标记已学 · 有练习题的语法点可点击练习</div></div></div>`;
+  let h = `<div class="tb"><div><h2>语法库${renderModuleAccentToggle('grammar')}</h2><div class="d">${window.__grammarLoaded ? ('共 ' + GFLAT.length + ' 条语法 · 点击展开查看详情和例句 · 勾选标记已学 · 有练习题的语法点可点击练习') : '语法数据从云端加载，加载完成后自动显示'}</div></div></div>`;
   h += renderModuleCheckinBar('grammar','语法学习',icf('triangular-ruler'));
+  /* 语法包未到（2026-12-06 裁定）：绝不以「共 0 条」冒充空库——加载中给等待提示，
+     自动重试耗尽仍失败给明确提示＋「重新加载」按钮；两种状态都到此为止，不往下渲染空列表 */
+  if(!window.__grammarLoaded){
+    if(window.__grammarLoadFailed){
+      h += `<div class="card" id="grammarLoadNotice" style="padding:22px 18px;text-align:center;margin-bottom:14px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px">网络不太稳，语法没加载出来</div>
+        <div class="sub" style="font-size:12.5px;line-height:1.7;margin-bottom:14px">不是语法库空了，是这次数据没拉到。等网络好一点，点下面按钮再试一次。</div>
+        <button class="btn pr" onclick="window.__grammarManualReload()">重新加载</button>
+      </div>`;
+    } else {
+      h += `<div class="card" id="grammarLoadNotice" style="padding:22px 18px;text-align:center;margin-bottom:14px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px">语法正在加载…</div>
+        <div class="sub" style="font-size:12.5px;line-height:1.7;margin-bottom:14px">数据从云端拉取中，加载好会自动显示。如果等了一会儿还没出来，可能是网络不太稳，可以点按钮重新加载。</div>
+        <button class="btn pr" onclick="window.__grammarManualReload()">重新加载</button>
+      </div>`;
+    }
+    return h;
+  }
 
   // 语法点搜索（跳转式：输入中文/西语 → 匹配列表 → 点击跳转高亮）
   h += `<div class="search-wrap" style="margin-bottom:14px">
@@ -14534,6 +14588,27 @@ function _sieleMockExit(){
   save(); renderMain(); toast('已退出模拟考');
 }
 function _sieleMockScoreOf(id){ var s=ST.sieleOralScores&&ST.sieleOralScores[id]; if(!s)return null; var c=(ST.sieleMock&&ST.sieleMock.created)||0; if(c&&(!s.ts||s.ts<c))return null; return (s.score!=null?s.score:(s.bestScore||0)); } /* v92.3: 只统计本次模考期间作答，避免历史成绩污染均分 */
+/* F1 修复（v98.80 备版）：报告/回忆库共用查分——按评分引擎落键规则取分（只改查分侧，落键不动）：
+   T4 子问 sid+'#s'+sub；T4 话题选择步取所选话题三问均分；T5 先 '#a' 后 '#b'；其余先裸 sid、兜底 '#a' */
+function _sieleMockStepScore(s,sid){
+  if(!sid) return null;
+  if(s.t===4){
+    if(typeof s.sub==='number') return _sieleMockScoreOf(sid+'#s'+s.sub);
+    if(s.t4pair){
+      var _ss=[],_sc=null;
+      for(var _k=0;_k<3;_k++){ _sc=_sieleMockScoreOf(sid+'#s'+_k); if(_sc!=null) _ss.push(_sc); }
+      if(!_ss.length) return null;
+      return Math.round(_ss.reduce(function(a,b){return a+b;},0)/_ss.length);
+    }
+    return _sieleMockScoreOf(sid);
+  }
+  if(s.t===5){
+    var _a=_sieleMockScoreOf(sid+'#a');
+    return (_a!=null)?_a:_sieleMockScoreOf(sid+'#b');
+  }
+  var _b=_sieleMockScoreOf(sid);
+  return (_b!=null)?_b:_sieleMockScoreOf(sid+'#a');
+}
 function _sieleMockBar(){ // 激活中：吸顶进度横条
   var flat=_sieleMockFlat(), pos=(ST.sieleMock&&ST.sieleMock.pos)||0;
   var done=pos>=flat.length;
@@ -14556,9 +14631,7 @@ function _sieleMockReportHtml(flat){
   var _chosen = (ST.sieleMock && ST.sieleMock.chosen) || {};
   flat.forEach(function(s,i){
     var _sid = s.id || _chosen[i] || '';
-    var eid=(s.t===4)?(_sid+'#s'+s.sub):(_sid+'#a');
-    var sc=_sieleMockScoreOf(eid);
-    if(sc==null&&s.t===5) sc=_sieleMockScoreOf(_sid+'#b');
+    var sc=_sieleMockStepScore(s,_sid);
     var b=getSieleOralBank()[s.t]||[];
     var q=null; for(var j=0;j<b.length;j++){ if(b[j].id===_sid){ q=b[j]; break; } }
     var name=q?(q.esTitle||q.title||q.id):(_sid||'（未选择）');
@@ -14583,15 +14656,15 @@ function _sieleMockSaveHistory(flat){
     ST.sieleMockHistory=ST.sieleMockHistory||[];
     for(var x=0;x<ST.sieleMockHistory.length;x++){ if(ST.sieleMockHistory[x].created===m.created) return; }
     var rows=[],sum=0,cnt=0,byT={};
-    flat.forEach(function(s){
-      var eid=(s.t===4)?(s.id+'#s'+s.sub):(s.id+'#a');
-      var sc=_sieleMockScoreOf(eid);
-      if(sc==null && s.t===5) sc=_sieleMockScoreOf(s.id+'#b');
+    var _chosen=(m&&m.chosen)||{};
+    flat.forEach(function(s,i){
+      var _sid=s.id || _chosen[i] || '';
+      var sc=_sieleMockStepScore(s,_sid);
       var b=getSieleOralBank()[s.t]||[], q=null;
-      for(var j=0;j<b.length;j++){ if(b[j].id===s.id){ q=b[j]; break; } }
-      var name=q?(q.esTitle||q.title||q.id):s.id;
+      for(var j=0;j<b.length;j++){ if(b[j].id===_sid){ q=b[j]; break; } }
+      var name=q?(q.esTitle||q.title||q.id):(_sid||'（未选择）');
       if(sc!=null){ sum+=sc; cnt++; (byT[s.t]=byT[s.t]||[]).push(sc); }
-      rows.push({t:s.t, sub:(s.sub!=null?s.sub:null), id:s.id, name:String(name).slice(0,40), score:sc});
+      rows.push({t:s.t, sub:(s.sub!=null?s.sub:null), id:_sid, name:String(name).slice(0,40), score:sc});
     });
     var byAvg={}; Object.keys(byT).forEach(function(k){ var a=byT[k]; byAvg[k]=Math.round(a.reduce(function(p,c){return p+c;},0)/a.length); });
     ST.sieleMockHistory.push({created:m.created, ts:m.created, tag:m.tag||'random', date:todayStr(), avg:(cnt?Math.round(sum/cnt):0), done:cnt, total:flat.length, byTarea:byAvg, steps:rows});
