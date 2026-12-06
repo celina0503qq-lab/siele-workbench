@@ -306,7 +306,7 @@ window.ARTICLES = {
       },
       {
         "es": "Los expertos señalan que, por cada kilovatio de electricidad que consume, una bomba de calor puede generar hasta cuatro kilovatios de calor útil, un rendimiento claramente superior al de otros sistemas convencionales de calefacción. En la práctica, esto supone un ahorro notable en la factura mensual de cada hogar.",
-        "zh": "专家指出，热泵每消耗一千瓦电力，就能产生多达四千瓦的有用热量，这一效率明显高于其他传统的供暖系统。"
+        "zh": "专家指出，热泵每消耗一千瓦电力，就能产生多达四千瓦的有用热量，这一效率明显高于其他传统的供暖系统。实际上，这意味着每个家庭每月的账单能显著节省。"
       },
       {
         "es": "Sin embargo, su implantación todavía tropieza con barreras importantes, como el elevado coste inicial de los equipos, la falta de información entre los ciudadanos o la dificultad de realizar obras en edificios antiguos y protegidos.",
@@ -318,7 +318,7 @@ window.ARTICLES = {
       },
       {
         "es": "El sistema se apoya en los certificados de ahorro energético, conocidos por sus siglas CAE, que reconocen el ahorro logrado por cada instalación y permiten monetizarlo en el mercado de la energía. Cada certificado representa un kilovatio hora de energía final ahorrada por la instalación.",
-        "zh": "该制度依托节能证书（简称 CAE），它认可每项安装实现的节能，并允许在能源市场将其变现。"
+        "zh": "该制度依托节能证书（简称 CAE），它认可每项安装实现的节能，并允许在能源市场将其变现。每张证书代表该安装所节省的一千瓦时终端能源。"
       },
       {
         "es": "Según la resolución publicada en el Boletín Oficial del Estado, se establecen coeficientes multiplicadores que van desde el dos hasta el seis, en función del tipo de edificio y de la instalación de la que se trate.",
@@ -326,27 +326,27 @@ window.ARTICLES = {
       },
       {
         "es": "En una vivienda unifamiliar, el ahorro reconocido se multiplica por dos; en un edificio con calefacción centralizada, el coeficiente asciende hasta tres veces el ahorro calculado por los técnicos especializados. Esta diferencia responde a que los edificios centralizados permiten aprovechar mejor las economías de escala.",
-        "zh": "在独栋住宅中，认可的节能量乘以二；在集中供暖的建筑中，系数最高可达专业技术人员计算节能量的三倍。"
+        "zh": "在独栋住宅中，认可的节能量乘以二；在集中供暖的建筑中，系数最高可达专业技术人员计算节能量的三倍。这一差异的原因在于，集中供暖的建筑能更好地发挥规模经济效应。"
       },
       {
         "es": "Cuando los beneficiarios son consumidores vulnerables o personas en riesgo de exclusión social, el coeficiente puede llegar a seis, que es precisamente el máximo previsto en la norma vigente para estos casos. Este criterio busca proteger especialmente a los hogares con menos recursos económicos.",
-        "zh": "当受益人是弱势消费者或有社会排斥风险的人群时，系数最高可达六倍，这恰是现行法规为这些情况规定的上限。"
+        "zh": "当受益人是弱势消费者或有社会排斥风险的人群时，系数最高可达六倍，这恰是现行法规为这些情况规定的上限。这一标准旨在特别保护经济资源较少的家庭。"
       },
       {
         "es": "Los técnicos recuerdan que estos coeficientes se aplican sobre el ahorro calculado de cada proyecto, y no sobre el coste total de la obra, un matiz que conviene entender bien antes de solicitarlos. Se trata de una distinción importante para evitar malentendidos a la hora de pedir la ayuda.",
-        "zh": "技术人员提醒，这些系数是针对每个项目计算出的节能量，而不是工程总成本，在申请之前这一细微差别需要弄清楚。"
+        "zh": "技术人员提醒，这些系数是针对每个项目计算出的节能量，而不是工程总成本，在申请之前这一细微差别需要弄清楚。这是申请援助时避免误解的一个重要区别。"
       },
       {
         "es": "Esto significa que el incentivo no paga directamente la instalación, sino que recompensa el ahorro energético que la instalación consigue a lo largo de toda su vida útil, que suele ser de muchos años. De esta manera, se premia el rendimiento real del equipo y no solo su compra.",
-        "zh": "这意味着激励并非直接为安装买单，而是奖励安装设备在其整个使用寿命（通常长达多年）中实现的节能。"
+        "zh": "这意味着激励并非直接为安装买单，而是奖励安装设备在其整个使用寿命（通常长达多年）中实现的节能。如此一来，奖励的是设备的实际性能，而不仅仅是购买设备本身。"
       },
       {
         "es": "Además, las comunidades autónomas mantienen abiertas líneas de ayuda para la rehabilitación integral de los edificios, con subvenciones que pueden cubrir hasta el cuarenta por ciento del coste total de las obras realizadas. Estas ayudas se suman a las deducciones fiscales que ya existen en el impuesto sobre la renta.",
-        "zh": "此外，各自治区仍开放建筑整体改造的援助渠道，补贴最高可覆盖已完成工程总成本的百分之四十。"
+        "zh": "此外，各自治区仍开放建筑整体改造的援助渠道，补贴最高可覆盖已完成工程总成本的百分之四十。这些援助还与个人所得税中已有的税收减免相叠加。"
       },
       {
         "es": "Los profesionales del sector insisten en que, antes de instalar cualquier equipo, conviene mejorar primero el aislamiento de la vivienda, porque de poco sirve una bomba eficiente en una casa mal aislada. Un buen aislamiento es, por tanto, el primer paso de cualquier reforma eficiente.",
-        "zh": "业内人士强调，在安装任何设备之前，最好先改善住宅的保温，因为在隔热差的房子里，再高效的热泵也无济于事。"
+        "zh": "业内人士强调，在安装任何设备之前，最好先改善住宅的保温，因为在隔热差的房子里，再高效的热泵也无济于事。因此，良好的保温是任何高效改造的第一步。"
       },
       {
         "es": "En conjunto, la rehabilitación energética se presenta como una vía doble: reduce la factura de las familias cada mes y, al mismo tiempo, contribuye a cumplir los objetivos climáticos que se ha marcado el país.",
@@ -354,7 +354,7 @@ window.ARTICLES = {
       },
       {
         "es": "Con el invierno ya a las puertas, las autoridades animan a los ciudadanos a informarse bien y solicitar estas ayudas antes de que se agoten los fondos disponibles de este año. La ventana de solicitud es limitada, por lo que conviene actuar con rapidez.",
-        "zh": "随着冬天临近，当局鼓励市民充分了解并在今年可用资金耗尽前申请这些援助。"
+        "zh": "随着冬天临近，当局鼓励市民充分了解并在今年可用资金耗尽前申请这些援助。申请窗口有限，因此宜尽快行动。"
       }
     ],
     "dele": "B1 考点：<b>虚拟式与条件式</b>（antes de que se agoten/conviene mejorar）；<b>关系从句</b>（que extrae calor/que reconocen el ahorro）；<b>被动与无人称结构</b>（se establecen/se aplican/se presentan）；<b>数据与机构引用</b>（IDAE/CAE/coeficientes multiplicadores）；<b>转折与因果连接</b>（sin embargo/para ello/de modo que/aunque）；<b>经济科技议题词汇</b>（rehabilitación/eficiencia/bomba de calor/caldera/aislamiento）。",
@@ -430,8 +430,8 @@ window.ARTICLES = {
           "Eliminar todas las calderas de gas"
         ],
         "ans": 0,
-        "es": "El párrafo 3 dice: \"El objetivo de estas actuaciones es conseguir una reducción de las emisiones de CO2 y del consumo de energía final\". La respuesta correcta es A.",
-        "zh": "第 3 段说：\"El objetivo de estas actuaciones es conseguir una reducción de las emisiones de CO2 y del consumo de energía final\"（这些改造的目标是减少二氧化碳排放和终端能耗），故选 A。"
+        "es": "El párrafo 3 dice: \"El objetivo de estas actuaciones es conseguir una reducción de las emisiones de dióxido de carbono y del consumo de energía final\". La respuesta correcta es A.",
+        "zh": "第 3 段说：\"El objetivo de estas actuaciones es conseguir una reducción de las emisiones de dióxido de carbono y del consumo de energía final\"（这些改造的目标是减少二氧化碳排放和终端能耗），故选 A。"
       },
       {
         "q": "¿Qué obras financian los programas oficiales de rehabilitación?",
@@ -478,8 +478,8 @@ window.ARTICLES = {
           "Códigos de acceso especial"
         ],
         "ans": 0,
-        "es": "El párrafo 10 dice: \"los certificados de ahorro energético, conocidos como CAE\". La respuesta correcta es A.",
-        "zh": "第 10 段说：\"los certificados de ahorro energético, conocidos como CAE\"（节能证书，即 CAE），故选 A。"
+        "es": "El párrafo 10 dice: \"los certificados de ahorro energético, conocidos por sus siglas CAE\". La respuesta correcta es A.",
+        "zh": "第 10 段说：\"los certificados de ahorro energético, conocidos por sus siglas CAE\"（节能证书，简称 CAE），故选 A。"
       },
       {
         "q": "¿Cuándo puede llegar a seis el coeficiente multiplicador?",
@@ -514,8 +514,8 @@ window.ARTICLES = {
           "Esperar a que baje el precio de la luz"
         ],
         "ans": 1,
-        "es": "El párrafo 17 dice: \"conviene mejorar primero el aislamiento, porque de poco sirve una bomba eficiente en una casa mal aislada\". La respuesta correcta es B.",
-        "zh": "第 17 段说：\"conviene mejorar primero el aislamiento, porque de poco sirve una bomba eficiente en una casa mal aislada\"（最好先改善保温，因为在隔热差的房子里再高效的热泵也无济于事），故选 B。此题考查推理判断。"
+        "es": "El párrafo 17 dice: \"conviene mejorar primero el aislamiento de la vivienda, porque de poco sirve una bomba eficiente en una casa mal aislada\". La respuesta correcta es B.",
+        "zh": "第 17 段说：\"conviene mejorar primero el aislamiento de la vivienda, porque de poco sirve una bomba eficiente en una casa mal aislada\"（最好先改善住宅保温，因为在隔热差的房子里再高效的热泵也无济于事），故选 B。此题考查推理判断。"
       }
     ]
   },
@@ -527,83 +527,83 @@ window.ARTICLES = {
       },
       {
         "es": "Así lo ha analizado Eva Blázquez, catedrática de Derecho del Trabajo en la Universidad Carlos III, en una entrevista reciente en la que aclaró las claves legales de esta modalidad de empleo. Sus explicaciones ayudan a entender por qué esta opción no termina de consolidarse en el país.",
-        "zh": "卡洛斯三世大学劳动法教授埃娃·布拉斯克斯在最近一场采访中如此分析，并阐明了这一就业模式的法律要点。"
+        "zh": "卡洛斯三世大学劳动法教授埃娃·布拉斯克斯在最近一场采访中如此分析，并阐明了这一就业模式的法律要点。她的解释有助于理解这一模式为何未能在这个国家稳固下来。"
       },
       {
         "es": "Según la experta, el trabajo a distancia no puede imponerse de manera unilateral, sino que debe ser fruto de un acuerdo individual o colectivo entre la empresa y la persona trabajadora. Este principio es la base sobre la que se asienta toda la regulación del trabajo a distancia.",
-        "zh": "据这位专家称，远程工作不能单方面强加，而应当是公司与员工之间个人或集体协议的产物。"
+        "zh": "据这位专家称，远程工作不能单方面强加，而应当是公司与员工之间个人或集体协议的产物。这一原则是整个远程工作规范赖以建立的基础。"
       },
       {
         "es": "Además, se trata en todos los casos de una medida de carácter reversible, lo que significa que cualquiera de las partes puede volver a la situación anterior si cambian las condiciones pactadas previamente. La reversibilidad protege tanto al empleado como a la empresa ante posibles cambios de circunstancias.",
-        "zh": "此外，它在任何情况下都是一种可逆措施，这意味着如果之前约定的条件发生变化，任何一方都可以回到先前的状况。"
+        "zh": "此外，它在任何情况下都是一种可逆措施，这意味着如果之前约定的条件发生变化，任何一方都可以回到先前的状况。可逆性在情况发生变化时，同时保护员工和公司。"
       },
       {
         "es": "No obstante, la profesora recuerda que existe el derecho a solicitarlo como medida de conciliación, por ejemplo para cuidar a un hijo menor de doce años o a un familiar que se encuentre en situación de dependencia.",
-        "zh": "不过，这位教授提醒，人们有权以协调家庭为由申请远程办公，例如照顾不满十二岁的子女或处于依赖状态的亲属。"
+        "zh": "不过，这位教授提醒，人们有权以实现工作与家庭平衡（conciliation）为由申请远程办公，例如照顾不满十二岁的子女或处于依赖状态的亲属。"
       },
       {
         "es": "En estos casos, la empresa está obligada a concederlo o, en su defecto, a proponer una alternativa viable, siempre que las características del puesto de trabajo lo permitan razonablemente. De lo contrario, el trabajador podría acudir a la vía judicial para reclamar su derecho.",
-        "zh": "在这些情况下，只要岗位特点合理允许，公司有义务批准，或者提出一个可行的替代方案。"
+        "zh": "在这些情况下，只要岗位特点合理允许，公司有义务批准，或者提出一个可行的替代方案。否则，员工可以通过司法途径主张自己的权利。"
       },
       {
         "es": "Uno de los puntos que mayor controversia genera entre los trabajadores y los empresarios es la asunción de los gastos que conlleva trabajar desde casa todos los días del año. La cuestión afecta a millones de personas que trabajan total o parcialmente desde sus casas.",
-        "zh": "在员工与雇主之间引发最大争议的问题之一，是在家办公所产生的费用由谁承担。"
+        "zh": "在员工与雇主之间引发最大争议的问题之一，是在家办公所产生的费用由谁承担。这一问题影响着数百万全部或部分在家办公的人。"
       },
       {
         "es": "La normativa es clara al respecto: la empresa debe proporcionar todos los equipos tecnológicos, como el ordenador, la pantalla o el ratón, sin coste alguno para el empleado. Esta obligación está recogida expresamente en la ley de trabajo a distancia de 2021.",
-        "zh": "法规对此十分明确：公司必须提供所有技术设备，例如电脑、显示器或鼠标，且员工无需承担任何费用。"
+        "zh": "法规对此十分明确：公司必须提供所有技术设备，例如电脑、显示器或鼠标，且员工无需承担任何费用。这一义务在2021年远程工作法中有明确规定。"
       },
       {
         "es": "También debe asumir de forma proporcional los costes de suministros como la conexión a internet o la electricidad que el trabajador consume en su domicilio mientras teletrabaja. El reparto exacto de estos costes suele pactarse en el acuerdo individual de teletrabajo.",
-        "zh": "公司还必须按比例承担员工远程办公期间在家消耗的网络连接或电力等供给费用。"
+        "zh": "公司还必须按比例承担员工远程办公期间在家消耗的网络连接或电力等供给费用。这些费用的具体分摊通常在个人远程办公协议中约定。"
       },
       {
         "es": "Para simplificar este cálculo, muchos convenios colectivos están fijando una cuota mensual que suele oscilar entre los cincuenta y los setenta euros por cada persona trabajadora. Esta cuantía pretende compensar el gasto adicional que supone trabajar desde el domicilio.",
-        "zh": "为了简化这笔账，许多集体协议正在设定一笔每位员工每月通常在五十到七十欧元之间的补贴。"
+        "zh": "为了简化这笔账，许多集体协议正在设定一笔每位员工每月通常在五十到七十欧元之间的补贴。这一金额旨在补偿在家办公带来的额外开支。"
       },
       {
         "es": "Sin embargo, la contrapartida es que la empresa puede retirar complementos económicos como los tickets restaurante, dado que el empleado se alimenta en su propio domicilio en lugar del centro de trabajo. La ley permite este ajuste porque la empresa deja de prestar el servicio de comedor.",
-        "zh": "然而，代价是公司可以取消餐券等经济补贴，因为员工是在自己家里而不是工作场所用餐。"
+        "zh": "然而，代价是公司可以取消餐券等经济补贴，因为员工是在自己家里而不是工作场所用餐。法律允许这一调整，因为公司不再提供食堂服务。"
       },
       {
         "es": "Sobre los motivos de este retroceso en la implantación del empleo en remoto, Blázquez señala que las exigencias en materia de prevención de riesgos laborales suelen echar para atrás a muchas compañías. Estas exigencias obligan a evaluar los riesgos del puesto incluso cuando se trabaja fuera de la oficina.",
-        "zh": "关于远程办公普及率下降的原因，布拉斯克斯指出，劳动风险预防方面的要求常常让许多公司望而却步。"
+        "zh": "关于远程办公普及率下降的原因，布拉斯克斯指出，劳动风险预防方面的要求常常让许多公司望而却步。这些要求迫使公司即使在办公室外工作也须评估岗位风险。"
       },
       {
         "es": "A ello se suma la sensación de una falta de control sobre los empleados, un temor que persiste entre numerosos directivos a pesar de los estudios que muestran una productividad estable o incluso superior. Algunos directivos prefieren el trabajo presencial por la cercanía que permite con sus equipos.",
-        "zh": "此外还有对员工缺乏控制感，这一担忧在众多管理者中依然存在，尽管有研究显示生产率保持稳定甚至更高。"
+        "zh": "此外还有对员工缺乏控制感，这一担忧在众多管理者中依然存在，尽管有研究显示生产率保持稳定甚至更高。一些管理者更青睐现场办公，因为这样能与团队保持更密切的联系。"
       },
       {
         "es": "Este panorama de estancamiento coincide con la decisión definitiva de la Comisión Europea de renunciar a incluir el teletrabajo en su lista oficial de medidas para combatir la crisis energética. Para Bruselas, el ahorro energético del teletrabajo no compensa otras incertidumbres que genera.",
-        "zh": "这种停滞的局面，恰逢欧盟委员会最终决定放弃将远程办公列入其应对能源危机的官方措施清单。"
+        "zh": "这种停滞的局面，恰逢欧盟委员会最终决定放弃将远程办公列入其应对能源危机的官方措施清单。在布鲁塞尔看来，远程办公的节能不足以抵消它带来的其他不确定性。"
       },
       {
         "es": "En paralelo, la jurisprudencia ha ido fijando los límites del poder empresarial en esta materia, y una sentencia reciente del Tribunal Supremo ha marcado un antes y un después en la interpretación. Esta sentencia ha sido recibida con gran interés por empresas, sindicatos y despachos de abogados.",
-        "zh": "与此同时，判例也在逐步划定企业在这一领域权力的边界，最高法院近期的一项判决在解释上标志着一个转折点。"
+        "zh": "与此同时，判例也在逐步划定企业在这一领域权力的边界，最高法院近期的一项判决在解释上标志着一个转折点。这一判决受到了企业、工会和律师事务所的极大关注。"
       },
       {
         "es": "El alto tribunal determinó que una empresa no puede reducir de manera unilateral el porcentaje de teletrabajo pactado en un acuerdo individual sin el consentimiento expreso y por escrito de cada trabajador afectado. El tribunal consideró que el porcentaje pactado forma parte del contenido esencial del contrato.",
-        "zh": "最高法院裁定，企业不能在未经每位受影响员工明确书面同意的情况下，单方面减少个人协议中约定的远程办公比例。"
+        "zh": "最高法院裁定，企业不能在未经每位受影响员工明确书面同意的情况下，单方面减少个人协议中约定的远程办公比例。法院认为，约定的比例是合同实质内容的一部分。"
       },
       {
         "es": "El fallo dejó claro que estas condiciones se rigen por la ley de trabajo a distancia y no por el artículo que permite a la empresa modificar las condiciones por razones organizativas o económicas. Por ello, cualquier reducción debe negociarse de buena fe y con el respaldo de un acuerdo.",
-        "zh": "该判决明确，这些条件受远程工作法管辖，而不适用允许企业以组织或经济原因变更条件的条款。"
+        "zh": "该判决明确，这些条件受远程工作法管辖，而不适用允许企业以组织或经济原因变更条件的条款。因此，任何削减都必须本着善意协商，并有协议作为支撑。"
       },
       {
         "es": "De este modo, cambiar el equilibrio entre el trabajo presencial y el trabajo remoto exige un acuerdo entre ambas partes, y no basta con invocar causas económicas o técnicas para imponerlo. La sentencia refuerza así la posición del trabajador frente a posibles abusos de la empresa.",
-        "zh": "因此，改变线下与远程工作之间的平衡需要双方的协议，仅仅援引经济或技术原因来强加是不行的。"
+        "zh": "因此，改变线下与远程工作之间的平衡需要双方的协议，仅仅援引经济或技术原因来强加是不行的。这一判决由此强化了员工面对公司可能滥权时的地位。"
       },
       {
         "es": "Para los sindicatos, esta doctrina fortalece la seguridad jurídica de los empleados que optaron por el teletrabajo y protege lo pactado frente a las decisiones unilaterales de la dirección de la empresa. Consideran que el teletrabajo es un derecho adquirido que no puede retirarse sin más.",
-        "zh": "对工会而言，这一判例强化了选择远程办公员工的法律保障，保护了已约定内容免受公司管理层单方面决定的影响。"
+        "zh": "对工会而言，这一判例强化了选择远程办公员工的法律保障，保护了已约定内容免受公司管理层单方面决定的影响。他们认为，远程办公是一项既得权利，不能说收回就收回。"
       },
       {
         "es": "En cambio, algunas organizaciones empresariales advierten de que una rigidez excesiva puede frenar la adaptación de las plantillas a las necesidades cambiantes del mercado laboral actual. Temen que una regulación demasiado estricta reste competitividad a las empresas españolas.",
-        "zh": "相反，一些企业组织则警告，过度的刚性可能会阻碍员工队伍适应当前劳动力市场不断变化的需求。"
+        "zh": "相反，一些企业组织则警告，过度的刚性可能会阻碍员工队伍适应当前劳动力市场不断变化的需求。他们担心，过于严格的监管会削弱西班牙企业的竞争力。"
       },
       {
         "es": "En cualquier caso, los expertos coinciden en que el futuro del teletrabajo dependerá menos de la tecnología disponible y más de la calidad de la regulación y del diálogo entre las partes. La clave estará en encontrar un equilibrio que satisfaga a ambas partes de forma duradera.",
-        "zh": "无论如何，专家一致认为，远程办公的未来将较少取决于现有技术，而更多取决于监管质量和双方对话的质量。"
+        "zh": "无论如何，专家一致认为，远程办公的未来将较少取决于现有技术，而更多取决于监管质量和双方对话的质量。关键在于找到一个能让双方长久满意的平衡。"
       }
     ],
     "dele": "B2 考点：<b>虚拟式与让步结构</b>（a pesar de que/siempre que/aunque）；<b>被动与无人称</b>（se trata/se encuentra/se ha ido fijando）；<b>关系从句与名词化</b>（lo que significa/el fallo dejó claro que）；<b>多观点呈现</b>（专家 vs 工会 vs 企业组织）；<b>法律与职场术语</b>（jurisprudencia/sentencia/fallo/conciliación/desconexión）；<b>论证连接词</b>（no obstante/sin embargo/en paralelo/en cambio/de este modo）。",
@@ -679,8 +679,8 @@ window.ARTICLES = {
           "Completamente eliminada"
         ],
         "ans": 1,
-        "es": "El párrafo 1 dice: \"la tendencia del teletrabajo en España se encuentra actualmente a la baja y sigue rezagada frente al resto de la Unión Europea\". La respuesta correcta es B.",
-        "zh": "第 1 段说：\"la tendencia del teletrabajo en España se encuentra actualmente a la baja y sigue rezagada frente al resto de la Unión Europea\"（西班牙远程办公的趋势目前正在下降，仍落后于欧盟其他地区），故选 B。"
+        "es": "El párrafo 1 dice: \"la tendencia del teletrabajo en España se encuentra actualmente a la baja y sigue rezagada frente al resto de los países de la Unión Europea\". La respuesta correcta es B.",
+        "zh": "第 1 段说：\"la tendencia del teletrabajo en España se encuentra actualmente a la baja y sigue rezagada frente al resto de los países de la Unión Europea\"（西班牙远程办公的趋势目前正在下降，仍落后于欧盟其他成员国），故选 B。"
       },
       {
         "q": "¿Quién es Eva Blázquez?",
@@ -739,8 +739,8 @@ window.ARTICLES = {
           "Que está prohibido el teletrabajo"
         ],
         "ans": 1,
-        "es": "El párrafo 16 dice: \"una empresa no puede reducir de manera unilateral el porcentaje de teletrabajo pactado... sin el consentimiento expreso de cada trabajador\". La respuesta correcta es B.",
-        "zh": "第 16 段说：\"una empresa no puede reducir de manera unilateral el porcentaje de teletrabajo pactado... sin el consentimiento expreso de cada trabajador\"（企业不能在未经每位员工明确同意的情况下单方面减少约定的远程办公比例），故选 B。此题考查长句理解。"
+        "es": "El párrafo 16 dice: \"una empresa no puede reducir de manera unilateral el porcentaje de teletrabajo pactado en un acuerdo individual... sin el consentimiento expreso y por escrito de cada trabajador\". La respuesta correcta es B.",
+        "zh": "第 16 段说：\"una empresa no puede reducir de manera unilateral el porcentaje de teletrabajo pactado en un acuerdo individual... sin el consentimiento expreso y por escrito de cada trabajador\"（企业不能在未经每位员工明确书面同意的情况下单方面减少个人协议中约定的远程办公比例），故选 B。此题考查长句理解。"
       },
       {
         "q": "¿Qué postura mantienen las organizaciones empresariales ante esta doctrina?",
@@ -763,8 +763,8 @@ window.ARTICLES = {
           "De la decisión de la Comisión Europea"
         ],
         "ans": 1,
-        "es": "El párrafo 21 dice: \"el futuro del teletrabajo dependerá menos de la tecnología y más de la calidad de la regulación y del diálogo entre las partes\". La respuesta correcta es B.",
-        "zh": "第 21 段说：\"el futuro del teletrabajo dependerá menos de la tecnología y más de la calidad de la regulación y del diálogo entre las partes\"（远程办公的未来将较少取决于技术，而更多取决于监管质量和双方对话的质量），故选 B。此题考查推理判断。"
+        "es": "El párrafo 21 dice: \"el futuro del teletrabajo dependerá menos de la tecnología disponible y más de la calidad de la regulación y del diálogo entre las partes\". La respuesta correcta es B.",
+        "zh": "第 21 段说：\"el futuro del teletrabajo dependerá menos de la tecnología disponible y más de la calidad de la regulación y del diálogo entre las partes\"（远程办公的未来将较少取决于现有技术，而更多取决于监管质量和双方对话的质量），故选 B。此题考查推理判断。"
       }
     ]
   }
