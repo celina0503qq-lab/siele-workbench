@@ -738,6 +738,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="ni admin-only hide" data-p="users" onclick="go('users')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-busts-in-silhouette"></use></svg></span>用户管理</button>
     <button class="ni admin-only hide" data-p="guest" onclick="go('guest')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-eyes"></use></svg></span>游客数据</button>
     <button class="ni admin-only hide" data-p="aiusage" onclick="go('aiusage')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-bullseye"></use></svg></span>API 用量</button>
+    <button class="ni admin-only hide" data-p="shadow" onclick="go('shadow')"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-bar-chart"></use></svg></span>影子榜看板</button>
     <div class="ns">学习</div>
     <button class="ni" onclick="returnToWorkbench()"><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-house"></use></svg></span>进入学习工作台</button>
   </nav>
@@ -1309,6 +1310,31 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">优先级：<b>个人设置 ＞ 全局默认</b>。游客跟读走游客额度口径，不受此处注册用户上限影响。</div>
   </div>
   </div><!-- /aiuPaneAsr -->
+</section>
+
+<!-- ===== 影子榜看板（v99 WP4 备版：只读、内部可见，用户侧零露出） ===== -->
+<section class="page" id="pg-shadow">
+  <div class="tb">
+    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-bar-chart"></use></svg> 影子榜看板</h2><div class="d">排行榜影子计分（内部校准用）：分数由服务端按学习事件流水复算，不公开、用户侧不可见。规则版本 <span id="lbRulesVer">—</span></div></div>
+    <div class="acts"><button class="btn sm ol" onclick="lbRecompute()">⟳ 复算影子分</button><button class="btn sm t" onclick="renderShadowBoard()">↻ 刷新</button></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center">
+    <button class="btn sm" id="lbTabWeek" type="button" onclick="lbSetPeriod('week')">周榜</button>
+    <button class="btn sm ol" id="lbTabMonth" type="button" onclick="lbSetPeriod('month')">月榜</button>
+    <input id="lbPeriodKey" type="text" style="width:130px" placeholder="2026-W49 / 2026-12">
+    <button class="btn sm" type="button" onclick="renderShadowBoard()">查看</button>
+    <span class="hint" style="font-size:11.5px;color:var(--soft)">周期键：周＝YYYY-Www（周一至周日）、月＝YYYY-MM，留空＝当前周期。</span>
+  </div>
+  <div class="g g4" style="margin-bottom:13px" id="lbStats"></div>
+  <div class="g g2" style="margin-bottom:13px">
+    <div class="card"><h3><span class="ic">🧩</span>分类占比</h3><div class="tblwrap"><div class="tscroll"><table class="vt" id="lbCatTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div></div>
+    <div class="card"><h3><span class="ic">🚩</span>异常标记（flagged）汇总</h3><div id="lbFlagBox" style="font-size:12.5px;line-height:1.7">正在读取…</div></div>
+  </div>
+  <div class="card" style="margin-bottom:13px">
+    <h3><span class="ic">🏆</span>影子排名（内部）</h3>
+    <div class="tblwrap"><div class="tscroll"><table class="vt" id="lbUserTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">影子分只供校准权重与异常口径：管理员/站长/测试号在公开榜阶段一律排除，本看板内部核对时请留意 role 列。总分＝带难度系数口径；「无系数」列为校准对照。</div>
+  </div>
 </section>
 
 <!-- ===== 云同步 ===== -->
@@ -2750,6 +2776,7 @@ function go(p){
   if(p==='passwd'){renderPasswdPage();renderPasswdEmailState();}
   if(p==='guest')renderGuestPage();
   if(p==='aiusage')renderAiUsagePage();
+  if(p==='shadow')renderShadowBoard();
   if(p==='emailbind')renderEmailBindPage();
   window.scrollTo({top:0});
 }
@@ -2874,6 +2901,10 @@ window.addEventListener('message',function(ev){
             kind: (ev.data.params && ev.data.params.kind) || '',
             n: Number((ev.data.params && ev.data.params.n) || 1),
             anon: (ev.data.params && ev.data.params.anon) || ''});
+        } else if(lAct==='reportStudyEvents'){
+          // v99 WP3 学习事件流水上报（fnbatch-r21 配套）：业务参数走 payload 键透传；必须登录（函数侧 session 守卫，游客不产生计分流水）
+          lResult = await callSieleAuth({action:'reportStudyEvents', sessionToken: lToken,
+            payload: (ev.data.params && ev.data.params.payload) || {}});
         } else if(lAct==='submitFeedback'||lAct==='followUpFeedback'||lAct==='checkFeedbackReplies'||lAct==='getFeedbackThread'||lAct==='markFeedbackSeen'||lAct==='lookupFeedbackByCode'){
           // 意见投稿用户侧 6 动作（fnbatch-r20 配套）：业务参数走 payload 键透传；
           // 游客免 token（函数侧靠 threadToken 认领），登录态桥自动附 lToken
@@ -5686,6 +5717,69 @@ async function asrUserClear(){
     if(r && r.ok){ toast('已清除个人设置，回到全局默认'); asrUserEdit(_asrUserSel.uid, _asrUserSel.username); }
     else toast('清除失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('清除失败：' + (e.message || String(e)), 'err'); }
+}
+</script>
+
+<script>
+/* ===== v99 WP4 备版：影子榜看板（只读） ===== */
+var _lbPeriodType = 'week';
+function _lbToken(){ var s = cloudSession(); return s ? s.sessionToken : ''; }
+function _lbCurKey(pt){
+  var d = new Date(Date.now() + 8 * 3600 * 1000);
+  var day = d.toISOString().slice(0, 10);
+  if(pt === 'month') return day.slice(0, 7);
+  var dow = (d.getUTCDay() + 6) % 7;
+  var th = new Date(d.getTime() + (3 - dow) * 86400000);
+  var ys = Date.UTC(th.getUTCFullYear(), 0, 1);
+  var wn = Math.floor((th.getTime() - ys) / (7 * 86400000)) + 1;
+  return th.getUTCFullYear() + '-W' + String(wn).padStart(2, '0');
+}
+function lbSetPeriod(pt){
+  _lbPeriodType = pt;
+  document.getElementById('lbTabWeek').className = 'btn sm' + (pt === 'week' ? '' : ' ol');
+  document.getElementById('lbTabMonth').className = 'btn sm' + (pt === 'month' ? '' : ' ol');
+  document.getElementById('lbPeriodKey').value = _lbCurKey(pt);
+  renderShadowBoard();
+}
+function _lbCatName(c){
+  return ({vocab_new:'词汇新学', vocab_review_first:'新学复习首对', vocab_mastered:'词汇掌握', vocab_review:'复习质量', quiz_first:'题目首对', quiz_quality:'题库质量奖', grammar_done:'语法完成', grammar_quality:'语法质量奖'})[c] || c;
+}
+async function renderShadowBoard(){
+  var keyEl = document.getElementById('lbPeriodKey');
+  if(keyEl && !keyEl.value) keyEl.value = _lbCurKey(_lbPeriodType);
+  var key = keyEl ? keyEl.value.trim() : '';
+  try{
+    var r = await callSieleAuth({ action:'adminGetShadowBoard', sessionToken: _lbToken(), periodType: _lbPeriodType, periodKey: key || undefined });
+    if(!r || !r.ok){ toast('影子看板读取失败：' + ((r && r.code) || '未知'), 'err'); return; }
+    document.getElementById('lbRulesVer').textContent = r.scoreRulesVersion || '—';
+    var s = r.stats || {}, cs = r.capStats || {}, cc = r.concentration || {};
+    var card = function(label, val){ return '<div class="card" style="text-align:center"><div style="font-size:12px;color:var(--soft)">' + label + '</div><div style="font-size:20px;font-weight:800;margin-top:4px">' + val + '</div></div>'; };
+    document.getElementById('lbStats').innerHTML =
+      card('参与用户', s.userCount || 0) + card('人均分', s.mean || 0) + card('中位 / P90', (s.median || 0) + ' / ' + (s.p90 || 0)) + card('最高分', s.max || 0)
+      + card('总分合计', s.totalPointsAll || 0) + card('平均日分', cs.avgDailyPoints || 0)
+      + card('总封顶命中率', (cs.totalCapHitRatePct || 0) + '%') + card('头部集中 top3', (cc.top3SharePct || 0) + '%');
+    var catRows = (r.categoryShare || []).map(function(c){
+      return '<tr><td>' + esc(_lbCatName(c.category)) + '</td><td style="text-align:right">' + c.points + '</td><td style="text-align:right">' + c.sharePct + '%</td></tr>';
+    }).join('');
+    var capCat = Object.keys(cs.categoryCapHitDays || {}).map(function(k){ return '<tr><td>' + esc(_lbCatName(k)) + '（分类封顶）</td><td style="text-align:right">' + cs.categoryCapHitDays[k] + ' 人日</td><td></td></tr>'; }).join('');
+    document.getElementById('lbCatTable').innerHTML = '<tbody>' + (catRows || '<tr><td>暂无数据</td></tr>') + capCat + '</tbody>';
+    var f = r.flaggedSummary || {};
+    var fr = Object.keys(f.byReason || {}).map(function(k){ return esc(k) + ' × ' + f.byReason[k]; }).join('、') || '无';
+    var fu = (f.topUsers || []).map(function(u){ return esc(u.username || u.uid) + ' × ' + u.count; }).join('、') || '无';
+    document.getElementById('lbFlagBox').innerHTML = '标记事件总数：<b>' + (f.total || 0) + '</b>（占入账事件 ' + (f.flaggedRatePct || 0) + '%）<br>按原因：' + fr + '<br>标记最多用户：' + fu + '<br><span style="color:var(--soft)">flagged 事件只落库不计分；是否误伤正常用户请结合「学习事件」明细核对。</span>';
+    var rows = (r.rows || []).map(function(u){
+      var cats = Object.keys(u.byCategory || {}).map(function(k){ return _lbCatName(k) + ' ' + u.byCategory[k]; }).join(' · ');
+      return '<tr><td>' + u.rank + '</td><td>' + esc(u.username || u.uid) + '</td><td>' + esc(u.role) + (u.status !== 'active' ? '（' + esc(u.status) + '）' : '') + '</td><td style="text-align:right"><b>' + u.totalPoints + '</b></td><td style="text-align:right">' + u.totalBase + '</td><td style="text-align:right">' + u.activeDays + ' / ' + u.days + '</td><td style="text-align:right">' + (u.flaggedCount || 0) + '</td><td style="font-size:11.5px;color:var(--soft)">' + esc(cats) + '</td></tr>';
+    }).join('');
+    document.getElementById('lbUserTable').innerHTML = '<thead><tr><th>#</th><th>用户</th><th>角色</th><th style="text-align:right">影子分</th><th style="text-align:right">无系数</th><th style="text-align:right">活跃日/总天数</th><th style="text-align:right">flagged</th><th>分类构成</th></tr></thead><tbody>' + (rows || '<tr><td>暂无数据（先点「复算影子分」）</td></tr>') + '</tbody>';
+  }catch(e){ toast('影子看板读取失败：' + (e.message || String(e)), 'err'); }
+}
+async function lbRecompute(){
+  try{
+    var r = await callSieleAuth({ action:'adminRecomputeShadowScores', sessionToken: _lbToken() });
+    if(r && r.ok){ toast('复算完成：' + r.usersProcessed + ' 人、' + r.eventsTotal + ' 条流水、' + r.eventsScored + ' 条计分'); renderShadowBoard(); }
+    else toast('复算失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('复算失败：' + (e.message || String(e)), 'err'); }
 }
 </script>
 

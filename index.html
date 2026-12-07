@@ -2877,7 +2877,7 @@ else { try{ window.__grammarFetchNow(); }catch(e){} }
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.81-20261207083206';
+window.swVer = 'v98.82-20261207123554';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5790,8 +5790,10 @@ function checkDictation(){
     rec.redeemed=true;
     var _dw=_dictationState.currentWord.es,_m=ST.vocabMastery[_dw]||0;
     if(_m<3){ST.vocabMastery[_dw]=_m+1;ST.flashMastery[_dw]=_m+1;}
+    if(_m===2){ try{ if(window._seReport) _seReport('vocab_mastered',{itemId:_dw, level:(_dictationState.currentWord&&_dictationState.currentWord.lvl)||'', result:{masteryBefore:2, masteryAfter:3}}); }catch(e){} }
   }
   ST.vocabDictation[_dictationState.currentWord.es]=rec;
+  try{ if(window._seReport) _seReport('vocab_review',{itemId:_dictationState.currentWord.es, level:_dictationState.currentWord.lvl||'', result:{correct:isCorrect, mode:'dictation'}}); }catch(e){}
   save();
   input.disabled=true;
   // Feedback gets a full beat; then only replace the overlay, never the whole workbench.
@@ -6670,8 +6672,13 @@ function rateFlash(level){
   const pool = syncFlashPosition(getFlashPool());
   if(pool.length === 0) return;
   const v = pool[ST.flashIdx];
+  var _sePrevM = ST.vocabMastery[v.es] || 0; /* WP3：评级前 mastery（事件过渡判定） */
   ST.flashMastery[v.es] = level;
   ST.vocabMastery[v.es] = level;
+  try{ if(window._seReport){
+    if(_sePrevM===0 && level>0) _seReport('vocab_learned',{itemId:v.es, level:v.lvl||'', result:{masteryBefore:0, masteryAfter:level}});
+    if(_sePrevM<3 && level>=3) _seReport('vocab_mastered',{itemId:v.es, level:v.lvl||'', result:{masteryBefore:_sePrevM, masteryAfter:level}});
+  } }catch(e){}
   /* v97.9：同步 ADB.words.mastery（push 的 seedW 镜像取这份，此前不更新导致云端进度失真） */
   try{ if(typeof ADB!=='undefined'&&ADB&&ADB.words){ var _aw=ADB.words.find(function(x){return x&&x.es===v.es;}); if(_aw){ _aw.mastery=level; _aw.updatedAt=Date.now(); } } }catch(e){}
   /* v95.39: 翻牌评价追踪——「全部」进度只数翻牌评价过的词，中西对应练习不再推高翻牌进度（用户拍板） */
@@ -7350,7 +7357,7 @@ function renderGrammar(){
       const eb = (field,label) => isAdm ? ' <span onclick="event.stopPropagation();_grammarEdit(\''+esc(item.t)+'\',\''+field+'\',\''+esc(label)+'\')" style="cursor:pointer;font-size:12px;color:#3b82f6;opacity:.6;user-select:none" title="编辑">✏️</span>' : '';
       const delBtn = isAdm ? '<span onclick="_grammarDel(\''+esc(item.t)+'\')" style="cursor:pointer;font-size:13px;color:#ef4444;opacity:.6;margin-left:6px;user-select:none" title="删除语法点">✕</span>' : '';
       h += `<div class="gi" id="${giId}"${isKey?' style="background:rgba(224,142,11,.07);padding-left:8px;border-radius:6px"':''}>
-        <input type="checkbox" ${d?'checked':''} onchange="ST.grammarDone['${item.t.replace(/'/g,"\\'")}']=this.checked;(ST.grammarDoneTs=ST.grammarDoneTs||{})['${item.t.replace(/'/g,"\\'")}']=Date.now();save();renderMain()">
+        <input type="checkbox" ${d?'checked':''} onchange="ST.grammarDone['${item.t.replace(/'/g,"\\'")}']=this.checked;(ST.grammarDoneTs=ST.grammarDoneTs||{})['${item.t.replace(/'/g,"\\'")}']=Date.now();save();if(this.checked&&window._seReport){try{_seReport('grammar_completed',{itemId:'${item.t.replace(/'/g,"\\'")}',level:'${group.lvl}',result:{}})}catch(e){}}renderMain()">
         <div class="gb">
           <div class="gt ${d?'done':''}">${isKey?'<span style="color:var(--am);margin-right:4px" title="重点语法">⭐</span>':''}${esc(item.t)}${delBtn}</div>
           <div class="gd">${esc(item.d)}${eb('d','简述')}</div>
@@ -9107,6 +9114,7 @@ function _qrPushResult(pct){
   if(ST.quizResults.length > 20){ ST.quizResults.shift(); ST.quizResultsTs.shift(); }
   saveBackup();
   save(); updateStreak();
+  try{ var _seQr=_qrStats(); if(window._seReport) _seReport('quiz_round',{itemId:'round-'+ST.quizResults.length, result:{answered:_seQr.a, correctCount:_seQr.s, pct:_seQr.pct}}); }catch(e){}
 }
 function _qrVerdict(pct){
   if(pct >= 90) return '¡Excelente!';
@@ -9175,6 +9183,7 @@ function answerQuiz(optIdx, isCorrect){
   // 写入做题进度（按题目内容唯一键，跨设备合并 + 保留答案文本）
   if(!ST.quizHistory) ST.quizHistory = {};
   ST.quizHistory[quizQuestionKey(curQ)] = {correct: isCorrect, answerText: myAnsText, date: todayStr(), ts: Date.now()};
+  try{ if(window._seReport) _seReport('quiz_answer',{itemId:String(curQ.id||quizQuestionKey(curQ)), level:curQ.lvl||'', result:{correct:!!isCorrect}}); }catch(e){}
   // 顺序模式游标推进（专题会话不推普通游标）——v98.72 方案 A 正轨守卫：
   // 仅当当前题正处游标正轨位置才把游标推到下一题。正轨判定：有游标＝quizIdx 恰为游标 next 指向的那题；
   // 尚无游标＝当前题之前全做完（不能用 _orderResumeIdx 现算——本函数上方已把本题记入 quizHistory，
@@ -25571,11 +25580,14 @@ var _sieleOralCloudMode = false; /* v94.19 R4 云识别模式标志（sieleOral 
 let _grammarPracticeTopic = null;
 let _grammarPracticeIdx = 0;
 let _grammarPracticeAnswered = false;
+let _grammarPracticeCorrect = 0; /* WP3：本组答对数（组完成事件原料） */
+function _seGrammarLevel(t){ try{ if(typeof GDATA!=='undefined'){ for(var _gi=0;_gi<GDATA.length;_gi++){ var _gr=GDATA[_gi]; for(var _gj=0;_gj<_gr.items.length;_gj++){ if(_gr.items[_gj].t===t) return _gr.lvl; } } } }catch(e){} return ''; }
 
 function startGrammarPractice(topic){
   _grammarPracticeTopic = topic;
   _grammarPracticeIdx = 0;
   _grammarPracticeAnswered = false;
+  _grammarPracticeCorrect = 0;
   renderMain();
 }
 
@@ -25586,6 +25598,8 @@ function answerGrammarPractice(optIdx){
   if(!qs) return;
   const q = qs[_grammarPracticeIdx];
   const correct = optIdx === q.ans;
+  if(correct) _grammarPracticeCorrect++;
+  try{ if(window._seReport) _seReport('grammar_practice',{itemId:String(_grammarPracticeTopic||''), level:_seGrammarLevel(_grammarPracticeTopic), result:{correct:correct, subIdx:_grammarPracticeIdx}}); }catch(e){}
   /* v94.17: 语法↔题库双向联动——题库来源的题（带 ex/lv/tp）答题后：
      ①写 quizHistory → 题库测验自动标「✅ 已做过」并保留本次答案（游标 quizOrderPos 不动，不强推游标）；
      ②答错 → autoLogQuizError 自动进错题集（与题库测验同 sourceKey 规则，两处同题去重互通）。
@@ -25629,6 +25643,7 @@ function nextGrammarPractice(){
   _grammarPracticeIdx++;
   _grammarPracticeAnswered = false;
   if(_grammarPracticeIdx >= qs.length){
+    try{ if(window._seReport) _seReport('grammar_practice_set',{itemId:String(_grammarPracticeTopic||''), level:_seGrammarLevel(_grammarPracticeTopic), result:{total:qs.length, correctCount:_grammarPracticeCorrect, pct:qs.length?Math.round(_grammarPracticeCorrect/qs.length*100):0}}); }catch(e){}
     _grammarPracticeTopic = null;
     renderMain();
     return;
@@ -28184,6 +28199,50 @@ async function wbLogout(silent){
   showLoginOverlay();
 }
 window.wbLogout=wbLogout;
+
+/* ===== v99 WP3 学习事件流水上报器（备版，未部署） =====
+   口径：只报事实、零算分（分数由服务端按流水复算）；未登录不发（游客无榜）；
+   全程异步＋本地 outbox 重试，发送失败静默留队，上报器异常绝不打断学习流程。 */
+(function(){
+  var SE_OUTBOX='swa_study_events_outbox_v1', SE_DEV='swa_device_tag_v1', SE_SES='swa_se_session_v1';
+  var _seTimer=null,_seFlushing=false;
+  function _seDeviceTag(){ try{ var t=localStorage.getItem(SE_DEV); if(!t){ t='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem(SE_DEV,t); } return t; }catch(e){ return ''; } }
+  function _seSessionId(){ try{ var s=sessionStorage.getItem(SE_SES); if(!s){ s='ses_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); sessionStorage.setItem(SE_SES,s); } return s; }catch(e){ return ''; } }
+  function _seHasLogin(){ try{ var c=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); return !!(c&&c.sessionToken); }catch(e){ return false; } }
+  function _seLoad(){ try{ var q=JSON.parse(localStorage.getItem(SE_OUTBOX)||'[]'); return Array.isArray(q)?q:[]; }catch(e){ return []; } }
+  function _seSave(q){ try{ localStorage.setItem(SE_OUTBOX, JSON.stringify(q.slice(-300))); }catch(e){} }
+  window._seReport=function(type, fields){
+    try{
+      if(!_seHasLogin()) return;
+      fields=fields||{};
+      var q=_seLoad();
+      var ev={ eventId:'ev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),
+        type:type, itemId:String(fields.itemId==null?'':fields.itemId), level:fields.level||'',
+        result:fields.result||{}, clientCompletedAt:Date.now(), sessionId:_seSessionId(),
+        clientVersion:String(window.swVer||'') };
+      if(fields.startedAt) ev.clientStartedAt=fields.startedAt;
+      q.push(ev); _seSave(q); _seSchedule();
+    }catch(e){}
+  };
+  function _seSchedule(){ if(_seTimer) return; _seTimer=setTimeout(function(){ _seTimer=null; _seFlush(); },1500); }
+  function _seFlush(){
+    if(_seFlushing) return;
+    var q=_seLoad(); if(!q.length) return;
+    if(!_seHasLogin() || typeof window._deleCloudCall!=='function') return;
+    var batch=q.slice(0,20);
+    _seFlushing=true;
+    window._deleCloudCall('reportStudyEvents',{payload:{events:batch, deviceTag:_seDeviceTag()}}).then(function(res){
+      _seFlushing=false;
+      if(res&&res.ok){
+        var sent={}; batch.forEach(function(e){ sent[e.eventId]=1; });
+        _seSave(_seLoad().filter(function(e){ return !sent[e.eventId]; }));
+        if(_seLoad().length) _seSchedule();
+      }
+    }).catch(function(){ _seFlushing=false; });
+  }
+  setInterval(function(){ try{ _seFlush(); }catch(e){} },30000);
+  setTimeout(function(){ try{ _seFlush(); }catch(e){} },4000);
+})();
 
 // 心跳：每 60 秒主动 ping 云端确认当前用户仍处于 active 状态。
 // 这样即使错过了 admin 的 broadcast（网络中断、BroadcastChannel 不可用等），
