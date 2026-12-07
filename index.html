@@ -3078,7 +3078,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.86-20261207234224';
+window.swVer = 'v98.87-20261208011724';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4814,6 +4814,7 @@ window._wbLastGestureAt = 0;
 function renderMain(){
   const main = document.getElementById('main');
   if(!main) return;
+  if(window._wbPendingUpdate)window._wbPendingUpdate=false; /* v98.87：轮询待生效的新数据已随本次渲染上屏，清标记 */
   /* 播放器保活守卫：元凶链——flash 页 30s 轮询 cloudSync 成功后先给 ADB.wb 打新时间戳再 hydrate，
      hydrate 的 wb 分支守卫因此恒真、无条件置 changed ⇒ 本页例行 renderMain 整页重渲，
      <video> 节点被销毁重建（全屏元素脱离 DOM 自动退全屏、新元素暂停归零，站长实报＋本地实测复现）。
@@ -26055,6 +26056,15 @@ window._qrMergePairs = function(lp, lt, rp, rt){
 };
 
 /* ---------- ADB → ST（吸收后台/云端的更新） ---------- */
+/* v98.87 云同步自动刷新根治：轮询触发的 cloudSync 合并出变化时只落盘＋置待生效标记，
+   不重画当前页（renderMain / quiz 当前题）；用户下次切页/主动渲染时新数据自然上屏。
+   _syncPollMark 由 30s 轮询在调用 cloudSync 前置位、cloudSync 入口消费；
+   _syncRunDefer 在本次同步运行期间供 hydrate / mergeWbSnapshot 判读。 */
+var _syncPollMark=false,_syncRunDefer=false;
+function _wbPendingChipMark(){
+  if(!window._wbPendingUpdate)return;
+  try{ var c=document.getElementById('wbSyncChip'); if(c&&String(c.textContent||'').indexOf('有新数据')<0)c.textContent=String(c.textContent||'')+' · 有新数据（切页后显示）'; }catch(e){}
+}
 function hydrate(){
   if(!AU||!ADB)return;
   /* v98.0→v98.4: 快捷配置漫游——本机 ADB 已有则采用；dashQuickTs 仲裁：本地编辑更新（水线 ts 更晚）时不回退 */
@@ -26184,7 +26194,9 @@ function hydrate(){
   if(changed){
     _save0();SIG=calcSig();
     try{
-      if(document.readyState!=='loading'&&typeof renderMain==='function'&&['dash','vocab','flash','planner','errors'].indexOf(currentPage)>=0)renderMain();
+      var _pgOk=document.readyState!=='loading'&&typeof renderMain==='function'&&['dash','vocab','flash','planner','errors'].indexOf(currentPage)>=0;
+      if(_pgOk&&!_syncRunDefer)renderMain();
+      else if(_pgOk&&_syncRunDefer)window._wbPendingUpdate=true; /* v98.87：轮询合并只落盘，待用户切页生效 */
     }catch(e){}
   }
 }
@@ -26649,7 +26661,9 @@ function mergeWbSnapshot(remote, wbTs){
     });
   }
   if(_quizPosFromRemote && typeof currentPage!=='undefined' && currentPage==='quiz' && ST.quizFilter && ST.quizFilter.order==='order' && typeof buildQuizSession==='function'){
-    try{ ST.quizSession = []; buildQuizSession(); if(typeof renderQuizQuestion==='function') renderQuizQuestion(); }catch(e){}
+    /* v98.87：轮询触发时不重建会话/不重画当前题（游标数据已合并入 ST.quizOrderPos，切页或下次建会话时生效） */
+    if(_syncRunDefer){ window._wbPendingUpdate=true; }
+    else{ try{ ST.quizSession = []; buildQuizSession(); if(typeof renderQuizQuestion==='function') renderQuizQuestion(); }catch(e){} }
   }
   // 外刊精炼做题记录 refineQuizState：按 date+level 键，submitted/correct 取最大（同一套题取做得多的）
   if(remote.refineQuizState && typeof remote.refineQuizState==='object'){
@@ -26755,6 +26769,7 @@ async function migrateLegacyGist(){
   lss(dataKey(AU),ADB);
 }
 async function cloudSync(silent){
+  var _csDefer=_syncPollMark;_syncPollMark=false; /* v98.87：消费轮询标记（用户动作/事件触发恒 false） */
   if(!AU||!ADB||syncing)return;
   // 登录即自动启用云同步，无需手动配置 token
   var token=window._deleGetSessionToken&&window._deleGetSessionToken();
@@ -26762,7 +26777,7 @@ async function cloudSync(silent){
   // （旧版文案谎称"未配置云同步"，会把人引向完全无关的 Gist 面板）
   if(!token){ try{ window._wbSyncReady=true; }catch(e){} setChip(AU?'notoken':'local'); return; }
   if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist();}
-  syncing=true;setChip('ing');
+  syncing=true;_syncRunDefer=_csDefer;setChip('ing');
   var lastErr=null;
   for(var a=1;a<=3;a++){
     try{
@@ -26800,13 +26815,13 @@ async function cloudSync(silent){
           window._wbLandingRefresh();
         }
       }catch(e){}
-      syncing=false;setChip('ok');
+      syncing=false;_syncRunDefer=false;setChip('ok');_wbPendingChipMark();
       return;
     }catch(e){lastErr=e;if(a<3)await new Promise(function(r){setTimeout(r,a*1500);});}
   }
   /* v98.65 P1-3：同步最终失败也结束加载态，仪表盘改显本地数据，不无限停在「加载中」 */
   try{ if(!window._wbSyncReady){ window._wbSyncReady=true; if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); } }catch(e){}
-  syncing=false;try{SIG='';}catch(_sigE){}   if(!lastErr){ try{ window._wbSyncFailMsg=''; }catch(e){} } /* v31: 推送失败重置签名，下次变更会重推全部积压 */;setChip('err',lastErr&&lastErr.message);
+  syncing=false;_syncRunDefer=false;try{SIG='';}catch(_sigE){}   if(!lastErr){ try{ window._wbSyncFailMsg=''; }catch(e){} } /* v31: 推送失败重置签名，下次变更会重推全部积压 */;setChip('err',lastErr&&lastErr.message);
   if(!silent)toast('云同步失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试3次，点右上角同步角标可重试）','err');
      window._wbSyncFailMsg='云端数据获取失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试 3 次）';
 }
@@ -27510,13 +27525,21 @@ function activate(){
 
 /* 跨标签页感知（后台改数据 / 登录状态变化） */
 window.addEventListener('storage',function(e){
-  if(e.key===LSS){location.reload();return;}
+  if(e.key===LSS){
+    /* v98.87：仅登录身份（u）真变化才整页重载；同身份仅 ts 续期忽略，防其他标签页续期误刷主站。
+       键被删（他标签退出）时新值为空、身份视为已变，照旧重载。 */
+    var _oU=null,_nU=null;
+    try{_oU=e.oldValue?JSON.parse(e.oldValue):null;}catch(_e1){}
+    try{_nU=e.newValue?JSON.parse(e.newValue):null;}catch(_e2){}
+    if(((_oU&&_oU.u)||null)===(((_nU&&_nU.u)||null)))return;
+    location.reload();return;
+  }
   if(AU&&e.key===dataKey(AU)){ADB=lsg(dataKey(AU),ADB);hydrate();setChip(ADB.syncCfg?(syncing?'ing':'ok'):'local');}
 });
 /* 周期 & 事件触发的云同步 */
 /* v30 live-follow：词卡页打开时 30s 跟随拉取（另一设备翻词本页 30s 内跟上）；其他页面维持 150s 节奏。busy 时由下一跳自愈，不再永久丢拍 */
 var _pollTick=0;
-setInterval(function(){if(!AU||!ADB||!ADB.syncCfg||syncing)return;_pollTick++;if((typeof currentPage!=='undefined'&&(currentPage==='flash'||currentPage==='quiz'||currentPage==='errors'))||_pollTick%5===0)cloudSync(true);},30000); /* v31: 题库页也快跟随 */
+setInterval(function(){if(!AU||!ADB||!ADB.syncCfg||syncing)return;_pollTick++;if((typeof currentPage!=='undefined'&&(currentPage==='flash'||currentPage==='quiz'||currentPage==='errors'))||_pollTick%5===0){_syncPollMark=true;cloudSync(true);}},30000); /* v31: 题库页也快跟随；v98.87: 轮询同步只落盘不重画当前页 */
 /* 2026-09-26 词卡同步增强：save() 派发 wb-saved → 防抖2.5s doPush ⇒ 翻词后约3.5s上云。
    doPush 内部有 SIG 签名去重（无变化直接 return），重复调用无副作用。 */
 var _wbSavePushT;
