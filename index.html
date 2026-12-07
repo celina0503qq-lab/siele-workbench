@@ -2997,7 +2997,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.84-20261207185515';
+window.swVer = 'v98.85-20261207201505';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20386,6 +20386,157 @@ function _injectDeleBankNuevoM1(){
   return true;
 }
 
+// ===== WP6 备版：DELE 题库云包加载（dele_a1/a2/b1/b2，登录专属）=====
+/* 数据源定版（v99 WP6）：DELE 题库改走 content_bundles 云包，由函数 getDeleBundle 下发
+   （登录专属、不进游客白名单）；仓库 dele_banks/ 的 14 件 C2 文件已退出加载链
+   （script 标签已摘，文件本体保留，观察期满后另按删除流程处理）。
+   口径与语法包同款：本地缓存（siele_bundle_v1_dele_<级>）开页同步预置；无缓存时进
+   DELE 页按级拉取，单包失败自动重试 2 次（900ms→2200ms）；仍失败置失败标记，级别页
+   显示提示卡＋「重新加载」按钮（__deleManualReload），绝不以 0 题冒充空库。
+   包结构与 qbank 包同构：meta{schemaVersion:1, kind:"dele", counts, sourceHash(FNV-1a)}，
+   分册键 bank_<级>[_nuevo_m<n>] 与现行全局 DELE_BANK_* 一一对应——灌入后注入器、渲染器、
+   管理员编辑覆盖层（admin_edits 按 itemKey 叠加在 _deleBank 条目上）全部一字不改。 */
+window.__DELE_BUNDLE_PARTS = {
+  a1: ['bank_a1', 'bank_a1_nuevo_m1'],
+  a2: ['bank_a2', 'bank_a2_nuevo_m1', 'bank_a2_nuevo_m2', 'bank_a2_nuevo_m3', 'bank_a2_nuevo_m4'],
+  b1: ['bank_b1', 'bank_b1_nuevo_m1', 'bank_b1_nuevo_m2', 'bank_b1_nuevo_m3', 'bank_b1_nuevo_m4'],
+  b2: ['bank_b2', 'bank_b2_nuevo_m1']
+};
+window.__deleInjectedParts = {};  /* 分册级注入幂等标记：防开页轮询与云包到货双路重复注入 */
+window.__deleLoaded = {};          /* 级 -> true：该级已灌全局且注入完成 */
+window.__deleLoadFailed = {};      /* 级 -> true：拉取重试耗尽（级别页出提示卡） */
+window.__deleFetching = {};        /* 级 -> 在途起始时刻（防重入，30 秒失效，同语法口径） */
+window.__deleValidate = function(b, low){
+  try{
+    if(!b || !b.meta || b.meta.schemaVersion !== 1 || b.meta.kind !== 'dele' || !b.meta.counts || typeof b.meta.sourceHash !== 'string') return false;
+    var parts = window.__DELE_BUNDLE_PARTS[low]; if(!parts) return false;
+    var total = 0;
+    for(var i = 0; i < parts.length; i++){
+      var k = parts[i];
+      if(!b[k] || !Array.isArray(b[k].items)) return false;
+      if(b.meta.counts['dele_' + k + '_items'] !== b[k].items.length) return false;
+      total += b[k].items.length;
+    }
+    if(b.meta.counts.dele_total_items !== total) return false;
+    var d = {};
+    Object.keys(b).forEach(function(k){ if(k !== 'meta') d[k] = b[k]; });
+    var s = JSON.stringify(d), h = 0x811c9dc5;
+    for(var x = 0; x < s.length; x++){ h ^= s.charCodeAt(x); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ('0000000' + h.toString(16)).slice(-8) === b.meta.sourceHash;
+  }catch(e){ return false; }
+};
+window.__deleSetGlobals = function(b, low){
+  var parts = window.__DELE_BUNDLE_PARTS[low];
+  for(var i = 0; i < parts.length; i++){ var k = parts[i]; window['DELE_' + k.toUpperCase()] = b[k]; }
+};
+/* 注入幂等包装：开页 tryInject* 轮询与本加载器共用同一批注入器，逐分册只许成功注入一次 */
+(function(){
+  var wrapPart = function(fname, partKey){
+    var orig = window[fname];
+    if(typeof orig !== 'function') return;
+    window[fname] = function(){
+      if(window.__deleInjectedParts[partKey]) return true;
+      var r = orig.apply(null, arguments);
+      if(r) window.__deleInjectedParts[partKey] = true;
+      return r;
+    };
+  };
+  var origGeneric = window._injectDeleBankGeneric;
+  if(typeof origGeneric === 'function'){
+    window._injectDeleBankGeneric = function(level){
+      var partKey = 'bank_' + String(level || '').toLowerCase();
+      if(window.__deleInjectedParts[partKey]) return true;
+      var r = origGeneric.apply(null, arguments);
+      if(r) window.__deleInjectedParts[partKey] = true;
+      return r;
+    };
+  }
+  wrapPart('_injectDeleBankNuevoA1', 'bank_a1_nuevo_m1');
+  wrapPart('_injectDeleBankNuevoA2', 'bank_a2_nuevo_m1');
+  wrapPart('_injectDeleBankNuevoA2M2', 'bank_a2_nuevo_m2');
+  wrapPart('_injectDeleBankNuevoA2M3', 'bank_a2_nuevo_m3');
+  wrapPart('_injectDeleBankNuevoA2M4', 'bank_a2_nuevo_m4');
+  wrapPart('_injectDeleBankNuevoB1', 'bank_b1_nuevo_m1');
+  wrapPart('_injectDeleBankNuevoB1M2', 'bank_b1_nuevo_m2');
+  wrapPart('_injectDeleBankNuevoB1M3', 'bank_b1_nuevo_m3');
+  wrapPart('_injectDeleBankNuevoB1M4', 'bank_b1_nuevo_m4');
+  wrapPart('_injectDeleBankNuevoM1', 'bank_b2_nuevo_m1');
+})();
+window.__deleInjectLevel = function(low){
+  var LV = low.toUpperCase();
+  if(typeof window._injectDeleBankGeneric === 'function') window._injectDeleBankGeneric(LV);
+  var fns = {
+    a1: ['_injectDeleBankNuevoA1'],
+    a2: ['_injectDeleBankNuevoA2', '_injectDeleBankNuevoA2M2', '_injectDeleBankNuevoA2M3', '_injectDeleBankNuevoA2M4'],
+    b1: ['_injectDeleBankNuevoB1', '_injectDeleBankNuevoB1M2', '_injectDeleBankNuevoB1M3', '_injectDeleBankNuevoB1M4'],
+    b2: ['_injectDeleBankNuevoM1']
+  }[low] || [];
+  fns.forEach(function(n){ if(typeof window[n] === 'function') window[n](); });
+  if(window.__deleInjectedParts['bank_' + low]) window.__deleLoaded[low] = true;
+  return !!window.__deleLoaded[low];
+};
+window.__deleRerender = function(){
+  try{ if(typeof currentPage === 'string' && /^dele/.test(currentPage) && typeof renderMain === 'function') renderMain(); }catch(e){}
+};
+window.__deleFetchNow = function(low, force){
+  try{
+    if(window.__deleLoaded[low]) return;
+    if(typeof window._deleCloudCall !== 'function') return;
+    if(!(window._deleGetSessionToken && window._deleGetSessionToken())) return; /* 登录专属：无会话不拉、不报错 */
+    if(window.__deleFetching[low] && (Date.now() - window.__deleFetching[low] < 30000) && !force) return;
+    window.__deleFetching[low] = Date.now();
+    window.__deleLoadFailed[low] = false;
+    var lsKey = 'siele_bundle_v1_dele_' + low;
+    var cur = null; try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+    var RETRY_DELAYS = [900, 2200];
+    var retry = function(n){
+      if(n < RETRY_DELAYS.length){ setTimeout(function(){ attempt(n + 1); }, RETRY_DELAYS[n]); }
+      else { window.__deleFetching[low] = 0; window.__deleLoadFailed[low] = true; window.__deleRerender(); }
+    };
+    var attempt = function(n){
+      var call;
+      try{ call = window._deleCloudCall('getDeleBundle', { key: 'dele_' + low, knownUpdatedAt: (cur && cur.updatedAt) || '' }); }
+      catch(e){ call = Promise.reject(e); }
+      Promise.resolve(call).then(function(resp){
+        try{
+          if(resp && resp.ok && resp.code === 'BUNDLE_NOT_MODIFIED' && cur && typeof cur.data === 'string'){
+            var bc = null; try{ bc = JSON.parse(cur.data); }catch(e){}
+            if(bc && window.__deleValidate(bc, low)){
+              window.__deleSetGlobals(bc, low); window.__deleInjectLevel(low);
+              window.__deleFetching[low] = 0; window.__deleRerender(); return;
+            }
+          }
+          if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) throw new Error('bad resp');
+          var b = null; try{ b = JSON.parse(resp.data); }catch(e){}
+          if(!b || !window.__deleValidate(b, low)) throw new Error('validate failed');
+          try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+          window.__deleSetGlobals(b, low);
+          window.__deleInjectLevel(low);
+          window.__deleFetching[low] = 0;
+          window.__deleRerender();
+        }catch(e){ retry(n); }
+      }).catch(function(){ retry(n); });
+    };
+    attempt(0);
+  }catch(e){ window.__deleFetching[low] = 0; }
+};
+window.__deleManualReload = function(low){
+  window.__deleLoadFailed[low] = false;
+  window.__deleFetching[low] = 0;
+  window.__deleFetchNow(low, true);
+  window.__deleRerender();
+};
+/* 开页缓存预置：命中且校验通过即同步灌全局＋注入（与 qbank 预置同口径，命中时进页即有题） */
+['a1', 'a2', 'b1', 'b2'].forEach(function(low){
+  try{
+    var rec = JSON.parse(localStorage.getItem('siele_bundle_v1_dele_' + low) || 'null');
+    if(rec && typeof rec.data === 'string'){
+      var b = JSON.parse(rec.data);
+      if(window.__deleValidate(b, low)){ window.__deleSetGlobals(b, low); window.__deleInjectLevel(low); }
+    }
+  }catch(e){}
+});
+
 // ===== TTS 听力播放 (浏览器 SpeechSynthesis 朗读 transcript) =====
 window._deleTTSStore = window._deleTTSStore || {};
 window._deleTTSRate = window._deleTTSRate || 0.9; // 当前播放速度 (默认0.9)
@@ -21560,6 +21711,21 @@ function renderDeleLevel(level){
         '</div>'+
       '</div>'+
     '</div>';
+  /* WP6 备版：云包未到时出状态卡（加载中／失败可重试），不让下方卡片以「题库构建中」冒充空库 */
+  var _low = level.toLowerCase();
+  var statusCard = '';
+  if(!(window.__deleLoaded && window.__deleLoaded[_low])){
+    if(window.__deleLoadFailed && window.__deleLoadFailed[_low]){
+      statusCard = '<div class="card" style="border:1px solid #e8b4b8;background:#fdf3f3;margin-bottom:12px">'+
+        '<div style="font-weight:700;margin-bottom:4px">DELE '+level+' 题库加载失败</div>'+
+        '<div class="sub" style="color:var(--soft);margin-bottom:8px">网络可能不稳定，题库没有加载成功（不是题库为空）。请检查网络后重新加载。</div>'+
+        '<button class="btn sm" onclick="window.__deleManualReload(\''+_low+'\')">重新加载</button>'+
+      '</div>';
+    } else {
+      statusCard = '<div class="card" style="margin-bottom:12px"><div class="sub" style="color:var(--soft)">DELE '+level+' 题库加载中…（登录后自动从云端加载）</div></div>';
+      if(typeof window.__deleFetchNow === 'function') setTimeout(function(){ try{ window.__deleFetchNow(_low); }catch(e){} }, 0);
+    }
+  }
   const cards = DELE_TASKS.map(function(t){
     const count = (_deleBank[level] && _deleBank[level][t.key] && _deleBank[level][t.key].length) || 0;
     const meta = deleTaskMeta(level, t.key);
@@ -21593,7 +21759,7 @@ function renderDeleLevel(level){
         '</div>'+
       '</div>';
   }).join('');
-  return header+'<div class="dele-grid">'+cards+'</div>';
+  return header+statusCard+'<div class="dele-grid">'+cards+'</div>';
 }
 // DELE 专项枢纽页：单入口 + 页内 A1/A2/B1/B2 tab 切换（2026-08-13 菜单重构）
 function renderDeleHub(level){
@@ -24548,20 +24714,7 @@ window.addEventListener('DOMContentLoaded', () => {
 <script src="./vdata_batch1.js" defer></script>
 <script src="./vdata_batch2.js" defer></script>
 <script src="./vdata_batch3.js" defer></script>
-<script src="./dele_banks/dele_bank_a1.js" defer></script>
-<script src="./dele_banks/dele_bank_a2.js" defer></script>
-<script src="./dele_banks/dele_bank_b1.js" defer></script>
-<script src="./dele_banks/dele_bank_b2.js" defer></script>
-<script src="./dele_banks/dele_bank_b2_nuevo_m1.js" defer></script>
-<script src="./dele_banks/dele_bank_a1_nuevo_m1.js" defer></script>
-<script src="./dele_banks/dele_bank_a2_nuevo_m1.js" defer></script>
-<script src="./dele_banks/dele_bank_a2_nuevo_m2.js" defer></script>
-<script src="./dele_banks/dele_bank_a2_nuevo_m3.js" defer></script>
-<script src="./dele_banks/dele_bank_a2_nuevo_m4.js" defer></script>
-<script src="./dele_banks/dele_bank_b1_nuevo_m1.js" defer></script>
-<script src="./dele_banks/dele_bank_b1_nuevo_m2.js" defer></script>
-<script src="./dele_banks/dele_bank_b1_nuevo_m3.js" defer></script>
-<script src="./dele_banks/dele_bank_b1_nuevo_m4.js" defer></script>
+<!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
 <script src="./dele_banks/quiz_b1_new.js" defer></script>
 <script src="./dele_banks/quiz_a2_new.js" defer></script>
 <script src="./dele_banks/quiz_a1_new.js" defer></script>
