@@ -2910,6 +2910,15 @@ window.addEventListener('message',function(ev){
           // 游客免 token（函数侧靠 threadToken 认领），登录态桥自动附 lToken
           lResult = await callSieleAuth({action: lAct, sessionToken: lToken,
             payload: (ev.data.params && ev.data.params.payload) || {}});
+        } else if(lAct==='getPublicBoard'){
+          // 公开排行榜围观（fnbatch-r22 配套）：免 token 可看，带 token 时函数侧认本人名次；只透传周期两参
+          lResult = await callSieleAuth({action:'getPublicBoard', sessionToken: lToken,
+            periodType: (ev.data.params && ev.data.params.periodType) || 'week',
+            periodKey: (ev.data.params && ev.data.params.periodKey) || ''});
+        } else if(lAct==='setLeaderboardOptIn'){
+          // 公开排行榜参与设置（fnbatch-r22 配套）：必须登录，业务参数走 payload 键透传（函数侧 session＋learner 守卫）
+          lResult = await callSieleAuth({action:'setLeaderboardOptIn', sessionToken: lToken,
+            payload: (ev.data.params && ev.data.params.payload) || {}});
         } else {
           lResult = {ok:false, code:'UNKNOWN_BRIDGE_ACTION'};
         }
