@@ -2759,6 +2759,87 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
     var qb = load('qbank_' + low);
     if(qb && window.__qbankValidate(qb, low)){ window['__BUNDLE_QBANK_' + low.toUpperCase()] = qb; window.__qbankSetGlobals(qb, low); }
   });
+  /* ===== C1 云端独供（v98.86）：题库冷启动前置拉包＋就绪门 =====
+     quiz_*_new.js 四件已删，QDATA_*_REPLACE 全局只剩云包一条供给线：
+     预置未命中的级开页即前置拉包（不等 load+3s 的后台刷新），拉到即写缓存＋校验应用
+     （__qbankApplyBundle 内部灌全局并幂等重跑 tryReplace）；失败自动重试 2 次（900ms／2200ms 递增），
+     仍失败置 __qbankLoadFailed[级]，由刷题侧就绪门出明确提示＋重试按钮——绝不以旧题或空库冒充
+     （原 qdata_pdf_fallback.js 兜底同版废除，失败口径与语法包 __grammarFetchNow 一致）。 */
+  window.__qbankLoadFailed = {};
+  window.__qbankFetching = 0;
+  window.__qbankFetchNow = function(){
+    try{
+      var missing = ['a1','a2','b1','b2'].filter(function(low){ return typeof window['QDATA_' + low.toUpperCase() + '_REPLACE'] === 'undefined'; });
+      if(!missing.length) return;
+      if(typeof window._deleCloudCall !== 'function') return;
+      var logged = !!(window._deleGetSessionToken && window._deleGetSessionToken());
+      if(!logged && !window.__guestActive) return; /* 未登录且未进游客：静默（登录走整页重载、进游客由 enterGuest 钩子再触发） */
+      if(window.__qbankFetching && (Date.now() - window.__qbankFetching < 30000)) return; /* 在途防重入；桥挂死 30 秒后允许再拉 */
+      window.__qbankFetching = Date.now();
+      var RETRY_DELAYS = [900, 2200];
+      var pending = missing.length;
+      var fin = function(){ if(--pending <= 0) window.__qbankFetching = 0; };
+      var fetchOnce = function(low){
+        var key = 'qbank_' + low;
+        var call;
+        try{
+          if(logged){
+            call = window._deleCloudCall('getDataBundle', {key: key});
+          } else {
+            var lsKey = 'siele_guest_bundle_v1_' + key;
+            var cur = null; try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+            call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+              /* 游客通道归一：服务端未变更（ok 但不回数据）时本地游客缓存即现行包，包装成带 data 的回包走统一应用路径 */
+              if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && cur && typeof cur.data === 'string' && cur.data){
+                return { ok: true, data: cur.data, updatedAt: cur.updatedAt || '', __fromGuestCache: true };
+              }
+              return resp;
+            });
+          }
+        }catch(e){ call = Promise.reject(e); }
+        return Promise.resolve(call).then(function(resp){
+          try{
+            if(!resp || !resp.ok) return false;
+            var parsed = null;
+            if(typeof resp.data === 'string' && resp.data){
+              try{ parsed = JSON.parse(resp.data); }catch(e){}
+              if(!parsed || !window.__qbankValidate(parsed, low)) return false;
+              if(!resp.__fromGuestCache){
+                try{ localStorage.setItem(logged ? ('siele_bundle_v1_' + key) : ('siele_guest_bundle_v1_' + key), JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+              }
+            } else {
+              /* 无 data 回包（未变更）：以本级登录缓存为准复核（预置已灌的级不会进本函数，此为双保险） */
+              var rec = null; try{ rec = JSON.parse(localStorage.getItem('siele_bundle_v1_' + key) || 'null'); }catch(e){}
+              if(rec && typeof rec.data === 'string'){ try{ parsed = JSON.parse(rec.data); }catch(e){} }
+              if(!parsed || !window.__qbankValidate(parsed, low)) return false;
+            }
+            return !!window.__qbankApplyBundle(parsed, low);
+          }catch(e){ return false; }
+        }).catch(function(){ return false; });
+      };
+      var fetchLevel = function(low, attempt){
+        return fetchOnce(low).then(function(ok){
+          if(ok){ window.__qbankLoadFailed[low] = false; return true; }
+          if(attempt < RETRY_DELAYS.length){
+            return new Promise(function(resolve){ setTimeout(function(){ fetchLevel(low, attempt + 1).then(resolve); }, RETRY_DELAYS[attempt]); });
+          }
+          window.__qbankLoadFailed[low] = true;
+          return false;
+        });
+      };
+      missing.forEach(function(low){ fetchLevel(low, 0).then(fin, fin); });
+    }catch(e){ window.__qbankFetching = 0; }
+  };
+  /* 手动重试（就绪门提示条按钮）：清失败与在途标记，重走一轮前置拉包；到货应用时自动重跑 tryReplace 注入 */
+  window.__qbankManualReload = function(){
+    try{
+      window.__qbankLoadFailed = {};
+      window.__qbankFetching = 0;
+      window.__qbankFetchNow();
+    }catch(e){}
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ try{ window.__qbankFetchNow(); }catch(e){} });
+  else { try{ window.__qbankFetchNow(); }catch(e){} }
 }catch(e){}})();
 </script>
 <script>
@@ -2997,7 +3078,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.85-20261207201505';
+window.swVer = 'v98.86-20261207234224';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -15824,7 +15905,7 @@ function renderSiele(){
 function renderNetdisk(){
   // 资料地图：把网盘/本地 PDF 的真实内容映射为「已融入工作台」的可用板块，
   // 不再展示打不开的网盘文件清单，而是给出可直接跳转练习的入口。
-  const qPdf = (typeof QDATA !== 'undefined' && QDATA.length) ? QDATA.length : 3000; /* v88.1: QDATA_PDF 已外链/懒加载，改用运行时题库总量（REPLACE 就绪后=6000，兜底=旧题） */
+  const qPdf = (typeof QDATA !== 'undefined' && QDATA.length) ? QDATA.length : 3000; /* 改用运行时题库总量（REPLACE 就绪后=6000；v98.86 起无旧题兜底） */
   const vPdf = typeof VDATA_PDF !== 'undefined' ? VDATA_PDF.length : 0;
   const sPdf = typeof SHADOW_PDF !== 'undefined' ? SHADOW_PDF.length : 0;
 
@@ -15905,7 +15986,7 @@ QDATA.push(...QDATA_EXTRA);
 
 // ===== QDATA from 'Español en 1500 preguntas' A1-A2-B1-B2 (real DELE questions) =====
 
-/* v88.1: QDATA_PDF 已外链为 qdata_pdf_fallback.js，改为按需兜底加载（见 _loadQdataPdfFallback） */
+/* v88.1 起 QDATA_PDF 曾外链为 qdata_pdf_fallback.js 按需兜底加载；v98.86 该文件已删、旧题兜底废除，题库只走云包（见 __qbankFetchNow 就绪门） */
 
 // ===== VDATA from DELE vocab PDFs (real word lists, curated + Chinese) =====
 const VDATA_PDF = (window.__BUNDLE_VOCAB&&window.__BUNDLE_VOCAB.VDATA_PDF)||[
@@ -21088,7 +21169,7 @@ window._wbBundleRefresh = function(){
           try{
             if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
             if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
-            /* 题库包先校验后落缓存：校验不过整包不写、不应用，文件通道兜底（防坏包污染缓存） */
+            /* 题库包先校验后落缓存：校验不过整包不写、不应用（防坏包污染缓存） */
             if(key.indexOf('qbank_') === 0){
               var _qbg = null; try{ _qbg = JSON.parse(resp.data); }catch(e){}
               if(!_qbg || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(_qbg, key.slice(6))) return;
@@ -21115,7 +21196,7 @@ window._wbBundleRefresh = function(){
           var cur = null;
           try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
           if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
-          /* 题库包先校验后落缓存：校验不过整包不写、不应用，文件通道兜底（防坏包污染缓存） */
+          /* 题库包先校验后落缓存：校验不过整包不写、不应用（防坏包污染缓存） */
           if(key.indexOf('qbank_') === 0){
             var _qbg2 = null; try{ _qbg2 = JSON.parse(resp.data); }catch(e){}
             if(!_qbg2 || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(_qbg2, key.slice(6))) return;
@@ -24544,7 +24625,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   /* v98.63 题库迁移：getData 的 qdata 四集前端注入退役（v94.20 云端二次注入＋v98.46 单集退避重试整套停用）。
      题库云端源改走 content_bundles 包通道：开页缓存预置同步灌入全局（__qbankSetGlobals），
-     后台刷新到货经 __qbankApplyBundle 校验后应用；仓库文件通道＋qdata_pdf_fallback 两层兜底不变。
+     后台刷新到货经 __qbankApplyBundle 校验后应用。v98.86 起仓库文件通道与 qdata_pdf_fallback
+     旧题兜底一并废除：预置未命中由 __qbankFetchNow 前置拉包补齐，失败走就绪门提示＋重试。
      函数侧 qdata 数据集本体不动、不删。_wbDataCloudInject 保留为空转（置 settled），兼容旧引用。 */
   window.__qbankRerunReplace = function(low){
     var m = { a1: tryReplaceA1Quiz, a2: tryReplaceA2Quiz, b1: tryReplaceB1Quiz, b2: tryReplaceB2Quiz };
@@ -24576,8 +24658,8 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(function(){ tryReplaceB1Quiz(retries-1); }, 80);
     }
     else {
-      /* v88.1: REPLACE 未就绪 → 加载 PDF 兜底 */
-      _loadQdataPdfFallback('B1');
+      /* v98.86: REPLACE 未就绪 → 就绪门等云包（前置拉包到货自动重跑注入）；终败出提示＋重试，不再注入旧题兜底 */
+      _qbankGateWait('B1');
     }
   }
   try{ tryReplaceB1Quiz(35); }catch(e){}
@@ -24597,8 +24679,8 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(function(){ tryReplaceA2Quiz(retries-1); }, 80);
     }
     else {
-      /* v88.1: REPLACE 未就绪 → 加载 PDF 兜底 */
-      _loadQdataPdfFallback('A2');
+      /* v98.86: REPLACE 未就绪 → 就绪门等云包（前置拉包到货自动重跑注入）；终败出提示＋重试，不再注入旧题兜底 */
+      _qbankGateWait('A2');
     }
   }
   try{ tryReplaceA2Quiz(35); }catch(e){}
@@ -24618,8 +24700,8 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(function(){ tryReplaceA1Quiz(retries-1); }, 80);
     }
     else {
-      /* v88.1: REPLACE 未就绪 → 加载 PDF 兜底 */
-      _loadQdataPdfFallback('A1');
+      /* v98.86: REPLACE 未就绪 → 就绪门等云包（前置拉包到货自动重跑注入）；终败出提示＋重试，不再注入旧题兜底 */
+      _qbankGateWait('A1');
     }
   }
   try{ tryReplaceA1Quiz(35); }catch(e){}
@@ -24639,71 +24721,54 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(function(){ tryReplaceB2Quiz(retries-1); }, 80);
     }
     else {
-      /* v88.1: REPLACE 未就绪 → 加载 PDF 兜底 */
-      _loadQdataPdfFallback('B2');
+      /* v98.86: REPLACE 未就绪 → 就绪门等云包（前置拉包到货自动重跑注入）；终败出提示＋重试，不再注入旧题兜底 */
+      _qbankGateWait('B2');
     }
   }
   try{ tryReplaceB2Quiz(35); }catch(e){}
 
-  /* ===== v88.1: QDATA_PDF 懒加载兜底 =====
-     QDATA_PDF 已从 index 拆出为 qdata_pdf_fallback.js（window.QDATA_PDF）。
-     正常网络下四级 quiz_*.js 全部就绪 → 本兜底永不触发。
-     仅当某级 tryReplace 重试 35 次(~2.8s)仍未拿到 REPLACE 时，才按需加载整份 PDF 并注入该级旧题。 */
-  window._qdataPdfFallbackLoaded = false;
-  window._qdataPdfFallbackPending = false;
-  window._qdataPdfFallbackFailedLevels = window._qdataPdfFallbackFailedLevels || [];
-  function _qdataPdfFallbackToast(msg){
+    /* ===== v98.86: 题库就绪门（替代 v88.1 的 qdata_pdf_fallback 旧题兜底） =====
+     QDATA_*_REPLACE 只由云包供给（预置命中或前置拉包到货）：某级未就绪时先触发/等待
+     __qbankFetchNow，在途期间每 400ms 复查，全局就位即注入；拉取终败（__qbankLoadFailed 置位）
+     或等待超限（约 30 秒）出固定提示条＋「重新加载」按钮。旧题兜底已废除——宁可明确失败，
+     也不拿旧题冒充现行题库（与语法包失败口径一致）。 */
+  var _qbankGateWaits = {};
+  function _qbankGateWait(lvl){
+    var low = lvl.toLowerCase();
+    if (typeof window['QDATA_' + lvl + '_REPLACE'] !== 'undefined') {
+      var m = { A1: tryReplaceA1Quiz, A2: tryReplaceA2Quiz, B1: tryReplaceB1Quiz, B2: tryReplaceB2Quiz };
+      try{ m[lvl](0); }catch(e){}
+      return;
+    }
+    if (window.__qbankLoadFailed && window.__qbankLoadFailed[low]) { _qbankShowFailBanner(); return; }
+    try{ if (typeof window.__qbankFetchNow === 'function') window.__qbankFetchNow(); }catch(e){}
+    var n = (_qbankGateWaits[lvl] || 0) + 1;
+    _qbankGateWaits[lvl] = n;
+    if (n > 75) { _qbankShowFailBanner(); return; }
+    setTimeout(function(){ _qbankGateWait(lvl); }, 400);
+  }
+  function _qbankShowFailBanner(){
     try{
-      if (typeof toast === 'function') { toast(msg, 'err'); return; }
+      if (document.getElementById('qbankFailBanner')) return;
       var el = document.createElement('div');
-      el.textContent = msg;
-      el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:99999;background:#b91c1c;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+      el.id = 'qbankFailBanner';
+      el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);z-index:99999;background:#b91c1c;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:12px;align-items:center';
+      var span = document.createElement('span');
+      span.textContent = '⚠️ 题库加载失败，请检查网络后重试';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '重新加载';
+      btn.style.cssText = 'background:#fff;color:#b91c1c;border:none;border-radius:6px;padding:4px 12px;font-size:13px;cursor:pointer';
+      btn.onclick = function(){
+        try{ el.remove(); }catch(e){}
+        _qbankGateWaits = {};
+        try{ window.__qbankManualReload(); }catch(e){}
+        ['A1','A2','B1','B2'].forEach(function(lv){ _qbankGateWait(lv); });
+      };
+      el.appendChild(span);
+      el.appendChild(btn);
       document.body.appendChild(el);
-      setTimeout(function(){ try{ el.remove(); }catch(_e){} }, 4200);
     }catch(e){}
-  }
-  function _loadQdataPdfFallback(lvl){
-    try{
-      window._qdataPdfFallbackFailedLevels.push(lvl);
-      // 已加载 → 直接注入该级
-      if (window._qdataPdfFallbackLoaded && window.QDATA_PDF) { _injectPdfLevel(lvl); return; }
-      // 已在加载 → 等待其 onload 时会统一注入所有失败级
-      if (window._qdataPdfFallbackPending) return;
-      window._qdataPdfFallbackPending = true;
-      console.warn('[QDATA兜底] ' + lvl + ' 级题库替换未就绪，正在加载 PDF 兜底…');
-      var s = document.createElement('script');
-      s.src = './qdata_pdf_fallback.js';
-      s.onload = function(){
-        window._qdataPdfFallbackPending = false;
-        window._qdataPdfFallbackLoaded = true;
-        if (!window.QDATA_PDF || !window.QDATA_PDF.length) {
-          _qdataPdfFallbackToast('⚠️ 题库补充失败，请检查网络后刷新页面');
-          return;
-        }
-        var levels = window._qdataPdfFallbackFailedLevels.slice();
-        window._qdataPdfFallbackFailedLevels = [];
-        var total = 0;
-        for (var i = 0; i < levels.length; i++) { total += _injectPdfLevel(levels[i]); }
-        _qdataPdfFallbackToast('⚠️ 网络异常：' + levels.join('/') + ' 级题库已用旧题兜底（' + total + ' 题），可刷新重试');
-      };
-      s.onerror = function(){
-        window._qdataPdfFallbackPending = false;
-        console.error('[QDATA兜底] qdata_pdf_fallback.js 加载失败');
-        _qdataPdfFallbackToast('⚠️ 题库加载失败，请检查网络后刷新页面');
-      };
-      document.body.appendChild(s);
-    }catch(e){ try{ console.error('[QDATA兜底] 异常', e); }catch(_e){} }
-  }
-  function _injectPdfLevel(lvl){
-    try{
-      if (!window.QDATA_PDF || !window.QDATA_PDF.length) return 0;
-      var add = window.QDATA_PDF.filter(function(q){ return q.lvl === lvl; });
-      for (var i = QDATA.length - 1; i >= 0; i--) { if (QDATA[i].lvl === lvl) QDATA.splice(i, 1); }
-      QDATA.push.apply(QDATA, add);
-      console.log('[QDATA兜底] 注入 PDF ' + lvl + ' 旧题 ' + add.length + ' 题，当前QDATA总 ' + QDATA.length);
-      if (typeof currentPage !== 'undefined' && currentPage === 'quiz') { try{ resetQuiz(); }catch(_e){} }
-      return add.length;
-    }catch(e){ return 0; }
   }
 });
 </script>
@@ -24715,10 +24780,7 @@ window.addEventListener('DOMContentLoaded', () => {
 <script src="./vdata_batch2.js" defer></script>
 <script src="./vdata_batch3.js" defer></script>
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
-<script src="./dele_banks/quiz_b1_new.js" defer></script>
-<script src="./dele_banks/quiz_a2_new.js" defer></script>
-<script src="./dele_banks/quiz_a1_new.js" defer></script>
-<script src="./dele_banks/quiz_b2_new.js" defer></script>
+<!-- C1（v98.86）：题库替换文件 quiz_*_new.js 四件退出加载链并删除，QDATA_*_REPLACE 改走云包独供（开页预置＋__qbankFetchNow 前置拉包＋就绪门） -->
 <script>
 /* vdata_dele.js 已自行去重合并到 VDATA；此处仅通知后台 iframe 更新种子词计数 */
 (function(){
