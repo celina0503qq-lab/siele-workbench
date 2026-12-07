@@ -2551,6 +2551,14 @@ body:has(#main>.home-grid){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 
 #navBSub{display:none!important}
 }
 
+/* ===== v98.89 backbtn + sync chip: fixed back button top-left on inner pages; sync chip raised + translucent ===== */
+#wbBackBtn{position:fixed;top:calc(58px + env(safe-area-inset-top));left:10px;z-index:9990;width:38px;height:38px;border-radius:50%;border:1px solid #E7E0D4;background:rgba(255,253,248,.94);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);color:#8A7A63;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(15,23,42,.10);padding:0;font-family:inherit}
+#wbBackBtn svg{width:19px;height:19px;display:block}
+#wbBackBtn:active{background:#FBF3E7}
+#wbSyncChip{bottom:22px!important}
+@media (max-width:900px) and (orientation:portrait){
+#wbSyncChip{bottom:calc(86px + env(safe-area-inset-bottom))!important}
+}
 </style>
 </head>
 <body>
@@ -2696,6 +2704,7 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
 <div class="userbox" id="topUser"></div>
 <button type="button" id="navBLogout" title="退出登录" onclick="window.wbLogout&&wbLogout()">退出</button>
 </header>
+<button type="button" id="wbBackBtn" title="返回上一页" aria-label="返回上一页" onclick="window._wbGoBack&&_wbGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
 <main class="main" id="main"><div id="audioBanner" class="banner"></div></main>
 </div>
 <!-- v94.16 F4: 四个大数据脚本改 defer（1.7MB+ 同步阻塞解除）。全部引用均为运行时函数内访问，无内联顶层立即引用，defer 安全；defer 保持文档序，页面切换时必已就绪 -->
@@ -3132,7 +3141,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.88-20261208030857';
+window.swVer = 'v98.89-20261208034220';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4751,7 +4760,7 @@ function _wbIsValidPage(p){
   p = String(p);
   return !!ok[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
 }
-function go(page){
+function _wbGoCore(page){
   // v38 E2: 白名单守卫（exam 在白名单内, 下方 FEAT-1 重定向分支不受影响）
   if(!_wbIsValidPage(page)) page = 'dash';
   /* FEAT-1: 考试结构并入仪表盘 — exam 重定向到 dash 并滚动到考试结构卡片 */
@@ -4803,6 +4812,28 @@ function go(page){
   window.scrollTo(0,0);
 }
 
+/* ===== v98.89 view-history stack: go() wrapper records in-app view history (memory only; empty after reload -> back goes home); back navigation itself is not pushed ===== */
+function go(page){
+var _from = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
+_wbGoCore(page);
+try{
+if(!window._wbBackNav && typeof currentPage !== 'undefined' && currentPage !== _from && _wbIsValidPage(_from)){
+var _st = window._wbViewStack || (window._wbViewStack = []);
+if(_st[_st.length - 1] !== _from) _st.push(_from);
+if(_st.length > 50) _st.shift();
+}
+}catch(e){}
+try{ if(typeof window._wbBackSync === 'function') window._wbBackSync(); }catch(e){}
+}
+window._wbGoBack = function(){
+var _st = window._wbViewStack || [];
+var _target = 'dash';
+while(_st.length){ var _t = _st.pop(); if(_t && _t !== currentPage && _wbIsValidPage(_t)){ _target = _t; break; } }
+window._wbBackNav = true;
+try{ go(_target); }catch(e){}
+window._wbBackNav = false;
+try{ if(typeof window._wbBackSync === 'function') window._wbBackSync(); }catch(e){}
+};
 
 // ===== MAIN RENDERER =====
 /* v96.1：同步失败即时感知——包装桥调用（纯旁路） */
@@ -4954,7 +4985,7 @@ function renderMain(){
   try{ main.classList.toggle('gr-page', currentPage==='grammar'); }catch(e){} /* v98.64: 语法皮层类钩子（代 :has） */
   main.innerHTML = _dsBanner + _syncB + h + (currentPage==='dash' && typeof _wbDarkFoot==='function' ? _wbDarkFoot() : '') + _sf2Foot('app');
   try{ if(typeof _fcvInitAll==='function') _fcvInitAll(main); }catch(e){}
- try{ if(typeof window.__navBRefresh==='function') window.__navBRefresh();}catch(e){} /* v98.88 navB refresh */ /* 预览十：单词讲解播放器初始化（懒装载＋控制绑定） */
+ try{ if(typeof window.__navBRefresh==='function') window.__navBRefresh();}catch(e){} /* v98.88 navB refresh */ try{ if(typeof window._wbBackSync==='function') window._wbBackSync();}catch(e){} /* v98.89 back-btn visibility sync */ /* 预览十：单词讲解播放器初始化（懒装载＋控制绑定） */
   // DELE 子页面兜底: renderMain 走 default 后, 用 _commitDeleSubPage 真正写入 DOM
   if (typeof currentPage === 'string' && /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(currentPage)) {
     var _holder = document.getElementById('__dele_sub_holder');
@@ -26037,7 +26068,7 @@ function ensureChip(){
   if(chip)return chip;
   chip=document.createElement('div');
   chip.id='wbSyncChip';
-  chip.style.cssText='position:fixed;bottom:14px;right:14px;z-index:99999;font-size:12px;font-weight:700;padding:8px 14px;border-radius:22px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18);user-select:none;display:flex;align-items:center;gap:6px;font-family:inherit;transition:.25s;max-width:calc(100vw - 28px);white-space:normal;word-break:break-word;line-height:1.45';
+  chip.style.cssText='position:fixed;bottom:22px;right:14px;z-index:99999;font-size:12px;font-weight:700;padding:8px 14px;border-radius:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);user-select:none;display:flex;align-items:center;gap:6px;font-family:inherit;transition:.25s;max-width:calc(100vw - 28px);white-space:normal;word-break:break-word;line-height:1.45;backdrop-filter:blur(5px) saturate(1.3);-webkit-backdrop-filter:blur(5px) saturate(1.3)';
   chip.onclick=function(){openAdminPanel();};
   document.body.appendChild(chip);
   return chip;
@@ -26055,6 +26086,7 @@ window._wbSyncChipGate=function(){
     c.style.display=(vis||guest)?'none':'flex';
   }catch(e){}
 };
+function _wbChipBg(hex){ try{ var n=parseInt(String(hex).slice(1),16); if(isNaN(n)) return hex; return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+',.78)'; }catch(e){ return hex; } }
 function setChip(st,msg){
   // 角标真实反映最近一次同步结果：成功显示绿色，失败显示红色，不互相覆盖。
   if(!window.WB_SHOW_SYNC_CHIP)return;
@@ -26079,7 +26111,7 @@ function setChip(st,msg){
     err:['#fef2f2','#b91c1c','❌ 同步失败'+(msg?('：'+String(msg).slice(0,30)):'')+' · 点此查看']
   };
   var v=map[st]||map.local;
-  c.style.background=v[0];c.style.color=v[1];c.textContent=v[2];
+  c.style.background=_wbChipBg(v[0]);c.style.color=v[1];c.textContent=v[2];
   c.title=st==='nologin'?'前往后台管理系统登录，登录后学习进度将多设备同步':'打开后台管理系统查看同步详情';
   try{ window._wbSyncChipGate(); }catch(e){}
 }
@@ -29671,5 +29703,24 @@ if(typeof window.__navBRefresh === 'function') window.__navBRefresh();
 })();
 </script>
 
+<script>
+/* ===== v98.89 back-button visibility sync: shown on inner pages; hidden on home (dash) / landing / before entering the app; portrait + landscape ===== */
+window._wbBackSync = function(){
+try{
+var b = document.getElementById('wbBackBtn'); if(!b) return;
+var ld = document.getElementById('wbLanding');
+var landingVis = false;
+if(ld){ try{ landingVis = window.getComputedStyle(ld).display !== 'none'; }catch(e){ landingVis = ld.style.display === 'block'; } }
+var ses = null; try{ ses = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }catch(e){}
+var inApp = !!((ses && ses.username) || window.__guestActive);
+var cp = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
+var show = (inApp && !landingVis && cp !== 'dash');
+if(show){ var tn = document.querySelector('.topnav'); var tb = tn ? tn.getBoundingClientRect().bottom : 46; b.style.top = (tb + 8) + 'px'; }
+b.style.display = show ? 'inline-flex' : 'none';
+}catch(e){}
+};
+document.addEventListener('DOMContentLoaded', function(){ try{ window._wbBackSync(); }catch(e){} });
+window.addEventListener('resize', function(){ try{ window._wbBackSync(); }catch(e){} });
+</script>
 </body>
 </html>
