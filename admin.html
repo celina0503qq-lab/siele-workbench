@@ -1309,6 +1309,35 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="asrCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">优先级：<b>个人设置 ＞ 全局默认</b>。游客跟读走游客额度口径，不受此处注册用户上限影响。</div>
   </div>
+  <div class="card" id="gateCfgCard" style="margin-top:13px">
+    <h3><span class="ic">🚦</span>数据包闸门配置</h3>
+    <fieldset id="gateCfgFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>总开关（熔断）</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gateEnabled" type="checkbox" style="width:auto"> 启用闸门（关掉＝熔断回落默认口径：游客每包 20 次/日、其余不限）</label></div>
+      <div class="fld"><label>游客 · 每包每日上限（空＝不限，0＝关闭该档）</label><input id="gateGuestPerKey" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
+      <div class="fld"><label>游客 · 全站每日总上限（空＝不限，0＝关闭该档）</label><input id="gateGuestGlobal" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
+      <div class="fld"><label>注册用户 · 每人每日上限（空＝不限，0＝关闭该档）</label><input id="gateRegPerUser" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
+      <div class="fld"><label>注册用户 · 全站每日总上限（空＝不限，0＝关闭该档）</label><input id="gateRegGlobal" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
+      <div class="fld"><label>管理员 · 每人每日上限（空＝不限，0＝关闭该档）</label><input id="gateAdminPerUser" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
+      <div class="fld"><label>管理员 · 全站每日总上限（空＝不限，0＝关闭该档）</label><input id="gateAdminGlobal" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
+      <button class="btn blk" type="button" onclick="gateCfgSave()" style="margin-top:6px">保存配置</button>
+    </fieldset>
+    <div class="hint" id="gateCfgMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
+    <div class="hint" id="gateCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+  </div>
+
+  <div class="card" id="mediaSignCfgCard" style="margin-top:13px">
+    <h3><span class="ic">🔏</span>媒体签名配置</h3>
+    <fieldset id="mediaSignCfgFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="msEnabled" type="checkbox" style="width:auto"> 启用媒体时效签名（关掉后前端回落既有播放路径）</label></div>
+      <div class="fld"><label>登录用户签名时长·秒（60–86400，7200＝2 小时）</label><input id="msUserTtl" type="number" min="60" max="86400" step="1"></div>
+      <div class="fld"><label>游客签名时长·秒（60–86400，2700＝45 分钟）</label><input id="msGuestTtl" type="number" min="60" max="86400" step="1"></div>
+      <div class="fld"><label>单次批量签发上限·条（1–200）</label><input id="msBatchLimit" type="number" min="1" max="200" step="1"></div>
+      <div class="fld"><label>游客每日签发上限·条（0＝关闭游客签发）</label><input id="msGuestDaily" type="number" min="0" max="100000" step="1"></div>
+      <button class="btn blk" type="button" onclick="mediaSignCfgSave()" style="margin-top:6px">保存配置</button>
+    </fieldset>
+    <div class="hint" id="mediaSignCfgMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
+    <div class="hint" id="mediaSignCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+  </div>
   </div><!-- /aiuPaneAsr -->
 </section>
 
@@ -2904,6 +2933,10 @@ window.addEventListener('message',function(ev){
           lResult = await callSieleAuth({action:'getGuestBundle',
             key: (ev.data.params && ev.data.params.key) || '',
             knownUpdatedAt: (ev.data.params && ev.data.params.knownUpdatedAt) || ''});
+        } else if(lAct==='getMediaUrls'){
+          // v98.91 media sign (siele-auth r25): items passthrough; no session = guest tier
+          lResult = await callSieleAuth({action:'getMediaUrls', sessionToken: lToken,
+            items: (ev.data.params && ev.data.params.items) || []});
         } else if(lAct==='getGuestPolicy'){
           // 游客二期策略下发（2026-11-22 函数批配套）：免 token
           lResult = await callSieleAuth({action:'getGuestPolicy'});
@@ -5635,6 +5668,8 @@ async function renderAsrPane(){
   var fs = $('asrCfgFs'); if(fs) fs.disabled = !owner;
   var note = $('asrCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
   try{ await aiuLoadAllUsers(); asrRenderUserPick(); }catch(e){}
+  try{ await gateCfgLoad(); }catch(e){}
+  try{ await mediaSignCfgLoad(); }catch(e){}
 }
 function asrRenderStats(){
   var r = _asrStats; if(!r) return;
@@ -5681,6 +5716,73 @@ async function asrCfgSave(){
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }
+/* ---------- 数据包闸门配置（siele-auth r24：get/setBundleGateConfig，入参键 policy；空＝不限 null，0＝关闭该档） ---------- */
+var _gateCfg = null;
+function gateNumOrNull(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.max(0, Math.floor(Number(v) || 0)); }
+function gateSetNum(id, v){ $(id).value = (v == null ? '' : v); }
+async function gateCfgLoad(){
+  var owner = aiuIsOwner();
+  var fs = $('gateCfgFs'); if(fs) fs.disabled = !owner;
+  var note = $('gateCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
+  try{
+    var r = await callSieleAuth({ action:'getBundleGateConfig', sessionToken: aiuToken() });
+    if(r && r.ok && r.config){
+      _gateCfg = r.config;
+      $('gateEnabled').checked = r.config.enabled !== false;
+      var g = r.config.guest || {}, rg = r.config.registered || {}, ad = r.config.admin || {};
+      gateSetNum('gateGuestPerKey', g.perKeyDaily); gateSetNum('gateGuestGlobal', g.globalDaily);
+      gateSetNum('gateRegPerUser', rg.perUserDaily); gateSetNum('gateRegGlobal', rg.globalDaily);
+      gateSetNum('gateAdminPerUser', ad.perUserDaily); gateSetNum('gateAdminGlobal', ad.globalDaily);
+      $('gateCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝默认口径，disabled＝已熔断）';
+    } else { $('gateCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
+  }catch(e){ $('gateCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
+}
+async function gateCfgSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
+  var policy = { enabled: $('gateEnabled').checked,
+    guest: { perKeyDaily: gateNumOrNull('gateGuestPerKey'), globalDaily: gateNumOrNull('gateGuestGlobal') },
+    registered: { perUserDaily: gateNumOrNull('gateRegPerUser'), globalDaily: gateNumOrNull('gateRegGlobal') },
+    admin: { perUserDaily: gateNumOrNull('gateAdminPerUser'), globalDaily: gateNumOrNull('gateAdminGlobal') } };
+  try{
+    var r = await callSieleAuth({ action:'setBundleGateConfig', sessionToken: aiuToken(), policy: policy });
+    if(r && r.ok){ toast('数据包闸门配置已保存'); gateCfgLoad(); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+/* ---------- 媒体签名配置（siele-auth r25：get/setMediaSignConfig，入参键 config） ---------- */
+var _mediaSignCfg = null;
+async function mediaSignCfgLoad(){
+  var owner = aiuIsOwner();
+  var fs = $('mediaSignCfgFs'); if(fs) fs.disabled = !owner;
+  var note = $('mediaSignCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
+  try{
+    var r = await callSieleAuth({ action:'getMediaSignConfig', sessionToken: aiuToken() });
+    if(r && r.ok && r.config){
+      _mediaSignCfg = r.config;
+      $('msEnabled').checked = r.config.enabled !== false;
+      $('msUserTtl').value = r.config.userTtlSec != null ? r.config.userTtlSec : '';
+      $('msGuestTtl').value = r.config.guestTtlSec != null ? r.config.guestTtlSec : '';
+      $('msBatchLimit').value = r.config.batchLimit != null ? r.config.batchLimit : '';
+      $('msGuestDaily').value = r.config.guestDailyLimit != null ? r.config.guestDailyLimit : '';
+      $('mediaSignCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝默认口径）';
+    } else { $('mediaSignCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
+  }catch(e){ $('mediaSignCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
+}
+async function mediaSignCfgSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
+  var patch = { enabled: $('msEnabled').checked,
+    userTtlSec: Math.floor(Number($('msUserTtl').value) || 0),
+    guestTtlSec: Math.floor(Number($('msGuestTtl').value) || 0),
+    batchLimit: Math.floor(Number($('msBatchLimit').value) || 0),
+    guestDailyLimit: Math.floor(Number($('msGuestDaily').value) || 0) };
+  try{
+    var r = await callSieleAuth({ action:'setMediaSignConfig', sessionToken: aiuToken(), config: patch });
+    if(r && r.ok){ toast('媒体签名配置已保存'); mediaSignCfgLoad(); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
 function asrRenderUserPick(){ aiuFillUserPick('asrUserPick', 'asrUserPickQ'); }
 function asrOpenPickedUser(){
   var u = aiuPickedUser('asrUserPick');
