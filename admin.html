@@ -3040,7 +3040,9 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-ai-request'){
     var aReqId = ev.data.reqId || '';
     var aAct = ev.data.action || '';
-    var aToken = ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken);
+    /* 【v98.93】主站 forceGuest（游客形态发起／死令牌自愈重试）时禁止回落附带桥内会话令牌，
+       否则主站已判死的令牌仍会被 cloudSession() 回落带上行、把游客调用劫持成非法登录 */
+    var aToken = ev.data.forceGuest ? null : (ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken));
     (async function(){
       var aResult = {ok:false, code:'BRIDGE_ERROR'};
       try {

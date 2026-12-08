@@ -2837,6 +2837,7 @@ window.__bundleStore=(function(){
         }
       }
     }catch(e){}
+    try{ if(typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){} /* v98.93：水合补灌后回关横幅（数据达标即自灭） */
   }
   var ready=idbGetAll().then(function(all){
     Object.keys(all||{}).forEach(function(k){ mem[k]=all[k]; });
@@ -3016,9 +3017,17 @@ window.__bundleStore=(function(){
       if(!logged && !window.__guestActive) return; /* 未登录且未进游客：静默（登录走整页重载、进游客由 enterGuest 钩子再触发） */
       if(window.__qbankFetching && (Date.now() - window.__qbankFetching < 30000)) return; /* 在途防重入；桥挂死 30 秒后允许再拉 */
       window.__qbankFetching = Date.now();
+      window.__qbankLoadInFlight = true; /* v98.93：横幅 settled 口径接回包通道真实在途状态（见 _qbankLoadSettled） */
+      try{ if(typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){}
       var RETRY_DELAYS = [900, 2200];
       var pending = missing.length;
-      var fin = function(){ if(--pending <= 0) window.__qbankFetching = 0; };
+      var fin = function(){
+        if(--pending <= 0){
+          window.__qbankFetching = 0;
+          window.__qbankLoadInFlight = false;
+          try{ if(typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){} /* v98.93：全级 settled 时即时定牌（仍缩水才亮、已达标自灭） */
+        }
+      };
       var fetchOnce = function(low){
         var key = 'qbank_' + low;
         var call;
@@ -3068,7 +3077,7 @@ window.__bundleStore=(function(){
         });
       };
       missing.forEach(function(low){ fetchLevel(low, 0).then(fin, fin); });
-    }catch(e){ window.__qbankFetching = 0; }
+    }catch(e){ window.__qbankFetching = 0; window.__qbankLoadInFlight = false; }
   };
   /* 手动重试（就绪门提示条按钮）：清失败与在途标记，重走一轮前置拉包；到货应用时自动重跑 tryReplace 注入 */
   window.__qbankManualReload = function(){
@@ -3318,7 +3327,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.92-20261208111648';
+window.swVer = 'v98.93-20261208210654';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6532,6 +6541,24 @@ window._dataShortfall = function(){
     return { short: (vN < 1000 || qN < 500), vN: vN, qN: qN };
   }catch(e){ return { short: false, vN: 0, qN: 0 }; }
 };
+/* 【v98.93】题库包通道 settled 口径（接回真实状态，替代退役状态机对题库侧的恒真存根）：
+   拉包周期在途（__qbankLoadInFlight）且仍有级未到货、未置终局失败（__qbankLoadFailed）→ 未 settled；
+   其余情形（未发起拉包／全级到货／全级终局失败／两者混合）一律 settled。
+   与 _wbDataLoadState 的 settled 检查叠加：任一未 settled 都不亮牌。 */
+window._qbankLoadSettled = function(){
+  try{
+    if (!window.__qbankLoadInFlight) return true;
+    var lows = ['a1','a2','b1','b2'];
+    for (var i = 0; i < lows.length; i++){
+      var low = lows[i];
+      if (typeof window['QDATA_' + low.toUpperCase() + '_REPLACE'] !== 'undefined') continue;
+      if (window.__QBANK_FROM_BUNDLE && window.__QBANK_FROM_BUNDLE[low]) continue;
+      if (window.__qbankLoadFailed && window.__qbankLoadFailed[low]) continue;
+      return false; /* 该级仍在途：加载中不亮牌 */
+    }
+    return true;
+  }catch(e){ return true; }
+};
 /* 根治（2026-12-08 13:02 定版，覆盖 v98.46 的状态化亮牌）：加载未 settle（pending/重试中）不亮牌，
    正常用户永远看不到；只有全部尝试结束 settled 后数据仍缩水才渲染一行小细条留痕（不可关闭，
    数据缩水必须留痕）＋手动重新加载入口（onclick 不变）。 */
@@ -6539,6 +6566,7 @@ window._dsBannerHtml = function(){
   try{
     var st = window._wbDataLoadState;
     if (!st || !st.settled) return '';
+    if (typeof window._qbankLoadSettled === 'function' && !window._qbankLoadSettled()) return ''; /* v98.93：题库包在途未齐 → 不亮牌 */
     var s = window._dataShortfall();
     if (!s.short) return '';
     var sty = 'background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:4px 10px;border-radius:7px;margin-bottom:8px;font-size:12px;line-height:1.5;display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden';
@@ -21380,13 +21408,35 @@ window._deleCloudBridgeInit = function(){
   };
   document.body.appendChild(ifr);
 };
+// 【v98.93】令牌有效期客户端预检：令牌体为 base64url(JSON).签名，payload.exp 为毫秒到期时刻
+// （与函数侧 parseSession 同口径）。过期或形态残缺（无 exp／解码失败）的令牌一律视为无会话——
+// 客户端只做展示层判断、函数侧仍全权复验，无安全降级；目的是不让死令牌经桥上行劫持游客通道。
+window._sieleTokenExp = function(token){
+  try {
+    if (!token || typeof token !== 'string') return 0;
+    var seg = token.split('.')[0];
+    if (!seg) return 0;
+    var b64 = seg.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var json = bin;
+    try { json = decodeURIComponent(bin.split('').map(function(c){ return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join('')); } catch(e2) {}
+    var payload = JSON.parse(json);
+    return Number(payload && payload.exp) || 0;
+  } catch(e) { return 0; }
+};
+window._sieleTokenAlive = function(token){
+  return window._sieleTokenExp(token) > Date.now();
+};
 // 从主站 localStorage 读取当前登录 session 的 sessionToken
 window._deleGetSessionToken = function(){
   try {
     var raw = localStorage.getItem('swa_cloud_session_v1');
     if (!raw) return null;
     var s = JSON.parse(raw);
-    return (s && s.sessionToken) || null;
+    var token = (s && s.sessionToken) || null;
+    if (token && !window._sieleTokenAlive(token)) return null; /* v98.93：死令牌不外发，桥不再附带上行 */
+    return token;
   } catch(e) { return null; }
 };
 window._delePostToBridge = function(msg){
@@ -21441,6 +21491,7 @@ window.__qbankApplyBundle = function(b, low){
     if(!b || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(b, low)) return false;
     window.__qbankSetGlobals(b, low);
     if(typeof window.__qbankRerunReplace === 'function') window.__qbankRerunReplace(low);
+    try{ if(typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){} /* v98.93：到货应用即回关横幅，不再等切页重渲 */
     return true;
   }catch(e){ return false; }
 };
@@ -28988,7 +29039,13 @@ var _aiPending = {};
 
 /* ---------- 基础工具 ---------- */
 function aiEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function aiHasSession(){ try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); return !!(s && s.sessionToken); }catch(e){ return false; } }
+function aiHasSession(){
+  try{
+    if (typeof window._deleGetSessionToken === 'function') return !!window._deleGetSessionToken(); /* v98.93：与桥附令牌同口径（含 exp 预检，死令牌视为无会话） */
+    var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null');
+    return !!(s && s.sessionToken);
+  }catch(e){ return false; }
+}
 /* 【v98.73·占位待对齐】AI 答疑总开关：后台「功能授权」的 aiEnabled 被管理员关掉的人，
    四处 AI 入口全隐藏；管理员本人恒放行；标志未回带／未加载时默认放行（不误伤）。
    字段名 aiEnabled 与 getUserFlags 回带口径等函数侧定版回单对齐。 */
@@ -29119,17 +29176,41 @@ window.addEventListener('message', function(e){
   p.resolve(d.result || { ok:false, code:'BRIDGE_ERROR' });
 });
 window._aiCall = function(action, params, timeoutMs){
-  return new Promise(function(resolve){
-    var reqId = 'ai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    _aiPending[reqId] = { resolve: resolve };
-    setTimeout(function(){ if(_aiPending[reqId]){ delete _aiPending[reqId]; resolve({ ok:false, code:'AI_TIMEOUT' }); } }, timeoutMs || 90000);
-    try{
-      if(typeof window._deleCloudBridgeInit === 'function') window._deleCloudBridgeInit();
-      window._delePostToBridge({ type:'siele-ai-request', reqId:reqId, action:action, params:params || {} });
-    }catch(e){
-      delete _aiPending[reqId];
-      resolve({ ok:false, code:'BRIDGE_ERROR', message: String((e && e.message) || e || '') });
-    }
+  params = params || {};
+  /* 【v98.93】死令牌防劫持＋自愈：入口先判定形态——游客形态（无有效会话，含令牌已过期，
+     aiHasSession 已含 exp 预检）时桥消息带 forceGuest，桥侧不得回落附带任何本地会话令牌；
+     ask/analyze 若仍回 UNAUTHORIZED/SESSION_REVOKED（桥版本混杂期／桥内残留会话等），
+     清主站会话键并以游客形态（附 anon）自动重试一次，仅此一次。
+     有效会话的登录用户不在自愈范围：真撤销/停用照现行分类文案报错，不误清、不重试；
+     记录类动作（save/list/deleteAiRecord）不参与重试。 */
+  var guestForm = !aiHasSession();
+  var attempt = function(prm, forceGuest){
+    return new Promise(function(resolve){
+      var reqId = 'ai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      _aiPending[reqId] = { resolve: resolve };
+      setTimeout(function(){ if(_aiPending[reqId]){ delete _aiPending[reqId]; resolve({ ok:false, code:'AI_TIMEOUT' }); } }, timeoutMs || 90000);
+      try{
+        if(typeof window._deleCloudBridgeInit === 'function') window._deleCloudBridgeInit();
+        var msg = { type:'siele-ai-request', reqId:reqId, action:action, params:prm };
+        if(forceGuest) msg.forceGuest = true;
+        window._delePostToBridge(msg);
+      }catch(e){
+        delete _aiPending[reqId];
+        resolve({ ok:false, code:'BRIDGE_ERROR', message: String((e && e.message) || e || '') });
+      }
+    });
+  };
+  return attempt(params, guestForm).then(function(r){
+    var code = r && r.code;
+    if(!guestForm) return r;
+    if(action !== 'ask' && action !== 'analyze') return r;
+    if(code !== 'UNAUTHORIZED' && code !== 'SESSION_REVOKED') return r;
+    try{ localStorage.removeItem('swa_cloud_session_v1'); }catch(e){}
+    try{ console.warn('[AI] 会话令牌失效，已清除并以游客形态自动重试一次（原 code=' + code + '）'); }catch(e){}
+    var p2 = {};
+    for(var k in params) p2[k] = params[k];
+    if(!p2.anon) p2.anon = aiAnon();
+    return attempt(p2, true);
   });
 };
 
