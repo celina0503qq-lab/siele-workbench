@@ -2712,6 +2712,178 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
 <script src="siele_oral_ext.js" defer></script>
 <script src="audio/manifest.js" defer></script>
 <script>
+/* ===== v98.92 数据包缓存层：IndexedDB 主存（库 siele-bundle-cache / 表 bundles）=====
+   背景：siele_bundle_v1_* 大包全塞 localStorage（单包可达 2.7MB），浏览器约 10MB
+   配额常被顶满、连带登录写入失败。改 IDB 为主存后 LS 只剩小键。
+   读取顺序：内存镜像 → IDB → 旧 LS 遗留（命中即迁移进 IDB 并删旧键腾空间）→ 无缓存
+   （上层照现行逻辑走云端拉取，闸门/版本问询不变）。IDB 不可用或写入失败一律降级
+   回 localStorage 现行写法，缓存层故障绝不阻断学习功能。
+   vocab 例外：词汇包无运行时应用通道、靠开页同步预置生效，故其 LS 键保留作启动
+   种子（迁移只复制不删、写入时同步镜像回 LS），其余键迁移后删 LS 旧键。
+   同步预置（下方 SWR 加载器）走 peekEntry 同步路径（镜像/LS 遗留），IDB 中的包由
+   水合应用（hydrateApply）经各包既有应用函数补灌，口径与云端刷新到货应用一致；
+   v98.91 横幅根治口径（加载中不亮牌/结构校验放宽/整包原子替换）全部保持不变。 */
+window.__bundleStore=(function(){
+  var DB_NAME='siele-bundle-cache', DB_VER=1, STORE='bundles';
+  var mem={}, db=null, dbFailed=false;
+  function isVocabSeed(k){ return /_vocab$/.test(k); }
+  function lsRead(k){ try{ var raw=localStorage.getItem(k); if(!raw) return null; var e=JSON.parse(raw); return (e&&typeof e==='object'&&typeof e.data==='string')?e:null; }catch(e){ return null; } }
+  function lsWrite(k,ent){ try{ localStorage.setItem(k, JSON.stringify(ent)); return true; }catch(e){ return false; } }
+  function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+  function openDb(){
+    return new Promise(function(resolve){
+      if(db){ resolve(db); return; }
+      if(dbFailed||!window.indexedDB){ dbFailed=true; resolve(null); return; }
+      var req=null;
+      try{ req=indexedDB.open(DB_NAME, DB_VER); }catch(e){ dbFailed=true; resolve(null); return; }
+      req.onupgradeneeded=function(){ try{ req.result.createObjectStore(STORE,{keyPath:'k'}); }catch(e){} };
+      req.onsuccess=function(){ db=req.result; resolve(db); };
+      req.onerror=function(){ dbFailed=true; resolve(null); };
+      req.onblocked=function(){ dbFailed=true; resolve(null); };
+    });
+  }
+  function idbGetAll(){
+    return openDb().then(function(d){
+      if(!d) return {};
+      return new Promise(function(resolve){
+        var out={};
+        try{
+          var cur=d.transaction(STORE,'readonly').objectStore(STORE).openCursor();
+          cur.onsuccess=function(){ var c=cur.result; if(c){ out[c.key]=c.value; c.continue(); } else resolve(out); };
+          cur.onerror=function(){ resolve(out); };
+        }catch(e){ resolve(out); }
+      });
+    });
+  }
+  function idbPut(k,ent){
+    return openDb().then(function(d){
+      if(!d) return false;
+      return new Promise(function(resolve){
+        try{
+          var tx=d.transaction(STORE,'readwrite').objectStore(STORE).put({k:k, updatedAt:ent.updatedAt||'', data:ent.data});
+          tx.onsuccess=function(){ resolve(true); };
+          tx.onerror=function(){ resolve(false); };
+        }catch(e){ resolve(false); }
+      });
+    });
+  }
+  function migrateKey(k){
+    var ent=lsRead(k); if(!ent) return Promise.resolve(false);
+    mem[k]=ent;
+    return idbPut(k,ent).then(function(ok){ if(ok&&!isVocabSeed(k)) lsDel(k); return ok; });
+  }
+  var KNOWN=['grammar','grammar_quiz_map','vocab','siele_oral','qbank_a1','qbank_a2','qbank_b1','qbank_b2','dele_a1','dele_a2','dele_b1','dele_b2'];
+  function pickEntry(loggedKey){
+    if(mem[loggedKey]) return mem[loggedKey];
+    var gk=loggedKey.replace('siele_bundle_v1_','siele_guest_bundle_v1_');
+    return mem[gk]||null;
+  }
+  function parseEnt(ent){ if(!ent||typeof ent.data!=='string') return null; try{ return JSON.parse(ent.data); }catch(e){ return null; } }
+  /* 水合应用：IDB 命中而同步预置未灌的包，经各包既有应用函数补灌（与云端刷新同口径） */
+  function hydrateApply(){
+    try{
+      var ge=pickEntry('siele_bundle_v1_grammar');
+      if(ge&&typeof window.__grammarApplyKey==='function'&&!window.__grammarLoaded){ var gp=parseEnt(ge); if(gp&&Array.isArray(gp.GDATA)&&Array.isArray(gp.GRAMMAR_EXTRA)&&gp.GRAMMAR_DETAIL&&typeof gp.GRAMMAR_DETAIL==='object') window.__grammarApplyKey('grammar', gp); }
+      var qe=pickEntry('siele_bundle_v1_grammar_quiz_map');
+      if(qe&&typeof window.__grammarApplyKey==='function'&&!window.GRAMMAR_QUIZ_MAP){ var qp=parseEnt(qe); if(qp&&typeof qp==='object'&&!Array.isArray(qp)) window.__grammarApplyKey('grammar_quiz_map', qp); }
+    }catch(e){}
+    try{
+      if(typeof window.__qbankApplyBundle==='function'&&typeof window.__qbankValidate==='function'){
+        ['a1','a2','b1','b2'].forEach(function(low){
+          if(window.__QBANK_FROM_BUNDLE&&window.__QBANK_FROM_BUNDLE[low]) return;
+          var ent=pickEntry('siele_bundle_v1_qbank_'+low); if(!ent) return;
+          var qb=parseEnt(ent);
+          if(qb&&window.__qbankValidate(qb,low)) window.__qbankApplyBundle(qb, low);
+        });
+      }
+    }catch(e){}
+    try{
+      var oe=pickEntry('siele_bundle_v1_siele_oral');
+      if(oe&&typeof window.__oralInjectBundle==='function'&&!window.__ORAL_FROM_BUNDLE){
+        var ob=parseEnt(oe);
+        if(ob&&ob.meta&&ob.meta.schemaVersion===1&&ob.bank&&ob.ext&&ob.passages&&ob.topics20){
+          var OL=[129,142,76,101,90], ook=true, otot=0;
+          for(var on=1; on<=5; on++){ if(!Array.isArray(ob.bank[on])||ob.bank[on].length!==OL[on-1]){ ook=false; break; } otot+=ob.bank[on].length; }
+          if(ook&&otot!==538) ook=false;
+          if(ook&&Object.keys(ob.passages).length!==38) ook=false;
+          if(ook&&(!Array.isArray(ob.topics20)||ob.topics20.length!==20)) ook=false;
+          if(ook&&(!ob.ext.t4_ab||!ob.ext.t5_ab)) ook=false;
+          if(ook){ for(var oi=0; oi<ob.bank[2].length; oi++){ var oq=ob.bank[2][oi]; if(!oq||typeof oq.model!=='string'||!oq.model){ ook=false; break; } } }
+          if(ook){ var oc={}, odup=0; ob.bank[1].forEach(function(q){ var id=q&&q.id; if(id){ if(oc[id]) odup++; oc[id]=1; } }); if(odup!==2) ook=false; }
+          if(ook){ var oh=0x811c9dc5, os=JSON.stringify({bank:ob.bank,ext:ob.ext,passages:ob.passages,topics20:ob.topics20}); for(var oj=0; oj<os.length; oj++){ oh^=os.charCodeAt(oj); oh=Math.imul(oh,0x01000193)>>>0; } if(('0000000'+oh.toString(16)).slice(-8)!==ob.meta.sourceHash) ook=false; }
+          if(ook){ window.__BUNDLE_ORAL=ob; window.__oralInjectBundle(); }
+        }
+      }
+    }catch(e){}
+    try{
+      if(typeof window.__deleValidate==='function'&&typeof window.__deleSetGlobals==='function'&&typeof window.__deleInjectLevel==='function'){
+        ['a1','a2','b1','b2'].forEach(function(low){
+          if(window.__deleLoaded&&window.__deleLoaded[low]) return;
+          var de=mem['siele_bundle_v1_dele_'+low]; if(!de) return;
+          var db2=parseEnt(de);
+          if(db2&&window.__deleValidate(db2,low)){ window.__deleSetGlobals(db2,low); window.__deleInjectLevel(low); }
+        });
+      }
+    }catch(e){}
+    try{
+      var ve=pickEntry('siele_bundle_v1_vocab');
+      if(ve&&!window.__BUNDLE_VOCAB){
+        var vp=parseEnt(ve);
+        if(vp){
+          var L={VDATA:308,VDATA_EXTRA:56,VDATA_PDF:220,VDATA_DELE:2141,VDATA_BATCH1:610,VDATA_BATCH2:1017,VDATA_BATCH3:803,VDATA_BATCH3_TAGS:1076};
+          var vok=true;
+          for(var vk in L){ var va=vp[vk]; if(!Array.isArray(va)||va.length<Math.ceil(L[vk]/2)||va.length>L[vk]*10){ vok=false; break; } }
+          if(vok) window.__BUNDLE_VOCAB=vp;
+        }
+      }
+    }catch(e){}
+  }
+  var ready=idbGetAll().then(function(all){
+    Object.keys(all||{}).forEach(function(k){ mem[k]=all[k]; });
+    var jobs=[];
+    KNOWN.forEach(function(key){
+      ['siele_bundle_v1_','siele_guest_bundle_v1_'].forEach(function(pfx){
+        var k=pfx+key;
+        if(!mem[k]&&lsRead(k)) jobs.push(migrateKey(k));
+      });
+    });
+    return Promise.all(jobs).then(function(){
+      var tries=0;
+      var timer=setInterval(function(){
+        tries++;
+        hydrateApply();
+        if(tries>=20) clearInterval(timer);
+      }, 400);
+      return true;
+    });
+  }).catch(function(){ return false; });
+  return {
+    ready: ready,
+    peekEntry: function(k){
+      if(mem[k]) return mem[k];
+      var ent=lsRead(k);
+      if(ent){ mem[k]=ent; migrateKey(k); }
+      return ent;
+    },
+    getEntry: function(k){
+      if(mem[k]) return Promise.resolve(mem[k]);
+      var ent=lsRead(k);
+      if(ent){ mem[k]=ent; return migrateKey(k).then(function(){ return ent; }); }
+      return ready.then(function(){ return mem[k]||null; });
+    },
+    setEntry: function(k, ent){
+      if(!ent||typeof ent.data!=='string') return Promise.resolve(false);
+      mem[k]=ent;
+      if(isVocabSeed(k)) lsWrite(k, ent);
+      return idbPut(k, ent).then(function(ok){
+        if(!ok){ lsWrite(k, ent); return false; }
+        return true;
+      });
+    }
+  };
+})();
+</script>
+<script>
 /* ===== 阶段B SWR 加载器·缓存预置 v2（2026-11-22）=====
    同步读 localStorage 数据包缓存（每包独立 key：siele_bundle_v1_<包名>），命中且校验通过才暂存
    window.__BUNDLE_*，供数据文件/内联声明的包裹层优先取用；无缓存/未登录/校验失败一律静默，
@@ -2720,13 +2892,13 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
 (function(){try{
   function load(key){
     try{
-      var raw=localStorage.getItem('siele_bundle_v1_'+key);
-      if(!raw && !localStorage.getItem('swa_cloud_session_v1')){
+      /* v98.92：改经统一缓存层同步 peek（内存镜像→LS 遗留）；IDB 主存由缓存层水合应用补灌 */
+      var ent=window.__bundleStore?window.__bundleStore.peekEntry('siele_bundle_v1_'+key):null;
+      if(!ent && !localStorage.getItem('swa_cloud_session_v1')){
         /* 无登录会话时回落游客缓存（与登录缓存分开存，登录后以登录包为准） */
-        raw=localStorage.getItem('siele_guest_bundle_v1_'+key);
+        ent=window.__bundleStore?window.__bundleStore.peekEntry('siele_guest_bundle_v1_'+key):null;
       }
-      if(!raw) return null;
-      var ent=JSON.parse(raw); if(!ent||typeof ent.data!=='string'||!ent.data) return null;
+      if(!ent||typeof ent.data!=='string'||!ent.data) return null;
       return JSON.parse(ent.data);
     }catch(e){ return null; }
   }
@@ -2772,6 +2944,7 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
       window.__ORAL_FROM_BUNDLE=true;
     }catch(e){}
   };
+  window.__oralInjectBundle=oralInject; /* v98.92：供缓存层水合应用在 IDB 命中时补灌 */
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', oralInject); else oralInject();
   /* 题库包（阶段B·题库迁移 v98.63）：四级各一包（qbank_a1/a2/b1/b2），存变换前源数据快照。
      整包校验——schemaVersion=1、数据体 FNV-1a 与 meta.sourceHash 对齐、counts 逐项断言
@@ -2854,7 +3027,7 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
             call = window._deleCloudCall('getDataBundle', {key: key});
           } else {
             var lsKey = 'siele_guest_bundle_v1_' + key;
-            var cur = null; try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+            var cur = null; try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
             call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
               /* 游客通道归一：服务端未变更（ok 但不回数据）时本地游客缓存即现行包，包装成带 data 的回包走统一应用路径 */
               if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && cur && typeof cur.data === 'string' && cur.data){
@@ -2872,11 +3045,11 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
               try{ parsed = JSON.parse(resp.data); }catch(e){}
               if(!parsed || !window.__qbankValidate(parsed, low)) return false;
               if(!resp.__fromGuestCache){
-                try{ localStorage.setItem(logged ? ('siele_bundle_v1_' + key) : ('siele_guest_bundle_v1_' + key), JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+                try{ window.__bundleStore.setEntry(logged ? ('siele_bundle_v1_' + key) : ('siele_guest_bundle_v1_' + key), { updatedAt: resp.updatedAt || '', data: resp.data }); }catch(e){}
               }
             } else {
               /* 无 data 回包（未变更）：以本级登录缓存为准复核（预置已灌的级不会进本函数，此为双保险） */
-              var rec = null; try{ rec = JSON.parse(localStorage.getItem('siele_bundle_v1_' + key) || 'null'); }catch(e){}
+              var rec = null; try{ rec = window.__bundleStore.peekEntry('siele_bundle_v1_' + key); }catch(e){}
               if(rec && typeof rec.data === 'string'){ try{ parsed = JSON.parse(rec.data); }catch(e){} }
               if(!parsed || !window.__qbankValidate(parsed, low)) return false;
             }
@@ -3028,7 +3201,7 @@ window.__grammarFetchNow = function(){
         } else {
           var lsKey = 'siele_guest_bundle_v1_' + key;
           var cur = null;
-          try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+          try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
           call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
             /* 游客通道归一：服务端未变更（ok 但不回数据）时本地游客缓存即现行包，包装成带 data 的回包走统一应用路径 */
             if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && cur && typeof cur.data === 'string' && cur.data){
@@ -3044,7 +3217,7 @@ window.__grammarFetchNow = function(){
           var parsed = null; try{ parsed = JSON.parse(resp.data); }catch(e){}
           if(!parsed) return false;
           if(!resp.__fromGuestCache){
-            try{ localStorage.setItem(logged ? ('siele_bundle_v1_' + key) : ('siele_guest_bundle_v1_' + key), JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+            try{ window.__bundleStore.setEntry(logged ? ('siele_bundle_v1_' + key) : ('siele_guest_bundle_v1_' + key), { updatedAt: resp.updatedAt || '', data: resp.data }); }catch(e){}
           }
           window.__grammarApplyKey(key, parsed);
           return true;
@@ -3145,7 +3318,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.91-20261208042424';
+window.swVer = 'v98.92-20261208111648';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20685,7 +20858,7 @@ window.__deleFetchNow = function(low, force){
     window.__deleFetching[low] = Date.now();
     window.__deleLoadFailed[low] = false;
     var lsKey = 'siele_bundle_v1_dele_' + low;
-    var cur = null; try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+    var cur = null; try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
     var RETRY_DELAYS = [900, 2200];
     var retry = function(n){
       if(n < RETRY_DELAYS.length){ setTimeout(function(){ attempt(n + 1); }, RETRY_DELAYS[n]); }
@@ -20707,7 +20880,7 @@ window.__deleFetchNow = function(low, force){
           if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) throw new Error('bad resp');
           var b = null; try{ b = JSON.parse(resp.data); }catch(e){}
           if(!b || !window.__deleValidate(b, low)) throw new Error('validate failed');
-          try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+          try{ window.__bundleStore.setEntry(lsKey, { updatedAt: resp.updatedAt || '', data: resp.data }); }catch(e){}
           window.__deleSetGlobals(b, low);
           window.__deleInjectLevel(low);
           window.__deleFetching[low] = 0;
@@ -20727,7 +20900,7 @@ window.__deleManualReload = function(low){
 /* 开页缓存预置：命中且校验通过即同步灌全局＋注入（与 qbank 预置同口径，命中时进页即有题） */
 ['a1', 'a2', 'b1', 'b2'].forEach(function(low){
   try{
-    var rec = JSON.parse(localStorage.getItem('siele_bundle_v1_dele_' + low) || 'null');
+    var rec = window.__bundleStore.peekEntry('siele_bundle_v1_dele_' + low);
     if(rec && typeof rec.data === 'string'){
       var b = JSON.parse(rec.data);
       if(window.__deleValidate(b, low)){ window.__deleSetGlobals(b, low); window.__deleInjectLevel(low); }
@@ -21281,7 +21454,7 @@ window._wbBundleRefresh = function(){
       ['grammar','grammar_quiz_map','vocab','qbank_a1','qbank_a2','qbank_b1','qbank_b2'].forEach(function(key){
         var lsKey = 'siele_guest_bundle_v1_' + key;
         var cur = null;
-        try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+        try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
         window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
           try{
             if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
@@ -21291,7 +21464,7 @@ window._wbBundleRefresh = function(){
               var _qbg = null; try{ _qbg = JSON.parse(resp.data); }catch(e){}
               if(!_qbg || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(_qbg, key.slice(6))) return;
             }
-            try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+            try{ window.__bundleStore.setEntry(lsKey, { updatedAt: resp.updatedAt || '', data: resp.data }); }catch(e){}
             /* 声明搬家配套：语法两包若本页尚缺（首访无缓存），拉到即应用，不等下次打开；已有数据仍按下次打开生效 */
             if((key === 'grammar' && !window.__grammarLoaded) || (key === 'grammar_quiz_map' && !window.GRAMMAR_QUIZ_MAP)){
               try{ window.__grammarApplyKey(key, JSON.parse(resp.data)); }catch(e){}
@@ -21311,14 +21484,14 @@ window._wbBundleRefresh = function(){
           if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
           var lsKey = 'siele_bundle_v1_' + key;
           var cur = null;
-          try{ cur = JSON.parse(localStorage.getItem(lsKey) || 'null'); }catch(e){}
+          try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
           if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
           /* 题库包先校验后落缓存：校验不过整包不写、不应用（防坏包污染缓存） */
           if(key.indexOf('qbank_') === 0){
             var _qbg2 = null; try{ _qbg2 = JSON.parse(resp.data); }catch(e){}
             if(!_qbg2 || typeof window.__qbankValidate !== 'function' || !window.__qbankValidate(_qbg2, key.slice(6))) return;
           }
-          try{ localStorage.setItem(lsKey, JSON.stringify({ updatedAt: resp.updatedAt || '', data: resp.data })); }catch(e){}
+          try{ window.__bundleStore.setEntry(lsKey, { updatedAt: resp.updatedAt || '', data: resp.data }); }catch(e){}
           /* 声明搬家配套：语法两包若本页尚缺（首访无缓存），拉到即应用，不等下次打开；已有数据仍按下次打开生效 */
           if((key === 'grammar' && !window.__grammarLoaded) || (key === 'grammar_quiz_map' && !window.GRAMMAR_QUIZ_MAP)){
             try{ window.__grammarApplyKey(key, JSON.parse(resp.data)); }catch(e){}
@@ -28848,6 +29021,9 @@ function aiErrText(r){
     case 'UNAUTHORIZED': case 'SESSION_REVOKED': case 'USER_DISABLED': return '登录状态已失效，请重新登录后再用 AI 答疑。';
     case 'INVALID_INPUT': return '问题没写完整，补上后再试。';
     case 'AI_TIMEOUT': return '等得太久没等到回答，没扣次数，稍后再试。';
+    case 'SDK_LOAD_FAILED': return '页面组件没加载成功（可能被网络或加速器拦了），刷新页面再试。这次没扣次数。';
+    case 'NET_CLIENT_ERROR': return '网络连接出了问题，没扣次数，检查网络后稍后再试。';
+    case 'FUNCTIONS_TIME_LIMIT_EXCEEDED': return 'AI 服务这次超时了，没扣次数，稍后再试。';
     default: return '这次没成功' + (code ? '（' + code + '）' : '') + '，没扣次数，稍后再试。';
   }
 }
@@ -28939,6 +29115,7 @@ window.addEventListener('message', function(e){
   var p = _aiPending[d.reqId];
   if(!p) return;
   delete _aiPending[d.reqId];
+  if(d.result && d.result.ok === false){ try{ console.warn('[AI] 调用失败 code=' + (d.result.code || '') + ' message=' + (d.result.message || '')); }catch(err){} }
   p.resolve(d.result || { ok:false, code:'BRIDGE_ERROR' });
 });
 window._aiCall = function(action, params, timeoutMs){
@@ -28951,7 +29128,7 @@ window._aiCall = function(action, params, timeoutMs){
       window._delePostToBridge({ type:'siele-ai-request', reqId:reqId, action:action, params:params || {} });
     }catch(e){
       delete _aiPending[reqId];
-      resolve({ ok:false, code:'BRIDGE_ERROR' });
+      resolve({ ok:false, code:'BRIDGE_ERROR', message: String((e && e.message) || e || '') });
     }
   });
 };

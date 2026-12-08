@@ -1446,21 +1446,53 @@ function applyStageCGate(){
   var rc=document.getElementById('f_rc'); if(rc)rc.style.display='none';
 }
 try{ applyStageCGate(); }catch(e){}
-window.__sieleCloudBaseReady=(async function(){
-  try{
-    if(!window.cloudbase){
-      var e0=new Error('CloudBase SDK 加载失败（脚本未就绪，可能被网络或加速器拦截）');
-      e0.code='SDK_LOAD_FAILED'; throw e0;
+/* v98.92：SDK 就绪承诺可重建——旧实现为解析期一次性 IIFE，CDN 脚本那一次
+   没加载成即整页会话永久 reject（BRIDGE_ERROR 主嫌，法医报告 2026-12-08）。
+   新实现：init 失败时自动重拉 SDK 脚本重试（间隔 0/800/2000ms 共 3 轮），
+   承诺失败后自动失效，下次调用重新发起；成功后缓存 app 实例全页共用。
+   __sieleCloudBaseReady 保留为「当前在途/已成功承诺」的兼容引用。 */
+window.__sieleSdkScriptUrl='https://static.cloudbase.net/cloudbase-js-sdk/2.27.1/cloudbase.full.js';
+window.__sieleSdkPending=null;
+window.__sieleSdkLastError=null;
+function __sieleSdkFail(msg){ var e=new Error(msg); e.code='SDK_LOAD_FAILED'; return e; }
+function __sieleTryInitSdk(){
+  if(window.__sieleCloudBaseApp) return window.__sieleCloudBaseApp;
+  if(!window.cloudbase) throw __sieleSdkFail('CloudBase SDK 加载失败（脚本未就绪，可能被网络或加速器拦截）');
+  window.__sieleCloudBaseApp=window.cloudbase.init(SIELE_CLOUDBASE_CONFIG);
+  return window.__sieleCloudBaseApp;
+}
+function __sieleReloadSdkScript(){
+  return new Promise(function(resolve,reject){
+    if(window.cloudbase){ resolve(); return; }
+    var s=document.createElement('script');
+    s.src=window.__sieleSdkScriptUrl;
+    s.onload=function(){ if(window.cloudbase) resolve(); else reject(__sieleSdkFail('CloudBase SDK 加载失败（脚本已加载但未挂载，可能被网络或加速器拦截）')); };
+    s.onerror=function(){ reject(__sieleSdkFail('CloudBase SDK 加载失败（脚本请求失败，可能被网络或加速器拦截）')); };
+    (document.head||document.documentElement).appendChild(s);
+  });
+}
+window.__sieleEnsureCloudBaseApp=function(){
+  if(window.__sieleCloudBaseApp) return Promise.resolve(window.__sieleCloudBaseApp);
+  if(window.__sieleSdkPending) return window.__sieleSdkPending;
+  var delays=[0,800,2000];
+  var p=(async function(){
+    var lastErr=null;
+    for(var i=0;i<delays.length;i++){
+      if(delays[i]) await new Promise(function(r){ setTimeout(r,delays[i]); });
+      try{ return __sieleTryInitSdk(); }catch(e){ lastErr=e; }
+      try{ await __sieleReloadSdkScript(); return __sieleTryInitSdk(); }catch(e2){ lastErr=e2; }
     }
-    window.__sieleCloudBaseApp=window.cloudbase.init(SIELE_CLOUDBASE_CONFIG);
-    return window.__sieleCloudBaseApp;
-  }catch(error){
-    console.error('CloudBase SDK initialization failed',error);
-    // 2026-09-26：给错误打显式标记，让上层能区分"组件没加载"与"网络不通"
-    if(error && !error.code) error.code='SDK_LOAD_FAILED';
-    throw error;
-  }
-})();
+    console.error('CloudBase SDK initialization failed',lastErr);
+    if(lastErr && !lastErr.code) lastErr.code='SDK_LOAD_FAILED';
+    throw (lastErr || __sieleSdkFail('CloudBase SDK 加载失败（脚本未就绪，可能被网络或加速器拦截）'));
+  })();
+  window.__sieleSdkPending=p;
+  window.__sieleCloudBaseReady=p;
+  p.then(function(){ if(window.__sieleSdkPending===p) window.__sieleSdkPending=null; },
+         function(err){ window.__sieleSdkLastError=err; if(window.__sieleSdkPending===p) window.__sieleSdkPending=null; if(window.__sieleCloudBaseReady===p) window.__sieleCloudBaseReady=null; });
+  return p;
+};
+window.__sieleCloudBaseReady=window.__sieleEnsureCloudBaseApp();
 </script>
 <script>
 // ================= 核心：工具 / 存储 / 账号 / 路由 =================
@@ -1555,7 +1587,7 @@ function cloudAuthMessage(code){
   return code?'请求未完成：'+code:'请求未完成，请检查网络后重试';
 }
 async function callSieleAuth(data){
-  const app=await window.__sieleCloudBaseReady;
+  const app=await window.__sieleEnsureCloudBaseApp();
   const result=await app.callFunction({name:'siele-auth',data:data});
   const payload=result&&result.result!==undefined?result.result:result;
   if(!payload||typeof payload!=='object')throw new Error('服务返回格式异常');
@@ -1569,13 +1601,39 @@ async function callSieleAuth(data){
   }
   return payload;
 }
+/* v98.92：桥错误分类（照学习通道 2026-09-26 口径）——把异常按来源分开，
+   不再全压 BRIDGE_ERROR。retryable 仅限网络层 reject 与 SDK 未就绪两类；
+   函数业务码（AI_* 等）在回包内正常透传、不经此分类；平台掐死
+   （FUNCTIONS_TIME_LIMIT_EXCEEDED）原样透传码、不重试（重试必再死）。 */
+function __sieleClassifyBridgeError(e){
+  var msg=(e&&e.message)||String(e||'');
+  if((e&&e.code==='SDK_LOAD_FAILED')||/SDK 加载失败/.test(msg)) return {code:'SDK_LOAD_FAILED',message:msg,retryable:true};
+  if(/FUNCTIONS_TIME_LIMIT_EXCEEDED/.test(msg)) return {code:'FUNCTIONS_TIME_LIMIT_EXCEEDED',message:msg,retryable:false};
+  if((e&&/NET|TIMEOUT/i.test(String(e.code||'')))||(e&&e.name==='TimeoutError')||/timeout|timed out|network|fetch|无法连接|连接失败|网络/i.test(msg)) return {code:'NET_CLIENT_ERROR',message:msg,retryable:true};
+  if(e&&e.code) return {code:String(e.code),message:msg,retryable:false};
+  return {code:'BRIDGE_ERROR',message:msg,retryable:false};
+}
 /* v98.71：云函数 siele-ai 通道（与 callSieleAuth 同式；AI 侧回包不触发强制下线逻辑） */
+/* v98.92：可重试错误（网络层/SDK 未就绪）自动重试一次，仍失败才抛给处理块分类回传 */
 async function callSieleAi(data){
-  const app=await window.__sieleCloudBaseReady;
-  const result=await app.callFunction({name:'siele-ai',data:data});
-  const payload=result&&result.result!==undefined?result.result:result;
-  if(!payload||typeof payload!=='object')throw new Error('服务返回格式异常');
-  return payload;
+  var lastErr=null;
+  for(var attempt=0;attempt<2;attempt++){
+    try{
+      const app=await window.__sieleEnsureCloudBaseApp();
+      const result=await app.callFunction({name:'siele-ai',data:data});
+      const payload=result&&result.result!==undefined?result.result:result;
+      if(!payload||typeof payload!=='object')throw new Error('服务返回格式异常');
+      return payload;
+    }catch(e){
+      lastErr=e;
+      if(attempt===0 && __sieleClassifyBridgeError(e).retryable){
+        await new Promise(function(r){ setTimeout(r,600); });
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw lastErr;
 }
 function cloudSession(){return lsGet(CLOUD_SESSION_KEY,null)||lsGet(WORKBENCH_SESSION_KEY,null);}
 function cloudIsAdminSes(ses){return !!(ses&&(ses.role==='admin'||ses.role==='owner'));}
@@ -1849,7 +1907,8 @@ function openStoragePanel(){
   const levelMsg=pct>=80?'🔴 危险水位——即将占满，登录可能被拦截，请立即清理！':(pct>=60?'🟠 偏高——建议清理旧账号数据释放空间':'🟢 健康');
   const rows=rep.items.map(it=>{
     const isCurData=(it.k==='swa_data_v1_'+cur);
-    const protectedKey=(it.k==='swa_cloud_session_v1'||isCurData);
+    /* v98.92：账号数据（全部 swa_data_*）与主数据键直接不给删除按钮（站长 2026-12-08 定），不靠标签提醒防手滑 */
+    const protectedKey=(it.k==='swa_cloud_session_v1'||it.k.indexOf('swa_data_v1_')===0||it.k==='dele_siele_wb_v3'||it.k==='dele_siele_wb_v3_guest');
     // 键用途说明标签（2026-09-21）：让用户一眼看懂哪些能删
     let tag='';
     if(it.k.indexOf('swa_data_v1_')===0) tag='<span style="font-size:10px;background:#e8f5ee;color:#0f6e56;border-radius:5px;padding:1px 6px;white-space:nowrap">账号数据</span>';
@@ -2994,7 +3053,9 @@ window.addEventListener('message',function(ev){
           aResult = await callSieleAi(aData);
         }
       } catch(e) {
-        aResult = {ok:false, code:'BRIDGE_ERROR', message: (e && e.message) || String(e)};
+        // v98.92：照学习通道分类回传，不再一律 BRIDGE_ERROR；真实原因随 message 带回页面
+        var aCls = __sieleClassifyBridgeError(e);
+        aResult = {ok:false, code:aCls.code, message: aCls.message};
       }
       try { window.parent.postMessage({type:'siele-ai-result', reqId: aReqId, result: aResult}, location.origin); } catch(e) {}
     })();
@@ -5064,7 +5125,7 @@ async function transferIn(code){
       (async function(){
         try{
           var st=String(ev.data.sessionToken||'');
-          var app=await window.__sieleCloudBaseReady;
+          var app=await window.__sieleEnsureCloudBaseApp();
           if(!app || !app.callFunction)throw new Error('SDK_UNREADY');
           var res=await app.callFunction({name:'siele-auth',data:{action:'checkStatus',sessionToken:st}});
           var p=res&&res.result!==undefined?res.result:res;
