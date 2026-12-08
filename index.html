@@ -3327,7 +3327,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.93-20261208210654';
+window.swVer = 'v98.94-20261208230005';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4577,7 +4577,7 @@ window._ttsPlayMp3 = function(text, accent, rate){
     return null;
   }catch(e){ return null; }
 };
-async function speak(text, btn, accent, rate){
+async function speak(text, btn, accent, rate, _skipT0){
   if(!text) return;
   if(btn){ _currentSpeakBtn = btn; btn.classList.add('playing'); }
   var clearBtn = function(){ if(btn) btn.classList.remove('playing'); };
@@ -4590,10 +4590,20 @@ async function speak(text, btn, accent, rate){
   var session = ++_ttsSession;   // 新请求作废旧降级链，避免重复发声
 
   // Tier 0 (T1): 预生成 mp3 优先 — manifest 命中直接播，未命中走原降级链
-  var _t0 = (typeof _ttsPlayMp3 === 'function') ? _ttsPlayMp3(text, accKey, playRate) : null;
+  var _t0 = (typeof _ttsPlayMp3 === 'function' && !_skipT0) ? _ttsPlayMp3(text, accKey, playRate) : null;
   if(_t0){
     _t0.onended = function(){ _ttsClearPlaying(btn, text); };
-    _t0.onerror = function(){ _ttsClearPlaying(btn, text); };
+    _t0.onerror = function(){
+      _ttsClearPlaying(btn, text);
+      /* v98.94: Tier 0 录音终局失败不再静默——先给可见提示，再按原链回落 Tier 1 设备语音。
+         仅 networkState===3（NETWORK_NO_SOURCE，无源可播）算终局：云端→本地的内部回落会先换 src，
+         那一跳的 error 不作数，避免误提示与重复发声；已有新朗读请求接管（session 变化）时同样不回落。 */
+      if(session !== _ttsSession || _t0._t0FellBack) return;
+      if(_t0.networkState !== 3) return;
+      _t0._t0FellBack = 1;
+      if(window.toast) toast('录音暂时播不了，已改用设备语音朗读', 'err');
+      speak(text, btn, accent, rate, true);
+    };
     return;
   }
   if(window._curTtsMp3){ try{ window._curTtsMp3.pause(); }catch(e){} }
@@ -18792,7 +18802,7 @@ function __rfHwSpeak(btn){
 }
 if(!window.__rf2ToolsBound){
   window.__rf2ToolsBound = true;
-  document.addEventListener('scroll', () => { __rfJumpUpd(); __rfHwPopClose(); }, true);
+  document.addEventListener('scroll', (e) => { __rfJumpUpd(); const _sp = document.getElementById('rf2HwPop'); if(!(_sp && e && e.target && _sp.contains(e.target))) __rfHwPopClose(); }, true);
   window.addEventListener('resize', () => { __rfJumpUpd(); __rfHwPopClose(); });
   document.addEventListener('click', (e) => {
     const t = e.target;
@@ -29127,7 +29137,7 @@ var AI_CSS = [
 '.ai-loading{font-size:12.5px;color:#A08B6D;padding:4px 0}',
 '.rf2-hwpop{flex-wrap:wrap}',
 '.rf2-hwpop-ai{flex:none;height:30px;border-radius:999px;border:1px solid rgba(233,223,204,.9);background:linear-gradient(135deg,rgba(255,253,248,.88),rgba(249,203,133,.22));cursor:pointer;font-size:11.5px;font-weight:700;color:var(--tr,#C2410C);padding:0 11px;font-family:inherit;box-shadow:0 2px 8px rgba(120,60,40,.06)}',
-'.rf2-hwpop-aires{flex:1 1 100%;max-height:38vh;overflow:auto;font-size:12.5px;line-height:1.65;color:var(--ink,#3d2b1f)}',
+'.rf2-hwpop-aires{flex:1 1 100%;max-height:38vh;overflow:auto;overscroll-behavior:contain;font-size:12.5px;line-height:1.65;color:var(--ink,#3d2b1f)}',
 '.rf2-hwpop-aires .ai-a{margin-top:6px}',
 '.ai-sent-sel{background:linear-gradient(120deg,rgba(249,203,133,.4),rgba(255,227,206,.4))!important;border-radius:4px;box-shadow:0 0 0 2px rgba(249,203,133,.35)}',
 '.ai-analyze-btn{position:fixed;z-index:960;border:0;border-radius:999px;background:linear-gradient(135deg,#D2542C,var(--tr,#C2410C));color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;cursor:pointer;box-shadow:0 8px 22px rgba(194,65,12,.28)}',
