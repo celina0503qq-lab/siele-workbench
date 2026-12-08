@@ -415,6 +415,10 @@
         var r = ensureRec();
         return !!policyFor(r.guestId).flags[k];
       }
+      /* v98.95：注册用户 SIELE 专项试用——未开通 sieleSpecial 的登录用户仅此一门
+       * 按试用放行进页（题量/组卷限制在录音与组卷入口另行执法，见下方试用节）；
+       * 其余板块、已开通用户、管理员一律走原门禁，零改动。 */
+      if (k === 'sieleSpecial' && userTrialInfo()) return true;
       return origFlagsAllowed(k);
     };
   }
@@ -645,6 +649,7 @@
   if (typeof origStartSieleOral === 'function') {
     window.startSieleOral = function () {
       if (isActive() && !sieleGate()) return undefined;
+      if (!isActive() && userTrialInfo() && !userTrialGate(false)) return undefined; /* v98.95 注册试用同门 */
       return origStartSieleOral.apply(this, arguments);
     };
   }
@@ -652,6 +657,7 @@
   if (typeof origAsrSieleCloud === 'function') {
     window._wbAsrSieleOralCloud = function () {
       if (isActive() && !sieleGate()) return undefined;
+      if (!isActive() && userTrialInfo() && !userTrialGate(true)) return undefined; /* v98.95 注册试用同门（云识别入口，与开始录音同次去重） */
       return origAsrSieleCloud.apply(this, arguments);
     };
   }
@@ -661,6 +667,9 @@
       if (isActive()) {
         return '<div class="card" style="padding:12px;text-align:center;margin-bottom:10px"><b>🧩 组卷 / 全真模考</b><div style="font-size:12px;color:var(--soft);margin:6px 0">组卷模考是注册用户功能。游客可以逐个 Tarea 试用（每种 Tarea 每天 1 题）。</div><button class="btn sm pr" onclick="window._guestGoLogin&&window._guestGoLogin()">免费注册 / 登录</button></div>';
       }
+      if (userTrialInfo()) { /* v98.95：注册试用同样禁组卷/模考，入口卡换试用文案 */
+        return '<div class="card" style="padding:12px;text-align:center;margin-bottom:10px"><b>🧩 组卷 / 全真模考</b><div style="font-size:12px;color:var(--soft);margin:6px 0">组卷模考需开通 SIELE 专项后使用。试用期间可以逐个 Tarea 练习（每种 Tarea 每天 1 题）。</div></div>';
+      }
       return origMockEntry.apply(this, arguments);
     };
   }
@@ -669,10 +678,157 @@
     if (typeof orig === 'function') {
       window[fn] = function () {
         if (isActive()) { showLocked('组卷模考是注册用户功能', '游客可以逐个 Tarea 试用（每种 Tarea 每天 1 题）；<br>组卷、全真模考与完整题库请注册后使用。'); return undefined; }
+        if (userTrialInfo()) { showLockedUser('组卷模考需开通后使用', '试用期间可以逐个 Tarea 练习（每种 Tarea 每天 1 题）；<br>组卷、全真模考请联系管理员为你开通 SIELE 专项。'); return undefined; }
         return orig.apply(this, arguments);
       };
     }
   });
+
+  /* ---------- 注册用户 SIELE 专项试用（v98.95 · 2026-12-09 站长批准补齐） ----------
+   * 背景：游客试用（GUEST_POLICY）与注册板块开关（_wbFlags）是两套系统——游客能
+   * 试用 SIELE 专项，未开通 sieleSpecial 的注册用户却被门禁整页挡住。现按游客
+   * 同口径补齐：每种 Tarea 每天 1 题（开始录音时按 Tarea 分键计数）、组卷/模考
+   * 禁用；已开通用户与管理员完全不受影响，游客路径零改动。
+   * 计数口径与游客同规矩、不新造通道：本地按「用户＋日」分键计数（展示/兜底，
+   * 独立键 wb_user_trial_v1，换账号/跨日自动重置）＋每次计数即经既有
+   * guestReportUsage 通道上报云端 guest_usage_daily 账本执法（kind=sielePerTarea、
+   * sub=T<n>、anon='u:'+用户名——服务端只存其 sha256 哈希）；限额读云端策略
+   * limits.sielePerTarea（getGuestPolicy，与游客同一份策略，后台改一处两边同效）；
+   * 服务端回 GUEST_LIMIT_REACHED 即记当日裁定，此后同 Tarea 直接拦截（与游客
+   * srvBlocked 同语义）。上报失败 fail-open，与游客口径一致。 */
+  var USER_TRIAL_KEY = 'wb_user_trial_v1';
+  var _userTrialCap = null;       // 云端策略拉到后覆盖；未拉到先用 GUEST_POLICY 内置值
+  var _userTrialCapSynced = false;
+  var _userTrialLastConsume = { key: '', ts: 0 }; // 云识别入口与开始录音入口同属一次开始录音时的去重标记
+
+  function sessionUser() {
+    try {
+      var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null');
+      if (s && s.username && s.sessionToken) return { username: String(s.username), role: String(s.role || '') };
+    } catch (e) {}
+    return null;
+  }
+  /* 试用适用判定：有真实会话、非管理员、且 sieleSpecial 未开通。三者缺一即原路。 */
+  function userTrialInfo() {
+    if (isActive()) return null;                        // 游客走游客口径
+    var su = sessionUser();
+    if (!su) return null;                               // 未登录不适用
+    if (su.role === 'admin' || su.role === 'owner') return null;
+    try { if (typeof window._wbIsAdmin === 'function' && window._wbIsAdmin()) return null; } catch (e) {}
+    if (window._wbFlags && window._wbFlags.sieleSpecial) return null; // 已开通：原路全功能
+    return su;
+  }
+  function loadUserTrial() {
+    var su = sessionUser();
+    var r = null;
+    try { r = JSON.parse(localStorage.getItem(USER_TRIAL_KEY) || 'null'); } catch (e) {}
+    if (!r || r.u !== (su ? su.username : '') || r.day !== todayStr()) {
+      r = { u: su ? su.username : '', day: todayStr(), keyed: {}, srvBlocked: {} };
+    }
+    if (!r.keyed) r.keyed = {};
+    if (!r.srvBlocked) r.srvBlocked = {};
+    return r;
+  }
+  function saveUserTrial(r) { try { localStorage.setItem(USER_TRIAL_KEY, JSON.stringify(r)); } catch (e) {} }
+  function userTrialCap() {
+    if (typeof _userTrialCap === 'number' && isFinite(_userTrialCap) && _userTrialCap >= 0) return _userTrialCap;
+    var q = (window.GUEST_POLICY && window.GUEST_POLICY.global && window.GUEST_POLICY.global.quotas) || {};
+    var v = Number(q.sielePerTarea);
+    return (isFinite(v) && v >= 0) ? Math.floor(v) : 1;
+  }
+  function syncUserTrialCap() {
+    if (_userTrialCapSynced) return;
+    _userTrialCapSynced = true;
+    try {
+      if (typeof window._deleCloudCall !== 'function') return;
+      window._deleCloudCall('getGuestPolicy', {}).then(function (resp) {
+        try {
+          if (resp && resp.ok && resp.limits) {
+            var v = Number(resp.limits.sielePerTarea);
+            if (isFinite(v) && v >= -1) _userTrialCap = Math.floor(v);
+          }
+        } catch (e) {}
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function userTrialReport(tnum) {
+    try {
+      if (typeof window._deleCloudCall !== 'function') return;
+      var su = sessionUser();
+      var pr = window._deleCloudCall('guestReportUsage', { kind: 'sielePerTarea', sub: 'T' + tnum, n: 1, anon: 'u:' + (su ? su.username : '') });
+      if (pr && typeof pr.then === 'function') pr.then(function (resp) {
+        if (respIsLimit(resp)) {
+          var r = loadUserTrial();
+          var key = 'siele:T' + tnum;
+          var first = r.srvBlocked[key] !== todayStr();
+          r.srvBlocked[key] = todayStr();
+          saveUserTrial(r);
+          if (first) showUserTrialWall();
+        }
+      }, function () {});
+    } catch (e) {}
+  }
+  function userTrialGate(fromCloud) {
+    syncUserTrialCap();
+    var tnum = sieleTareaNum();
+    var key = 'siele:T' + tnum;
+    /* 双入口去重：云识别入口（_wbAsrSieleOralCloud）只会由 startSieleOral 在同一次
+     * 开始录音里内部调起——5 秒内同 Tarea 已由开始录音入口计过数时不重复计。
+     * 开始录音入口本身永不去重：新一次点录音即新一次尝试，额度已满必须当场拦。
+     * （游客侧无此路径：云识别开关对游客恒关，开始录音只走本地识别单入口。） */
+    if (fromCloud && _userTrialLastConsume.key === key && Date.now() - _userTrialLastConsume.ts < 5000) return true;
+    var r = loadUserTrial();
+    if (r.srvBlocked[key] === todayStr()) { showUserTrialWall(); return false; }
+    if ((r.keyed[key] || 0) >= userTrialCap()) { showUserTrialWall(); return false; }
+    r.keyed[key] = (r.keyed[key] || 0) + 1;
+    saveUserTrial(r);
+    _userTrialLastConsume = { key: key, ts: Date.now() };
+    userTrialReport(tnum);
+    return true;
+  }
+  /* 注册试用版额度墙（文案与游客墙分开：已注册用户不显示「注册」按钮） */
+  function showUserTrialWall() {
+    var old = document.getElementById('guestWall');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'guestWall';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.innerHTML =
+      '<div style="background:#fffdf8;border-radius:16px;max-width:340px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25)">' +
+      '<div style="font-size:34px">🌱</div>' +
+      '<h3 style="margin:8px 0 6px;font-size:17px">今日 SIELE 专项试用额度用完啦</h3>' +
+      '<p style="font-size:13px;color:#8a7a68;line-height:1.7;margin:0 0 16px">未开通用户每种 Tarea 每天可以试用 1 题。<br>联系管理员开通 SIELE 专项后不限量使用。</p>' +
+      '<button id="guestWallOk" style="display:block;width:100%;padding:10px;border:1px solid #e5ddd2;border-radius:10px;background:#fff;color:#6b5d4f;font-size:13px;cursor:pointer">明天再来</button>' +
+      '</div>';
+    document.body.appendChild(d);
+    document.getElementById('guestWallOk').addEventListener('click', function () { d.remove(); });
+  }
+  /* 注册试用版锁定卡（组卷模考拦截；无「注册」按钮） */
+  function showLockedUser(title, msg) {
+    var old = document.getElementById('guestWall');
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'guestWall';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.innerHTML =
+      '<div style="background:#fffdf8;border-radius:16px;max-width:340px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25)">' +
+      '<div style="font-size:34px">🔒</div>' +
+      '<h3 style="margin:8px 0 6px;font-size:17px">' + title + '</h3>' +
+      '<p style="font-size:13px;color:#8a7a68;line-height:1.7;margin:0 0 16px">' + msg + '</p>' +
+      '<button id="guestWallOk" style="display:block;width:100%;padding:10px;border:1px solid #e5ddd2;border-radius:10px;background:#fff;color:#6b5d4f;font-size:13px;cursor:pointer">知道了</button>' +
+      '</div>';
+    document.body.appendChild(d);
+    document.getElementById('guestWallOk').addEventListener('click', function () { d.remove(); });
+  }
+  /* 供测试/外部查验：注册试用判定与剩余额度（只读） */
+  window.__userTrial = {
+    info: function () { return userTrialInfo(); },
+    remaining: function (tnum) {
+      var r = loadUserTrial();
+      if (r.srvBlocked['siele:T' + tnum] === todayStr()) return 0;
+      return Math.max(0, userTrialCap() - (r.keyed['siele:T' + tnum] || 0));
+    }
+  };
 
   /* 通用「注册功能」锁定卡（非额度类拦截，如组卷模考） */
   function showLocked(title, msg) {

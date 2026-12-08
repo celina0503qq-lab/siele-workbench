@@ -2708,8 +2708,16 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
 <main class="main" id="main"><div id="audioBanner" class="banner"></div></main>
 </div>
 <!-- v94.16 F4: 四个大数据脚本改 defer（1.7MB+ 同步阻塞解除）。全部引用均为运行时函数内访问，无内联顶层立即引用，defer 安全；defer 保持文档序，页面切换时必已就绪 -->
-<script src="siele_oral.js" defer></script>
-<script src="siele_oral_ext.js" defer></script>
+<script>
+/* ===== WP7 第二版（备料）：口语数据改走云端子包 oral_t1–t5 按 Tarea 供给 =====
+   siele_oral.js / siele_oral_ext.js 自本版退出加载链（文件本轮不删，仅不再引用）；
+   此处只声明空结构占位，数据由下方子包加载器校验后灌入。无本地数据兜底：
+   子包拉不到或校验不过 → 该 Tarea 出加载失败提示＋重试按钮。 */
+var SIELE_ORAL_BANK = {1:[],2:[],3:[],4:[],5:[]};
+var SIELE_ORAL_EXT = {};
+var SIELE_TOPICS_20 = [];
+window.SIELE_T45_GROUP = {};
+</script>
 <script src="audio/manifest.js" defer></script>
 <script>
 /* ===== v98.92 数据包缓存层：IndexedDB 主存（库 siele-bundle-cache / 表 bundles）=====
@@ -2772,7 +2780,7 @@ window.__bundleStore=(function(){
     mem[k]=ent;
     return idbPut(k,ent).then(function(ok){ if(ok&&!isVocabSeed(k)) lsDel(k); return ok; });
   }
-  var KNOWN=['grammar','grammar_quiz_map','vocab','siele_oral','qbank_a1','qbank_a2','qbank_b1','qbank_b2','dele_a1','dele_a2','dele_b1','dele_b2'];
+  var KNOWN=['grammar','grammar_quiz_map','vocab','oral_t1','oral_t2','oral_t3','oral_t4','oral_t5','qbank_a1','qbank_a2','qbank_b1','qbank_b2','dele_a1','dele_a2','dele_b1','dele_b2'];
   function pickEntry(loggedKey){
     if(mem[loggedKey]) return mem[loggedKey];
     var gk=loggedKey.replace('siele_bundle_v1_','siele_guest_bundle_v1_');
@@ -2798,22 +2806,7 @@ window.__bundleStore=(function(){
       }
     }catch(e){}
     try{
-      var oe=pickEntry('siele_bundle_v1_siele_oral');
-      if(oe&&typeof window.__oralInjectBundle==='function'&&!window.__ORAL_FROM_BUNDLE){
-        var ob=parseEnt(oe);
-        if(ob&&ob.meta&&ob.meta.schemaVersion===1&&ob.bank&&ob.ext&&ob.passages&&ob.topics20){
-          var OL=[129,142,76,101,90], ook=true, otot=0;
-          for(var on=1; on<=5; on++){ if(!Array.isArray(ob.bank[on])||ob.bank[on].length!==OL[on-1]){ ook=false; break; } otot+=ob.bank[on].length; }
-          if(ook&&otot!==538) ook=false;
-          if(ook&&Object.keys(ob.passages).length!==38) ook=false;
-          if(ook&&(!Array.isArray(ob.topics20)||ob.topics20.length!==20)) ook=false;
-          if(ook&&(!ob.ext.t4_ab||!ob.ext.t5_ab)) ook=false;
-          if(ook){ for(var oi=0; oi<ob.bank[2].length; oi++){ var oq=ob.bank[2][oi]; if(!oq||typeof oq.model!=='string'||!oq.model){ ook=false; break; } } }
-          if(ook){ var oc={}, odup=0; ob.bank[1].forEach(function(q){ var id=q&&q.id; if(id){ if(oc[id]) odup++; oc[id]=1; } }); if(odup!==2) ook=false; }
-          if(ook){ var oh=0x811c9dc5, os=JSON.stringify({bank:ob.bank,ext:ob.ext,passages:ob.passages,topics20:ob.topics20}); for(var oj=0; oj<os.length; oj++){ oh^=os.charCodeAt(oj); oh=Math.imul(oh,0x01000193)>>>0; } if(('0000000'+oh.toString(16)).slice(-8)!==ob.meta.sourceHash) ook=false; }
-          if(ook){ window.__BUNDLE_ORAL=ob; window.__oralInjectBundle(); }
-        }
-      }
+      if(typeof window.__oralHydrateApply==='function') window.__oralHydrateApply();
     }catch(e){}
     try{
       if(typeof window.__deleValidate==='function'&&typeof window.__deleSetGlobals==='function'&&typeof window.__deleInjectLevel==='function'){
@@ -2918,35 +2911,171 @@ window.__bundleStore=(function(){
     for(var k in L){ var _va=v[k]; if(!Array.isArray(_va)||_va.length<Math.ceil(L[k]/2)||_va.length>L[k]*10){ ok=false; break; } }
     if(ok) window.__BUNDLE_VOCAB=v;
   }
-  /* 口语包（阶段B 第三包，2026-11-23）：整包校验——分 Tarea 条数/总题数/T2 model 已生成/passages 主题数/topics 条数/ext 键/T1 重复 id 恰 2/FNV 校验和，任一不符整包不用，回落外链文件原数据 */
-  var o=load('siele_oral');
-  if(o&&o.meta&&o.meta.schemaVersion===1&&o.bank&&o.ext&&o.passages&&o.topics20){
-    var OL=[129,142,76,101,90], ook=true, otot=0;
-    for(var on=1; on<=5; on++){ if(!Array.isArray(o.bank[on])||o.bank[on].length!==OL[on-1]){ ook=false; break; } otot+=o.bank[on].length; }
-    if(ook&&otot!==538) ook=false;
-    if(ook&&Object.keys(o.passages).length!==38) ook=false;
-    if(ook&&(!Array.isArray(o.topics20)||o.topics20.length!==20)) ook=false;
-    if(ook&&(!o.ext.t4_ab||!o.ext.t5_ab)) ook=false;
-    if(ook){ for(var oi=0; oi<o.bank[2].length; oi++){ var oq=o.bank[2][oi]; if(!oq||typeof oq.model!=='string'||!oq.model){ ook=false; break; } } }
-    if(ook){ var oc={}, odup=0; o.bank[1].forEach(function(q){ var id=q&&q.id; if(id){ if(oc[id]) odup++; oc[id]=1; } }); if(odup!==2) ook=false; }
-    if(ook){ var oh=0x811c9dc5, os=JSON.stringify({bank:o.bank,ext:o.ext,passages:o.passages,topics20:o.topics20}); for(var oj=0; oj<os.length; oj++){ oh^=os.charCodeAt(oj); oh=Math.imul(oh,0x01000193)>>>0; } if(('0000000'+oh.toString(16)).slice(-8)!==o.meta.sourceHash) ook=false; }
-    if(ook) window.__BUNDLE_ORAL=o;
-  }
-  /* 口语灌入：DOMContentLoaded 时（defer 的 siele_oral*.js 已执行完）把包数据原地灌入既有全局对象——各 Tarea 数组清空重填、SIELE_ORAL_EXT 原地换内容、SIELE_TOPICS_20 原地重填；下游变换与全部直接引用零改动。passages 的 operative 副本在 siele_oral.js 闭包内（与包内数据同源）不替换。灌入为同步原子块，无包/校验不过则不执行、文件原数据即兜底 */
-  var oralInject=function(){
+  /* ===== 口语子包（WP7 第二版备料，2026-12-09）：整包 siele_oral 退役 =====
+     siele_oral.js / siele_oral_ext.js 退出加载链（文件本轮不删，仅不再引用）；
+     口语数据改走云端五子包 oral_t1–t5 按 Tarea 供给（函数 r27 起入游客白名单）：
+       · 预置：开页同步读 __bundleStore 缓存，逐包校验（结构/计数/FNV-1a 指纹）后灌入；
+         IDB 迟到由 __bundleHydrate 回调 __oralHydrateApply 补灌。
+       · 拉取：__oralEnsure(n) 按需拉取——登录走 getDataBundle、游客走 getGuestBundle
+         （带 knownUpdatedAt，未变更回 BUNDLE_NOT_MODIFIED 不重下整包；登录通道按
+         updatedAt 比对，未变更不重复灌入）。校验不过整包拒用；失败重试 2 次
+         （900/2200ms）后置 __oralLoadFailed[n]，口语页出错误＋重试按钮——不设本地
+         兜底（核心数据不进前端，铁律）。
+       · 灌入：bank 原地重填（下游 getSieleOralBank 变换链读同一引用）；t4/t5 的 ext
+         合并进 SIELE_ORAL_EXT、fix 键直赋同名全局、topics20 原地重填 SIELE_TOPICS_20、
+         group 合并进 SIELE_T45_GROUP——与旧文件版全局面逐项对齐，验收以 580 题成品
+         快照逐题深比较为准。
+       · 游客包经闸门剥范文（guestStripFields=model；函数 r27 起剥后按剥离包体重算
+         meta.sourceHash，前端指纹校验可过）：范文为空时范文区显示「登录后查看范文」，
+         不冒充「暂无范文」。 */
+  window.__ORAL_KEYS = {1:'oral_t1',2:'oral_t2',3:'oral_t3',4:'oral_t4',5:'oral_t5'};
+  window.__ORAL_COUNTS = {1:127,2:142,3:76,4:119,5:116};
+  window.__oralReady = {}; window.__oralLoadFailed = {}; window.__oralChannel = {}; window.__oralChecked = {}; window.__oralFetching = {};
+  function __oralFnv1a(s){ var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
+  window.__oralValidatePkg = function(p, n){
     try{
-      var b=window.__BUNDLE_ORAL; if(!b) return;
-      if(typeof SIELE_ORAL_BANK==='undefined'||!SIELE_ORAL_BANK) return;
-      [1,2,3,4,5].forEach(function(n){ var a=SIELE_ORAL_BANK[n]; a.length=0; b.bank[n].forEach(function(q){ a.push(q); }); });
-      var E=window.SIELE_ORAL_EXT||(window.SIELE_ORAL_EXT={});
-      Object.keys(E).forEach(function(k){ delete E[k]; });
-      Object.keys(b.ext).forEach(function(k){ E[k]=b.ext[k]; });
-      if(typeof SIELE_TOPICS_20!=='undefined'&&Array.isArray(SIELE_TOPICS_20)){ SIELE_TOPICS_20.length=0; b.topics20.forEach(function(t){ SIELE_TOPICS_20.push(t); }); }
-      window.__ORAL_FROM_BUNDLE=true;
+      if(!p || typeof p!=='object' || Array.isArray(p)) return false;
+      var m = p.meta;
+      if(!m || m.schemaVersion!==1 || m.kind!=='oral' || m.tarea!==n) return false;
+      if(!m.counts || m.counts['oral_t'+n+'_items']!==window.__ORAL_COUNTS[n]) return false;
+      if(!Array.isArray(p.bank) || p.bank.length!==window.__ORAL_COUNTS[n]) return false;
+      if(typeof m.sourceHash!=='string' || !m.sourceHash) return false;
+      var body={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k) && k!=='meta') body[k]=p[k]; }
+      if(__oralFnv1a(JSON.stringify(body))!==m.sourceHash) return false;
+      if(n===4 && (!p.ext || !p.ext.t4_ab || typeof p.ext.t4_ab!=='object' || !Array.isArray(p.ext.t4_new) || !p.passages || typeof p.passages!=='object' || Array.isArray(p.passages) || !Array.isArray(p.topics20) || !p.group || typeof p.group!=='object' || Array.isArray(p.group) || !p.fix || typeof p.fix!=='object')) return false;
+      if(n===5 && (!p.ext || !p.ext.t5_ab || typeof p.ext.t5_ab!=='object' || !Array.isArray(p.ext.t5_new) || !Array.isArray(p.topics20) || !p.group || typeof p.group!=='object' || Array.isArray(p.group) || !p.fix || typeof p.fix!=='object')) return false;
+      return true;
+    }catch(e){ return false; }
+  };
+  window.__oralApplyPkg = function(p, n, channel){
+    try{
+      var bank = window.SIELE_ORAL_BANK[n]; bank.length=0;
+      for(var i=0;i<p.bank.length;i++) bank.push(p.bank[i]);
+      if(p.ext){ var ex=window.SIELE_ORAL_EXT||(window.SIELE_ORAL_EXT={}); for(var ek in p.ext){ if(Object.prototype.hasOwnProperty.call(p.ext,ek)) ex[ek]=p.ext[ek]; } }
+      if(p.fix){ for(var fk in p.fix){ if(Object.prototype.hasOwnProperty.call(p.fix,fk)){ try{ window[fk]=p.fix[fk]; }catch(e){} } } }
+      if(n===4 && p.passages){ try{ window.SIELE_T45_PASSAGES = p.passages; }catch(e){} }
+      if(Array.isArray(p.topics20) && p.topics20.length){ var T=window.SIELE_TOPICS_20; if(Array.isArray(T)){ T.length=0; p.topics20.forEach(function(t){ T.push(t); }); } }
+      if(p.group && typeof p.group==='object'){ var G=window.SIELE_T45_GROUP||(window.SIELE_T45_GROUP={}); for(var gk in p.group){ if(Object.prototype.hasOwnProperty.call(p.group,gk)) G[gk]=p.group[gk]; } }
+      window.__oralReady[n]=true; delete window.__oralLoadFailed[n];
+      if(channel) window.__oralChannel[n]=channel;
+      window.__ORAL_FROM_BUNDLE = true;
+      try{ var v=(typeof ST!=='undefined'&&ST)?ST.view:''; if(v==='siele' && typeof renderMain==='function') renderMain(); }catch(e){}
     }catch(e){}
   };
-  window.__oralInjectBundle=oralInject; /* v98.92：供缓存层水合应用在 IDB 命中时补灌 */
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', oralInject); else oralInject();
+  function __oralStoreGet(key){
+    try{
+      var st = window.__bundleStore; if(!st) return null;
+      var e = st.peekEntry('siele_bundle_v1_' + key);
+      if(!e){ try{ if(!localStorage.getItem('swa_cloud_session_v1')) e = st.peekEntry('siele_guest_bundle_v1_' + key); }catch(_){ } }
+      return e || null;
+    }catch(e){ return null; }
+  }
+  function __oralStoreSet(key, updatedAt, dataStr, guest){
+    try{
+      var st = window.__bundleStore; if(!st) return;
+      st.setEntry((guest ? 'siele_guest_bundle_v1_' : 'siele_bundle_v1_') + key, {updatedAt: updatedAt || '', data: dataStr});
+    }catch(e){}
+  }
+  window.__oralPeekApply = function(n){
+    try{
+      if(window.__oralReady[n]) return true;
+      var e = __oralStoreGet(window.__ORAL_KEYS[n]);
+      var p = e && e.data;
+      if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(_){ p=null; } }
+      if(p && window.__oralValidatePkg(p, n)){ window.__oralApplyPkg(p, n, 'cache'); return true; }
+    }catch(e){}
+    return false;
+  };
+  [1,2,3,4,5].forEach(function(n){ window.__oralPeekApply(n); });
+  window.__oralHydrateApply = function(){ [1,2,3,4,5].forEach(function(n){ window.__oralPeekApply(n); }); };
+  window.__oralFetchOnce = function(n){
+    return new Promise(function(resolve){
+      var done=false; function finish(ok){ if(!done){ done=true; resolve(ok); } }
+      try{
+        if(window.__oralReady[n] && window.__oralChecked[n]){ finish(true); return; }
+        if(typeof window._deleCloudCall!=='function'){ finish(false); return; }
+        var logged = !!(window._deleGetSessionToken && window._deleGetSessionToken());
+        if(!logged && !window.__guestActive){ finish(false); return; }
+        var key = window.__ORAL_KEYS[n];
+        var entry = __oralStoreGet(key);
+        var known = (entry && entry.updatedAt) || '';
+        function takeData(dataStr, updatedAt, channel){
+          var p; try{ p=JSON.parse(dataStr); }catch(e){ finish(false); return; }
+          if(!window.__oralValidatePkg(p, n)){ finish(false); return; }
+          __oralStoreSet(key, updatedAt, dataStr, channel==='guest');
+          window.__oralApplyPkg(p, n, channel);
+          finish(true);
+        }
+        if(logged){
+          window._deleCloudCall('getDataBundle', {key:key}).then(function(r){
+            try{
+              if(!r || !r.ok || typeof r.data!=='string'){ finish(false); return; }
+              if(known && r.updatedAt && String(r.updatedAt)===String(known) && window.__oralReady[n]){ finish(true); return; }
+              takeData(r.data, r.updatedAt, 'user');
+            }catch(e){ finish(false); }
+          }).catch(function(){ finish(false); });
+        } else {
+          window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:known}).then(function(r){
+            try{
+              if(!r || !r.ok){ finish(false); return; }
+              if(r.code==='BUNDLE_NOT_MODIFIED'){
+                if(window.__oralReady[n]){ finish(true); return; }
+                window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:''}).then(function(r2){
+                  try{
+                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
+                    takeData(r2.data, r2.updatedAt, 'guest');
+                  }catch(e){ finish(false); }
+                }).catch(function(){ finish(false); });
+                return;
+              }
+              if(typeof r.data!=='string'){ finish(false); return; }
+              takeData(r.data, r.updatedAt, 'guest');
+            }catch(e){ finish(false); }
+          }).catch(function(){ finish(false); });
+        }
+      }catch(e){ finish(false); }
+    });
+  };
+  window.__oralEnsure = function(n){
+    n = Number(n);
+    if(!window.__ORAL_KEYS[n]) return Promise.resolve(false);
+    if(window.__oralReady[n] && window.__oralChecked[n]) return Promise.resolve(true);
+    if(!window.__oralReady[n]) window.__oralPeekApply(n);
+    if(window.__oralReady[n] && window.__oralChecked[n]) return Promise.resolve(true);
+    if(window.__oralFetching[n]) return window.__oralFetching[n];
+    var delays=[900,2200];
+    function attempt(idx){
+      return window.__oralFetchOnce(n).then(function(ok){
+        if(ok){ window.__oralChecked[n]=true; return true; }
+        if(idx<2) return new Promise(function(res){ setTimeout(function(){ res(attempt(idx+1)); }, delays[idx]); });
+        if(window.__oralReady[n]) return true; /* 有缓存可用：本次版本问询失败不判死，下次进页再问 */
+        window.__oralLoadFailed[n]=true;
+        try{ var v=(typeof ST!=='undefined'&&ST)?ST.view:''; if(v==='siele' && typeof renderMain==='function') renderMain(); }catch(e){}
+        return false;
+      });
+    }
+    var p = attempt(0);
+    window.__oralFetching[n]=p;
+    p.then(function(){ if(window.__oralFetching[n]===p) delete window.__oralFetching[n]; });
+    return p;
+  };
+  window.__oralAllReady = function(){ return [1,2,3,4,5].every(function(n){ return !!window.__oralReady[n]; }); };
+  window.__oralEnsureAll = function(){ return Promise.all([1,2,3,4,5].map(function(n){ return window.__oralEnsure(n); })).then(function(rs){ return rs.every(function(x){ return !!x; }); }); };
+  window.__oralRetry = function(n){ delete window.__oralLoadFailed[n]; try{ if(typeof renderMain==='function') renderMain(); }catch(e){} return window.__oralEnsure(n); };
+  window.__oralPendingHtml = function(n){
+    if(window.__oralLoadFailed[n]){
+      return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">口语题库加载失败</div><div class="sub" style="margin-bottom:12px">网络或服务暂时不可用，题目没有加载成功。</div><button class="btn" onclick="window.__oralRetry('+n+')">重新加载</button></div>';
+    }
+    try{ window.__oralEnsure(n); }catch(e){}
+    return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">口语题库加载中…</div><div class="sub">正在从云端取 Tarea '+n+' 题目，马上就好。</div></div>';
+  };
+  window.__oralModelHint = function(){
+    try{
+      var t = (typeof _sieleOralTarea!=='undefined') ? Number(_sieleOralTarea) : 0;
+      return (window.__oralChannel && window.__oralChannel[t]==='guest') ? '登录后查看范文' : '';
+    }catch(e){ return ''; }
+  };
+
   /* 题库包（阶段B·题库迁移 v98.63）：四级各一包（qbank_a1/a2/b1/b2），存变换前源数据快照。
      整包校验——schemaVersion=1、数据体 FNV-1a 与 meta.sourceHash 对齐、counts 逐项断言
      （各级 bank items 数／dele_total_items／REPLACE 1500＝grammar 750＋word 750）、结构断言；
@@ -3327,7 +3456,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.94-20261208230005';
+window.swVer = 'v98.95-20261209012853';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -14846,7 +14975,8 @@ function _sieleMockPick(t,n,excl){ // 从 tarea t 随机抽 n 个不同题 id
   var out=[]; while(out.length<n&&pool.length){ out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]); }
   return out;
 }
-function _sieleMockStartRandom(){
+function _sieleMockStartRandom(){ if(window.__oralAllReady&&!window.__oralAllReady()){ try{toast('正在加载口语题库…');}catch(e){} window.__oralEnsureAll().then(function(ok){ if(ok) _sieleMockStartRandomImpl(); else { try{toast('口语题库加载失败，请检查网络后重试');}catch(e){} } }); return; } _sieleMockStartRandomImpl(); }
+function _sieleMockStartRandomImpl(){
   try{
     var it={};
     var t1=_sieleMockPick(1,4);
@@ -15212,7 +15342,8 @@ function _sieleMockResetSel(){
     if(typeof toast==='function') toast('已重置为全随机','ok');
   }catch(e){}
 }
-function _sieleMockStartCustom(){
+function _sieleMockStartCustom(){ if(window.__oralAllReady&&!window.__oralAllReady()){ try{toast('正在加载口语题库…');}catch(e){} window.__oralEnsureAll().then(function(ok){ if(ok) _sieleMockStartCustomImpl(); else { try{toast('口语题库加载失败，请检查网络后重试');}catch(e){} } }); return; } _sieleMockStartCustomImpl(); }
+function _sieleMockStartCustomImpl(){
   try{
     function gv(t){ var el=document.getElementById('_mockSel'+t); return el&&el.value?el.value:''; }
     var it={};
@@ -15334,7 +15465,7 @@ function selectSieleTarea(n){stopSieleOral(true);_sieleOralTarea=Number(n)||1;
   else { // 该 Tarea 上次停留的题 id 仍保留在 progress 里时也可复位
     if(typeof _sieleRestoreIdxForTarea==='function')_sieleRestoreIdxForTarea(_sieleOralTarea);
   }
-  _sieleSyncProgress();save();renderMain();}
+  _sieleSyncProgress();save();try{if(window.__oralEnsure)window.__oralEnsure(_sieleOralTarea);}catch(e){}renderMain();}
 function randomSieleOral(){var b=getSieleOralViewBank();if(b.length>1){var old=_sieleOralIdx;if(typeof isSieleT2Merge==='function'&&isSieleT2Merge()&&typeof getSieleT2Groups==='function'){var gs=getSieleT2Groups(),pick;do{var g=gs[Math.floor(Math.random()*gs.length)];pick=g.items[Math.floor(Math.random()*g.items.length)];}while(pick[1]===old&&(gs.length>1||g.items.length>1));_sieleOralIdx=pick[1];}else{while(_sieleOralIdx===old)_sieleOralIdx=Math.floor(Math.random()*b.length);}}_sieleOralShown=false;stopSieleOral(true);_sieleSyncProgress();save();renderMain();}
 function chooseSieleTopic(topic){var b=getSieleOralBank()[_sieleOralTarea]||[];var i=b.findIndex(function(x){return x.topic===topic;});if(i>=0){_sieleOralIdx=i;_sieleOralShown=false;ST.sieleOralProgress=ST.sieleOralProgress||{};ST.sieleOralProgress.topic=topic;_sieleSyncProgress();save();renderMain();}}
 function toggleOralAudio(){
@@ -15809,7 +15940,7 @@ function saveT2ModelChanges(id) {
     var x = getSieleOralItem();
     if (x) {
       var userM = getUserT2Model(id);
-      modelTextEl.innerHTML = esc(userM || x.model || '暂无范文').replace(/\n/g,'<br>');
+      modelTextEl.innerHTML = esc(userM || x.model || (window.__oralModelHint?window.__oralModelHint():'') || '暂无范文').replace(/\n/g,'<br>');
       // Update status badge
       var statusEl = document.getElementById('soModelEditStatus');
       if (statusEl) {
@@ -15840,7 +15971,7 @@ function resetT2Model(id) {
   // Update model text display
   var modelTextEl = document.getElementById('soModelText');
   if (modelTextEl && x) {
-    modelTextEl.innerHTML = esc(x.model || '暂无范文').replace(/\n/g,'<br>');
+    modelTextEl.innerHTML = esc(x.model || (window.__oralModelHint?window.__oralModelHint():'') || '暂无范文').replace(/\n/g,'<br>');
   }
 }
 // Toast 闪烁提示
@@ -16155,7 +16286,7 @@ function renderSielePhoto(x){
   var hintPart = x.hintCn ? '<p style="margin-top:6px;font-size:11px;color:var(--tr)"><b>考生回忆：</b>'+esc(x.hintCn.slice(0,200))+'</p>' : '';
   return (typeof window._wbSceneCardHtml==='function') ? window._wbSceneCardHtml(x, hintPart) : ('<aside class="so-scene-card" aria-label="回忆场景观察提示"><span>回忆题场景 · 观察提示</span><strong>'+esc(x.title||'图片描述')+'</strong><p><b>重点：</b>'+esc((x.overview||'人物、地点和动作')+'；'+(x.object||'画面细节')+'。')+'</p>'+hintPart+'<small>该题根据回忆版资料整理；练习时请围绕人物、空间、动作、氛围和谨慎推测展开。</small></aside>');
 }
-function renderSieleOralTrainer(){if(window._sieleOralOverview&&typeof isContentAdmin==='function'&&isContentAdmin())return _oralOverviewHtml();if((Number(_sieleOralTarea)===2||Number(_sieleOralTarea)===3||Number(_sieleOralTarea)===4) && window._sieleT2Pair && !window._sieleT2Pair.chosen) return window._sieleT2PairHtml(); /* v95.54: T2 双图二选一视图 */var x=getSieleOralItem(),bank=getSieleOralViewBank();if(!x)return '<div class="so-empty">暂无题目</div>';var _mergeOn=(typeof isSieleT2Merge==='function'&&isSieleT2Merge());var variants='';if(_mergeOn&&typeof getSieleT2Groups==='function'){var _gs2=getSieleT2Groups(),_pp2=getSieleT2GroupPos(),_cg=_gs2[_pp2.gi];if(_cg&&_cg.items.length>1){variants='<div class="so-cat-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center"><span style="font-size:11px;color:var(--tr)">画面解读：</span>'+_cg.items.map(function(it,j){var q2=it[0],done=ST.sieleOralScores&&ST.sieleOralScores[q2.id];return '<button class="so-var '+(j===_pp2.vi?'on':'')+'" onclick="pickSieleT2Variant('+_pp2.gi+','+j+')"><span class="dv">'+String.fromCharCode(65+j)+'.</span> '+esc(String(q2.title||q2.id).slice(0,16))+(done?' ✓':'')+'</button>';}).join('')+'</div>';}}var saved=(function(){var s=ST.sieleOralScores&&ST.sieleOralScores[x.id];try{if(typeof _sieleMockActive==='function'&&_sieleMockActive()){var c=(ST.sieleMock&&ST.sieleMock.created)||0;if(c&&(!s||!s.ts||s.ts<c))return null;}}catch(e){}return s||null;})(); /* v92.3: 模考中不显示历史旧成绩 */var tabs='<div class="so-tabs" role="tablist" aria-label="SIELE 口语任务">';getSieleTareas().forEach(function(t){tabs+='<button class="so-tab '+(_sieleOralTarea===t.num?'on':'')+'" onclick="selectSieleTarea('+t.num+')" role="tab" aria-selected="'+(_sieleOralTarea===t.num)+'"><b>Tarea '+t.num+'</b><span>'+esc(t.name.replace(/^TAREA \d · /,''))+'</span></button>';});tabs+='</div>';var mockui=(typeof _sieleMockActive==='function')?(_sieleMockActive()?_sieleMockBar():_sieleMockEntryHtml()):'';if(typeof _sieleScoresToolsHtml==='function'){try{mockui+=_sieleStrictBarHtml()+_sieleScoresToolsHtml();}catch(_e6){}}var _strict=_sieleIsStrict();var _prepSec=(typeof _sielePrepSecOf==='function')?_sielePrepSecOf():0;var _showPrep=(_prepSec>0 && _sielePrepPhase!=='prep');var _showSkipPrep=(_sielePrepPhase==='prep');var _showZh=(!_strict && !!x.zhExplain);var _showSwap=!_strict;var _showModel=!_strict;/* v95.60 P1-a: 严谨模式下 T1 与 T4 都隐藏「显示文字」——官方这两题是纯音频、无文字提示 */
+function renderSieleOralTrainer(){if(window._sieleOralOverview&&typeof isContentAdmin==='function'&&isContentAdmin())return _oralOverviewHtml();if(!(window.__oralReady&&window.__oralReady[Number(_sieleOralTarea)])){return window.__oralPendingHtml?window.__oralPendingHtml(Number(_sieleOralTarea)):'';}if((Number(_sieleOralTarea)===2||Number(_sieleOralTarea)===3||Number(_sieleOralTarea)===4) && window._sieleT2Pair && !window._sieleT2Pair.chosen) return window._sieleT2PairHtml(); /* v95.54: T2 双图二选一视图 */var x=getSieleOralItem(),bank=getSieleOralViewBank();if(!x)return '<div class="so-empty">暂无题目</div>';var _mergeOn=(typeof isSieleT2Merge==='function'&&isSieleT2Merge());var variants='';if(_mergeOn&&typeof getSieleT2Groups==='function'){var _gs2=getSieleT2Groups(),_pp2=getSieleT2GroupPos(),_cg=_gs2[_pp2.gi];if(_cg&&_cg.items.length>1){variants='<div class="so-cat-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center"><span style="font-size:11px;color:var(--tr)">画面解读：</span>'+_cg.items.map(function(it,j){var q2=it[0],done=ST.sieleOralScores&&ST.sieleOralScores[q2.id];return '<button class="so-var '+(j===_pp2.vi?'on':'')+'" onclick="pickSieleT2Variant('+_pp2.gi+','+j+')"><span class="dv">'+String.fromCharCode(65+j)+'.</span> '+esc(String(q2.title||q2.id).slice(0,16))+(done?' ✓':'')+'</button>';}).join('')+'</div>';}}var saved=(function(){var s=ST.sieleOralScores&&ST.sieleOralScores[x.id];try{if(typeof _sieleMockActive==='function'&&_sieleMockActive()){var c=(ST.sieleMock&&ST.sieleMock.created)||0;if(c&&(!s||!s.ts||s.ts<c))return null;}}catch(e){}return s||null;})(); /* v92.3: 模考中不显示历史旧成绩 */var tabs='<div class="so-tabs" role="tablist" aria-label="SIELE 口语任务">';getSieleTareas().forEach(function(t){tabs+='<button class="so-tab '+(_sieleOralTarea===t.num?'on':'')+'" onclick="selectSieleTarea('+t.num+')" role="tab" aria-selected="'+(_sieleOralTarea===t.num)+'"><b>Tarea '+t.num+'</b><span>'+esc(t.name.replace(/^TAREA \d · /,''))+'</span></button>';});tabs+='</div>';var mockui=(typeof _sieleMockActive==='function')?(_sieleMockActive()?_sieleMockBar():_sieleMockEntryHtml()):'';if(typeof _sieleScoresToolsHtml==='function'){try{mockui+=_sieleStrictBarHtml()+_sieleScoresToolsHtml();}catch(_e6){}}var _strict=_sieleIsStrict();var _prepSec=(typeof _sielePrepSecOf==='function')?_sielePrepSecOf():0;var _showPrep=(_prepSec>0 && _sielePrepPhase!=='prep');var _showSkipPrep=(_sielePrepPhase==='prep');var _showZh=(!_strict && !!x.zhExplain);var _showSwap=!_strict;var _showModel=!_strict;/* v95.60 P1-a: 严谨模式下 T1 与 T4 都隐藏「显示文字」——官方这两题是纯音频、无文字提示 */
   var _showReveal=(!_strict)||(_sieleOralTarea!==1 && _sieleOralTarea!==4);var themes='';var freqChips='';if((_sieleOralTarea===1||_sieleOralTarea===2||_sieleOralTarea===3)&&typeof listSieleOralCats==='function'){var _th=listSieleOralCats();if(_th.length){var _cur=getSieleOralFilterCat();themes='<div class="so-theme-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center">';themes+='<span style="font-size:11px;color:var(--tr)">'+(_sieleOralTarea===1?'按分类：':(_sieleOralTarea===2?'按场景分类：':'按情境分类：'))+'</span>';if(_cur)themes+='<button class="so-topic on" style="font-size:11px" onclick="setSieleOralFilter(null)">全部</button>';_th.forEach(function(t){themes+='<button class="so-topic '+(t===_cur?'on':'')+'" style="font-size:11px" onclick="setSieleOralFilter(\''+t+'\')">'+esc(t)+'</button>';});themes+='</div>';}}if(_sieleOralTarea===1&&typeof getSieleOralBank==='function'&&typeof _sieleFreqLabel==='function'){var _fb1=getSieleOralBank()[1]||[],_fcount={},_ford=['super','high','recent'];_fb1.forEach(function(q){if(q&&q.freq)_fcount[q.freq]=(_fcount[q.freq]||0)+1;});var _fc=(_sieleOralFreqFilter&&_sieleOralFreqFilter[1])||null,_fl=_ford.filter(function(k){return _fcount[k];});if(_fl.length){freqChips='<div class="so-theme-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center"><span style="font-size:11px;color:var(--tr)">按考频：</span>';if(_fc)freqChips+='<button class="so-topic on" style="font-size:11px" onclick="setSieleOralFreqFilter(null)">全部 '+_fb1.length+'</button>';_fl.forEach(function(k){freqChips+='<button class="so-topic '+(_fc===k?'on':'')+'" style="font-size:11px" onclick="setSieleOralFreqFilter(\''+k+'\')">'+_sieleFreqLabel(k)+' '+_fcount[k]+'</button>';});freqChips+='</div>';}}if(_sieleOralTarea===3){try{var _b3=getSieleOralBank()[3]||[];var _nc=_b3.filter(function(q){return window._sieleT3DomainOf(q.id)==='c';}).length;var _np=_b3.length-_nc;var _df=window._sieleT3DomainFilter||'';themes+='<div class="so-theme-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">'+'<span style="font-size:11px;color:var(--tr)">按公/私分类：</span>'+'<button class="so-topic '+(!_df?'on':'')+'" style="font-size:11px" onclick="setSieleT3Domain(\'\')">全部 '+_b3.length+'</button>'+'<button class="so-topic '+(_df==='p'?'on':'')+'" style="font-size:11px" onclick="setSieleT3Domain(\'p\')">👥 私人场景 '+_np+'</button>'+'<button class="so-topic '+(_df==='c'?'on':'')+'" style="font-size:11px" onclick="setSieleT3Domain(\'c\')">🏛 正式/公共场景 '+_nc+'</button>'+'</div>';}catch(e){}}if(_sieleOralTarea===3&&typeof _sieleT3BloqueHtml==='function'){themes+=_sieleT3BloqueHtml();}var mergeBtn='';if(_sieleOralTarea===2){var _gn=(typeof getSieleT2Groups==='function')?getSieleT2Groups().length:0;mergeBtn='<div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;color:var(--tr)">同图题：</span><button class="so-topic '+( _mergeOn?'on':'' )+'" style="font-size:11px" onclick="toggleSieleT2Merge()">'+( _mergeOn?('🎞 同图已合并 · '+_gn+' 张图 · 点击切回逐题'):'🎞 逐题显示 · 点击合并同图' )+'</button>'+'<button class="btn xs" style="font-size:11px;margin-left:6px;background:#0f766e;color:#fff;border:none;border-radius:8px" onclick="_sieleT2PairStart()">🎯 2 图二选一（官方形态）</button></div>';}var catList='';if(typeof getSieleOralFilterCat==='function'&&getSieleOralFilterCat()){if(_mergeOn&&typeof getSieleT2Groups==='function'){var _gs=getSieleT2Groups(),_pp=getSieleT2GroupPos();catList='<div class="so-cat-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">'+_gs.map(function(g,i){var f=g.items[0][0];return '<button class="so-topic '+(i===_pp.gi?'on':'')+'" style="font-size:11px;text-align:left" onclick="goSieleT2Group('+i+',0)">'+(i+1)+'. '+esc(String((f.title||f.id)||'').slice(0,20))+(g.items.length>1?'（'+g.items.length+'题）':'')+'</button>';}).join('')+'</div>';}else{catList='<div class="so-cat-list" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">'+bank.map(function(q,i){return '<button class="so-topic '+(i===_sieleOralIdx?'on':'')+'" style="font-size:11px;text-align:left" onclick="goSieleOralIndex('+i+')">'+(i+1)+'. '+esc(String((q.esTitle||q.title||q.id)||'').slice(0,24))+(q.ab?' <b style="color:var(--teal);font-size:9px">AB</b>':'')+'</button>';}).join('')+'</div>';}}var topics='';if(_sieleOralTarea>=4){var _G45=(typeof SIELE_T45_GROUP!=='undefined')?SIELE_T45_GROUP:{};function _g45Of(q){return (q&&_G45[q.topic])||'其他';}var _b45=getSieleOralBank()[_sieleOralTarea]||[];var _forder=['教育与学习','科技与数字生活','环境与可持续','健康与生活方式','工作与社会','文化与城市生活','伦理与选择'];var _fcur=getSieleOralFilterCat();
     /* v95.62 P3-a: 练习模式提供「2 话题选 1」入口（官方形态；模考中自动必选） */
     try{
@@ -16169,6 +16300,7 @@ function renderSieleOralTrainer(){if(window._sieleOralOverview&&typeof isContent
 
 // ===== PAGE: SIELE SPECIAL =====
 function renderSiele(){
+  try{if(window.__oralEnsure)window.__oralEnsure(Number(_sieleOralTarea)||1);}catch(e){}
   if(ST.sieleOralProgress&&ST.sieleOralProgress.tarea&&!renderSiele._restored){_sieleOralTarea=ST.sieleOralProgress.tarea;renderSiele._restored=true;if(typeof _sieleRestoreIdxForTarea==='function')_sieleRestoreIdxForTarea(_sieleOralTarea);else if(typeof _sieleRestoreIdx==='function')_sieleRestoreIdx();}
   let h = `<div class="tb"><div><h2>SIELE 专项训练${renderModuleAccentToggle('siele')}</h2><div class="d">口语 Tarea 1-5 · 音频先行 · 录音评分 · 答后范例 · 基于回忆版资料整理</div></div></div>`;
 
@@ -18803,7 +18935,7 @@ function __rfHwSpeak(btn){
 if(!window.__rf2ToolsBound){
   window.__rf2ToolsBound = true;
   document.addEventListener('scroll', (e) => { __rfJumpUpd(); const _sp = document.getElementById('rf2HwPop'); if(!(_sp && e && e.target && _sp.contains(e.target))) __rfHwPopClose(); }, true);
-  window.addEventListener('resize', () => { __rfJumpUpd(); __rfHwPopClose(); });
+  window.addEventListener('resize', () => { __rfJumpUpd(); const _rp = document.getElementById('rf2HwPop'); if(_rp && !_rp.hidden && document.activeElement && _rp.contains(document.activeElement)) return; __rfHwPopClose(); }); /* v98.95：词卡追问输入框聚焦时（移动端键盘弹起触发 resize）不关窗，打字优先；其余 resize 关窗照旧 */
   document.addEventListener('click', (e) => {
     const t = e.target;
     if(!t || !t.closest) return;
@@ -21539,7 +21671,7 @@ window._wbBundleRefresh = function(){
       });
       return;
     }
-    ['grammar','grammar_quiz_map','vocab','siele_oral','qbank_a1','qbank_a2','qbank_b1','qbank_b2'].forEach(function(key){
+    ['grammar','grammar_quiz_map','vocab','qbank_a1','qbank_a2','qbank_b1','qbank_b2'].forEach(function(key){
       window._deleCloudCall('getDataBundle', {key: key}).then(function(resp){
         try{
           if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
@@ -29438,6 +29570,7 @@ window.__rfHwAi = function(btn){
   var mEl = pop.querySelector('.rf2-hwpop-m');
   var m = mEl ? (mEl.textContent || '') : '';
   var qkey = 'word:' + String(w).toLowerCase();
+  box._aiFollowDraft = ''; box._aiFollowErr = ''; box._aiFollowBusy = false; /* v98.95：换词打开时追问草稿/报错/忙态一并重置，不串词 */
   var panel = { qkey:qkey, kind:'ask', context:{ stem:'生词：' + w + (m ? ('（文中释义：' + m + '）') : ''), options:'', userAnswer:'', correctAnswer:'', analysis:'' } };
   box.hidden = false;
   box.innerHTML = '<div class="ai-loading">正在读取记录…</div>';
@@ -29446,7 +29579,10 @@ window.__rfHwAi = function(btn){
       box.innerHTML = aiTurnsHtml(list)
         + '<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><button type="button" class="rf2-hwpop-ai" onclick="__rfHwAiAgain(this)">' + (list.length ? '再讲一次' : '开始讲解') + '</button>'
         + (quotaTxt ? '<span style="font-size:10.5px;color:#A08B6D">' + aiEsc(quotaTxt) + '</span>' : '')
-        + (aiHasSession() ? '' : '<span style="font-size:10.5px;color:#A08B6D">登录后问答记录会跨设备同步</span>') + '</div>';
+        + (aiHasSession() ? '' : '<span style="font-size:10.5px;color:#A08B6D">登录后问答记录会跨设备同步</span>') + '</div>'
+        /* v98.95：词卡追问行——有讲解后出现；复用析句追问同套 .ai-askrow/.ai-send 样式与 ask 通道 */
+        + (list.length ? '<div class="ai-askrow" style="margin-top:8px;min-width:0"><textarea id="rf2HwFollowIn" rows="1" maxlength="500" placeholder="追问这个词：如 它和近义词有什么区别？（计 1 次）" oninput="__rfHwFollowDraft(this)" onkeydown="__rfHwFollowKey(event)">' + aiEsc(box._aiFollowDraft || '') + '</textarea><button type="button" class="ai-send" onclick="__rfHwAiFollow(this)">追问</button></div>' : '')
+        + (box._aiFollowErr ? '<div class="ai-err">' + aiEsc(box._aiFollowErr) + '</div>' : '');
       box._aiPanel = panel;
       box._aiTurns = list;
     };
@@ -29460,6 +29596,8 @@ window.__rfHwAiAgain = function(btn){
   if(!pop) return;
   var box = pop.querySelector('.rf2-hwpop-aires');
   if(!box || !box._aiPanel) return;
+  if(box._aiFollowBusy) return; /* v98.95：追问进行中不并发再讲 */
+  var ta0 = box.querySelector('#rf2HwFollowIn'); if(ta0) box._aiFollowDraft = ta0.value; /* 重渲染前先回收追问草稿 */
   var panel = box._aiPanel;
   var list = box._aiTurns || [];
   box.innerHTML = aiTurnsHtml(list) + '<div class="ai-loading">AI 讲解中…</div>';
@@ -29473,6 +29611,51 @@ window.__rfHwAiAgain = function(btn){
       if(box._aiRender) box._aiRender(list, r.quota ? ('今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次') : '');
     } else {
       box.innerHTML = aiTurnsHtml(list) + '<div class="ai-err">' + aiEsc(aiErrText(r)) + '</div>';
+    }
+  });
+};
+/* 【v98.95】词卡追问：走析句追问同套 ask——上下文＝生词＋最新一轮讲解，历史＝讲解本身＋
+   最近 3 组追问；计次同池；答复按同一 word: 记录追加 turn（登录云端／游客本地，与讲解同
+   键同规矩，aiSaveTurn 原路）。发送成功才清草稿，失败保留原稿可改了重发。 */
+window.__rfHwFollowDraft = function(ta){
+  var pop = document.getElementById('rf2HwPop'); if(!pop) return;
+  var box = pop.querySelector('.rf2-hwpop-aires'); if(box) box._aiFollowDraft = ta.value;
+};
+window.__rfHwFollowKey = function(ev){
+  if(ev && ev.key === 'Enter' && !ev.shiftKey){ ev.preventDefault(); window.__rfHwAiFollow(ev.target); }
+};
+window.__rfHwAiFollow = function(el){
+  var pop = document.getElementById('rf2HwPop'); if(!pop) return;
+  var box = pop.querySelector('.rf2-hwpop-aires'); if(!box || !box._aiPanel) return;
+  if(box._aiFollowBusy) return;
+  var panel = box._aiPanel;
+  var list = box._aiTurns || [];
+  if(!list.length) return;
+  var ta = box.querySelector('#rf2HwFollowIn');
+  var fq = ((ta && ta.value) || box._aiFollowDraft || '').trim();
+  if(!fq){ box._aiFollowErr = '先写下你的追问。'; if(box._aiRender) box._aiRender(list, ''); return; }
+  box._aiFollowErr = ''; box._aiFollowBusy = true;
+  box.innerHTML = aiTurnsHtml(list) + '<div class="ai-loading">AI 思考中…</div>';
+  var last = list[list.length - 1];
+  var hist = [{ role:'user', content:'（讲解）' + panel.context.stem + '\n' + AI_WORD_QUESTION }, { role:'assistant', content:last.a }];
+  list.slice(0, -1).filter(function(t){ return t.q !== AI_WORD_QUESTION; }).slice(-3).forEach(function(t){
+    hist.push({ role:'user', content:t.q }); hist.push({ role:'assistant', content:t.a });
+  });
+  var params = { context:{ stem:panel.context.stem, options:'', userAnswer:'', correctAnswer:'', analysis:'AI 讲解：' + last.a },
+    question:fq, history:hist };
+  if(!aiHasSession()) params.anon = aiAnon();
+  window._aiCall('ask', params, 90000).then(function(r){
+    box._aiFollowBusy = false;
+    if(r && r.ok && r.code === 'AI_ANSWER'){
+      var turn = { q:fq, a:r.answer || '', model:r.model || '', ts:Date.now() };
+      list.push(turn);
+      aiSaveTurn(panel, turn);
+      box._aiFollowDraft = '';
+      if(box._aiRender) box._aiRender(list, r.quota ? ('今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次') : '');
+    } else {
+      box._aiFollowErr = aiErrText(r);
+      box._aiFollowDraft = fq;
+      if(box._aiRender) box._aiRender(list, '');
     }
   });
 };
