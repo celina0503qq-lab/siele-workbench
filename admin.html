@@ -2761,6 +2761,18 @@ function forceLogoutByCloud(reason){
 
 // ---- 路由 ----
 function go(p){
+  /* v98.90 hardening: second role check for admin-only pages (users/guest/aiusage/shadow, matching the .admin-only nav markup).
+     Non admin/owner sessions (learner, guest) are rejected and fall back to the dashboard; no longer hidden-nav only.
+     Check aligned with nav visibility: cloudIsAdminSes(cloudSession()). */
+  if(p==='users'||p==='guest'||p==='aiusage'||p==='shadow'){
+    var _admOk=false;
+    try{_admOk=cloudIsAdminSes(cloudSession());}catch(e){_admOk=false;}
+    if(!_admOk){
+      try{console.warn('[admin] go() blocked non-admin access to admin-only page:',p);}catch(e){}
+      try{if(typeof toast==='function')toast('\u{1F512} 该页面仅管理员可访问','err');}catch(e){}
+      p='dash';
+    }
+  }
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
   const pg=$('pg-'+p);if(pg)pg.classList.add('on');
   document.querySelectorAll('.ni').forEach(x=>x.classList.toggle('on',x.dataset.p===p));

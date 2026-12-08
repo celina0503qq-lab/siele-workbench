@@ -3141,7 +3141,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.89-20261208034220';
+window.swVer = 'v98.90-20261208002127';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4733,7 +4733,7 @@ function renderNav(){
     if(_tu && !_tu.dataset.done){
       _tu.dataset.done = '1';
       var _sd = '';
-      try{ var _sc = JSON.parse(localStorage.getItem('swa_sync_cfg_v1')||'null'); if(_sc&&_sc.token) _sd = '<span class="sync-dot" style="background:#15803D" title="云同步已开启"></span>'; else _sd = '<span class="sync-dot" style="background:#CBD5E1" title="云同步未开启"></span>'; }catch(e){ _sd=''; }
+      try{ var _sc = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sc&&(_sc.sessionToken||_sc.username)) _sd = '<span class="sync-dot" style="background:#15803D" title="云同步已开启"></span>'; else _sd = '<span class="sync-dot" style="background:#CBD5E1" title="云同步未开启（登录后开启）"></span>'; }catch(e){ _sd=''; }
       _tu.innerHTML = _sd + '<span>'+String((_cs&&_cs.username)||'游客').slice(0,12)+'</span>';
     }
   }catch(e){}
@@ -29599,6 +29599,8 @@ function aiRunAnalyze(infoArg){
 <button type="button" class="me-row" id="navBMeLb"><span class="e">🏆</span>排行榜</button>
 <button type="button" class="me-row" id="navBMeFb"><span class="e">✉️</span>意见与建议</button>
 <button type="button" class="me-row" id="navBMeSync"><span class="e">☁️</span>云同步<span class="me-syncst" id="navBMeSyncSt"></span></button>
+<button type="button" class="me-row" id="navBMeAdmin" style="display:none"><span class="e">⚙️</span>后台管理</button>
+<button type="button" class="me-row" id="navBMeUsers" style="display:none"><span class="e">👥</span>用户管理</button>
 <button type="button" class="me-row danger" id="navBMeOut"><span class="e">🚪</span>退出登录</button>
 </div></div>
 <script>
@@ -29677,7 +29679,9 @@ var nm = document.getElementById('navBMeName'); if(nm) nm.textContent = name;
 var av = document.getElementById('navBMeAva'); if(av) av.textContent = (name || '?').charAt(0).toUpperCase();
 var sb = document.getElementById('navBMeSub'); if(sb) sb.textContent = s ? (s.role==='owner' ? '站长' : s.role==='admin' ? '管理员' : '学习者') : '游客模式';
 var st = document.getElementById('navBMeSyncSt');
-if(st){ var cfg = null; try{ cfg = JSON.parse(localStorage.getItem('swa_sync_cfg_v1')||'null'); }catch(e){} st.textContent = (cfg && cfg.token) ? '已开启 · 点此立即同步' : '未开启'; }
+if(st){ if(s){ var lt = ''; try{ if(typeof ADB !== 'undefined' && ADB && ADB.meta && ADB.meta.lastSync){ lt = new Date(ADB.meta.lastSync).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}); } }catch(e){} st.textContent = lt ? ('已开启 · ' + lt) : '已开启 · 点此立即同步'; } else { st.textContent = '登录后开启'; } }
+var ad = document.getElementById('navBMeAdmin'); if(ad) ad.style.display = s ? '' : 'none';
+var us = document.getElementById('navBMeUsers'); if(us) us.style.display = (s && (s.role === 'admin' || s.role === 'owner')) ? '' : 'none';
 var out = document.getElementById('navBMeOut'); if(out) out.style.display = s ? '' : 'none';
 p.classList.add('open'); p.setAttribute('aria-hidden', 'false');
 } else { p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); }
@@ -29696,6 +29700,8 @@ p.addEventListener('click', function(e){ if(e.target === p) window.__navBMe(fals
 var lb = document.getElementById('navBMeLb'); if(lb) lb.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.__lbOpen === 'function') window.__lbOpen(); });
 var fb = document.getElementById('navBMeFb'); if(fb) fb.addEventListener('click', function(){ window.__navBMe(false); if(typeof window._fbxOpen === 'function') window._fbxOpen(); });
 var sy = document.getElementById('navBMeSync'); if(sy) sy.addEventListener('click', function(){ if(typeof window.cloudSync === 'function') window.cloudSync(false); });
+var ad2 = document.getElementById('navBMeAdmin'); if(ad2) ad2.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.go === 'function') window.go('admin'); else if(typeof window.openAdminPanel === 'function') window.openAdminPanel(); });
+var us2 = document.getElementById('navBMeUsers'); if(us2) us2.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.go === 'function') window.go('admin-users'); });
 var ou = document.getElementById('navBMeOut'); if(ou) ou.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.wbLogout === 'function') window.wbLogout(); });
 }
 if(typeof window.__navBRefresh === 'function') window.__navBRefresh();
