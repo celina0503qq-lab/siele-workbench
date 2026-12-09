@@ -3456,7 +3456,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.95-20261209012853';
+window.swVer = 'v98.96-20261209163245';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5048,9 +5048,10 @@ const NAV = [
     {id:'vocab', icon:icf('books'), label:'词汇库'},
   ]},
   {s:'学习', items:[
+    {id:'planner', icon:icf('calendar'), label:'学习计划'},
     {id:'grammar', icon:icf('triangular-ruler'), label:'语法库'},
     {id:'shadow', icon:icf('microphone'), label:'跟读训练'},
-    {id:'siele', icon:icf('bullseye'), label:'SIELE专项', reqFlag:'sieleSpecial'},
+    {id:'refine', icon:icf('open-book'), label:'外刊精炼', reqFlag:'refinePack'},
   ]},
   {s:'练习', items:[
     {id:'quiz', icon:icf('pencil'), label:'题库测验'},
@@ -5058,10 +5059,9 @@ const NAV = [
     {id:'speaking', icon:icf('speaking-head'), label:'口语话题', reqFlag:'oralEnabled'},
   ]},
   {s:'备考', items:[
-    {id:'planner', icon:icf('calendar'), label:'学习计划'},
     {id:'errors', icon:icf('police-car-light'), label:'错题集'},
     {id:'reading', icon:icf('newspaper'), label:'外刊阅读', adminOnly:true}, /* 2026-12-04 外刊阅读对非管理员下线：仅管理员可见（renderNav 既有 adminOnly 过滤） */
-    {id:'refine', icon:icf('open-book'), label:'外刊精炼', reqFlag:'refinePack'},
+    {id:'siele', icon:icf('bullseye'), label:'SIELE专项', reqFlag:'sieleSpecial'},
   ]}, /* FEAT-1: 考试结构移除独立页面,并入仪表盘 */
   {s:'DELE', items:[
     {id:'dele', icon:icf('memo'), label:'DELE专项', reqFlag:'deleSpecial'},
@@ -26189,9 +26189,9 @@ window._wbLandingRefresh = function(){
     /* nav → 工作台下拉 + 用户区 */
     var _menu=[
       ['主站','dash',[[icf('house'),'仪表盘','dash'],[icf('joker'),'单词卡片','flash'],[icf('books'),'词汇库','vocab']]],
-      ['学习','grammar',[[icf('triangular-ruler'),'语法库','grammar'],[icf('microphone'),'跟读训练','shadow'],[icf('bullseye'),'SIELE 专项','siele']]],
+      ['学习','grammar',[[icf('calendar'),'学习计划','planner'],[icf('triangular-ruler'),'语法库','grammar'],[icf('microphone'),'跟读训练','shadow'],[icf('open-book'),'外刊精炼','refine']]],
       ['练习','quiz',[[icf('pencil'),'题库测验','quiz'],[icf('writing-hand'),'写作练习','writing'],[icf('speaking-head'),'口语话题','speaking']]],
-      ['备考','planner',[[icf('calendar'),'学习计划','planner'],[icf('police-car-light'),'错题集','errors'],[icf('open-book'),'外刊精炼','refine']]],
+      ['备考','errors',[[icf('police-car-light'),'错题集','errors'],[icf('bullseye'),'SIELE 专项','siele']]],
       ['DELE','dele',[[icf('memo'),'DELE 专项','dele']]]
     ];
     var _brand=_ld.querySelector('.ln-brand');
@@ -29221,6 +29221,7 @@ function aiErrText(r){
     case 'INVALID_INPUT': return '问题没写完整，补上后再试。';
     case 'AI_TIMEOUT': return '等得太久没等到回答，没扣次数，稍后再试。';
     case 'SDK_LOAD_FAILED': return '页面组件没加载成功（可能被网络或加速器拦了），刷新页面再试。这次没扣次数。';
+    case 'SDK_TIMEOUT': return 'AI 这次响应超时了，稍后再试一次。';
     case 'NET_CLIENT_ERROR': return '网络连接出了问题，没扣次数，检查网络后稍后再试。';
     case 'FUNCTIONS_TIME_LIMIT_EXCEEDED': return 'AI 服务这次超时了，没扣次数，稍后再试。';
     default: return '这次没成功' + (code ? '（' + code + '）' : '') + '，没扣次数，稍后再试。';
@@ -30302,12 +30303,12 @@ document.querySelectorAll('.nav-group.open,.ln-dd.open').forEach(function(x){ x.
 });
 var SECTIONS = {
 main:  [['dash','📊','仪表盘'],['flash','🃏','单词卡片'],['vocab','📚','词汇库']],
-learn: [['grammar','📖','语法库'],['shadow','🎤','跟读训练'],['siele','🎯','SIELE专项']],
+learn: [['planner','📋','学习计划'],['grammar','📖','语法库'],['shadow','🎤','跟读训练'],['refine','🔍','外刊精炼']],
 prac:  [['quiz','📝','题库测验'],['writing','✍️','写作练习'],['speaking','🗣️','口语话题']],
-exam:  [['planner','📋','学习计划'],['errors','📕','错题集'],['reading','📰','外刊阅读'],['refine','🔍','外刊精炼'],['dele','🎓','DELE专项']]
+exam:  [['errors','📕','错题集'],['reading','📰','外刊阅读'],['siele','🎯','SIELE专项'],['dele','🎓','DELE专项']]
 };
-var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',grammar:'learn',shadow:'learn',siele:'learn',quiz:'prac',writing:'prac',speaking:'prac',planner:'exam',errors:'exam',reading:'exam',refine:'exam',dele:'exam'};
-var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'planner'};
+var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',planner:'learn',errors:'exam',reading:'exam',siele:'exam',dele:'exam'};
+var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'errors'};
 function secOf(p){ if(PAGE_SEC[p]) return PAGE_SEC[p]; if(/^dele/.test(p)) return 'exam'; return 'main'; }
 function sess(){ try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; } }
 function isAdmin(){ var s = sess(); return !!(s && (s.role==='admin' || s.role==='owner')); }

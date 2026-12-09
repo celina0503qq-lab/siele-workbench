@@ -1428,6 +1428,9 @@ const SEED={"words":[{"t":"basico","es":"hola","pos":"interj.","zh":"你好","ex
 const SIELE_CLOUDBASE_CONFIG={
   env:"siele-prod-d2g15w3ug65796f47",
   region:"ap-shanghai",
+  /* v98.96：显式请求超时 90 秒——SDK 默认仅 15 秒，句级析句（函数侧需 15–20 秒）
+     此前每次都在 15 秒被 SDK 自行掐断并误报网络错误（诊断 2026-12-09）。 */
+  timeout:90000,
   accessKey:"eyJhbGciOiJSUzI1NiIsImtpZCI6IjlkMWRjMzFlLWI0ZDAtNDQ4Yi1hNzZmLWIwY2M2M2Q4MTQ5OCJ9.eyJpc3MiOiJodHRwczovL3NpZWxlLXByb2QtZDJnMTV3M3VnNjU3OTZmNDcuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6InNpZWxlLXByb2QtZDJnMTV3M3VnNjU3OTZmNDciLCJleHAiOjQwODk0NDU3NDMsImlhdCI6MTc4NTc2MjU0Mywibm9uY2UiOiJzbkplcmpiS1JUdVRkcHl6UUhpclR3IiwiYXRfaGFzaCI6InNuSmVyamJLUlR1VGRweXpRSGlyVHciLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoic2llbGUtcHJvZC1kMmcxNXczdWc2NTc5NmY0NyIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJ1c2VyX3R5cGUiOiIiLCJjbGllbnRfdHlwZSI6ImNsaWVudF91c2VyIiwiaXNfc3lzdGVtX2FkbWluIjpmYWxzZX0.BiKjKmGUXl5qSoqSeZUhoJ7WDbHH1xr1rk8pZtwbw7gBtte9JQuwn7pWaOaLkS-mjvLhF2n9isMoLW8Xegj629sAoGPLXjtKOY_h-nSITV1re6UzRZINKL9xcmIerZMWuL6xf52do3RD3T95stUKWJiP1cmFk8gFQVvjRpOI3lbjNJ9bRaBZBNbUGzQAs0EEmh8gRXgSIsc6cd1rOJv9ujPtZJRDp-KkojDun1O90OrsjOqlxS5p_9UwHUoynBwI38uWAf04G6r2VGSid2FdpCaAnp8IIAGBH2cLW3CECcAg4KgqnW5GEhbicKnm7axeApmpoKChPvjNY-S6vP8yyg"
 };
 /* ===== 阶段 C 总开关（2026-12-05 施工）：回滚预案 =====
@@ -1605,11 +1608,18 @@ async function callSieleAuth(data){
    不再全压 BRIDGE_ERROR。retryable 仅限网络层 reject 与 SDK 未就绪两类；
    函数业务码（AI_* 等）在回包内正常透传、不经此分类；平台掐死
    （FUNCTIONS_TIME_LIMIT_EXCEEDED）原样透传码、不重试（重试必再死）。 */
-function __sieleClassifyBridgeError(e){
+function __sieleClassifyBridgeError(e, elapsedMs){
   var msg=(e&&e.message)||String(e||'');
+  /* v98.96：callSieleAi 已分类并打标的错误原样透传（外层处理块二次分类时不丢码） */
+  if(e&&e.__sieleBridgeCode) return {code:e.__sieleBridgeCode,message:msg,retryable:false};
   if((e&&e.code==='SDK_LOAD_FAILED')||/SDK 加载失败/.test(msg)) return {code:'SDK_LOAD_FAILED',message:msg,retryable:true};
   if(/FUNCTIONS_TIME_LIMIT_EXCEEDED/.test(msg)) return {code:'FUNCTIONS_TIME_LIMIT_EXCEEDED',message:msg,retryable:false};
-  if((e&&/NET|TIMEOUT/i.test(String(e.code||'')))||(e&&e.name==='TimeoutError')||/timeout|timed out|network|fetch|无法连接|连接失败|网络/i.test(msg)) return {code:'NET_CLIENT_ERROR',message:msg,retryable:true};
+  var netLike=(e&&/NET|TIMEOUT/i.test(String(e.code||'')))||(e&&e.name==='TimeoutError')||/timeout|timed out|network|fetch|无法连接|连接失败|网络/i.test(msg);
+  /* v98.96：网络类错误但耗时已跑满 SDK 超时预算（90 秒，阈值 88 秒）——实为 SDK
+     自身超时掐断（abort 后只抛 network request error，与真网络错误同形），单列
+     SDK_TIMEOUT 且不重试：重试只会再烧一次服务端执行次数。 */
+  if(netLike&&typeof elapsedMs==='number'&&elapsedMs>=88000) return {code:'SDK_TIMEOUT',message:msg,retryable:false};
+  if(netLike) return {code:'NET_CLIENT_ERROR',message:msg,retryable:true};
   if(e&&e.code) return {code:String(e.code),message:msg,retryable:false};
   return {code:'BRIDGE_ERROR',message:msg,retryable:false};
 }
@@ -1618,6 +1628,7 @@ function __sieleClassifyBridgeError(e){
 async function callSieleAi(data){
   var lastErr=null;
   for(var attempt=0;attempt<2;attempt++){
+    var attemptStart=Date.now();
     try{
       const app=await window.__sieleEnsureCloudBaseApp();
       const result=await app.callFunction({name:'siele-ai',data:data});
@@ -1626,10 +1637,15 @@ async function callSieleAi(data){
       return payload;
     }catch(e){
       lastErr=e;
-      if(attempt===0 && __sieleClassifyBridgeError(e).retryable){
+      /* v98.96：按本 attempt 实际耗时分类——跑满 SDK 超时预算的网络形错误实为
+         SDK 超时掐断（SDK_TIMEOUT、不重试）；真网络层错误仍只重试一次。总时长
+         上界＝单次 90 秒（SDK 封顶）＋快速失败时的一次重试，不与页面侧预算叠加失控。 */
+      var cls=__sieleClassifyBridgeError(e, Date.now()-attemptStart);
+      if(attempt===0 && cls.retryable){
         await new Promise(function(r){ setTimeout(r,600); });
         continue;
       }
+      try{ if(e&&(typeof e==='object')) e.__sieleBridgeCode=cls.code; }catch(tagErr){}
       throw e;
     }
   }
