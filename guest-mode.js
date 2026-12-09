@@ -379,6 +379,8 @@
     try { if (typeof window.__grammarFetchNow === 'function') window.__grammarFetchNow(); } catch (e) {}
     /* C1 云端独供配套（v98.86）：进游客即触发题库前置拉包（游客通道 getGuestBundle），首访无缓存时包到即注入题库 */
     try { if (typeof window.__qbankFetchNow === 'function') window.__qbankFetchNow(); } catch (e) {}
+    /* WP5 备料配套：进游客即触发词汇小包前置拉取（游客通道 getGuestBundle），首访无缓存时包到即灌入词汇 */
+    try { if (typeof window.__vocabFetchNow === 'function') window.__vocabFetchNow(); } catch (e) {}
     /* 到访登记（2026-12-04）：进游客成功即发 visit，让后台「游客数」记准（函数侧按设备去重，同日重复进不重复计） */
     try { reportVisit(); } catch (e) {}
     if (!resume && typeof toast === 'function') toast('👀 已进入游客模式，进度只保存在这台设备上', 'ok');
