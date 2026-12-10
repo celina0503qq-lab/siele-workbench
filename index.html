@@ -3814,7 +3814,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.98-20261210014342';
+window.swVer = 'v98.99-20261210122426';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6463,7 +6463,14 @@ function skipDictation(){
   showDictationWord();
 }
 function finishDictation(){
-  var state=_dictationState||{words:[],correct:0,wrong:0,mode:'regular'};
+  /* v98.99 修复⑤（评分审计不一致·结算浮层同屏矛盾）：旧实现在 _dictationState 已被
+     消费/清空后的重入调用里用空兜底 {words:[],correct:0} 照样渲染结算浮层，头行
+     打出「0% 答对 0/0 题」，与同一浮层内按累计口径的「近100题 33%」同屏打架
+     （审计实测）。改为：无有效会话（或 0 题）时不渲染结算浮层（静默返回）；
+     头行数字只来自本次会话计数——与 checkDictation/skipDictation 写入
+     vocabDictation 累计（getDictationTotals 的数据源）同为同一批作答事件同源。 */
+  var state=_dictationState;
+  if(!state||!state.words||!state.words.length){ _dictationState=null; return; } /* 静默返回：不渲染空浮层，也不误删已正常结算的浮层 */
   var total=state.words.length, correct=state.correct, pct=total?Math.round(correct/total*100):0;
   var tree=getDictationTree();
   _dictationState=null;
@@ -6896,7 +6903,7 @@ function renderFlashPronunciation(v){
 }
 function renderFlashPronResult(result){
   var cls=result.score>=80?'h':result.score>=50?'m':'l';
-  return '<div style="display:flex;align-items:center;gap:11px"><span class="sc '+cls+'">'+result.score+'%</span><div style="font-size:12px;line-height:1.55"><b>'+(result.score>=80?'¡Excelente! 发音识别很准确。':result.score>=50?'¡Bien! 再慢一点、咬字更清楚。':'¡Ánimo! 先听一遍标准发音再试。')+'</b><br><span style="color:var(--soft)">识别：'+esc(result.recognized||'')+' · 单词匹配 '+result.wordAccuracy+'%</span></div></div>';
+  return '<div style="display:flex;align-items:center;gap:11px"><span class="sc '+cls+'">'+result.score+'%</span><div style="font-size:12px;line-height:1.55"><b>'+(result.score>=80?'¡Excelente! 发音识别很准确。':result.score>=50?'¡Bien! 再慢一点、咬字更清楚。':'¡Ánimo! 先听一遍标准发音再试。')+'</b><br><span style="color:var(--soft)">识别：'+esc(result.recognized||'')+' · 单词匹配 '+result.wordAccuracy+'%'+((typeof result.bestScore==='number'&&result.bestScore>result.score)?' · 历史最佳 '+result.bestScore+'%':'')+'</span></div></div>';
 }
 let _flashRecognition=null,_flashRecording=false,_flashRecordTarget='';
 function toggleFlashRecord(){
@@ -6935,9 +6942,16 @@ function scoreFlashPronunciation(target,recognized){
   var pool=syncFlashPosition(getFlashPool()),word=pool[ST.flashIdx].es;
   ST.flashPronunciation=ST.flashPronunciation||{};
   var previous=ST.flashPronunciation[word]||{};
-  ST.flashPronunciation[word]={score:Math.max(previous.score||0,score),wordAccuracy:accuracy,recognized:recognized,target:target,date:todayStr()};
+  /* v98.99 修复④（评分审计不一致·落存混搭）：旧口径 score 存历史最大值、
+     wordAccuracy/recognized 存最新一次——三字段来自两次不同作答，记录内部自相
+     矛盾（审计实测 {score:100, wordAccuracy:0} 同条并存）。改为整条同源（均记
+     最新一次作答），历史最佳单独存 bestScore 字段；旧记录无 bestScore 时以其
+     旧 score（本就是历史最大口径）为最佳基线，平滑迁移。 */
+  var _bestPrev=(typeof previous.bestScore==='number')?previous.bestScore:(previous.score||0);
+  var _bestNow=Math.max(_bestPrev,score);
+  ST.flashPronunciation[word]={score:score,wordAccuracy:accuracy,recognized:recognized,target:target,date:todayStr(),bestScore:_bestNow};
   save();updateStreak();
-  var out=document.getElementById('flashPronResult');if(out)out.innerHTML=renderFlashPronResult({score:score,wordAccuracy:accuracy,recognized:recognized});
+  var out=document.getElementById('flashPronResult');if(out)out.innerHTML=renderFlashPronResult({score:score,wordAccuracy:accuracy,recognized:recognized,bestScore:_bestNow});
 }
 function setFlashSubView(view){
   _flashSubView=(view==='reinforce'||view==='praerr')?view:'study'; /* v95.34: 新增 praerr 练习错题视图 */
@@ -8651,14 +8665,58 @@ function buildQuizSession(){
       [ST.quizSession[i], ST.quizSession[j]] = [ST.quizSession[j], ST.quizSession[i]];
     }
     var snap = ST.quizResume ? ST.quizResume[_quizFilterKey()] : null;
+    var _snapOk = false;
     if(snap && snap.order && snap.order.length){
-      // 有快照：原位恢复（题目序列/位置/得分/作答状态）
-      ST.quizSession = _restoreFromKeys(snap.order);
-      ST.quizIdx = snap.idx || 0;
-      ST.quizScore = snap.score || 0;
-      ST.quizAnswered = snap.answered || 0;
-      ST.quizQuestionState = snap.questionState || {};
-    } else {
+      /* v98.99 修复①（评分审计硬伤·陈旧快照毒化）：恢复前先验快照题目键与现行题库的
+         匹配度——题库换代后旧快照键大面积失配时 _restoreFromKeys 返回 0 条、会话恒空
+         且不自愈（审计复现 2 次）。迁移口径：全量命中＝原位恢复；命中 ≥50%＝部分迁移
+         （只保留仍存在的题目，位置/作答状态按题目键重映射，得分/已答按保留题＋
+         quizHistory 重算，不全丢）；命中 <50%（含 0）＝快照失效，丢弃快照走无快照
+         路径自愈重建（未做排前＋回写新快照）。 */
+      var _restored = _restoreFromKeys(snap.order);
+      var _keptN = _restored.length, _totalN = snap.order.length;
+      if(_keptN === _totalN){
+        // 有快照：原位恢复（题目序列/位置/得分/作答状态）
+        ST.quizSession = _restored;
+        ST.quizIdx = snap.idx || 0;
+        ST.quizScore = snap.score || 0;
+        ST.quizAnswered = snap.answered || 0;
+        ST.quizQuestionState = snap.questionState || {};
+        _snapOk = true;
+      } else if(_keptN > 0 && _keptN * 2 >= _totalN){
+        // 部分迁移：旧下标状态按题目键搬到新下标；位置＝旧 idx 之前仍保留的题数
+        var _newIdxByKey = {};
+        _restored.forEach(function(q, i){ _newIdxByKey[quizQuestionKey(q)] = i; });
+        var _oldState = snap.questionState || {};
+        var _newState = {}, _mAns = 0, _mScore = 0, _mIdx = 0, _oldIdx = snap.idx || 0;
+        snap.order.forEach(function(k, oi){
+          var ni = _newIdxByKey[k];
+          if(ni === undefined) return;
+          if(oi < _oldIdx) _mIdx++;
+          var os = _oldState[oi];
+          if(os){
+            _newState[ni] = os;
+            if(os.answered){
+              _mAns++;
+              var _h = ST.quizHistory ? ST.quizHistory[k] : null;
+              if(_h && _h.correct) _mScore++;
+            }
+          }
+        });
+        ST.quizSession = _restored;
+        ST.quizIdx = Math.min(_mIdx, _restored.length);
+        ST.quizScore = _mScore;
+        ST.quizAnswered = _mAns;
+        ST.quizQuestionState = _newState;
+        _snapOk = true;
+        _saveResumeCurrent(); /* 迁移结果即时回写快照，下次恢复走全量命中路径 */
+      } else {
+        // 快照失效：丢弃快照，走下方无快照路径自愈
+        delete ST.quizResume[_quizFilterKey()];
+        snap = null;
+      }
+    }
+    if(!_snapOk){
       // 无快照：未做排前、已做排后（原逻辑）
       const doneQ = ST.quizSession.filter(q => isQuizDone(q));
       const todoQ = ST.quizSession.filter(q => !isQuizDone(q));
@@ -9259,13 +9317,15 @@ function renderQuizQuestion(){
       </div>`;
       return;
     }
-    /* 预览·一轮定数：整会话走完＝最后一轮结算，成绩按轮记（_qrPushResult 与原 push 逻辑同口径） */
-    _qrPushResult(_qrStats().pct);
+    /* 预览·一轮定数：整会话走完＝最后一轮结算，成绩按轮记（v98.99：改经 _qrEnsurePushed 幂等落账，渲染多次只记一次） */
+    _qrEnsurePushed();
     box.innerHTML = _qrCardHtml(true);
     return;
   }
-  /* 预览·一轮定数：本轮答满 N 题且会话未完 → 先出本轮结算卡（回看已答题不触发，见 _qrPending） */
+  /* 预览·一轮定数：本轮答满 N 题且会话未完 → 先出本轮结算卡（回看已答题不触发，见 _qrPending）；
+     v98.99：结算卡出现即落账（_qrEnsurePushed），不再等「继续下一轮」按钮 */
   if(_qrPending()){
+    _qrEnsurePushed();
     box.innerHTML = _qrCardHtml(false);
     return;
   }
@@ -9711,16 +9771,32 @@ function _qrStore(){
   try{ return JSON.parse(localStorage.getItem('swa_quiz_round_v1') || '{}'); }catch(e){ return {}; }
 }
 function _qrSaveAll(s){ try{ localStorage.setItem('swa_quiz_round_v1', JSON.stringify(s)); }catch(e){} }
+function _qrNewRid(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function _qrCur(){
   var s = _qrStore(), k = _qrKey();
-  if(!s[k]){ s[k] = { a:0, s:0, streak:0, best:0, startTs:0, wrong:[] }; _qrSaveAll(s); }
+  if(!s[k]){ s[k] = { a:0, s:0, streak:0, best:0, startTs:0, wrong:[], rid:_qrNewRid(), pushed:false }; _qrSaveAll(s); }
+  else if(!s[k].rid){ s[k].rid = _qrNewRid(); if(typeof s[k].pushed !== 'boolean') s[k].pushed = false; _qrSaveAll(s); }
   return s[k];
 }
 function _qrPut(st){
   var s = _qrStore(); s[_qrKey()] = st; _qrSaveAll(s);
 }
 function _qrReset(){
-  _qrPut({ a:0, s:0, streak:0, best:0, startTs:0, wrong:[] });
+  _qrPut({ a:0, s:0, streak:0, best:0, startTs:0, wrong:[], rid:_qrNewRid(), pushed:false });
+}
+/* v98.99 修复②（评分审计硬伤候选·quiz_round 事件丢失）：旧口径轮成绩只在点
+   「继续下一轮」时才经 _qrPushResult 落账＋上报——点「再做一次」/「查看错题集」/
+   切页/关页都会让整轮成绩与 quiz_round 事件无声蒸发（+3 质量奖随之丢失）。
+   改为：结算卡一出现（轮满或整会话走完）即经本函数落账，每轮按 rid 只记一次；
+   _qrContinue 只做清零衔接、不再承担落账职责。 */
+function _qrEnsurePushed(){
+  var st = _qrCur();
+  if(st.pushed) return;
+  var stats = _qrStats();
+  if(stats.a <= 0) return; /* 本轮尚无作答，不记空轮 */
+  _qrPushResult(stats.pct);
+  var s2 = _qrStore(), k2 = _qrKey();
+  if(s2[k2]){ s2[k2].pushed = true; _qrSaveAll(s2); }
 }
 function _qrTarget(){
   var n = _qrSize();
@@ -9803,7 +9879,7 @@ function _qrCardHtml(isFinal){
     + '</div></div>';
 }
 function _qrContinue(){
-  _qrPushResult(_qrStats().pct); /* 本轮成绩按轮记入 quizResults（原 20 条历史口径） */
+  _qrEnsurePushed(); /* 本轮成绩按轮记入 quizResults（原 20 条历史口径）；结算卡出现时已落账则此处为空转 */
   _qrReset();
   renderQuizQuestion();
 }
@@ -15193,34 +15269,45 @@ function _sieleMockStartRandomImpl(){
     var t3 = (_p3.length>=2 && _c3.length>=2) ? [_p3[0],_p3[1],_c3[0],_c3[1]] : _sieleMockPick(3,4);
     // T4 仅从已配官方阅读材料的题中抽取（存量题 v92 补齐后自动扩展），保证模考体验完整
     /* v95.62 P3-a: T4 抽 2 个不同 topic 作为「二选一」候选（官方形态） */
-    var _b4=(getSieleOralBank()[4]||[]).filter(function(q){
-      if(!(q && q.id)) return false;
-      /* v96.3：模考只抽「严格同 topic 配对（mode=exact）」的 T4——同主题组(mode=group)不算，避免配到不相关话题 */
-      try{
-        if(typeof window._sieleT45FindPair==='function'){
-          var _pr=window._sieleT45FindPair(4,q);
-          return !!(_pr && _pr.mode==='exact');
-        }
-      }catch(e){}
-      return true;
-    });
+    /* v98.99 修复③（评分审计硬伤候选·组卷单发放弃）：旧流程先随机定 2 个话题再为
+       首选话题单发找 T5 配对，配不到（或候选话题的预筛与 PickT5For 口径错位）即整卷
+       放弃——题库完整也会 0 卷（审计全包就绪实测复现）。改为：话题队列洗牌后逐个
+       试配（上限 24 个话题），exact 命中即用、凑满 2 个 exact 话题组成官方「二选一」；
+       全队列无 exact 时降级出卷并留痕（同主题组配对 degraded='t5-group' → 任意 T5
+       degraded='t5-any'，写入 ST.sieleMock.degraded＋console.warn），只有 T4/T5
+       题库本身为空才判「数据不完整」。每候选话题的 T5 映射随卷保存（t5ByT4），
+       T4 二选一选定后按所选话题回填对应 T5（旧口径 T5 只配首选话题，选 Opción 2 必错位）。 */
+    var _b4all=(getSieleOralBank()[4]||[]).filter(function(q){ return !!(q && q.id); });
     var _byT={}, _tk=[];
-    _b4.forEach(function(q){ var tp=q.topic||('_'+q.id); if(!_byT[tp]){ _byT[tp]=[]; _tk.push(tp); } _byT[tp].push(q.id); });
+    _b4all.forEach(function(q){ var tp=q.topic||('_'+q.id); if(!_byT[tp]){ _byT[tp]=[]; _tk.push(tp); } _byT[tp].push(q.id); });
     for(var _i=_tk.length-1;_i>0;_i--){ var _j=Math.floor(Math.random()*(_i+1)); var _t=_tk[_i]; _tk[_i]=_tk[_j]; _tk[_j]=_t; }
-    var _pair4=[];
-    if(_tk.length>=2){
-      _pair4.push(_byT[_tk[0]][Math.floor(Math.random()*_byT[_tk[0]].length)]);
-      _pair4.push(_byT[_tk[1]][Math.floor(Math.random()*_byT[_tk[1]].length)]);
-    } else if(_b4.length){ _pair4=[_b4[0].id]; }
-    var t4=_pair4.length?_pair4[0]:null;
-    var t5=null;
-    /* v95.62 P3-b: T5 抽题改用配对解析（同 topic → 同主题组 → 随机兜底），不再「随便取第一条」 */
-    if(t4){
-      var q4=(getSieleOralBank()[4]||[]).find(function(q){return q.id===t4;});
-      var _paired = (q4 && typeof window._sieleT45PickT5For === 'function') ? window._sieleT45PickT5For(q4) : null;
-      /* v96.2（用户拍板）：删除随机兜底——无严格配对的 T4 不再随机配 T5（宁可不跳转/不抽该题） */
-      t5 = _paired || null;
+    var _exactCands=[], _groupCand=null, _t5ByT4={}, _mockDegraded='';
+    var _tryN=Math.min(_tk.length,24);
+    for(var _ti=0;_ti<_tryN && _exactCands.length<2;_ti++){
+      var _candIds=_byT[_tk[_ti]];
+      var _qid=_candIds[Math.floor(Math.random()*_candIds.length)];
+      var _q4o=(getSieleOralBank()[4]||[]).find(function(q){return q.id===_qid;});
+      var _pr2=null;
+      try{ if(_q4o && typeof window._sieleT45FindPair==='function') _pr2=window._sieleT45FindPair(4,_q4o); }catch(e){}
+      if(_pr2 && _pr2.mode==='exact' && _pr2.q){ _exactCands.push({t4:_qid, t5:_pr2.q.id}); _t5ByT4[_qid]=_pr2.q.id; }
+      else if(_pr2 && _pr2.mode==='group' && _pr2.q && !_groupCand){ _groupCand={t4:_qid, t5:_pr2.q.id}; }
     }
+    var _pair4=[], t5=null;
+    if(_exactCands.length>=2){ _pair4=[_exactCands[0].t4,_exactCands[1].t4]; t5=_exactCands[0].t5; }
+    else if(_exactCands.length===1){ _pair4=[_exactCands[0].t4]; t5=_exactCands[0].t5; }
+    else if(_groupCand){ _pair4=[_groupCand.t4]; t5=_groupCand.t5; _mockDegraded='t5-group'; _t5ByT4[_groupCand.t4]=_groupCand.t5; }
+    else {
+      var _b5all=(getSieleOralBank()[5]||[]).filter(function(q){ return !!(q && q.id); });
+      if(_b4all.length && _b5all.length){
+        var _any4=_b4all[Math.floor(Math.random()*_b4all.length)];
+        _pair4=[_any4.id]; t5=_b5all[Math.floor(Math.random()*_b5all.length)].id;
+        _mockDegraded='t5-any'; _t5ByT4[_any4.id]=t5;
+      }
+    }
+    var t4=_pair4.length?_pair4[0]:null;
+    window._sieleMockT5ByT4=_t5ByT4;
+    window._sieleMockDegraded=_mockDegraded;
+    if(_mockDegraded){ try{ console.warn('[mock] T4/T5 无严格配对，降级出卷：'+_mockDegraded); }catch(e){} }
     /* v95.54 P2-a: T2 抽 2 个不同图组各 1 题（两图必须不同） */
     var _b2=getSieleOralBank()[2]||[], _gm={}, _gk=[];
     _b2.forEach(function(q){ if(q && q.photo){ if(!_gm[q.photo]){ _gm[q.photo]=[]; _gk.push(q.photo); } _gm[q.photo].push(q); } });
@@ -15244,7 +15331,9 @@ function _sieleMockStartWith(it,tag){
     window._sieleMockStrictPrev = (typeof _sieleIsStrict==='function') ? _sieleIsStrict() : false;
     if(!window._sieleMockStrictPrev){ ST.sieleExamStrict=true; save(); }
   }catch(e){}
-  ST.sieleMock={on:true, items:it, pos:0, tag:tag||'random', created:Date.now()};
+  ST.sieleMock={on:true, items:it, pos:0, tag:tag||'random', created:Date.now(),
+    degraded: window._sieleMockDegraded||'', t5ByT4: window._sieleMockT5ByT4||null};
+  window._sieleMockDegraded=''; window._sieleMockT5ByT4=null; /* 消费后即清，防 custom 组卷串用上一卷的痕 */
   save(); _sieleMockPanelOpen=false; _sieleMockGo(0);
 }
 function _sieleMockFlat(){ // 展开 11 步：T1×4 / T2×1 / T3×2 / T4 三问展开 / T5×1
@@ -15290,6 +15379,8 @@ function _sieleMockGo(pos){
         try{
           ST.sieleMock.items = ST.sieleMock.items || {};
           ST.sieleMock.items[4] = [id].concat((step.pair || []).filter(function(x){ return x !== id; }));
+          /* v98.99 修复③配套：按所选话题回填其配对 T5（组卷时随卷存的 t5ByT4 映射） */
+          if(ST.sieleMock.t5ByT4 && ST.sieleMock.t5ByT4[id]){ ST.sieleMock.items[5] = [ST.sieleMock.t5ByT4[id]]; }
           ST.sieleMock.chosen = ST.sieleMock.chosen || {};
           ST.sieleMock.chosen[pos] = id;
           save();
@@ -15974,7 +16065,14 @@ function scoreSieleOral(text){
     var p0=ST.sieleOralScores[x.id]||{};
     var h0=p0.history?p0.history.slice():[];
     h0.push(zero);if(h0.length>20)h0=h0.slice(-20);
-    ST.sieleOralScores[x.id]=Object.assign({},p0,{count:(p0.count||0)+1,lastDate:zero.date,history:h0});
+    /* v98.99 修复⑥（评分审计不一致·空答顶层分不更新）：旧口径空答只把 0 分推进
+       history、顶层 score 停在上一次作答——记录处「当前分」与最近一次作答不符
+       （审计实测空答后顶层仍显示 30 分）。改为与正常作答分支同口径：顶层字段写
+       本次（0 分）结果，历史最佳单独保 bestScore（含旧格式无 history 时的旧顶层分）。 */
+    var best0=h0.reduce(function(m,a){return Math.max(m,(a&&a.score)||0);},0);
+    if(typeof p0.bestScore==='number') best0=Math.max(best0,p0.bestScore);
+    if(p0.score&&!p0.history) best0=Math.max(best0,p0.score);
+    ST.sieleOralScores[x.id]=Object.assign({},p0,{bestScore:best0,count:(p0.count||0)+1,lastDate:zero.date,history:h0,score:0,content:0,fluency:0,vocab:0,grammar:0,task:0,words:wc,text:text,date:zero.date,must:[],mustRatio:0,invalid:true,reason:zero.reason,ts:zero.ts});
     save();
     var box0=document.getElementById('soScoreBox');
     if(box0){box0.dataset.done='1';box0.innerHTML=renderSieleScore(zero,x);}
@@ -27763,24 +27861,49 @@ window.wbLogout=wbLogout;
       q.push(ev); _seSave(q); _seSchedule();
     }catch(e){}
   };
-  function _seSchedule(){ if(_seTimer) return; _seTimer=setTimeout(function(){ _seTimer=null; _seFlush(); },1500); }
+  function _seSchedule(delay){ if(_seTimer) return; _seTimer=setTimeout(function(){ _seTimer=null; _seFlush(); }, typeof delay==='number'?delay:1500); }
+  var SE_MAX_ATTEMPTS=5;
   function _seFlush(){
     if(_seFlushing) return;
     var q=_seLoad(); if(!q.length) return;
     if(!_seHasLogin() || typeof window._deleCloudCall!=='function') return;
     var batch=q.slice(0,20);
     _seFlushing=true;
-    window._deleCloudCall('reportStudyEvents',{payload:{events:batch, deviceTag:_seDeviceTag()}}).then(function(res){
+    var _call;
+    try{ _call=window._deleCloudCall('reportStudyEvents',{payload:{events:batch, deviceTag:_seDeviceTag()}}); }
+    catch(e){ _seFlushing=false; _seSchedule(5000); return; } /* 同步抛错不得把 _seFlushing 焊死（旧口径无此兜底，焊死后全队滞留） */
+    _call.then(function(res){
       _seFlushing=false;
       if(res&&res.ok){
-        var sent={}; batch.forEach(function(e){ sent[e.eventId]=1; });
-        _seSave(_seLoad().filter(function(e){ return !sent[e.eventId]; }));
-        if(_seLoad().length) _seSchedule();
+        /* v98.99 修复②：按服务端逐条回执（statuses）销账——只有 accepted/duplicate/
+           flagged 才出队；rejected/capped 或回执缺失的条目计次（_att）留队重试，
+           满 SE_MAX_ATTEMPTS 次才弃（防单条坏数据毒化队列）；整批失败/异常走
+           5 秒短间隔重试。旧口径 res.ok 即整批无条件销账，服务端单条拒收的事件
+           会被静默丢掉、永不入流水（审计 quiz_round 丢失的队列侧成因之一）。 */
+        var stMap=null;
+        var sts=res.statuses||(res.data&&res.data.statuses)||null;
+        if(Array.isArray(sts)){ stMap={}; sts.forEach(function(s){ if(s&&s.eventId) stMap[s.eventId]=String(s.status||''); }); }
+        var sent={}, attMap={}, keep=false;
+        batch.forEach(function(e){
+          if(!stMap){ sent[e.eventId]=1; return; } /* 无逐条回执（老服务端）：回退整批销账 */
+          var st=stMap[e.eventId];
+          if(st==='accepted'||st==='duplicate'||st==='flagged'){ sent[e.eventId]=1; }
+          else { var na=(e._att||0)+1; if(na>=SE_MAX_ATTEMPTS) sent[e.eventId]=1; else { attMap[e.eventId]=na; keep=true; } }
+        });
+        _seSave(_seLoad().filter(function(e){ return !sent[e.eventId]; }).map(function(e){ if(attMap[e.eventId]) e._att=attMap[e.eventId]; return e; }));
+        if(_seLoad().length) _seSchedule(keep?5000:1500);
+      } else {
+        _seSchedule(5000);
       }
-    }).catch(function(){ _seFlushing=false; });
+    }).catch(function(){ _seFlushing=false; _seSchedule(5000); });
   }
   setInterval(function(){ try{ _seFlush(); }catch(e){} },30000);
   setTimeout(function(){ try{ _seFlush(); }catch(e){} },4000);
+  /* v98.99 修复②：页面隐藏/恢复可见/网络恢复时尽力冲刷待发队列，减少轮末事件滞留 */
+  try{
+    document.addEventListener('visibilitychange',function(){ try{ _seFlush(); }catch(e){} });
+    window.addEventListener('online',function(){ try{ _seFlush(); }catch(e){} });
+  }catch(e){}
 })();
 
 // 心跳：每 60 秒主动 ping 云端确认当前用户仍处于 active 状态。
