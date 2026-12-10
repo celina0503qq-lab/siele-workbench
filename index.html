@@ -3998,7 +3998,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.3-20261210205400';
+window.swVer = 'v99.4-20261210212807';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -11649,7 +11649,7 @@ function _renderWritingCompare(taskIdx, t, essay, userText, essayText, highlight
   var eEl = document.getElementById('writingEssay');
   if(!eEl) return;
   var tareaType = (t && t.tarea === 'T2') ? 2 : 1;
-  var target = (essay && essay.target_words) || [100, 150];
+  var target = (essay && essay.target_words) || (tareaType === 2 ? [250, 300] : [100, 150]);
   var lvl = (essay && essay.lvl) || (t && t.lvl);
   var g = null, gm = null;
   try{ g = sieleGradeWriting(userText, tareaType, target, lvl); }catch(e){}
@@ -17776,7 +17776,7 @@ const _WB_CONN = {
 };
 const _WB_SUBJ = {
   impersonal:['es necesario','es importante','es recomendable','es fundamental','es posible','es probable','es imprescindible','es preciso que','es esencial que','hace falta que','importa que','conviene que','recomiendo que','sugiero que','aconsejo que','ruego que','agradecería que','suplico que','pido que','exijo que','propongo que'],
-  wishes:['ojalá','ojalá que','quisiera','me gustaría','desearía','deseo que','quiero que','prefiero que'],
+  wishes:['ojalá','ojalá que','quisiera','me gustaría','desearía','deseo que','quiero que','prefiero que','espero que','confío en que','es mejor que','de ahí que','no es que','por mucho que','sea cual sea','a condición de que'],
   purpose:['para que','a fin de que','con el fin de que','antes de que','a menos que','a no ser que','sin que','en caso de que','con tal de que'],
   doubt:['quizás','tal vez','acaso','puede que','puede ser que','dudo que','no creo que','no pienso que','temo que'],
   temporal_subj:['hasta que','apenas','en cuanto','antes de que']
@@ -17834,8 +17834,11 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride) {
     if(found.length){ subjByCat[cat] = found; subjCount += found.length; }
   });
 
-  // ===== 高级句型 (B2) =====
-  const advancedPatterns = ['no solo...sino también','no solo...sino que','por más que','a no ser que','si + subj','como si + subj','es como si','dar igual que','lo + adj que','mientras que','en la medida en que','a medida que','gracias a que','debido a que'];
+  const _morphSubj=(tl.match(/\b(hubiera|hubiese|debiera|pudiera|quisiera|tuviera|estuviera|fuera|fueran|hubieran)\b/g)||[]).length;
+ if(_morphSubj) subjCount+=Math.min(2,_morphSubj);
+
+ // ===== 高级句型 (B2) =====
+  const advancedPatterns = ['no solo...sino también','no solo...sino que','por más que','a no ser que','si + subj','como si + subj','es como si','dar igual que','lo + adj que','mientras que','en la medida en que','a medida que','gracias a que','debido a que','habida cuenta','lejos de','no en vano','a todas luces','en última instancia','pese a','en detrimento de','a expensas de','si hubiera','hubiera + participio'];
   const advFound = advancedPatterns.filter(p => {
     const key = p.split(' + ')[0].split('...')[0];
     return tl.includes(key);
@@ -17951,7 +17954,7 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride) {
   else { sieleBand = 'A1'; sieleBandTarget = '基础词汇 + 1+连接'; }
 
   // ===== Length target by tarea =====
-  const target = (targetOverride && targetOverride[0]>0 && targetOverride[1]>=targetOverride[0]) ? targetOverride : (tarea===1 ? [100,150] : [200,250]);
+  const target = (targetOverride && targetOverride[0]>0 && targetOverride[1]>=targetOverride[0]) ? targetOverride : (tarea===1 ? [100,150] : [250,300]);
   const wcOk = wc >= target[0] && wc <= target[1];
 
   // ===== 评分 (满分 100; v67: 字数按任务自身目标 + A1/A2 权重分档) =====
@@ -17968,16 +17971,23 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride) {
     s += Math.min(25, grammarPass * 4.2);
     s += wc >= 5 ? 15 : 0; // v94.0: 白送分门槛（>=5 词才计基础分）
   } else {
-    // B1/B2: 维持原权重, 字数曲线放缓
-    if(wcOk) s += 20; else {
-      const dist = Math.min(Math.abs(wc - target[0]), Math.abs(wc - target[1]));
-      s += Math.max(0, 20 - dist * 0.35);
+    // 标定 v2 (2026-12-10 范文整改): T2 字数目标对齐题目; 连接词边际递减防刷; T1 权重向字数/语法倾斜
+    const _connScore = Math.min(25, 4*Math.min(uniqueConns,3) + 2*Math.min(Math.max(uniqueConns-3,0),3) + 0.5*Math.max(uniqueConns-6,0));
+    if(tarea===1){
+      if(wcOk) s += 25; else { const dist = Math.min(Math.abs(wc - target[0]), Math.abs(wc - target[1])); s += Math.max(0, 25 - dist * 0.4); }
+      s += _connScore;
+      s += Math.min(10, subjCount * 5);
+      s += Math.min(5, advFound.length * 5);
+      s += Math.min(25, grammarPass * 5);
+      s += wc >= 5 ? 10 : 0;
+    } else {
+      if(wcOk) s += 20; else { const dist = Math.min(Math.abs(wc - target[0]), Math.abs(wc - target[1])); s += Math.max(0, 20 - dist * 0.35); }
+      s += _connScore;
+      s += Math.min(15, subjCount * 4);
+      s += Math.min(10, advFound.length * 4);
+      s += Math.min(20, grammarPass * 3.5);
+      s += wc >= 5 ? 10 : 0;
     }
-    s += Math.min(25, uniqueConns * 4);
-    s += Math.min(15, subjCount * 4);
-    s += Math.min(10, advFound.length * 4);
-    s += Math.min(20, grammarPass * 3.5);
-    s += wc >= 5 ? 10 : 0; // v94.0: 白送分门槛
   }
   s = Math.min(100, Math.round(s));
 
