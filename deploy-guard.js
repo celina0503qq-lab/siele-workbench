@@ -168,7 +168,6 @@ const DATA_FILES = {
   'vdata_batch2.js':  50,
   'vdata_batch3.js':  50,
   'vdata_dele.js':    100,
-  'siele_oral.js':    50,
   'refine_data.js':   5,
   'verbconj.js':      5,
 };
