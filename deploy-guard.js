@@ -164,9 +164,6 @@ const FN_MARKERS = [
  * 数据文件（存在性 + 最小体积，KB）
  */
 const DATA_FILES = {
-  'vdata_batch1.js':  50,
-  'vdata_batch2.js':  50,
-  'vdata_batch3.js':  50,
   'vdata_dele.js':    100,
   'refine_data.js':   5,
   'verbconj.js':      5,
