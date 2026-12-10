@@ -3330,9 +3330,20 @@ window.__bundleStore=(function(){
           finish(true);
         }
         if(logged){
-          window._deleCloudCall('getDataBundle', {key:key}).then(function(r){
+          window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:known}).then(function(r){
             try{
-              if(!r || !r.ok || typeof r.data!=='string'){ finish(false); return; }
+              if(!r || !r.ok){ finish(false); return; }
+              if(r.code==='BUNDLE_NOT_MODIFIED'){
+                if(window.__oralReady[n]){ finish(true); return; }
+                window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:''}).then(function(r2){
+                  try{
+                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
+                    takeData(r2.data, r2.updatedAt, 'user');
+                  }catch(e){ finish(false); }
+                }).catch(function(){ finish(false); });
+                return;
+              }
+              if(typeof r.data!=='string'){ finish(false); return; }
               if(known && r.updatedAt && String(r.updatedAt)===String(known) && window.__oralReady[n]){ finish(true); return; }
               takeData(r.data, r.updatedAt, 'user');
             }catch(e){ finish(false); }
@@ -3501,9 +3512,20 @@ window.__bundleStore=(function(){
           finish(true);
         }
         if(logged){
-          window._deleCloudCall('getDataBundle', {key:key}).then(function(r){
+          window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:known}).then(function(r){
             try{
-              if(!r || !r.ok || typeof r.data!=='string'){ finish(false); return; }
+              if(!r || !r.ok){ finish(false); return; }
+              if(r.code==='BUNDLE_NOT_MODIFIED'){
+                if(window.__vocabReady[lvl]){ finish(true); return; }
+                window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:''}).then(function(r2){
+                  try{
+                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
+                    takeData(r2.data, r2.updatedAt, 'user');
+                  }catch(e){ finish(false); }
+                }).catch(function(){ finish(false); });
+                return;
+              }
+              if(typeof r.data!=='string'){ finish(false); return; }
               if(known && r.updatedAt && String(r.updatedAt)===String(known) && window.__vocabReady[lvl]){ finish(true); return; }
               takeData(r.data, r.updatedAt, 'user');
             }catch(e){ finish(false); }
@@ -3674,7 +3696,8 @@ window.__bundleStore=(function(){
         var call;
         try{
           if(logged){
-            call = window._deleCloudCall('getDataBundle', {key: key});
+            var _curU = null; try{ _curU = window.__bundleStore.peekEntry('siele_bundle_v1_' + key); }catch(e){}
+            call = window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (_curU && _curU.updatedAt) || ''});
           } else {
             var lsKey = 'siele_guest_bundle_v1_' + key;
             var cur = null; try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
@@ -3847,7 +3870,14 @@ window.__grammarFetchNow = function(){
       var call;
       try{
         if(logged){
-          call = window._deleCloudCall('getDataBundle', {key: key});
+          var _curU = null;
+          try{ _curU = window.__bundleStore.peekEntry('siele_bundle_v1_' + key); }catch(e){}
+          call = window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (_curU && _curU.updatedAt) || ''}).then(function(resp){
+            if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && _curU && typeof _curU.data === 'string' && _curU.data){
+              return { ok: true, data: _curU.data, updatedAt: _curU.updatedAt || '', __fromGuestCache: true };
+            }
+            return resp;
+          });
         } else {
           var lsKey = 'siele_guest_bundle_v1_' + key;
           var cur = null;
@@ -3968,7 +3998,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.2-20261210202301';
+window.swVer = 'v99.3-20261210205400';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -11414,8 +11444,11 @@ function saveWriting(){
       <div style="margin-top:6px;padding:8px;background:${bandColor}15;border-radius:6px;font-size:11px;color:${bandColor}">
         <b>升级到 ${g.sieleBand === 'C1' ? '保持 C1' : nextBand(g.sieleBand) + ' 需要'}:</b> ${nextBandTip(g.sieleBand, g)}
       </div>
+      <div id="aiCommentSlotW"></div>
     </div>`;
     _v65RollNums(gradeEl);
+    /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ return { kind:'writing', task:((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType)), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
     // 自动滚动到批改区
     setTimeout(()=>gradeEl.scrollIntoView({behavior:'smooth',block:'center'}), 100);
   } else {
@@ -13526,7 +13559,10 @@ function scoreSpeaking(text){
       </div>
       <div style="margin-top:8px;padding:8px;background:#fef9c3;border-radius:6px;font-size:11.5px;line-height:1.5">
         <b>改进建议：</b><br>${advice.map(a => '<div style="margin:3px 0">• ' + a + '</div>').join('')}
-      </div>`;
+      </div>
+      <div id="aiCommentSlotO"></div>`;
+    /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', task:((topic && (topic.title || topic.zh)) || ''), level:((topic && topic.lvl) || ''), text:text }; }); }catch(e){}
   }
   res.classList.add('show');
   updateStreak();
@@ -22015,12 +22051,12 @@ window._wbBundleRefresh = function(){
       return;
     }
     ['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2'].forEach(function(key){
-      window._deleCloudCall('getDataBundle', {key: key}).then(function(resp){
+      var lsKey = 'siele_bundle_v1_' + key;
+      var cur = null;
+      try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
+      window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
         try{
           if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
-          var lsKey = 'siele_bundle_v1_' + key;
-          var cur = null;
-          try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
           if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
           /* 题库包先校验后落缓存：校验不过整包不写、不应用（防坏包污染缓存） */
           if(key.indexOf('qbank_') === 0){
@@ -25780,7 +25816,10 @@ window.addEventListener('DOMContentLoaded', () => {
   function hardenMedia(){
     try{
       document.querySelectorAll('video, audio').forEach(function(m){
-        try{ if(m.getAttribute('controlsList') !== 'nodownload') m.setAttribute('controlsList', 'nodownload'); }catch(e){}
+        try{
+          var list = (m.getAttribute('controlsList') || '').split(/\s+/).filter(Boolean);
+          if(list.indexOf('nodownload') < 0){ list.push('nodownload'); m.setAttribute('controlsList', list.join(' ')); }
+        }catch(e){}
       });
     }catch(e){}
   }
@@ -29734,6 +29773,10 @@ function aiErrText(r){
     case 'AI_UPSTREAM_ERROR': return 'AI 刚才没答上来，没扣次数，稍后再点一次试试。';
     case 'UNAUTHORIZED': case 'SESSION_REVOKED': case 'USER_DISABLED': return '登录状态已失效，请重新登录后再用 AI 答疑。';
     case 'INVALID_INPUT': return '问题没写完整，补上后再试。';
+    case 'AI_COMMENT_LOGIN_REQUIRED': return 'AI 参考评语登录后可用。这次没扣次数。';
+    case 'AI_COMMENT_DISABLED': return 'AI 参考评语目前已关闭，请稍后再试。这次没扣次数。';
+    case 'AI_COMMENT_NOT_ENABLED': return '这个板块还没为你开通，评语暂时用不了，去问问管理员吧。这次没扣次数。';
+    case 'AI_COMMENT_DAILY_LIMIT': return '今天的 AI 参考评语额度已用完' + (r.limit ? '（每天最多 ' + r.limit + ' 次）' : '') + '，明天再来。这次没扣次数，分数不受影响。';
     case 'AI_TIMEOUT': return '等得太久没等到回答，没扣次数，稍后再试。';
     case 'SDK_LOAD_FAILED': return '页面组件没加载成功（可能被网络或加速器拦了），刷新页面再试。这次没扣次数。';
     case 'SDK_TIMEOUT': return 'AI 这次响应超时了，稍后再试一次。';
@@ -29818,6 +29861,14 @@ var AI_CSS = [
    补此行（与 .rf2-hwpop 等同款写法）后：发起析句即收起、结果出来自然不见，滚动隐藏恢复原设计，点句再浮出不变 */
 '.ai-analyze-bar[hidden]{display:none}',
 '.ai-analyze-bar input{flex:1;min-width:0;font:inherit;font-size:12px;border:0;background:transparent;outline:none;color:var(--ink,#3d2b1f)}',
+/* 【AI 参考评语】结算处按钮＋评语卡：ins 透明渐变玻璃，与 ai-panel 同族 */
+'.ai-cmt{margin-top:10px;box-sizing:border-box;max-width:100%}',
+'.ai-cmt-btn{font:inherit;font-size:12.5px;font-weight:700;border:1px solid rgba(226,164,120,.45);border-radius:999px;background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.3));color:var(--tr,#C2410C);padding:7px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(194,65,12,.1)}',
+'.ai-cmt-btn:disabled{opacity:.55;cursor:wait}',
+'.ai-cmt-note{font-size:11px;color:#A08B6D;margin-left:8px}',
+'.ai-cmt-card{margin-top:8px;background:linear-gradient(120deg,rgba(255,231,199,.14),rgba(255,199,163,.1) 52%,rgba(247,178,193,.12)),linear-gradient(rgba(255,253,248,.55),rgba(255,253,248,.55));border:1px solid rgba(226,164,120,.3);border-radius:16px;padding:9px 13px 11px;box-shadow:0 8px 24px rgba(120,60,40,.07);backdrop-filter:blur(6px)}',
+'.ai-cmt-text{font-size:12.5px;line-height:1.75;color:var(--ink,#3d2b1f);overflow-wrap:break-word;white-space:pre-wrap}',
+'.ai-cmt-foot{margin-top:7px;font-size:10.5px;color:#A08B6D;line-height:1.6}',
 '.ai-analyze-bar .ai-analyze-btn{position:static;flex:none}'
 ].join('\n');
 try{ var _aiSt = document.createElement('style'); _aiSt.id = 'aiWireStyle'; _aiSt.textContent = AI_CSS; document.head.appendChild(_aiSt); }catch(e){}
@@ -30494,6 +30545,52 @@ function aiRunAnalyze(infoArg){
     aiRenderInline(info.qkey);
   });
 }
+
+/* ===== 【AI 参考评语】写作/口语结算处手动按钮（站长 2026-12-10 定版）=====
+   铁律：只在用户点击按钮时调用 siele-ai comment，结算渲染/页面加载
+   等自动路径零调用（本模块唯一 _aiCall('comment') 位于 click 处理器内）。
+   分数归内置引擎，评语只补语义；失败只在本卡内报错重试，
+   绝不触碰分数与结算 DOM。游客不显示（写作/口语为登录板块）。 */
+window._aiCommentMount = function(slot, payloadFn){
+  if(!slot || typeof payloadFn !== 'function') return;
+  if(!aiAllowed() || !aiHasSession()){ slot.innerHTML = ''; return; }
+  slot.innerHTML = '<div class="ai-cmt"><button type="button" class="ai-cmt-btn">AI 参考评语</button>'
+    + '<span class="ai-cmt-note">手动生成 · 只评语不给分，分数以站内引擎为准</span>'
+    + '<div class="ai-cmt-out"></div></div>';
+  var btn = slot.querySelector('.ai-cmt-btn');
+  var out = slot.querySelector('.ai-cmt-out');
+  if(!btn || !out) return;
+  btn.addEventListener('click', function(){
+    if(btn.disabled) return;
+    var payload;
+    try{ payload = payloadFn() || {}; }catch(e){ payload = {}; }
+    if(!payload.text || String(payload.text).trim().length < 10){
+      out.innerHTML = '<div class="ai-err">文本太短，先多写/多说一点再生成评语。这次没扣次数。</div>';
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = '评语生成中…';
+    out.innerHTML = '<div class="ai-loading">正在读你的文本，稍等几秒…</div>';
+    window._aiCall('comment', payload, 90000).then(function(r){
+      btn.disabled = false;
+      if(r && r.ok && r.code === 'AI_COMMENT'){
+        btn.textContent = '再生成一条评语';
+        var quota = r.quota ? ('今日评语已用 ' + r.quota.used + ' / ' + r.quota.limit + ' 次') : '';
+        out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 参考评语</span>'
+          + '<span class="ai-model">' + aiEsc(aiModelName(r.model)) + '</span></div>'
+          + '<div class="ai-cmt-text">' + aiEsc(r.comment || '') + '</div>'
+          + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内引擎为准。' + (quota ? ' ' + aiEsc(quota) + '。' : '') + '</div></div>';
+      } else {
+        btn.textContent = 'AI 参考评语';
+        out.innerHTML = '<div class="ai-err">' + aiEsc(aiErrText(r)) + '</div>';
+      }
+    }).catch(function(){
+      btn.disabled = false;
+      btn.textContent = 'AI 参考评语';
+      out.innerHTML = '<div class="ai-err">这次没成功，没扣次数，稍后再点一次试试。分数不受影响。</div>';
+    });
+  });
+};
 })();
 </script>
 
@@ -30968,11 +31065,25 @@ window.addEventListener('resize', function(){ try{ window._wbBackSync(); }catch(
 .pron-lhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .pron-lhead h2{font-family:Georgia,'Songti SC',serif;font-size:24px;margin:0;color:#1C1917}
 .pron-lhead .meta{font-size:12px;color:#A8A29E}
-.pron-vframe{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#1C1917;border:1px solid #F0E0C8;box-shadow:0 16px 34px rgba(160,90,40,.13)}
-.pron-vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.pron-vframe{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#000;border:1px solid #F0E0C8;box-shadow:0 16px 34px rgba(160,90,40,.13)}
+.pron-vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .pron-vframe .tag{position:absolute;top:14px;left:14px;font-size:11px;font-weight:800;color:#9A3412;background:rgba(255,255,255,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.8);border-radius:99px;padding:5px 12px;pointer-events:none;z-index:3}
 .pron-vframe .dur{position:absolute;right:14px;bottom:46px;font-size:11px;font-weight:800;color:#fff;background:rgba(28,25,23,.55);border-radius:99px;padding:3px 10px;pointer-events:none;z-index:3}
 .pron-vframe .cap{position:absolute;left:14px;bottom:46px;font-size:11.5px;color:#78716C;background:rgba(255,255,255,.7);backdrop-filter:blur(8px);border-radius:99px;padding:3px 11px;pointer-events:none;z-index:3}
+.pron-fsbtn{position:absolute;top:12px;right:12px;z-index:6;width:40px;height:40px;border:1px solid rgba(255,255,255,.72);border-radius:12px;background:rgba(28,25,23,.58);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.pron-fsbtn:hover,.pron-fsbtn:focus-visible{background:rgba(185,58,22,.82);outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
+.pron-fsbtn svg{width:21px;height:21px;display:block}
+.pron-fsbtn .ic-fsx{display:none}
+.pron-vframe.is-fullscreen .pron-fsbtn .ic-fs{display:none}
+.pron-vframe.is-fullscreen .pron-fsbtn .ic-fsx{display:block}
+.pron-vframe:fullscreen,.pron-vframe:-webkit-full-screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;background:#000;box-shadow:none}
+.pron-vframe:fullscreen video,.pron-vframe:-webkit-full-screen video{object-fit:contain}
+.pron-vframe:fullscreen .tag,.pron-vframe:-webkit-full-screen .tag{top:calc(36px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left))}
+.pron-vframe:fullscreen .pron-fsbtn,.pron-vframe:-webkit-full-screen .pron-fsbtn{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+.pron-vframe:fullscreen .cap,.pron-vframe:-webkit-full-screen .cap{left:calc(14px + env(safe-area-inset-left));bottom:calc(68px + env(safe-area-inset-bottom))}
+.pron-vframe:fullscreen .dur,.pron-vframe:-webkit-full-screen .dur{right:calc(14px + env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom))}
+.pron-vframe:fullscreen .mwm[style*="inset: auto"],.pron-vframe:fullscreen .mwm[style*="bottom: 10px"],.pron-vframe:-webkit-full-screen .mwm[style*="inset: auto"],.pron-vframe:-webkit-full-screen .mwm[style*="bottom: 10px"]{transform:translateY(-94px)}
+.pron-vframe:fullscreen .mwm[style*="inset: 8px 10px auto auto"],.pron-vframe:-webkit-full-screen .mwm[style*="inset: 8px 10px auto auto"]{transform:translateX(-52px)}
 .pron-vframe .soon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(150deg,#FDEBDD 0%,#FFF6EA 45%,#FDFDFB 100%);color:#9A3412}
 .pron-vframe .soon b{font-family:Georgia,'Songti SC',serif;font-size:19px;color:#1C1917}
 .pron-vframe .soon span{font-size:12.5px;color:#78716C}
@@ -31090,11 +31201,75 @@ function pronVideoFail(show, code){
     if(c) c.textContent=(show&&code)?('（'+code+'）'):'';
   });
 }
+function pronFsElement(){
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function pronSyncFsButtons(){
+  var fs=pronFsElement();
+  document.querySelectorAll('.pron-vframe').forEach(function(frame){
+    var on=(fs===frame);
+    frame.classList.toggle('is-fullscreen', on);
+    var btn=frame.querySelector('.pron-fsbtn');
+    if(btn){
+      btn.setAttribute('aria-label', on?'退出全屏':'全屏播放（保留字幕与水印）');
+      btn.setAttribute('title', on?'退出全屏':'全屏播放');
+      btn.setAttribute('aria-pressed', on?'true':'false');
+    }
+  });
+  if(!fs && window.__pronFsActive){
+    window.__pronFsActive=false;
+    try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  }
+}
+if(!window.__pronFsHooked){
+  window.__pronFsHooked=true;
+  document.addEventListener('fullscreenchange', pronSyncFsButtons);
+  document.addEventListener('webkitfullscreenchange', pronSyncFsButtons);
+}
+function pronToggleFullscreen(btn){
+  var frame=btn && btn.closest ? btn.closest('.pron-vframe') : null;
+  if(!frame) return;
+  var video=frame.querySelector('video.pron-sign');
+  var fs=pronFsElement();
+  if(fs===frame || (video && fs===video)){
+    var exit=document.exitFullscreen || document.webkitExitFullscreen;
+    if(exit){ try{ var xr=exit.call(document); if(xr&&xr.catch) xr.catch(function(){}); }catch(e){} }
+    return;
+  }
+  function iosFallback(){
+    /* iOS Safari 不支持普通元素全屏时只能交系统播放器；此时 wrapper 浮层无法跟随，属系统限制。 */
+    if(video && video.webkitEnterFullscreen){ try{ video.webkitEnterFullscreen(); }catch(e){} }
+  }
+  function lockLandscape(){
+    window.__pronFsActive=true;
+    try{
+      if(screen.orientation && screen.orientation.lock){
+        var lr=screen.orientation.lock('landscape');
+        if(lr&&lr.catch) lr.catch(function(){});
+      }
+    }catch(e){}
+    pronSyncFsButtons();
+  }
+  if(frame.requestFullscreen){
+    try{
+      var r=frame.requestFullscreen();
+      if(r&&r.then) r.then(lockLandscape).catch(iosFallback);
+      else setTimeout(lockLandscape,0);
+    }catch(e){ iosFallback(); }
+  }else if(frame.webkitRequestFullscreen){
+    try{ frame.webkitRequestFullscreen(); setTimeout(lockLandscape,0); }catch(e){ iosFallback(); }
+  }else{
+    iosFallback();
+  }
+}
 function pronWireMedia(){
   try{
     document.querySelectorAll('.pron-vframe').forEach(function(el){
       if(window.__mediaWmAttach) window.__mediaWmAttach(el);
+      var v=el.querySelector('video.pron-sign');
+      if(v) v.setAttribute('controlsList','nodownload nofullscreen');
     });
+    pronSyncFsButtons();
   }catch(e){}
   var vids=document.querySelectorAll('video.pron-sign');
   var imgs=document.querySelectorAll('img.pron-poster');
@@ -31114,7 +31289,11 @@ function pronSeek(sec){
 }
 function pronSpeakWord(w, el){ try{ speak(w, el||null); }catch(e){} }
 function pronVFrameHTML(extraCls){
-  return '<div class="pron-vframe '+(extraCls||'')+'"><video class="pron-sign" controls preload="metadata" playsinline></video>'
+  return '<div class="pron-vframe '+(extraCls||'')+'"><video class="pron-sign" controls controlsList="nodownload nofullscreen" preload="metadata" playsinline></video>'
+    +'<button type="button" class="pron-fsbtn" onclick="pronToggleFullscreen(this)" aria-label="全屏播放（保留字幕与水印）" aria-pressed="false" title="全屏播放">'
+    +'<svg class="ic-fs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>'
+    +'<svg class="ic-fsx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>'
+    +'</button>'
     +'<div class="tag">签名播放 · 链接限时有效</div>'
     +'<div class="cap">正面口型 · 慢速示范＋常速 · 舌位图同步</div><div class="dur">01:01</div>'
     +'<div class="vfail"><b>视频暂时无法加载</b><span>签名链接获取失败，点下方按钮重试；视频经限时签名下发，不提供永久直链。<small class="vfail-code"></small></span><button class="btn grad sm" onclick="pronWireMedia()">重新加载</button></div></div>';

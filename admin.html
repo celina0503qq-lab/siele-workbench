@@ -1183,6 +1183,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
           <div style="font-size:11.5px;color:var(--soft);margin-top:4px">开思考会变慢、也更贵</div>
         </div>
         <div class="fld"><label>上下文条数（留空＝继承档位）</label><input id="aiuUserHist" type="number" min="0" max="12" step="1" placeholder="继承档位"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">追问时带最近几条对话（0–12）</div></div>
+        <div class="fld"><label>评语每日次数（留空＝继承评语档位，0＝单独关闭评语）</label><input id="aiuUserCmtDaily" type="number" min="0" max="10000" step="1" placeholder="继承档位"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">AI 参考评语独立额度，不占答疑次数</div></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
         <button class="btn" type="button" onclick="aiUserSave()">保存个人设置</button>
@@ -1212,6 +1213,15 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
           <div class="fld"><label>答疑单次最大输出 token</label><input id="aiuMaxAsk" type="number" min="100" max="8000" step="50"></div>
           <div class="fld"><label>析句单次最大输出 token</label><input id="aiuMaxAna" type="number" min="100" max="8000" step="50"></div>
         </div>
+        <div style="font-size:12px;font-weight:700;margin:8px 0 2px">AI 参考评语（写作/口语结算处手动按钮，只评语不给分）</div>
+        <div class="fld"><label>评语总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="aiuCmtEnabled" type="checkbox" style="width:auto"> 启用 AI 参考评语（关掉后所有人不可用；个人开关在用户管理「AI 答疑」与写作/口语开通里管）</label></div>
+        <div class="g g2">
+          <div class="fld"><label>评语每日次数 · 注册未满 7 天（0＝该档关闭）</label><input id="aiuCmtDailyUser" type="number" min="0" max="10000" step="1"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">独立额度，不占答疑/析句次数；默认 3</div></div>
+          <div class="fld"><label>评语每日次数 · 注册满 7 天（0＝该档关闭）</label><input id="aiuCmtDailyUser7d" type="number" min="0" max="10000" step="1"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">默认 5；单用户可在上方个人层单独覆盖</div></div>
+        </div>
+        <div class="g g2">
+          <div class="fld"><label>评语单次最大输出 token</label><input id="aiuMaxCmt" type="number" min="100" max="8000" step="50"></div>
+        </div>
       </div>
       <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(150deg,rgba(255,138,101,.16),rgba(255,253,248,.35))">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13.5px">② 每模型层</b><span style="font-size:11.5px;color:var(--soft);flex:1;min-width:180px">模型池与每个模型自己的封顶（日／月／总，留空＝不封顶；GLM 按 token 计、其余按元计）</span><button class="btn sm" type="button" onclick="aiCfgSaveZone('models')">保存本区</button></div>
@@ -1232,7 +1242,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   </div>
 
   <div class="card" id="aiuPromptCard" style="margin-top:13px">
-    <h3><span class="ic">📝</span>提示词（答疑 · 析句）</h3>
+    <h3><span class="ic">📝</span>提示词（答疑 · 析句 · 评语）</h3>
     <div class="hint" style="font-size:12px;color:var(--soft);line-height:1.7;margin-bottom:10px">改完保存立即生效，不用重新发版；析句的字数上限就写在析句提示词里。</div>
     <fieldset id="aiuPromptFs" style="border:0;padding:0;margin:0;min-width:0">
       <div class="fld"><label>答疑提示词（ask）<span id="aiuPromptAskDef" style="font-size:11.5px;color:var(--soft);margin-left:8px"></span></label>
@@ -1242,6 +1252,10 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div class="fld"><label>析句提示词（analyze）<span id="aiuPromptAnaDef" style="font-size:11.5px;color:var(--soft);margin-left:8px"></span></label>
         <textarea id="aiuPromptAna" rows="9" style="width:100%;line-height:1.6" oninput="aiuPromptCount()"></textarea>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span id="aiuPromptAnaCnt" style="font-size:11.5px;color:var(--soft)">0 / 4000</span><button class="btn sm ol" type="button" onclick="aiPromptRestore('analyze')">恢复默认</button></div>
+      </div>
+      <div class="fld"><label>评语提示词（comment）<span id="aiuPromptCmtDef" style="font-size:11.5px;color:var(--soft);margin-left:8px"></span></label>
+        <textarea id="aiuPromptCmt" rows="9" style="width:100%;line-height:1.6" oninput="aiuPromptCount()"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span id="aiuPromptCmtCnt" style="font-size:11.5px;color:var(--soft)">0 / 4000</span><button class="btn sm ol" type="button" onclick="aiPromptRestore('comment')">恢复默认</button></div>
       </div>
       <button class="btn blk" type="button" onclick="aiPromptSave()">保存提示词</button>
     </fieldset>
@@ -1329,14 +1343,34 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <h3><span class="ic">🔏</span>媒体签名配置</h3>
     <fieldset id="mediaSignCfgFs" style="border:0;padding:0;margin:0;min-width:0">
       <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="msEnabled" type="checkbox" style="width:auto"> 启用媒体时效签名（关掉后前端回落既有播放路径）</label></div>
-      <div class="fld"><label>登录用户签名时长·秒（60–86400，7200＝2 小时）</label><input id="msUserTtl" type="number" min="60" max="86400" step="1"></div>
-      <div class="fld"><label>游客签名时长·秒（60–86400，2700＝45 分钟）</label><input id="msGuestTtl" type="number" min="60" max="86400" step="1"></div>
+      <div class="fld"><label>登录档签名时长·秒（60–86400，21600＝6 小时）</label><input id="msUserTtl" type="number" min="60" max="86400" step="1"></div>
+      <div class="fld"><label>游客档签名时长·秒（60–86400，7200＝2 小时）</label><input id="msGuestTtl" type="number" min="60" max="86400" step="1"></div>
       <div class="fld"><label>单次批量签发上限·条（1–200）</label><input id="msBatchLimit" type="number" min="1" max="200" step="1"></div>
-      <div class="fld"><label>游客每日签发上限·条（0＝关闭游客签发）</label><input id="msGuestDaily" type="number" min="0" max="100000" step="1"></div>
+      <div class="fld"><label>游客档每日签发上限·条（0＝关闭游客签发）</label><input id="msGuestDaily" type="number" min="0" max="100000" step="1"></div>
+      <div class="fld"><label>登录档每人每日签发上限·条（空＝不限，0＝关闭登录签发；管理员恒不限）</label><input id="msUserDaily" type="number" min="0" max="100000" step="1" placeholder="不限"></div>
       <button class="btn blk" type="button" onclick="mediaSignCfgSave()" style="margin-top:6px">保存配置</button>
     </fieldset>
     <div class="hint" id="mediaSignCfgMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
     <div class="hint" id="mediaSignCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+  </div>
+
+  <div class="card" id="mediaUserLimitCard" style="margin-top:13px">
+    <h3><span class="ic">🎚️</span>媒体签名 · 单用户覆盖</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">优先级：<b>单用户覆盖 ＞ 登录档 ＞ 游客档</b>。每日上限空＝继承登录档、0＝禁用该用户签发、正数＝个人上限；签名时长空＝继承登录档。两项都空保存＝清除覆盖。管理员/站长恒不限（覆盖可存不执法）。改动留痕进安全审计。</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+      <input id="msUserPickQ" type="text" placeholder="按用户名搜索" style="flex:1;min-width:140px" oninput="msRenderUserPick()">
+      <select id="msUserPick" style="flex:2;min-width:180px"><option value="">正在读取用户列表…</option></select>
+      <button class="btn sm" type="button" onclick="msOpenPickedUser()">查看/编辑</button>
+    </div>
+    <fieldset id="msUserFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>当前用户</label><div id="msUserName" style="padding-top:6px">尚未选择</div></div>
+      <div class="fld"><label>当前生效</label><div id="msUserEff" style="padding-top:6px">—</div></div>
+      <div class="fld"><label>个人每日签发上限·条（空＝继承登录档，0＝禁用）</label><input id="msUserDaily" type="number" min="0" max="100000" step="1" placeholder="继承登录档"></div>
+      <div class="fld"><label>个人签名时长·秒（空＝继承登录档，60–86400）</label><input id="msUserTtlOv" type="number" min="60" max="86400" step="1" placeholder="继承登录档"></div>
+      <button class="btn blk" type="button" onclick="msUserLimitSave()" style="margin-top:6px">保存覆盖</button>
+    </fieldset>
+    <div class="hint" id="msUserOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改覆盖，管理员可查看。</div>
+    <div class="fld" style="margin-top:10px"><label>已有覆盖清单</label><div id="msUserLimitList" style="padding-top:6px">尚未读取。</div></div>
   </div>
   </div><!-- /aiuPaneAsr -->
 </section>
@@ -3004,7 +3038,8 @@ window.addEventListener('message',function(ev){
         } else if(lAct==='getDataBundle'){
           // 阶段B 数据包下发（2026-11-22）：登录用户拉取 content_bundles，供主站 SWR 加载器后台刷新缓存
           lResult = await callSieleAuth({action:'getDataBundle', sessionToken: lToken,
-            key: (ev.data.params && ev.data.params.key) || ''});
+            key: (ev.data.params && ev.data.params.key) || '',
+            knownUpdatedAt: (ev.data.params && ev.data.params.knownUpdatedAt) || ''});
         } else if(lAct==='getGuestBundle'){
           // 游客层数据包公开读（2026-11-22 函数批配套）：免 token，白名单与限流在云函数侧
           lResult = await callSieleAuth({action:'getGuestBundle',
@@ -3067,7 +3102,7 @@ window.addEventListener('message',function(ev){
     (async function(){
       var aResult = {ok:false, code:'BRIDGE_ERROR'};
       try {
-        var AI_BRIDGE_ACTIONS = {ask:1, analyze:1, saveAiRecord:1, listAiRecords:1, deleteAiRecord:1};
+        var AI_BRIDGE_ACTIONS = {ask:1, analyze:1, comment:1, saveAiRecord:1, listAiRecords:1, deleteAiRecord:1};
         if(!AI_BRIDGE_ACTIONS[aAct]){
           aResult = {ok:false, code:'UNKNOWN_BRIDGE_ACTION'};
         } else {
@@ -5551,6 +5586,12 @@ function aiuRenderCfgForm(keepScroll){
   /* 【v98.75】GLM 家族双封顶回填（函数 v2.5 起归一化必带；旧函数无此键时留空＝不改） */
   if($('aiuGlmCap')) $('aiuGlmCap').value = _aiCfg.glmTokenCap != null ? _aiCfg.glmTokenCap : '';
   if($('aiuGlmDailyCap')) $('aiuGlmDailyCap').value = _aiCfg.glmDailyCap != null ? _aiCfg.glmDailyCap : '';
+  /* 【AI 参考评语】总开关/两档日额度/输出上限回填（旧函数无 comment 键时按默认开、3/5 显示） */
+  var _cmt = _aiCfg.comment || {};
+  if($('aiuCmtEnabled')) $('aiuCmtEnabled').checked = _cmt.enabled !== false;
+  if($('aiuCmtDailyUser')) $('aiuCmtDailyUser').value = _cmt.dailyLimitUser != null ? _cmt.dailyLimitUser : 3;
+  if($('aiuCmtDailyUser7d')) $('aiuCmtDailyUser7d').value = _cmt.dailyLimitUser7d != null ? _cmt.dailyLimitUser7d : 5;
+  if($('aiuMaxCmt')) $('aiuMaxCmt').value = _aiCfg.maxTokensComment != null ? _aiCfg.maxTokensComment : 700;
   aiuRenderPrompts();
 }
 /* 【v98.76】封顶单位按模型族：GLM 家族按 token 计、其余按金额（元）计 */
@@ -5650,6 +5691,10 @@ function aiuHarvestCfgSoft(){
     _aiCfg.globalMonthlyCapYuan = Math.max(0, Number($('aiuGMonthCap').value) || 0);
     _aiCfg.maxTokensAsk = Number($('aiuMaxAsk').value) || 1200;
     _aiCfg.maxTokensAnalyze = Number($('aiuMaxAna').value) || 900;
+    if($('aiuMaxCmt')) _aiCfg.maxTokensComment = Number($('aiuMaxCmt').value) || 700;
+    if($('aiuCmtEnabled')) _aiCfg.comment = { enabled: !!$('aiuCmtEnabled').checked,
+      dailyLimitUser: Math.max(0, Math.floor(Number($('aiuCmtDailyUser').value) || 0)),
+      dailyLimitUser7d: Math.max(0, Math.floor(Number($('aiuCmtDailyUser7d').value) || 0)) };
     /* 【v98.75】GLM 双封顶：框里留空＝不覆盖现值（不把空当 0 误存成全停） */
     var _gc = $('aiuGlmCap'), _gd = $('aiuGlmDailyCap');
     if(_gc && _gc.value !== '') _aiCfg.glmTokenCap = Math.max(0, Math.floor(Number(_gc.value) || 0));
@@ -5681,6 +5726,8 @@ async function aiCfgSaveZone(zone){
     patch.globalMonthlyCapYuan = _aiCfg.globalMonthlyCapYuan;
     patch.maxTokensAsk = _aiCfg.maxTokensAsk;
     patch.maxTokensAnalyze = _aiCfg.maxTokensAnalyze;
+    if(_aiCfg.maxTokensComment != null) patch.maxTokensComment = _aiCfg.maxTokensComment;
+    if(_aiCfg.comment) patch.comment = _aiCfg.comment;
     var _gcEl = $('aiuGlmCap'), _gdEl = $('aiuGlmDailyCap');
     if(_gcEl && _gcEl.value !== '') patch.glmTokenCap = Math.max(0, Math.floor(Number(_gcEl.value) || 0));
     if(_gdEl && _gdEl.value !== '') patch.glmDailyCap = Math.max(0, Math.floor(Number(_gdEl.value) || 0));
@@ -5707,7 +5754,9 @@ async function aiCfgSave(){
   if(!pool.length){ toast('模型池不能为空', 'err'); return; }
   var patch = { enabled:_aiCfg.enabled, models:pool, tiers:aiTiersPatch(),
     globalDailyCapYuan:_aiCfg.globalDailyCapYuan, globalMonthlyCapYuan:_aiCfg.globalMonthlyCapYuan,
-    maxTokensAsk:_aiCfg.maxTokensAsk, maxTokensAnalyze:_aiCfg.maxTokensAnalyze };
+    maxTokensAsk:_aiCfg.maxTokensAsk, maxTokensAnalyze:_aiCfg.maxTokensAnalyze,
+    maxTokensComment:(_aiCfg.maxTokensComment != null ? _aiCfg.maxTokensComment : 700),
+    comment:(_aiCfg.comment || { enabled:true, dailyLimitUser:3, dailyLimitUser7d:5 }) };
   /* 【v98.75】GLM 双封顶随保存一并提交：仅当输入框非空才带（留空＝不改现值）；
      函数 v2.5 起对两键做非负数校验、非法整单拒；保存门禁沿用上方 aiuIsOwner（非 owner 先行拦截＋函数侧 requireOwner 兜底） */
   var _gcEl = $('aiuGlmCap'), _gdEl = $('aiuGlmDailyCap');
@@ -5726,15 +5775,17 @@ function aiuPromptPart(p){
 function aiuRenderPrompts(){
   if(!_aiCfg || !$('aiuPromptAsk') || !$('aiuPromptAna')) return;
   var pr = _aiCfg.prompts || {};
-  var a = aiuPromptPart(pr.ask), n = aiuPromptPart(pr.analyze);
+  var a = aiuPromptPart(pr.ask), n = aiuPromptPart(pr.analyze), cm = aiuPromptPart(pr.comment);
   $('aiuPromptAsk').value = a.text;
   $('aiuPromptAna').value = n.text;
+  if($('aiuPromptCmt')) $('aiuPromptCmt').value = cm.text;
   $('aiuPromptAskDef').textContent = a.isDefault ? '内置默认' : '已自定义';
   $('aiuPromptAnaDef').textContent = n.isDefault ? '内置默认' : '已自定义';
+  if($('aiuPromptCmtDef')) $('aiuPromptCmtDef').textContent = cm.isDefault ? '内置默认' : '已自定义';
   aiuPromptCount();
 }
 function aiuPromptCount(){
-  [['aiuPromptAsk', 'aiuPromptAskCnt'], ['aiuPromptAna', 'aiuPromptAnaCnt']].forEach(function(pair){
+  [['aiuPromptAsk', 'aiuPromptAskCnt'], ['aiuPromptAna', 'aiuPromptAnaCnt'], ['aiuPromptCmt', 'aiuPromptCmtCnt']].forEach(function(pair){
     var ta = $(pair[0]), cnt = $(pair[1]);
     if(!ta || !cnt) return;
     var n = (ta.value || '').length;
@@ -5745,13 +5796,13 @@ function aiuPromptCount(){
 }
 async function aiPromptSave(){
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改提示词', 'err'); return; }
-  var ask = $('aiuPromptAsk').value, ana = $('aiuPromptAna').value;
-  if(ask.length > 4000 || ana.length > 4000){ toast('提示词单份上限 4000 字，请先删减', 'err'); return; }
+  var ask = $('aiuPromptAsk').value, ana = $('aiuPromptAna').value, cmt = $('aiuPromptCmt') ? $('aiuPromptCmt').value : '';
+  if(ask.length > 4000 || ana.length > 4000 || cmt.length > 4000){ toast('提示词单份上限 4000 字，请先删减', 'err'); return; }
   try{
-    var r = await callSieleAi({ action:'setAiConfig', sessionToken: aiuToken(), config: { prompts: { ask: ask, analyze: ana } } });
+    var r = await callSieleAi({ action:'setAiConfig', sessionToken: aiuToken(), config: { prompts: { ask: ask, analyze: ana, comment: cmt } } });
     if(r && r.ok){
       if(r.config){ _aiCfg = r.config; aiuRenderPrompts(); }
-      else { $('aiuPromptAskDef').textContent = '已自定义'; $('aiuPromptAnaDef').textContent = '已自定义'; }
+      else { $('aiuPromptAskDef').textContent = '已自定义'; $('aiuPromptAnaDef').textContent = '已自定义'; if($('aiuPromptCmtDef')) $('aiuPromptCmtDef').textContent = '已自定义'; }
       toast('提示词已保存，立即生效');
     }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
@@ -5794,13 +5845,15 @@ async function aiUserEdit(uid, username){
     $('aiuUserDaily').value = ov.dailyLimit != null ? ov.dailyLimit : '';
     $('aiuUserCap').value = ov.monthlyCapYuan != null ? ov.monthlyCapYuan : '';
     $('aiuUserHist').value = ov.historyLimit != null ? ov.historyLimit : '';
+    if($('aiuUserCmtDaily')) $('aiuUserCmtDaily').value = ov.commentDailyLimit != null ? ov.commentDailyLimit : '';
     var thinkMode = ov.thinking == null ? 'inherit' : (ov.thinking ? 'on' : 'off');
     document.querySelectorAll('input[name="aiuThink"]').forEach(function(rd){ rd.checked = rd.value === thinkMode; });
     var tierName = AI_TIER_LABELS[ef.tier] || ef.tier || '';
     var effModels = (ef.models || []).map(aiuModelName).join(' → ') || '（无，等于禁用）';
     $('aiuUserEff').innerHTML = '当前生效：档位 <b>' + esc(tierName) + '</b> · 模型链 ' + esc(effModels) + ' · 每日 ' + esc(ef.dailyLimit != null ? ef.dailyLimit : '—') + ' 次 · 每月封顶 ' + esc(ef.monthlyCapYuan != null ? ('¥' + ef.monthlyCapYuan) : '—')
       + (ef.thinking != null ? (' · 思考' + (ef.thinking ? '开' : '关')) : '') + (ef.historyLimit != null ? (' · 上下文 ' + ef.historyLimit + ' 条') : '')
-      + '<br>个人覆盖：' + (ov && (ov.models != null || ov.dailyLimit != null || ov.monthlyCapYuan != null || ov.thinking != null || ov.historyLimit != null) ? '有（见下方表单）' : '无，全部继承档位');
+      + (ef.commentDailyLimit != null ? (' · 评语每日 ' + ef.commentDailyLimit + ' 次' + (ef.commentEnabled === false ? '（评语总开关关）' : '')) : '')
+      + '<br>个人覆盖：' + (ov && (ov.models != null || ov.dailyLimit != null || ov.monthlyCapYuan != null || ov.thinking != null || ov.historyLimit != null || ov.commentDailyLimit != null) ? '有（见下方表单）' : '无，全部继承档位');
     aiuRenderUserChain();
     aiUserModeChange();
   }catch(e){ $('aiuUserEff').textContent = '读取失败：' + (e.message || String(e)); }
@@ -5819,13 +5872,15 @@ async function aiUserSave(){
   var d = $('aiuUserDaily').value, c = $('aiuUserCap').value;
   var thv = (document.querySelector('input[name="aiuThink"]:checked') || {}).value || 'inherit';
   var hv = $('aiuUserHist').value;
+  var cv = $('aiuUserCmtDaily') ? $('aiuUserCmtDaily').value : '';
   try{
     var r = await callSieleAi({ action:'setAiUserLimit', sessionToken: aiuToken(), targetUid: _aiUserSel.uid,
       dailyLimit: d === '' ? null : Math.max(0, Math.floor(Number(d) || 0)),
       monthlyCapYuan: c === '' ? null : Math.max(0, Number(c) || 0),
       models: models,
       thinking: thv === 'inherit' ? null : (thv === 'on'),
-      historyLimit: hv === '' ? null : Math.min(12, Math.max(0, Math.floor(Number(hv) || 0))) });
+      historyLimit: hv === '' ? null : Math.min(12, Math.max(0, Math.floor(Number(hv) || 0))),
+      commentDailyLimit: cv === '' ? null : Math.max(0, Math.floor(Number(cv) || 0)) });
     if(r && r.ok){ toast('个人设置已保存'); aiUserEdit(_aiUserSel.uid, _aiUserSel.username); }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
@@ -5834,7 +5889,7 @@ async function aiUserClear(){
   if(!_aiUserSel){ toast('先选一位用户', 'err'); return; }
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改个人设置', 'err'); return; }
   try{
-    var r = await callSieleAi({ action:'setAiUserLimit', sessionToken: aiuToken(), targetUid: _aiUserSel.uid, dailyLimit: null, monthlyCapYuan: null, models: null, thinking: null, historyLimit: null });
+    var r = await callSieleAi({ action:'setAiUserLimit', sessionToken: aiuToken(), targetUid: _aiUserSel.uid, dailyLimit: null, monthlyCapYuan: null, models: null, thinking: null, historyLimit: null, commentDailyLimit: null });
     if(r && r.ok){ toast('已清除个人设置，回到档位默认'); aiUserEdit(_aiUserSel.uid, _aiUserSel.username); }
     else toast('清除失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('清除失败：' + (e.message || String(e)), 'err'); }
@@ -5919,6 +5974,7 @@ async function renderAsrPane(){
   try{ await aiuLoadAllUsers(); asrRenderUserPick(); }catch(e){}
   try{ await gateCfgLoad(); }catch(e){}
   try{ await mediaSignCfgLoad(); }catch(e){}
+  try{ msRenderUserPick(); await msUserLimitListLoad(); }catch(e){}
 }
 function asrRenderStats(){
   var r = _asrStats; if(!r) return;
@@ -6014,6 +6070,7 @@ async function mediaSignCfgLoad(){
       $('msGuestTtl').value = r.config.guestTtlSec != null ? r.config.guestTtlSec : '';
       $('msBatchLimit').value = r.config.batchLimit != null ? r.config.batchLimit : '';
       $('msGuestDaily').value = r.config.guestDailyLimit != null ? r.config.guestDailyLimit : '';
+      $('msUserDaily').value = r.config.userDailyLimit != null ? r.config.userDailyLimit : '';
       $('mediaSignCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝默认口径）';
     } else { $('mediaSignCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
   }catch(e){ $('mediaSignCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
@@ -6024,12 +6081,60 @@ async function mediaSignCfgSave(){
     userTtlSec: Math.floor(Number($('msUserTtl').value) || 0),
     guestTtlSec: Math.floor(Number($('msGuestTtl').value) || 0),
     batchLimit: Math.floor(Number($('msBatchLimit').value) || 0),
-    guestDailyLimit: Math.floor(Number($('msGuestDaily').value) || 0) };
+    guestDailyLimit: Math.floor(Number($('msGuestDaily').value) || 0),
+    userDailyLimit: ($('msUserDaily').value === '' || $('msUserDaily').value == null) ? null : Math.max(0, Math.floor(Number($('msUserDaily').value) || 0)) };
   try{
     var r = await callSieleAuth({ action:'setMediaSignConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ toast('媒体签名配置已保存'); mediaSignCfgLoad(); }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+/* ---------- 媒体签名单用户覆盖（siele-auth r30：get/set/listMediaUserLimit） ---------- */
+var _msUserSel = null;
+function msRenderUserPick(){ aiuFillUserPick('msUserPick', 'msUserPickQ'); }
+function msOpenPickedUser(){
+  var u = aiuPickedUser('msUserPick');
+  if(!u){ toast('先选一位用户', 'err'); return; }
+  msUserLimitEdit(u.uid, u.username);
+}
+async function msUserLimitEdit(uid, username){
+  _msUserSel = { uid:uid, username:username || '' };
+  $('msUserName').textContent = username || uid;
+  $('msUserEff').textContent = '正在读取…';
+  var owner = aiuIsOwner();
+  $('msUserFs').disabled = !owner;
+  $('msUserOwnerNote').style.display = owner ? 'none' : '';
+  try{
+    var r = await callSieleAuth({ action:'getMediaUserLimit', sessionToken: aiuToken(), targetUid: uid });
+    if(!r || !r.ok){ $('msUserEff').textContent = '读取失败：' + ((r && r.code) || '未知'); return; }
+    var ov = r.userLimit || null, ef = r.effective || {};
+    $('msUserDaily').value = (ov && ov.dailyLimit != null) ? ov.dailyLimit : '';
+    $('msUserTtlOv').value = (ov && ov.ttlSec != null) ? ov.ttlSec : '';
+    var limTxt = ef.dailyLimit == null ? '不限' : ('每日 ' + ef.dailyLimit + ' 条');
+    var srcTxt = ef.source === 'user' ? '单用户覆盖' : (ef.source === 'admin' ? '管理员恒不限' : '登录档');
+    $('msUserEff').innerHTML = '当前生效：<b>' + esc(limTxt) + ' · 签名 ' + esc(String(ef.ttlSec || '—')) + ' 秒</b>（来源：' + esc(srcTxt) + '）';
+  }catch(e){ $('msUserEff').textContent = '读取失败：' + (e.message || String(e)); }
+}
+async function msUserLimitSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改覆盖', 'err'); return; }
+  if(!_msUserSel){ toast('先选一位用户', 'err'); return; }
+  var numOrNull = function(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.max(0, Math.floor(Number(v) || 0)); };
+  try{
+    var r = await callSieleAuth({ action:'setMediaUserLimit', sessionToken: aiuToken(), targetUid: _msUserSel.uid, dailyLimit: numOrNull('msUserDaily'), ttlSec: numOrNull('msUserTtlOv') });
+    if(r && r.ok){ toast('单用户覆盖已保存'); msUserLimitEdit(_msUserSel.uid, _msUserSel.username); msUserLimitListLoad(); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+async function msUserLimitListLoad(){
+  try{
+    var r = await callSieleAuth({ action:'listMediaUserLimits', sessionToken: aiuToken() });
+    if(!r || !r.ok){ $('msUserLimitList').textContent = '读取失败：' + ((r && r.code) || '未知'); return; }
+    if(!r.limits || !r.limits.length){ $('msUserLimitList').textContent = '暂无单用户覆盖，全员走登录档。'; return; }
+    $('msUserLimitList').innerHTML = r.limits.map(function(x){
+      return '<div>' + esc(x.username || x.uid) + '：每日 ' + (x.dailyLimit == null ? '继承' : x.dailyLimit) + ' 条 · 签名 ' + (x.ttlSec == null ? '继承' : (x.ttlSec + ' 秒')) + '</div>';
+    }).join('');
+  }catch(e){ $('msUserLimitList').textContent = '读取失败：' + (e.message || String(e)); }
 }
 
 function asrRenderUserPick(){ aiuFillUserPick('asrUserPick', 'asrUserPickQ'); }
