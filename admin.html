@@ -2094,7 +2094,7 @@ try{
     var _ac=document.querySelector('#authView .auth-card');
     if(_ac&&!_ac.querySelector('.wb-auth-main')){
       var _brand=document.createElement('div');_brand.className='wb-auth-brand';
-      _brand.innerHTML='<div class="wb-brand-logo">Ñ</div><div class="wb-brand-name">Ánimo</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>4,815</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div>';
+      _brand.innerHTML='<div class="wb-brand-logo">Ñ</div><div class="wb-brand-name">Ánimo</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>4,809</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div>';
       var _main=document.createElement('div');_main.className='wb-auth-main';
       while(_ac.firstChild)_main.appendChild(_ac.firstChild);
       _ac.appendChild(_brand);_ac.appendChild(_main);
@@ -2857,7 +2857,7 @@ function enter(u,persist,profile){
     }
   }catch(e){}
   CUR=u;
-  DB=lsGet(dataKey(u),null)||blankData(true);
+  DB=lsGet(dataKey(u),null)||blankData(true); try{ DB.words=_migrateWordKeysInWords(DB.words); if(DB.wb)_migrateWordKeysInState(DB.wb.data); }catch(e){} /* 批2 */
   /* v94.13: 云端拉回/旧版本记录可能缺 meta（saveDB/updateSyncUI 依赖），防御补齐 */
   if(!DB.meta||typeof DB.meta!=='object')DB.meta={rev:0,lastSync:0,lastPushTs:0,lastBackup:0};
   if(!Array.isArray(DB.plans))DB.plans=[];   if(!Array.isArray(DB.reviews))DB.reviews=[];
@@ -3361,8 +3361,10 @@ function _seedValidateVocab(p,lvl,count){
   if(!p||typeof p!=='object'||Array.isArray(p)) return false;
   var m=p.meta;
   if(!m||m.schemaVersion!==1||m.kind!=='vocab'||m.level!==lvl) return false;
-  if(!m.counts||m.counts['vocab_'+lvl.toLowerCase()+'_items']!==count) return false;
-  if(!Array.isArray(p.bank)||p.bank.length!==count) return false;
+  var counts=Array.isArray(count)?count:[count];
+  if(!m.counts||counts.indexOf(m.counts['vocab_'+lvl.toLowerCase()+'_items'])<0) return false;
+  if(!Array.isArray(p.bank)||counts.indexOf(p.bank.length)<0) return false;
+  if(m.counts['vocab_'+lvl.toLowerCase()+'_items']!==p.bank.length) return false;
   if(typeof m.sourceHash!=='string'||!m.sourceHash) return false;
   var body={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)&&k!=='meta') body[k]=p[k]; }
   return _seedFnv1a(JSON.stringify(body))===m.sourceHash;
@@ -3390,7 +3392,7 @@ async function _ensureSeedWords(){
   if(!ses||!ses.sessionToken) return; /* 未登录不拉，登录后进单词页再触发 */
   _seedState='loading'; _seedErr='';
   try{
-    var specs=[['vocab_a1','A1',595],['vocab_a2','A2',1220],['vocab_b1','B1',1800],['vocab_b2','B2',1200]];
+    var specs=[['vocab_a1','A1',[595]],['vocab_a2','A2',[1220]],['vocab_b1','B1',[1797,1800]],['vocab_b2','B2',[1197,1200]]]; /* 批2 过渡双计数 */
     var jobs=specs.map(function(sp){ return callSieleAuth({action:'getDataBundle',sessionToken:ses.sessionToken,key:sp[0]}); });
     jobs.push(callSieleAuth({action:'getDataBundle',sessionToken:ses.sessionToken,key:'seed_manifest'}));
     var res=await Promise.all(jobs);
@@ -3409,6 +3411,7 @@ async function _ensureSeedWords(){
     var out=[];
     for(var j=0;j<man.items.length;j++){
       var rec=canon[man.items[j].es];
+      if(!rec){ /* 批2 过渡：清单与四包切换先后不一致时按迁移表反查旧形 */ var _rev={'amistad':'Amistad','comisión':'Comisión','efectos':'effectos'}; if(_rev[man.items[j].es]) rec=canon[_rev[man.items[j].es]]; }
       if(!rec) throw new Error('清单词不在正本：'+man.items[j].es);
       var copy={}; for(var k2 in rec){ if(Object.prototype.hasOwnProperty.call(rec,k2)) copy[k2]=rec[k2]; }
       copy.source='dele-docx';
@@ -4020,6 +4023,7 @@ let syncState='off'; // off | ok | ing | err
 let syncTimer=null,autoTimer=null;
 
 function serializeCloud(){
+  try{ if(DB){DB.words=_migrateWordKeysInWords(DB.words); if(DB.wb)_migrateWordKeysInState(DB.wb.data);} }catch(e){} /* 批2 */
   const seedW={},seedQ={},words=[],questions=[];
   DB.words.forEach(w=>{if(w.src==='seed'){if(w.mastery||w.updatedAt)seedW[w.id]=[w.mastery||0,w.updatedAt||0];}else words.push(w);});
   DB.questions.forEach(q=>{if(q.src==='seed'){if(q.done||q.updatedAt)seedQ[q.id]=[q.done?1:0,q.correct?1:0,q.updatedAt||0];}else questions.push(q);});
@@ -4133,7 +4137,140 @@ function wbAdoptRemoteWb(localWb,remoteWb){
   return {ts:Math.max(Number((remoteWb&&remoteWb.ts)||0),Number((localWb&&localWb.ts)||0)),data};
 }
 
+/* ===== 词统一批2：错形修正键迁移（2026-12-10 裁定②）=====
+   6 组错形合并退役＋effectos/Amistad/Comisión 改名，共 9 条 old es → new es。
+   aun/aún 双条保留、carne/carné 不动、Biblia 保留。幂等：重复执行零变化；
+   双键并存取优合并。本地存量、游客桶、云端下行快照、DB.words/seedW 全覆盖；
+   ST.errors 无 es 不迁（滚动过期）；排行榜账本只增不改、不按词聚合，不迁；
+   单词音频按文本哈希索引、无 es 键，改名后预生成音频失配回落 TTS 链（补录归难词批）。 */
+var _WORD_KEY_MIGRATION = {'castano':'castaño','division':'división','geografia':'geografía','utopia':'utopía','artesania':'artesanía','fluctuacion':'fluctuación','effectos':'efectos','Amistad':'amistad','Comisión':'comisión'};
+function _wkHas(o,k){ return !!o && Object.prototype.hasOwnProperty.call(o,k); }
+function _wkRenNum(obj, mode){ /* mode: 'max' 掌握度/时间戳取大；'sum' 计数求和 */
+  if(!obj || typeof obj!=='object' || Array.isArray(obj)) return 0;
+  var n=0;
+  for(var old in _WORD_KEY_MIGRATION){
+    if(!_wkHas(obj,old)) continue;
+    var nw=_WORD_KEY_MIGRATION[old], ov=Number(obj[old])||0;
+    if(_wkHas(obj,nw)){ var nv=Number(obj[nw])||0; obj[nw]=(mode==='sum')?(nv+ov):Math.max(nv,ov); }
+    else obj[nw]=ov;
+    delete obj[old]; n++;
+  }
+  return n;
+}
+function _migrateWordKeysInState(st){
+  if(!st || typeof st!=='object') return 0;
+  var n=0;
+  n+=_wkRenNum(st.vocabMastery,'max');
+  n+=_wkRenNum(st.flashMastery,'max');
+  n+=_wkRenNum(st.flipRated,'max');
+  if(st.vocabReviewCount && typeof st.vocabReviewCount==='object'){
+    for(var lvl in st.vocabReviewCount) n+=_wkRenNum(st.vocabReviewCount[lvl],'sum');
+  }
+  if(st.vocabDictation && typeof st.vocabDictation==='object'){
+    for(var o1 in _WORD_KEY_MIGRATION){
+      if(!_wkHas(st.vocabDictation,o1)) continue;
+      var w1=_WORD_KEY_MIGRATION[o1], a=st.vocabDictation[o1]||{};
+      if(_wkHas(st.vocabDictation,w1)){
+        var b=st.vocabDictation[w1]||{};
+        b.correct=(b.correct||0)+(a.correct||0); b.wrong=(b.wrong||0)+(a.wrong||0);
+        b.streak=Math.max(b.streak||0,a.streak||0); b.redeemed=!!(b.redeemed||a.redeemed);
+        st.vocabDictation[w1]=b;
+      } else st.vocabDictation[w1]=a;
+      delete st.vocabDictation[o1]; n++;
+    }
+  }
+  if(st.vocabErrorBank && typeof st.vocabErrorBank==='object'){
+    for(var o2 in _WORD_KEY_MIGRATION){
+      if(!_wkHas(st.vocabErrorBank,o2)) continue;
+      var w2=_WORD_KEY_MIGRATION[o2], e=st.vocabErrorBank[o2]||{};
+      if(_wkHas(st.vocabErrorBank,w2)){
+        var f=st.vocabErrorBank[w2]||{};
+        f.wrong=(f.wrong||0)+(e.wrong||0); f.right=(f.right||0)+(e.right||0);
+        f.ts=Math.max(f.ts||0,e.ts||0); if(!f.zh&&e.zh)f.zh=e.zh; f.es=w2;
+        st.vocabErrorBank[w2]=f;
+      } else { e.es=w2; st.vocabErrorBank[w2]=e; }
+      delete st.vocabErrorBank[o2]; n++;
+    }
+  }
+  if(st.vocabErrorBankDel && typeof st.vocabErrorBankDel==='object'){
+    for(var o3 in _WORD_KEY_MIGRATION){
+      if(!_wkHas(st.vocabErrorBankDel,o3)) continue;
+      var w3=_WORD_KEY_MIGRATION[o3], arr=Array.isArray(st.vocabErrorBankDel[o3])?st.vocabErrorBankDel[o3]:[];
+      if(_wkHas(st.vocabErrorBankDel,w3)){
+        var cur=Array.isArray(st.vocabErrorBankDel[w3])?st.vocabErrorBankDel[w3]:[];
+        var seen={}, merged=[];
+        cur.concat(arr).sort(function(x,y){return x-y;}).forEach(function(t){ if(!seen[t]){seen[t]=1;merged.push(t);} });
+        st.vocabErrorBankDel[w3]=merged.slice(-200);
+      } else st.vocabErrorBankDel[w3]=arr;
+      delete st.vocabErrorBankDel[o3]; n++;
+    }
+  }
+  if(Array.isArray(st.dictationErrorBank)){
+    st.dictationErrorBank.forEach(function(it){
+      if(it && _wkHas(_WORD_KEY_MIGRATION,it.es)){ it.es=_WORD_KEY_MIGRATION[it.es]; n++; }
+      if(it && _wkHas(_WORD_KEY_MIGRATION,it.correctAnswer)) it.correctAnswer=_WORD_KEY_MIGRATION[it.correctAnswer];
+    });
+  }
+  ['recentlyStudiedWords','dictationPending'].forEach(function(k){
+    if(!Array.isArray(st[k])) return;
+    var seen2={}, out=[];
+    st[k].forEach(function(es){
+      var v=_wkHas(_WORD_KEY_MIGRATION,es)?_WORD_KEY_MIGRATION[es]:es;
+      if(v!==es)n++;
+      if(!seen2[v]){ seen2[v]=1; out.push(v); }
+    });
+    st[k]=out;
+  });
+  if(st.flashAnchorByLevel && typeof st.flashAnchorByLevel==='object'){
+    for(var lk in st.flashAnchorByLevel){
+      var av=st.flashAnchorByLevel[lk];
+      if(_wkHas(_WORD_KEY_MIGRATION,av)){ st.flashAnchorByLevel[lk]=_WORD_KEY_MIGRATION[av]; n++; }
+    }
+  }
+  if(_wkHas(_WORD_KEY_MIGRATION,st.flashCurrentWord)){ st.flashCurrentWord=_WORD_KEY_MIGRATION[st.flashCurrentWord]; n++; }
+  return n;
+}
+function _migrateWordKeysInWords(words){
+  /* DB.words：seed 覆盖条目 id='seed::<es>' 与用户自建词 es 精确命中错形时改名；
+     同新 id 碰撞合并：mastery 取大、updatedAt 取新（不丢星标）。返回新数组。 */
+  if(!Array.isArray(words)) return words;
+  var byId={}, out=[];
+  words.forEach(function(w){
+    if(w && typeof w==='object'){
+      if(w.src==='seed' && typeof w.id==='string' && w.id.indexOf('seed::')===0){
+        var ses=w.id.slice(6);
+        if(_wkHas(_WORD_KEY_MIGRATION,ses)){ w.id='seed::'+_WORD_KEY_MIGRATION[ses]; w.es=_WORD_KEY_MIGRATION[ses]; }
+      } else if(_wkHas(_WORD_KEY_MIGRATION,w.es)){
+        w.es=_WORD_KEY_MIGRATION[w.es];
+        if(w.id==='seed::'+Object.keys(_WORD_KEY_MIGRATION).filter(function(k){return _WORD_KEY_MIGRATION[k]===w.es;})[0]) w.id='seed::'+w.es;
+      }
+      if(w.id && _wkHas(byId,w.id)){
+        var prev=byId[w.id];
+        prev.mastery=Math.max(prev.mastery||0,w.mastery||0);
+        prev.updatedAt=Math.max(prev.updatedAt||0,w.updatedAt||0);
+        return;
+      }
+      if(w.id) byId[w.id]=w;
+    }
+    out.push(w);
+  });
+  return out;
+}
+function _migrateSeedWKeys(seedW){
+  /* 云端 seedW {seed::<es>:[mastery,updatedAt]} 键改名，碰撞取 mastery 大/updatedAt 新 */
+  if(!seedW || typeof seedW!=='object') return seedW;
+  for(var old in _WORD_KEY_MIGRATION){
+    var ok='seed::'+old;
+    if(!_wkHas(seedW,ok)) continue;
+    var nk='seed::'+_WORD_KEY_MIGRATION[old], a=seedW[ok]||[0,0];
+    if(_wkHas(seedW,nk)){ var b=seedW[nk]||[0,0]; seedW[nk]=[Math.max(a[0]||0,b[0]||0),Math.max(a[1]||0,b[1]||0)]; }
+    else seedW[nk]=a;
+    delete seedW[ok];
+  }
+  return seedW;
+}
 function mergeData(db,remote){
+  try{ if(db){db.words=_migrateWordKeysInWords(db.words); if(db.wb)_migrateWordKeysInState(db.wb.data);} if(remote){_migrateSeedWKeys(remote.seedW); remote.words=_migrateWordKeysInWords(remote.words); if(remote.wb)_migrateWordKeysInState(remote.wb.data);} }catch(e){} /* 批2 */
   /* v94.15: 全局重置水线——云端 resetEpoch 新于本地 floor ⇒ 清空词库掌握度并推进 floor，
      晚到设备/后台也无法复活旧进度；与主站 mergeData 顶层检查对称 */
   try{
@@ -5433,7 +5570,7 @@ async function transferIn(code){
   window.addEventListener('storage',e=>{
     if(!CUR)return;
     if(e.key===dataKey(CUR)){
-      DB=lsGet(dataKey(CUR),DB);
+      DB=lsGet(dataKey(CUR),DB); try{ DB.words=_migrateWordKeysInWords(DB.words); if(DB.wb)_migrateWordKeysInState(DB.wb.data); }catch(e){} /* 批2 */
       refreshBadges();
       const cur=document.querySelector('.page.on');
       if(cur){const pid=cur.id.slice(3);

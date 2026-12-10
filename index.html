@@ -3423,7 +3423,8 @@ window.__bundleStore=(function(){
        · 游客不剥字段（闸门 guestStripFields 不给 vocab_* 设键）：词条无范文类敏感字段，
          例句是游客单词卡试用本体，下发口径与原字面量公开时一致。 */
   window.__VOCAB_KEYS = {A1:'vocab_a1',A2:'vocab_a2',B1:'vocab_b1',B2:'vocab_b2'};
-  window.__VOCAB_COUNTS = {A1:595,A2:1220,B1:1800,B2:1200};
+  window.__VOCAB_COUNTS = {A1:595,A2:1220,B1:1797,B2:1197}; /* 词统一批2：B1/B2 各退役3错形 */
+  window.__VOCAB_COUNTS_ALT = {B1:1800,B2:1200}; /* 过渡兼容：新前端先行部署时旧包仍可校验，包切换后可删 */
   window.__VOCAB_LVLS = ['A1','A2','B1','B2'];
   window.__VOCAB_BANKS = {};
   window.__vocabReady = {}; window.__vocabLoadFailed = {}; window.__vocabChecked = {}; window.__vocabFetching = {};
@@ -3433,8 +3434,10 @@ window.__bundleStore=(function(){
       if(!p || typeof p!=='object' || Array.isArray(p)) return false;
       var m = p.meta;
       if(!m || m.schemaVersion!==1 || m.kind!=='vocab' || m.level!==lvl) return false;
-      if(!m.counts || m.counts['vocab_'+lvl.toLowerCase()+'_items']!==window.__VOCAB_COUNTS[lvl]) return false;
-      if(!Array.isArray(p.bank) || p.bank.length!==window.__VOCAB_COUNTS[lvl]) return false;
+      var _okCounts=[window.__VOCAB_COUNTS[lvl]]; if(window.__VOCAB_COUNTS_ALT && window.__VOCAB_COUNTS_ALT[lvl]) _okCounts.push(window.__VOCAB_COUNTS_ALT[lvl]);
+      if(!m.counts || _okCounts.indexOf(m.counts['vocab_'+lvl.toLowerCase()+'_items'])<0) return false;
+      if(!Array.isArray(p.bank) || _okCounts.indexOf(p.bank.length)<0) return false;
+      if(m.counts['vocab_'+lvl.toLowerCase()+'_items']!==p.bank.length) return false;
       if(typeof m.sourceHash!=='string' || !m.sourceHash) return false;
       var body={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k) && k!=='meta') body[k]=p[k]; }
       if(__vocabFnv1a(JSON.stringify(body))!==m.sourceHash) return false;
@@ -3998,7 +4001,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.5-20261210231653';
+window.swVer = 'v99.6-20261210233836';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -4279,7 +4282,140 @@ async function wbHashPw(pw,salt){
   return 'fb'+h1.toString(16)+h2.toString(16);
 }
 
+/* ===== 词统一批2：错形修正键迁移（2026-12-10 裁定②）=====
+   6 组错形合并退役＋effectos/Amistad/Comisión 改名，共 9 条 old es → new es。
+   aun/aún 双条保留、carne/carné 不动、Biblia 保留。幂等：重复执行零变化；
+   双键并存取优合并。本地存量、游客桶、云端下行快照、DB.words/seedW 全覆盖；
+   ST.errors 无 es 不迁（滚动过期）；排行榜账本只增不改、不按词聚合，不迁；
+   单词音频按文本哈希索引、无 es 键，改名后预生成音频失配回落 TTS 链（补录归难词批）。 */
+var _WORD_KEY_MIGRATION = {'castano':'castaño','division':'división','geografia':'geografía','utopia':'utopía','artesania':'artesanía','fluctuacion':'fluctuación','effectos':'efectos','Amistad':'amistad','Comisión':'comisión'};
+function _wkHas(o,k){ return !!o && Object.prototype.hasOwnProperty.call(o,k); }
+function _wkRenNum(obj, mode){ /* mode: 'max' 掌握度/时间戳取大；'sum' 计数求和 */
+  if(!obj || typeof obj!=='object' || Array.isArray(obj)) return 0;
+  var n=0;
+  for(var old in _WORD_KEY_MIGRATION){
+    if(!_wkHas(obj,old)) continue;
+    var nw=_WORD_KEY_MIGRATION[old], ov=Number(obj[old])||0;
+    if(_wkHas(obj,nw)){ var nv=Number(obj[nw])||0; obj[nw]=(mode==='sum')?(nv+ov):Math.max(nv,ov); }
+    else obj[nw]=ov;
+    delete obj[old]; n++;
+  }
+  return n;
+}
+function _migrateWordKeysInState(st){
+  if(!st || typeof st!=='object') return 0;
+  var n=0;
+  n+=_wkRenNum(st.vocabMastery,'max');
+  n+=_wkRenNum(st.flashMastery,'max');
+  n+=_wkRenNum(st.flipRated,'max');
+  if(st.vocabReviewCount && typeof st.vocabReviewCount==='object'){
+    for(var lvl in st.vocabReviewCount) n+=_wkRenNum(st.vocabReviewCount[lvl],'sum');
+  }
+  if(st.vocabDictation && typeof st.vocabDictation==='object'){
+    for(var o1 in _WORD_KEY_MIGRATION){
+      if(!_wkHas(st.vocabDictation,o1)) continue;
+      var w1=_WORD_KEY_MIGRATION[o1], a=st.vocabDictation[o1]||{};
+      if(_wkHas(st.vocabDictation,w1)){
+        var b=st.vocabDictation[w1]||{};
+        b.correct=(b.correct||0)+(a.correct||0); b.wrong=(b.wrong||0)+(a.wrong||0);
+        b.streak=Math.max(b.streak||0,a.streak||0); b.redeemed=!!(b.redeemed||a.redeemed);
+        st.vocabDictation[w1]=b;
+      } else st.vocabDictation[w1]=a;
+      delete st.vocabDictation[o1]; n++;
+    }
+  }
+  if(st.vocabErrorBank && typeof st.vocabErrorBank==='object'){
+    for(var o2 in _WORD_KEY_MIGRATION){
+      if(!_wkHas(st.vocabErrorBank,o2)) continue;
+      var w2=_WORD_KEY_MIGRATION[o2], e=st.vocabErrorBank[o2]||{};
+      if(_wkHas(st.vocabErrorBank,w2)){
+        var f=st.vocabErrorBank[w2]||{};
+        f.wrong=(f.wrong||0)+(e.wrong||0); f.right=(f.right||0)+(e.right||0);
+        f.ts=Math.max(f.ts||0,e.ts||0); if(!f.zh&&e.zh)f.zh=e.zh; f.es=w2;
+        st.vocabErrorBank[w2]=f;
+      } else { e.es=w2; st.vocabErrorBank[w2]=e; }
+      delete st.vocabErrorBank[o2]; n++;
+    }
+  }
+  if(st.vocabErrorBankDel && typeof st.vocabErrorBankDel==='object'){
+    for(var o3 in _WORD_KEY_MIGRATION){
+      if(!_wkHas(st.vocabErrorBankDel,o3)) continue;
+      var w3=_WORD_KEY_MIGRATION[o3], arr=Array.isArray(st.vocabErrorBankDel[o3])?st.vocabErrorBankDel[o3]:[];
+      if(_wkHas(st.vocabErrorBankDel,w3)){
+        var cur=Array.isArray(st.vocabErrorBankDel[w3])?st.vocabErrorBankDel[w3]:[];
+        var seen={}, merged=[];
+        cur.concat(arr).sort(function(x,y){return x-y;}).forEach(function(t){ if(!seen[t]){seen[t]=1;merged.push(t);} });
+        st.vocabErrorBankDel[w3]=merged.slice(-200);
+      } else st.vocabErrorBankDel[w3]=arr;
+      delete st.vocabErrorBankDel[o3]; n++;
+    }
+  }
+  if(Array.isArray(st.dictationErrorBank)){
+    st.dictationErrorBank.forEach(function(it){
+      if(it && _wkHas(_WORD_KEY_MIGRATION,it.es)){ it.es=_WORD_KEY_MIGRATION[it.es]; n++; }
+      if(it && _wkHas(_WORD_KEY_MIGRATION,it.correctAnswer)) it.correctAnswer=_WORD_KEY_MIGRATION[it.correctAnswer];
+    });
+  }
+  ['recentlyStudiedWords','dictationPending'].forEach(function(k){
+    if(!Array.isArray(st[k])) return;
+    var seen2={}, out=[];
+    st[k].forEach(function(es){
+      var v=_wkHas(_WORD_KEY_MIGRATION,es)?_WORD_KEY_MIGRATION[es]:es;
+      if(v!==es)n++;
+      if(!seen2[v]){ seen2[v]=1; out.push(v); }
+    });
+    st[k]=out;
+  });
+  if(st.flashAnchorByLevel && typeof st.flashAnchorByLevel==='object'){
+    for(var lk in st.flashAnchorByLevel){
+      var av=st.flashAnchorByLevel[lk];
+      if(_wkHas(_WORD_KEY_MIGRATION,av)){ st.flashAnchorByLevel[lk]=_WORD_KEY_MIGRATION[av]; n++; }
+    }
+  }
+  if(_wkHas(_WORD_KEY_MIGRATION,st.flashCurrentWord)){ st.flashCurrentWord=_WORD_KEY_MIGRATION[st.flashCurrentWord]; n++; }
+  return n;
+}
+function _migrateWordKeysInWords(words){
+  /* DB.words：seed 覆盖条目 id='seed::<es>' 与用户自建词 es 精确命中错形时改名；
+     同新 id 碰撞合并：mastery 取大、updatedAt 取新（不丢星标）。返回新数组。 */
+  if(!Array.isArray(words)) return words;
+  var byId={}, out=[];
+  words.forEach(function(w){
+    if(w && typeof w==='object'){
+      if(w.src==='seed' && typeof w.id==='string' && w.id.indexOf('seed::')===0){
+        var ses=w.id.slice(6);
+        if(_wkHas(_WORD_KEY_MIGRATION,ses)){ w.id='seed::'+_WORD_KEY_MIGRATION[ses]; w.es=_WORD_KEY_MIGRATION[ses]; }
+      } else if(_wkHas(_WORD_KEY_MIGRATION,w.es)){
+        w.es=_WORD_KEY_MIGRATION[w.es];
+        if(w.id==='seed::'+Object.keys(_WORD_KEY_MIGRATION).filter(function(k){return _WORD_KEY_MIGRATION[k]===w.es;})[0]) w.id='seed::'+w.es;
+      }
+      if(w.id && _wkHas(byId,w.id)){
+        var prev=byId[w.id];
+        prev.mastery=Math.max(prev.mastery||0,w.mastery||0);
+        prev.updatedAt=Math.max(prev.updatedAt||0,w.updatedAt||0);
+        return;
+      }
+      if(w.id) byId[w.id]=w;
+    }
+    out.push(w);
+  });
+  return out;
+}
+function _migrateSeedWKeys(seedW){
+  /* 云端 seedW {seed::<es>:[mastery,updatedAt]} 键改名，碰撞取 mastery 大/updatedAt 新 */
+  if(!seedW || typeof seedW!=='object') return seedW;
+  for(var old in _WORD_KEY_MIGRATION){
+    var ok='seed::'+old;
+    if(!_wkHas(seedW,ok)) continue;
+    var nk='seed::'+_WORD_KEY_MIGRATION[old], a=seedW[ok]||[0,0];
+    if(_wkHas(seedW,nk)){ var b=seedW[nk]||[0,0]; seedW[nk]=[Math.max(a[0]||0,b[0]||0),Math.max(a[1]||0,b[1]||0)]; }
+    else seedW[nk]=a;
+    delete seedW[ok];
+  }
+  return seedW;
+}
 let ST = load();
+try{ if(_migrateWordKeysInState(ST)) save(); }catch(e){}
 // v2 升级：vdata_dele.js defer 加载完后跑二次分桶（若有待迁移数据）
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded', runPendingVocabMigration);
@@ -4559,6 +4695,7 @@ window._stEnterGuestBucket=function(){
   try{ save(); saveBackup(); }catch(e){}
   _stBucket='guest';
   ST=_loadGuestState();
+  try{ _migrateWordKeysInState(ST); }catch(e){}
   try{ save(); }catch(e){}
 };
 /* 出游客/去登录：游客 ST 落回游客桶，内存 ST 换回账号桶（其后 activate 的守卫/hydrate/doPush 只见账号态） */
@@ -4567,6 +4704,7 @@ window._stExitGuestBucket=function(){
   try{ save(); saveBackup(); }catch(e){}
   _stBucket='account';
   ST=load();
+  try{ if(_migrateWordKeysInState(ST)) save(); }catch(e){}
 };
 window._stIsGuestBucket=function(){ return _stBucket==='guest'; };
 // 页面离开前自动保存
@@ -6980,7 +7118,7 @@ window._dsBannerHtml = function(){
     var s = window._dataShortfall();
     if (!s.short) return '';
     var sty = 'background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:4px 10px;border-radius:7px;margin-bottom:8px;font-size:12px;line-height:1.5;display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden';
-    return '<div id="__ds_banner" style="' + sty + '"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">📴 离线精简 · 题库 ' + s.qN + '/6000 · 词汇 ' + s.vN + '/4815</span><button class="btn xs pr" style="flex:none" onclick="location.reload()">🔄 重新加载</button></div>';
+    return '<div id="__ds_banner" style="' + sty + '"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">📴 离线精简 · 题库 ' + s.qN + '/6000 · 词汇 ' + s.vN + '/4809</span><button class="btn xs pr" style="flex:none" onclick="location.reload()">🔄 重新加载</button></div>';
   }catch(e){ return ''; }
 };
 /* v98.46: 加载状态变化时原地刷新横幅（不整页重渲，不打扰正在做的题） */
@@ -26168,7 +26306,7 @@ window.showInviteGuide = function(reason){
 /* ===== 落地页六幕自动往返轮播（借鉴预览三改 2026-12-05）：词汇→语法→刷题→精炼→口语→考试专线六幕一屏轮播，自动往返＋箭头/幕点手动选幕；文案卡为 iOS 玻璃气泡（淡、透、带弹跳入场与点击回弹）；图上点击落红色邮戳（纯装饰层、pointer-events:none）。配图一律 t2-scenes 自产批原图（assets/images/acts 为原图字节级副本）；构图＝cover 铺满全框，逐幕 pos（横屏）/posm（竖屏）取景避开人脸与文案卡关键区；铺满裁掉原图右下角平台水印，按站长已批口径每幕角落加自有极小标注「AI 生成」（只标明 AI 生成、不带工具/品牌名）。每幕权限小字按站内现行口径（guest-mode.js GUEST_POLICY 与页面开关）：词汇/题库/精炼＝游客每日限量、语法＝游客不设防（不标）、口语＝跟读限量＋口语话题需登录、考试专线＝SIELE 游客限量＋DELE 需登录 ===== */
 window._lnActsHTML = function(){
   var acts = [
-    {img:'assets/images/acts/act-vocab.jpg',   k:'第一幕', es:'VOCABULARIO', line:'词不在词表里——在菜市场、厨房和每一条街道上。', sub:'4,815 个分级词汇 · 场景记忆 · 拉美口音发音', note:'游客可限量体验', flip:'', pos:'50% 30%', posm:'52% 50%'},
+    {img:'assets/images/acts/act-vocab.jpg',   k:'第一幕', es:'VOCABULARIO', line:'词不在词表里——在菜市场、厨房和每一条街道上。', sub:'4,809 个分级词汇 · 场景记忆 · 拉美口音发音', note:'游客可限量体验', flip:'', pos:'50% 30%', posm:'52% 50%'},
     {img:'assets/images/acts/act-grammar.jpg', k:'第二幕', es:'GRAMÁTICA',   line:'规则不靠死背，111 个语法点，一个一个讲透。',       sub:'语法点详解 · 配套练习 · RAE 权威链接', note:'', flip:' flip', pos:'50% 38%', posm:'50% 50%'},
     {img:'assets/images/acts/act-quiz.jpg',    k:'第三幕', es:'PRÁCTICA',    line:'6,000 道分级题，刷过的每一道，错题本都记着。',     sub:'A1–B2 分级题库 · 错题集自动归集 · 背题模式', note:'游客可限量体验', flip:'', pos:'50% 32%', posm:'50% 50%'},
     {img:'assets/images/acts/act-refine.jpg',  k:'第四幕', es:'LECTURA',     line:'每周一篇西语外刊，逐段读、逐句跟读。',           sub:'外刊精读 · 每周更新 · 逐段跟读评分', note:'游客可限量体验', flip:' flip', pos:'50% 42%', posm:'56% 50%'},
@@ -26309,7 +26447,7 @@ window._wbInsertLanding = function(){
     '<div class="hero-l">'+
       '<span class="pill rise d1">✦ 免费使用 · 邀请制注册</span>'+
       '<h1 class="rise d2">备考这条路，<em>Ánimo</em><br>陪你走完。</h1>'+
-      '<p class="sub rise d3">从第一个 hola，到考场上的侃侃而谈——4815 词 · 6000 题 · 口语模考，全流程都有回应。</p>'+
+      '<p class="sub rise d3">从第一个 hola，到考场上的侃侃而谈——4809 词 · 6000 题 · 口语模考，全流程都有回应。</p>'+
       '<p class="sub2 rise d4">跟读五维评分 · 外刊每周更新 · 学习进度云端同步，<b style="color:#0F172A">Ánimo</b>，西语学习者的加油声。</p>'+
       '<div class="cta-row rise d5">'+
         '<button class="btn grad big" id="lnStart" onclick="_wbLandingToLogin()">免费开始学习</button>'+
@@ -26336,7 +26474,7 @@ window._wbInsertLanding = function(){
     '</div>'+
   '</div></div>'+
   '<div class="stats"><div class="in">'+
-    '<div class="stat"><b data-ln-count="4815">4,815</b><span>分级词汇</span></div>'+
+    '<div class="stat"><b data-ln-count="4809">4,809</b><span>分级词汇</span></div>'+
     '<div class="stat"><b data-ln-count="6000">6,000</b><span>分级题库</span></div>'+
     '<div class="stat"><b data-ln-count="316">316</b><span>口语练习题</span></div>'+
     '<div class="stat"><b data-ln-count="111">111</b><span>语法点</span></div>'+
@@ -26615,7 +26753,7 @@ window._wbLandingRefresh = function(){
     var _quiz=(_st&&_st.quizResults)?Object.keys(_st.quizResults).length:0;
     var _gram=(_st&&_st.grammarDone)?Object.keys(_st.grammarDone).length:0;
     var _streak=(_st&&_st.streak)||0;
-    var _pct=Math.round(_learned/4815*1000)/10;
+    var _pct=Math.round(_learned/4809*1000)/10;
     /* 问候：h1 前插一行 ¡Hola */
     if(_h1 && !_h1.getAttribute('data-hi')){
       _h1.setAttribute('data-hi','1');
@@ -26657,7 +26795,7 @@ window._wbLandingRefresh = function(){
     if(_mk){ _mk.querySelector('h4').textContent='📈 我的进度 · 实时';
       var _r2=_mk.querySelector('.bar i'); if(_r2) _r2.style.width=Math.max(2,_pct)+'%';
       var _r3=_mk.querySelectorAll('.mrow');
-      if(_r3[0]) _r3[0].innerHTML='<span>📖 单词卡片</span><b>'+_learned+' / 4815</b>';
+      if(_r3[0]) _r3[0].innerHTML='<span>📖 单词卡片</span><b>'+_learned+' / 4809</b>';
       if(_r3[1]) _r3[1].innerHTML='<span>✏️ 题库测验</span><b>'+_quiz+' 题</b>';
       if(_r3[2]) _r3[2].innerHTML='<span>📐 语法点</span><b>'+_gram+' / 111</b>';
       var _c2=_mk.querySelectorAll('.chip');
@@ -26814,7 +26952,7 @@ function showLoginOverlay(){
   ov.className='wb-login-overlay';
   ov.innerHTML='<div class="wb-login-card">'+
     '<button type="button" class="wb-login-close" id="wbLoginClose" aria-label="关闭，返回落地页">&times;</button>'+
-    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>4,815</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div></div>'+
+    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>4,809</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div></div>'+
     '<div class="wb-login-main">'+
     '<div style="width:56px;height:56px;border-radius:50%;background:#c0392b;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:28px;margin:0 auto 12px">&Ntilde;</div>'+
     '<h1>Ánimo · Academia de Español</h1><div class="wb-brand-cn">西班牙语学苑</div>'+
@@ -27007,6 +27145,7 @@ function todayStr2(){var d=new Date();return d.getFullYear()+'-'+String(d.getMon
 
 /* ---------- 云端序列化 / 合并（与后台完全一致的数据形状） ---------- */
 function serializeCloud(db){
+  try{ db.words=_migrateWordKeysInWords(db.words); }catch(e){} /* 批2：上行前收口 */
   var seedW={},seedQ={},words=[],questions=[];
   db.words.forEach(function(w){if(w.src==='seed'){if(w.mastery||w.updatedAt)seedW[w.id]=[w.mastery||0,w.updatedAt||0];}else words.push(w);});
   db.questions.forEach(function(q){if(q.src==='seed'){if(q.done||q.updatedAt)seedQ[q.id]=[q.done?1:0,q.correct?1:0,q.updatedAt||0];}else questions.push(q);});
@@ -27022,6 +27161,7 @@ function mergeById(la,ra,trash){
   return Object.values(m).filter(function(x){return !(trash[x.id]&&trash[x.id]>=(x.updatedAt||0));});
 }
 function mergeData(db,remote){
+  try{ if(db)db.words=_migrateWordKeysInWords(db.words); if(remote){_migrateSeedWKeys(remote.seedW); remote.words=_migrateWordKeysInWords(remote.words);} }catch(e){} /* 批2 */
   /* v94.15: 全局重置水线 resetEpoch（云端记录顶层）——任何 merge 前先比对。
      云端纪元新于本端 floor ⇒ 强制清 ST 词卡域+词库镜像+ADB.words 掌握度，
      晚到设备（离线数天后打开）也无法用本地满值进度复活旧数据。
@@ -27384,6 +27524,7 @@ function calcSig(){
   return JSON.stringify([ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,(ST.wexamLast&&ST.wexamLast.at)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
 }
 function wbSnap(){
+  try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
   var c=Object.assign({},ST);
   delete c.quizSession;delete c.quizIdx;delete c.quizScore;delete c.quizAnswered;delete c.quizQuestionState;
   delete c.vocabMastery;delete c.flashMastery;
@@ -27669,6 +27810,7 @@ window._mergeRefineQuizData=function(rq){
 };
 function mergeWbSnapshot(remote, wbTs){
   if(!remote || typeof remote!=='object') return;
+  try{ _migrateWordKeysInState(remote); }catch(e){} /* 批2：旧设备/旧快照错形键下行先迁移再字段合并 */
   // v63：对端快照带着更新的重置纪元 ⇒ 本端就地重置（否则 max/union 合并把已清数据复活）
   var _re=Number(remote.vocabResetAt||0);
   if(_re>_vocabResetFloor()){
