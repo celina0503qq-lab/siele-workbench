@@ -2084,6 +2084,7 @@ body:has(.fc-cols){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 38%,#FFF
 .icn{width:18px;height:18px;vertical-align:-3px;flex:none;display:inline-block;object-fit:contain}
 .ni .ic .icn{width:18px;height:18px;vertical-align:-4px}
 .ln-ddm a .icn{width:17px;height:17px;vertical-align:-3px;margin-right:2px}
+.ln-ddm a .ln-emj{font-size:17px;vertical-align:-3px}/* 2026-12-10 落地页菜单文本型图标（🎙️）与同列 .icn 17px 看齐 */
 .wse .icn{width:22px;height:22px;vertical-align:-4px}
 .tb h2 .icn{width:23px;height:23px;vertical-align:-4px;margin-right:2px}
 h3 .icn,h4 .icn{width:1.1em;height:1.1em;vertical-align:-0.16em}
@@ -2119,6 +2120,8 @@ select.ios-sel:active{transform:scale(.98)}
 .nav-drop button.on{background:rgba(255,255,255,.45);color:var(--c-ink)}
 .nav-drop .ic{background:transparent;width:28px;height:28px;flex:0 0 28px}
 .nav-drop .ic .icn{width:24px;height:24px}
+/* 2026-12-10 站长点：下拉内文本型图标（发音训练 🎙️）字号向 SVG 图标（.icn 固定 24px）看齐；.ic 内其余条目均为带固定 px 尺寸的 SVG，font-size 不影响其盒尺寸，故此规则只放大 emoji 字形，不波及 SVG 条目与行高（容器 flex 居中、固定 28px 高） */
+.nav-drop .ic{font-size:22px;line-height:1}
 .ln-ddm{background:linear-gradient(135deg,rgba(255,253,248,.90) 0%,rgba(251,243,226,.87) 55%,rgba(248,236,214,.90) 100%);backdrop-filter:blur(14px) saturate(1.45);-webkit-backdrop-filter:blur(14px) saturate(1.45);border:1px solid rgba(233,223,204,.95);box-shadow:0 14px 34px rgba(120,60,40,.14);padding:8px 0}
 .ln-ddm a{border-radius:0;padding:11px 14px}
 .ln-ddm a:hover{background:rgba(255,255,255,.5)}
@@ -3822,7 +3825,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v98.100-20261210141555';
+window.swVer = 'v99-20261210171927';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5001,6 +5004,7 @@ window._sf2Foot=function(mode){
   var landing=(mode==='landing');
   var items=[
     ['dash','仪表盘','Panel',null],
+    ['pron','发音训练','Pronunciación',null],
     ['vocab','词汇','Vocabulario',null],
     ['grammar','语法','Gramática',null],
     ['quiz','题库练习','Práctica',null],
@@ -5020,7 +5024,7 @@ window._sf2Foot=function(mode){
   var anyOff=false, links='';
   items.forEach(function(it){
     if(allowed(it[3])){
-      var oc=landing?((logged&&!guest)?'_wbLandingEnter(\''+it[0]+'\')':'_wbLandingToLogin()'):'go(\''+it[0]+'\')';
+      var oc=!landing?('go(\''+it[0]+'\')'):(it[0]==='pron'?((logged||guest)?'_wbLandingEnter(\'pron\')':'_wbLandingPronTry()'):((logged&&!guest)?'_wbLandingEnter(\''+it[0]+'\')':'_wbLandingToLogin()'));
       links+='<a onclick="'+oc+'">'+it[1]+'<span class="sf2-e">'+it[2]+'</span></a>';
     }else{
       anyOff=true;
@@ -5048,6 +5052,7 @@ window._sf2Foot=function(mode){
 const NAV = [
   {s:'主站', items:[
     {id:'dash', icon:icf('control-knobs'), label:'仪表盘'},
+    {id:'pron', icon:'🎙️', label:'发音训练'},
     {id:'flash', icon:icf('joker'), label:'单词卡片'},
     {id:'vocab', icon:icf('books'), label:'词汇库'},
   ]},
@@ -5112,7 +5117,7 @@ function renderNav(){
 
 function _wbIsValidPage(p){
   var ok = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,writing:1,speaking:1,
-    planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,
+    planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
     deleA1:1,deleA2:1,deleB1:1,deleB2:1};
   p = String(p);
   return !!ok[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
@@ -5298,6 +5303,8 @@ function renderMain(){
     case 'vocab': var _vgV = window.__vocabGateHtml ? window.__vocabGateHtml(window.__VOCAB_LVLS) : null; h += (_vgV===null||typeof _vgV==='undefined') ? (window.__idxDataState['verb']==='ready' ? renderVocab() : window.__idxGateHtml('verb','vocab')) : _vgV; break;
     case 'grammar': h += (window.__idxDataState['grammar']==='ready' ? renderGrammar() : window.__idxGateHtml('grammar','grammar')); break;
     case 'shadow': h += renderShadow(); break;
+    case 'pron': h += renderPron(); break;
+    case 'pronLesson': h += renderPronLesson(); break;
     case 'quiz': h += renderQuiz(); break;
     case 'writing': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('writingEnabled')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : (window.__idxDataState['writing']==='ready' ? renderWriting() : window.__idxGateHtml('writing','writing')); break;
     case 'speaking': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('oralEnabled')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderSpeaking(); break;
@@ -26190,6 +26197,16 @@ window._wbLandingGuestTry = function(){
   }catch(e){}
   try{ _wbLandingToLogin(); }catch(e){}
 };
+/* v99：落地页页脚「发音训练」入口——游客按发音模块既有游客守卫走：先进游客模式再直达发音页
+   （第 1 课试看、其余课的登录守卫在模块内），不另设权限规则。 */
+window._wbLandingPronTry = function(){
+  try{
+    if(window.GuestMode && typeof window.GuestMode.enter==='function'){
+      if(window.GuestMode.enter(false)){ try{ go('pron'); }catch(e){} return; }
+    }
+  }catch(e){}
+  try{ _wbLandingToLogin(); }catch(e){}
+};
 /* UI 预览一：数据条滚动计数——进入视口触发、只跑一次、尊重 prefers-reduced-motion */
 window._wbLandingStatsDone = false;
 window._wbLandingStatsInit = function(){
@@ -26296,7 +26313,7 @@ window._wbLandingRefresh = function(){
     if(_pill) _pill.innerHTML='🔥 连续学习 '+_streak+' 天 · 已学 '+_learned+' 词 · 目标 '+((_st&&_st.targetLevel)||'B2');
     /* nav → 工作台下拉 + 用户区 */
     var _menu=[
-      ['主站','dash',[[icf('house'),'仪表盘','dash'],[icf('joker'),'单词卡片','flash'],[icf('books'),'词汇库','vocab']]],
+      ['主站','dash',[[icf('house'),'仪表盘','dash'],[icf('joker'),'单词卡片','flash'],['<span class="ln-emj">🎙️</span>','发音训练','pron'],[icf('books'),'词汇库','vocab']]],
       ['学习','grammar',[[icf('calendar'),'学习计划','planner'],[icf('triangular-ruler'),'语法库','grammar'],[icf('microphone'),'跟读训练','shadow'],[icf('open-book'),'外刊精炼','refine']]],
       ['练习','quiz',[[icf('pencil'),'题库测验','quiz'],[icf('writing-hand'),'写作练习','writing'],[icf('speaking-head'),'口语话题','speaking']]],
       ['备考','errors',[[icf('police-car-light'),'错题集','errors'],[icf('bullseye'),'SIELE 专项','siele']]],
@@ -26942,6 +26959,8 @@ function hydrate(){
     try{ if(typeof _mergePraIdx==='function') _mergePraIdx(rm); }catch(e){ try{console.warn('[pra] hydrate 合并入口异常',e);}catch(_e){} }
     /* v95.71：写作上次考试结果跨设备合并 */
     try{ if(typeof _mergeWexamLast==='function') _mergeWexamLast(rm); }catch(e){ try{console.warn('[wexam] hydrate 合并入口异常',e);}catch(_e){} }
+    /* v99：发音训练进度下行合并（hydrate 路径，与 mergeWbSnapshot 同语义） */
+    try{ if(typeof _mergePronDone==='function') _mergePronDone(rm); }catch(e){}
     /* v92.9【根因】sieleOralScores 原先也在上面白名单里被**整体覆盖**，绕过 mergeSieleOralScore
        ⇒ 删除墓碑/按条删除表全部失效、删掉的记录会被云端快照复活。改为"逐条合并"。 */
     if(rm.sieleOralScores){
@@ -26994,7 +27013,10 @@ function calcSig(){
   // 外刊精炼做题记录 + 笔记（存独立 localStorage，需纳入签名才能触发 push）
   var refineSig='';
   try{ if(typeof RefineQuizDB!=='undefined') refineSig=JSON.stringify(RefineQuizDB.load()); }catch(e){}
-  return JSON.stringify([ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,writingSig,speakSig,(ST.wexamLast&&ST.wexamLast.at)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
+  // v99: 发音训练进度（独立 localStorage，需纳入签名才能触发 push）
+  var pronSig='';
+  try{ pronSig=JSON.stringify([JSON.parse(localStorage.getItem('pron_done_v1')||'{}'),JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')]); }catch(e){}
+  return JSON.stringify([ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,(ST.wexamLast&&ST.wexamLast.at)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
 }
 function wbSnap(){
   var c=Object.assign({},ST);
@@ -27065,6 +27087,8 @@ function wbSnap(){
   }
   // DELE 做题进度（存独立 localStorage 键，随 wb 快照跨设备同步）
   try{ c.deleProgress = JSON.parse(localStorage.getItem(_DELE_PROGRESS_KEY)||'{}'); }catch(e){ c.deleProgress = {}; }
+  // v99: 发音训练进度（独立 localStorage 键 pron_done_v1/pron_done_ts_v1，随 wb 快照跨设备同步；云端为准、本机为缓存层）
+  try{ c.pronDone = { done: JSON.parse(localStorage.getItem('pron_done_v1')||'{}')||{}, ts: JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')||{} }; }catch(e){ c.pronDone = {done:{},ts:{}}; }
   // 外刊精炼笔记 + 做题答案历史（存独立 localStorage swa_quiz_v1，随 wb 快照跨设备同步）
   try{ c.refineQuizData = (typeof RefineQuizDB!=='undefined') ? RefineQuizDB.load() : {}; }catch(e){ c.refineQuizData = {}; }
   return c;
@@ -27085,6 +27109,36 @@ function _mergeGrammarDone(remote){
       ST.grammarDone[k] = true;
     }
   });
+}
+/* v99: 发音训练进度合并（remote.pronDone = {done:{课id:1}, ts:{课id:最后修改ms}}）——逐课 ts-LWW（grammarDone 同款）：
+   远端某课修改时刻较新 ⇒ 采纳其完成/取消状态；远端完成条目无 ts（老数据）⇒ 并集补入。
+   结果写回本机缓存 pron_done_v1/pron_done_ts_v1 并就地刷新内存 PRON_DONE/PRON_DONE_TS（云端为准）。 */
+function _mergePronDone(remote){
+  if(!remote || typeof remote!=='object' || !remote.pronDone || typeof remote.pronDone!=='object') return;
+  var rDone=remote.pronDone.done||{}, rTs=remote.pronDone.ts||{};
+  try{
+    var done=JSON.parse(localStorage.getItem('pron_done_v1')||'{}')||{};
+    var ts=JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')||{};
+    var changed=false;
+    Object.keys(rTs).forEach(function(id){
+      var rt=Number(rTs[id])||0, lt=Number(ts[id])||0;
+      if(rt>lt){ ts[id]=rt; if(rDone[id]){ if(!done[id])done[id]=1; } else if(done[id]){ delete done[id]; } changed=true; }
+    });
+    Object.keys(rDone).forEach(function(id){ if(!rTs[id] && !ts[id] && !done[id]){ done[id]=1; changed=true; } });
+    if(changed){
+      try{ localStorage.setItem('pron_done_v1',JSON.stringify(done)); localStorage.setItem('pron_done_ts_v1',JSON.stringify(ts)); }catch(e){}
+      try{
+        if(typeof PRON_DONE!=='undefined' && PRON_DONE && typeof PRON_DONE==='object'){
+          Object.keys(PRON_DONE).forEach(function(k){ delete PRON_DONE[k]; });
+          Object.keys(done).forEach(function(k){ PRON_DONE[k]=done[k]; });
+        }
+        if(typeof PRON_DONE_TS!=='undefined' && PRON_DONE_TS && typeof PRON_DONE_TS==='object'){
+          Object.keys(PRON_DONE_TS).forEach(function(k){ delete PRON_DONE_TS[k]; });
+          Object.keys(ts).forEach(function(k){ PRON_DONE_TS[k]=ts[k]; });
+        }
+      }catch(e){}
+    }
+  }catch(e){}
 }
 function doPush(){
   if(!AU||!ADB)return;
@@ -27358,6 +27412,7 @@ function mergeWbSnapshot(remote, wbTs){
   if(remote.streak>ST.streak)ST.streak=remote.streak;
   if(remote.totalStudy>ST.totalStudy)ST.totalStudy=remote.totalStudy;
   _mergeGrammarDone(remote);
+  try{ _mergePronDone(remote); }catch(e){}
   if(remote.shadowScores)Object.keys(remote.shadowScores).forEach(function(k){if(!ST.shadowScores[k]||(remote.shadowScores[k].score||0)>(ST.shadowScores[k].score||0))ST.shadowScores[k]=remote.shadowScores[k];});
   if(remote.refineShadowScores)Object.keys(remote.refineShadowScores).forEach(function(k){if(!ST.refineShadowScores[k]||(remote.refineShadowScores[k].score||0)>(ST.refineShadowScores[k].score||0))ST.refineShadowScores[k]=remote.refineShadowScores[k];}); // v53
   if(typeof _sieleMergeScoreTomb==='function')_sieleMergeScoreTomb(remote);if(remote.sieleOralScores){ST.sieleOralScores=ST.sieleOralScores||{};Object.keys(remote.sieleOralScores).forEach(function(k){if(typeof mergeSieleOralScore==='function')mergeSieleOralScore(k,remote.sieleOralScores[k]);});}if(remote.writingScores){if(typeof _writingMergeScoreTomb==='function')_writingMergeScoreTomb(remote);ST.writingScores=ST.writingScores||{};Object.keys(remote.writingScores).forEach(function(k){mergeWritingScore(k,remote.writingScores[k]);});}if(remote.speakScores){if(typeof _speakMergeScoreTomb==='function')_speakMergeScoreTomb(remote);ST.speakScores=ST.speakScores||{};Object.keys(remote.speakScores).forEach(function(k){mergeSpeakScore(k,remote.speakScores[k]);});}
@@ -28655,6 +28710,8 @@ function createGist(){
     usedInvites: (function(){ try{ return JSON.parse(localStorage.getItem('_siele_used_invites_sync')||'[]'); }catch(e){return[];} })(),
     // DELE 做题进度 (跨设备同步)
     deleProgress: (function(){ try{ return JSON.parse(localStorage.getItem(_DELE_PROGRESS_KEY)||'{}'); }catch(e){return{};} })()
+    // v99: 发音训练进度 (跨设备同步)
+    ,pronDone: (function(){ try{ return { done: JSON.parse(localStorage.getItem('pron_done_v1')||'{}')||{}, ts: JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')||{} }; }catch(e){ return {done:{},ts:{}}; } })()
   });
   return ghApi('/gists','POST',JSON.stringify({
     description: '西语备考工作台 · DELE & SIELE · 数据同步',
@@ -28692,6 +28749,8 @@ function pushGist(){
     usedInvites: (function(){ try{ return JSON.parse(localStorage.getItem('_siele_used_invites_sync')||'[]'); }catch(e){return[];} })(),
     // DELE 做题进度 (跨设备同步)
     deleProgress: (function(){ try{ return JSON.parse(localStorage.getItem(_DELE_PROGRESS_KEY)||'{}'); }catch(e){return{};} })()
+    // v99: 发音训练进度 (跨设备同步)
+    ,pronDone: (function(){ try{ return { done: JSON.parse(localStorage.getItem('pron_done_v1')||'{}')||{}, ts: JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')||{} }; }catch(e){ return {done:{},ts:{}}; } })()
   });
   return ghApi('/gists/'+SCFG.gistId,'PATCH',JSON.stringify({
     files: {'siele-wb-sync.json': {content: data}}
@@ -28951,6 +29010,7 @@ async function standaloneSync(showLog){
     if(remote.streak > ST.streak) ST.streak = remote.streak;
     if(remote.totalStudy > ST.totalStudy) ST.totalStudy = remote.totalStudy;
     _mergeGrammarDone(remote);
+    try{ _mergePronDone(remote); }catch(e){}
     if(remote.shadowScores) Object.keys(remote.shadowScores).forEach(function(k){
       if(!ST.shadowScores[k]||(remote.shadowScores[k].score||0)>(ST.shadowScores[k].score||0)) ST.shadowScores[k]=remote.shadowScores[k];
     });
@@ -30435,12 +30495,12 @@ document.querySelectorAll('.nav-group.open,.ln-dd.open').forEach(function(x){ x.
 }
 });
 var SECTIONS = {
-main:  [['dash','📊','仪表盘'],['flash','🃏','单词卡片'],['vocab','📚','词汇库']],
+main:  [['dash','📊','仪表盘'],['pron','🎙️','发音训练'],['flash','🃏','单词卡片'],['vocab','📚','词汇库']],
 learn: [['planner','📋','学习计划'],['grammar','📖','语法库'],['shadow','🎤','跟读训练'],['refine','🔍','外刊精炼']],
 prac:  [['quiz','📝','题库测验'],['writing','✍️','写作练习'],['speaking','🗣️','口语话题']],
 exam:  [['errors','📕','错题集'],['reading','📰','外刊阅读'],['siele','🎯','SIELE专项'],['dele','🎓','DELE专项']]
 };
-var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',planner:'learn',errors:'exam',reading:'exam',siele:'exam',dele:'exam'};
+var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',pron:'main',pronLesson:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',planner:'learn',errors:'exam',reading:'exam',siele:'exam',dele:'exam'};
 var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'errors'};
 function secOf(p){ if(PAGE_SEC[p]) return PAGE_SEC[p]; if(/^dele/.test(p)) return 'exam'; return 'main'; }
 function sess(){ try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; } }
@@ -30534,5 +30594,313 @@ b.style.display = show ? 'inline-flex' : 'none';
 document.addEventListener('DOMContentLoaded', function(){ try{ window._wbBackSync(); }catch(e){} });
 window.addEventListener('resize', function(){ try{ window._wbBackSync(); }catch(e){} });
 </script>
+<style>
+/* ===== 发音训练模块 · 正式施工（基线 v98.100，定稿 36 课；站长 2026-12-10 14:29 定版：视频直接挂模块首页） ===== */
+.pron-hero{display:flex;gap:18px;align-items:center;background:linear-gradient(140deg,#FFF6EA 0%,#FFFDF8 60%,#FFF 100%);border:1px solid #F0E4CE;border-radius:22px;padding:22px 24px;margin-bottom:8px}
+.pron-hero-ic{flex:none;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.65);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 24px rgba(160,90,40,.16);display:flex;align-items:center;justify-content:center}
+.pron-hero-ic img{width:58px;height:58px}
+.pron-hero h2{font-family:Georgia,'Songti SC',serif;font-size:26px;margin:0 0 4px;color:#1C1917}
+.pron-hero .sub{font-size:13px;color:#78716C;line-height:1.6}
+.pron-hero-prog{flex:none;width:170px;margin-left:auto}
+.pron-hero-prog .bar{height:9px;border-radius:99px;background:#F3E9D7;overflow:hidden}
+.pron-hero-prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#D9502A,#B93A16);border-radius:99px}
+.pron-hero-prog span{display:block;font-size:11.5px;color:#A8A29E;margin-top:6px;text-align:right}
+@media (max-width:720px){.pron-hero{flex-wrap:wrap}.pron-hero-prog{width:100%;margin-left:0}}
+.pron-feat{margin-top:16px;background:#FFFDF8;border:1px solid #F0E4CE;border-radius:22px;padding:18px 20px;box-shadow:0 10px 24px rgba(160,90,40,.07)}
+.pron-feat-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
+.pron-feat-h .kick{font-size:10.5px;font-weight:900;letter-spacing:1.6px;color:#C2410C}
+.pron-feat-h b{font-family:Georgia,'Songti SC',serif;font-size:18px;color:#1C1917}
+.pron-feat-h .btn{margin-left:auto}
+.pron-vtag{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.6px;color:#fff;background:linear-gradient(120deg,#D9502A,#B93A16);border-radius:99px;padding:2px 9px;line-height:1.6;vertical-align:2px}
+.pron-guestbar{display:flex;align-items:center;gap:12px;background:#FFF8EC;border:1px dashed #EAD9B8;border-radius:16px;padding:13px 18px;margin:14px 0 4px;font-size:13px;color:#78716C;line-height:1.6}
+.pron-guestbar b{color:#C2410C}
+.pron-guestbar .btn{margin-left:auto;flex:none}
+.pron-grp{margin-top:26px}
+.pron-grp-h{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px}
+.pron-grp-h .kick{font-size:10.5px;font-weight:900;letter-spacing:1.6px;color:#C2410C}
+.pron-grp-h h3{font-family:Georgia,'Songti SC',serif;font-size:19px;margin:0;color:#1C1917}
+.pron-grp-h .es{font-size:12px;color:#A8A29E;font-style:italic}
+.pron-grp-h .cnt{margin-left:auto;font-size:12px;color:#A8A29E}
+.pron-lrow{display:flex;align-items:center;gap:14px;background:#FFFDF8;border:1px solid #EFE6D2;border-radius:16px;padding:12px 18px 12px 14px;margin-bottom:10px;cursor:pointer;box-shadow:0 4px 12px rgba(160,90,40,.05)}
+.pron-lrow:hover{box-shadow:0 8px 18px rgba(160,90,40,.1)}
+.pron-lrow .thumb{flex:none;width:64px;height:40px;border-radius:9px;overflow:hidden;position:relative;background:linear-gradient(140deg,#FDEBDD,#FFF6EA);border:1px solid #F0E0C8;display:flex;align-items:center;justify-content:center}
+.pron-lrow .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pron-lrow .thumb .play{width:20px;height:20px;border-radius:50%;background:rgba(185,58,22,.88);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;padding-left:2px;position:relative;z-index:1}
+.pron-lrow .thumb .soon-t{font-size:9.5px;font-weight:800;color:#B98A5A;letter-spacing:.4px;position:relative;z-index:1}
+.pron-lrow .no{flex:none;width:38px;height:38px;border-radius:50%;background:#FBF4E6;color:#C2410C;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif}
+.pron-lrow.done .no{background:#EAF7EE;color:#15803D}
+.pron-lrow .tx{flex:1;min-width:0}
+.pron-lrow .tx b{display:block;font-size:14.5px;color:#1C1917;line-height:1.45}
+.pron-lrow .tx span{font-size:12px;color:#A8A29E;line-height:1.55;display:block}
+.pron-lrow .open-tag{font-size:10px;font-weight:800;color:#C2410C;background:#FDEBDD;border-radius:99px;padding:1px 7px;margin-left:7px;vertical-align:1px;white-space:nowrap}
+.pron-chip{flex:none;font-size:11.5px;font-weight:800;border-radius:99px;padding:5px 12px}
+.pron-chip.go{color:#fff;background:linear-gradient(120deg,#D9502A,#B93A16)}
+.pron-chip.done{color:#15803D;background:#EAF7EE}
+.pron-chip.todo{color:#A8A29E;background:#F5EFE3}
+.pron-chip.lock{color:#A8A29E;background:#F1ECE2;display:inline-flex;align-items:center;gap:5px}
+.pron-chip.lock .icn{width:12px;height:12px}
+.pron-lrow.locked{cursor:pointer;background:#FBF8F1;box-shadow:none}
+.pron-lrow.locked .tx b{color:#78716C}
+.pron-crumb{font-size:12.5px;color:#A8A29E;margin-bottom:10px}
+.pron-crumb a{color:#C2410C;cursor:pointer;font-weight:700}
+.pron-lhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pron-lhead h2{font-family:Georgia,'Songti SC',serif;font-size:24px;margin:0;color:#1C1917}
+.pron-lhead .meta{font-size:12px;color:#A8A29E}
+.pron-vframe{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#1C1917;border:1px solid #F0E0C8;box-shadow:0 16px 34px rgba(160,90,40,.13)}
+.pron-vframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.pron-vframe .tag{position:absolute;top:14px;left:14px;font-size:11px;font-weight:800;color:#9A3412;background:rgba(255,255,255,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.8);border-radius:99px;padding:5px 12px;pointer-events:none;z-index:3}
+.pron-vframe .dur{position:absolute;right:14px;bottom:46px;font-size:11px;font-weight:800;color:#fff;background:rgba(28,25,23,.55);border-radius:99px;padding:3px 10px;pointer-events:none;z-index:3}
+.pron-vframe .cap{position:absolute;left:14px;bottom:46px;font-size:11.5px;color:#78716C;background:rgba(255,255,255,.7);backdrop-filter:blur(8px);border-radius:99px;padding:3px 11px;pointer-events:none;z-index:3}
+.pron-vframe .soon{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(150deg,#FDEBDD 0%,#FFF6EA 45%,#FDFDFB 100%);color:#9A3412}
+.pron-vframe .soon b{font-family:Georgia,'Songti SC',serif;font-size:19px;color:#1C1917}
+.pron-vframe .soon span{font-size:12.5px;color:#78716C}
+.pron-vframe .vfail{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(28,25,23,.82);color:#FFF6EA;z-index:5;text-align:center;padding:16px}
+.pron-vframe .vfail b{font-size:15px}
+.pron-vframe .vfail span{font-size:12.5px;color:#E7DED2;line-height:1.6}
+.pron-vcap{font-size:12px;color:#A8A29E;margin:9px 2px 0;line-height:1.6}
+.pron-segs{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;align-items:center}
+.pron-segs .sl{font-size:11.5px;font-weight:800;color:#A8A29E;letter-spacing:.6px}
+.pron-seg{border:1.5px solid #EFE0C6;background:#FFFDF8;border-radius:99px;padding:6px 14px;font-size:12.5px;font-weight:800;color:#57534E;cursor:pointer}
+.pron-seg:hover{border-color:#D9502A;color:#C2410C}
+.pron-seg small{color:#A8A29E;font-weight:700;margin-left:5px}
+.pron-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media (max-width:820px){.pron-cols{grid-template-columns:1fr}}
+.pron-card{background:#FFFDF8;border:1px solid #EFE6D2;border-radius:18px;padding:18px 20px;box-shadow:0 4px 12px rgba(160,90,40,.05)}
+.pron-card h3{font-family:Georgia,'Songti SC',serif;font-size:16.5px;margin:0 0 12px;color:#1C1917}
+.pron-kpt{display:flex;gap:11px;padding:8px 0;align-items:flex-start}
+.pron-kpt .kb{flex:none;width:30px;height:30px;border-radius:50%;background:#FDEBDD;color:#C2410C;font-weight:900;font-family:Georgia,serif;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pron-kpt p{margin:0;font-size:13px;color:#57534E;line-height:1.65}
+.pron-kpt p b{color:#1C1917}
+.pron-wchips{display:flex;flex-wrap:wrap;gap:9px}
+.pron-wchip{display:inline-flex;align-items:center;gap:8px;background:#FBF4E6;border-radius:99px;padding:7px 8px 7px 15px;font-size:13.5px;font-weight:700;color:#1C1917}
+.pron-wchip .sp{width:26px;height:26px;border-radius:50%;background:#fff;border:1px solid #EFE0C6;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#C2410C}
+.pron-wchip .sp .icn{width:14px;height:14px}
+.pron-wchip small{color:#A8A29E;font-weight:600}
+.pron-acts{display:flex;gap:11px;flex-wrap:wrap;margin-top:20px}
+.pron-acts .btn{display:inline-flex;align-items:center;gap:8px}
+.pron-acts .btn .icn{width:15px;height:15px}
+.pron-quiz{margin-top:16px}
+.pron-pn{display:flex;gap:11px;margin-top:22px}
+.pron-pn .pn{flex:1;background:#FFFDF8;border:1px solid #EFE6D2;border-radius:16px;padding:13px 17px;cursor:pointer;font-size:13px;color:#78716C;line-height:1.6}
+.pron-pn .pn b{display:block;font-size:14px;color:#1C1917}
+.pron-pn .pn.next{text-align:right}
+.pron-pn .pn.off{opacity:.55;cursor:default}
+.pron-lockbox{background:#FFF8EC;border:1px dashed #EAD9B8;border-radius:18px;padding:26px 22px;text-align:center;color:#78716C;font-size:13.5px;line-height:1.7}
+.pron-lockbox b{display:block;font-family:Georgia,'Songti SC',serif;font-size:19px;color:#1C1917;margin-bottom:6px}
+</style>
+<script>
+/* ===== 发音训练 · 正式渲染（课表＝课时脚本设计-定稿 36 课；第 1 课整课 v2 定版视频走云存储签名播放） =====
+   播放口径（与函数 r29 getMediaUrls 定版一致，前端不另立规则）：
+   - 视频/封面只经 window.__mediaSign 签发限时链接播放，绝不写永久直链；签发失败只提示重试；
+   - 游客可签范围由函数侧收口（pron-videos 仅第 1 课），前端对第 2 课起课时页做登录守卫，与函数口径对齐；
+   - 水印走既有 __mediaWmAttach（课程视频四角常显漂移）。 */
+var PRON_FID_VIDEO = 'cloud://siele-prod-d2g15w3ug65796f47.7369-siele-prod-d2g15w3ug65796f47-1462979427/pron-videos/lesson1/lesson1-full-v2.mp4';
+var PRON_FID_POSTER = 'cloud://siele-prod-d2g15w3ug65796f47.7369-siele-prod-d2g15w3ug65796f47-1462979427/pron-videos/lesson1/poster-l1-v2.jpg';
+var PRON_GROUPS=[
+ {id:'p1',kick:'PARTE 1',t:'元音与辅音',es:'Vocales y consonantes',lessons:[
+   {id:'L1',n:'元音（一）：a e i',d:'视频 61 秒',open:1,real:1},
+   {id:'L2',n:'元音（二）：o u＋五元音连读',d:'视频约 1 分钟'},
+   {id:'L3',n:'元音综合对比',d:'视频约 1 分钟'},
+   {id:'L4',n:'唇音组 p b m f',d:'视频约 1 分钟'},
+   {id:'L5',n:'舌尖组 t d n l',d:'视频约 1 分钟'},
+   {id:'L6',n:'咝音组 s c z',d:'视频约 1 分钟'},
+   {id:'L7',n:'软腭组 g j k',d:'视频约 1 分钟'},
+   {id:'L8',n:'字母速览 · 拼读行为 · 全表朗读',d:'视频约 1 分钟'}]},
+ {id:'p2',kick:'PARTE 2',t:'音节拼读',es:'Sílabas',lessons:[
+   {id:'L9',n:'a 系开音节（一）：唇音＋a',d:'视频约 1 分钟'},
+   {id:'L10',n:'a 系开音节（二）：舌尖 / 咝音 / 软腭＋a',d:'视频约 1 分钟'},
+   {id:'L11',n:'e / i 系开音节',d:'视频约 1 分钟'},
+   {id:'L12',n:'o / u 系开音节',d:'视频约 1 分钟'},
+   {id:'L13',n:'闭音节',d:'视频约 1 分钟'},
+   {id:'L14',n:'双元音',d:'视频约 1 分钟'},
+   {id:'L15',n:'辅音连缀',d:'视频约 1 分钟'},
+   {id:'L16',n:'重音规则',d:'视频约 1 分钟'},
+   {id:'L17',n:'连读与弱化',d:'视频约 1 分钟'},
+   {id:'L18',n:'拼读综合复盘',d:'视频约 1 分钟'}]},
+ {id:'p3',kick:'PARTE 3',t:'特殊音',es:'Sonidos especiales',lessons:[
+   {id:'L19',n:'弹舌：r 与 rr',d:'视频约 1 分钟'},
+   {id:'L20',n:'腭音标注课：ñ · ll/y · ch',d:'视频约 1 分钟'}]},
+ {id:'p4',kick:'PARTE 4',t:'听辨',es:'Discriminación auditiva',lessons:[
+   {id:'L21',n:'听辨：e / i',d:'动态题面',dyn:1},
+   {id:'L22',n:'听辨：o / u',d:'动态题面',dyn:1},
+   {id:'L23',n:'听辨：r / rr',d:'动态题面',dyn:1},
+   {id:'L24',n:'听辨：n / ñ',d:'动态题面',dyn:1},
+   {id:'L25',n:'听辨：p / b',d:'动态题面',dyn:1},
+   {id:'L26',n:'听辨：t / d',d:'动态题面',dyn:1},
+   {id:'L27',n:'听辨：k / g',d:'动态题面',dyn:1},
+   {id:'L28',n:'听辨：b / v（同音辨拼写）',d:'动态题面',dyn:1},
+   {id:'L29',n:'听辨：s / c（同音辨拼写）',d:'动态题面',dyn:1},
+   {id:'L30',n:'听辨：重音辨位',d:'动态题面',dyn:1},
+   {id:'L31',n:'语速梯度（一）：慢速句',d:'动态题面',dyn:1},
+   {id:'L32',n:'语速梯度（二）：常速句',d:'动态题面',dyn:1},
+   {id:'L33',n:'语速梯度（三）：自然语速对话',d:'动态题面',dyn:1},
+   {id:'L34',n:'综合听辨（一）：音节级',d:'动态题面',dyn:1},
+   {id:'L35',n:'综合听辨（二）：词级',d:'动态题面',dyn:1},
+   {id:'L36',n:'综合听辨（三）：句级 · 结课测',d:'动态题面',dyn:1}]}
+];
+var PRON_TOTAL=36;
+var PRON_DONE={};
+try{ PRON_DONE=JSON.parse(localStorage.getItem('pron_done_v1')||'{}')||{}; }catch(e){ PRON_DONE={}; }
+var PRON_DONE_TS={};
+try{ PRON_DONE_TS=JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')||{}; }catch(e){ PRON_DONE_TS={}; }
+function pronDoneN(){ return Object.keys(PRON_DONE).filter(function(k){return PRON_DONE[k];}).length; }
+function pronSaveDone(){ try{ localStorage.setItem('pron_done_v1', JSON.stringify(PRON_DONE)); localStorage.setItem('pron_done_ts_v1', JSON.stringify(PRON_DONE_TS)); }catch(e){} try{ document.dispatchEvent(new Event('wb-saved')); }catch(e){} }
+function pronHasSession(){ try{ var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); return !!(s&&s.username); }catch(e){ return false; } }
+function pronGuest(){ return !pronHasSession(); }
+function pronFind(id){ for(var g=0;g<PRON_GROUPS.length;g++){ for(var i=0;i<PRON_GROUPS[g].lessons.length;i++){ if(PRON_GROUPS[g].lessons[i].id===id) return {g:PRON_GROUPS[g],l:PRON_GROUPS[g].lessons[i],gi:g,ii:i}; } } return null; }
+function pronFlat(){ var a=[]; PRON_GROUPS.forEach(function(g){ g.lessons.forEach(function(l){ a.push(l); }); }); return a; }
+function pronLockTap(){ try{ toast('登录后解锁全部课程','',2600); }catch(e){} try{ _wbLandingToLogin(); }catch(e){} }
+function goPronLesson(id){
+  var f=pronFind(id); if(!f) return;
+  if(pronGuest() && !f.l.open){ pronLockTap(); return; }
+  window.__pronCur=id; go('pronLesson');
+}
+function pronToggleDone(id){
+  if(PRON_DONE[id]){ delete PRON_DONE[id]; } else { PRON_DONE[id]=1; try{ toast('打卡成功，这一课完成了 ✓','ok'); }catch(e){} }
+  PRON_DONE_TS[id]=Date.now();
+  pronSaveDone(); renderMain();
+}
+/* ---- 签名播放接线：渲染后把签名链接写入 video/img，并挂四角水印 ---- */
+function pronVideoFail(show){
+  document.querySelectorAll('.pron-vframe .vfail').forEach(function(el){ el.style.display=show?'flex':'none'; });
+}
+function pronWireMedia(){
+  try{
+    document.querySelectorAll('.pron-vframe').forEach(function(el){
+      if(window.__mediaWmAttach) window.__mediaWmAttach(el);
+    });
+  }catch(e){}
+  var vids=document.querySelectorAll('video.pron-sign');
+  var imgs=document.querySelectorAll('img.pron-poster');
+  if(!vids.length && !imgs.length) return;
+  if(!window.__mediaSign || typeof window.__mediaSign.sign!=='function'){ pronVideoFail(true); return; }
+  window.__mediaSign.sign([PRON_FID_VIDEO, PRON_FID_POSTER]).then(function(map){
+    var vu=map && map[PRON_FID_VIDEO], pu=map && map[PRON_FID_POSTER];
+    imgs.forEach(function(im){ if(pu) im.src=pu; });
+    vids.forEach(function(v){ if(pu && !v.getAttribute('poster')) v.poster=pu; if(vu) v.src=vu; });
+    if(vids.length && !vu) pronVideoFail(true); else pronVideoFail(false);
+  }).catch(function(e){ pronVideoFail(true); });
+}
+function pronSeek(sec){
+  var v=document.querySelector('video.pron-sign');
+  if(!v) return;
+  try{ v.currentTime=sec; var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+}
+function pronSpeakWord(w, el){ try{ speak(w, el||null); }catch(e){} }
+function pronVFrameHTML(extraCls){
+  return '<div class="pron-vframe '+(extraCls||'')+'"><video class="pron-sign" controls preload="metadata" playsinline></video>'
+    +'<div class="tag">签名播放 · 链接限时有效</div>'
+    +'<div class="cap">正面口型 · 慢速示范＋常速 · 舌位图同步</div><div class="dur">01:01</div>'
+    +'<div class="vfail"><b>视频暂时无法加载</b><span>签名链接获取失败，点下方按钮重试；视频经限时签名下发，不提供永久直链。</span><button class="btn grad sm" onclick="pronWireMedia()">重新加载</button></div></div>';
+}
+function renderPron(){
+  var guest=pronGuest();
+  var h='<div class="pron-hero"><div class="pron-hero-ic">'+ic3('speaking-head')+'</div><div><h2>发音训练</h2><div class="sub">看口型 · 学发音 · 练耳朵——四部 36 课，从元音辅音到听辨收尾。<br>AI 口型视频逐课讲解，学完一课跟读打分、听辨过关。</div></div>'
+    +(guest
+      ? '<div class="pron-hero-prog"><span style="text-align:left;font-size:12px;color:#C2410C;font-weight:800">游客试看中 · 第 1 课免费开放</span></div>'
+      : '<div class="pron-hero-prog"><div class="bar"><i style="width:'+Math.round(pronDoneN()/PRON_TOTAL*100)+'%"></i></div><span>已完成 '+pronDoneN()+' / '+PRON_TOTAL+' 课</span></div>')
+    +'</div>';
+  /* 站长 2026-12-10 14:29 定版：视频直接挂模块首页置顶，不必点进课时页才知道有配套视频 */
+  h+='<div class="pron-feat"><div class="pron-feat-h"><span class="kick">先看视频</span><b>第 1 课 · 元音（一）：a e i</b><span class="pron-vtag">有视频</span><button class="btn ol sm" onclick="goPronLesson(\'L1\')">进入第 1 课 →</button></div>'
+    + pronVFrameHTML('feat')
+    +'<div class="pron-vcap">▲ 第 1 课配套视频（整课 v2 定版 · 61 秒）直接在这里播放；其余课时做好一课挂一课，课时行有封面位的就是带视频的课。</div></div>';
+  if(guest){
+    h+='<div class="pron-guestbar"><span><b>游客试看：</b>第一课《元音（一）：a e i》免费开放，其余 35 课登录后解锁，进度自动保存。</span><button class="btn grad sm" onclick="_wbLandingToLogin()">登录解锁 →</button></div>';
+  }
+  PRON_GROUPS.forEach(function(g){
+    var doneN=g.lessons.filter(function(l){return PRON_DONE[l.id];}).length;
+    h+='<div class="pron-grp"><div class="pron-grp-h"><span class="kick">'+g.kick+'</span><h3>'+g.t+'</h3><span class="es">'+g.es+'</span><span class="cnt">'+(guest?('共 '+g.lessons.length+' 课'):('已完成 '+doneN+' / '+g.lessons.length+' 课'))+'</span></div>';
+    g.lessons.forEach(function(l,i){
+      var no=String(i+1);
+      var thumb;
+      if(l.real){ thumb='<div class="thumb"><img class="pron-poster" alt=""><span class="play">▶</span></div>'; }
+      else if(l.dyn){ thumb='<div class="thumb"><span class="soon-t">动态题面</span></div>'; }
+      else { thumb='<div class="thumb"><span class="play">▶</span><span class="soon-t" style="position:absolute;bottom:2px;right:5px">排产中</span></div>'; }
+      var tags='';
+      if(l.real) tags+='<span class="open-tag" style="color:#fff;background:linear-gradient(120deg,#D9502A,#B93A16)">有视频</span>';
+      if(l.open) tags+='<span class="open-tag">游客可试看</span>';
+      var sub=l.d+' · '+(l.dyn?'动态题面 + 跟读':'口型视频 + 跟读 + 听辨');
+      if(guest && !l.open){
+        h+='<div class="pron-lrow locked" onclick="pronLockTap()"><div class="no">'+no+'</div>'+thumb+'<div class="tx"><b>'+l.n+'</b><span>'+sub+'</span></div><span class="pron-chip lock">'+icf('locked')+'登录解锁</span></div>';
+      } else {
+        var chip, cls='';
+        if(guest && l.open){ chip='<span class="pron-chip go">开始试看 →</span>'; }
+        else if(PRON_DONE[l.id]){ chip='<span class="pron-chip done">✓ 已完成</span>'; cls=' done'; }
+        else if(l.real){ chip='<span class="pron-chip go">开始学习 →</span>'; }
+        else { chip='<span class="pron-chip todo">未开始</span>'; }
+        h+='<div class="pron-lrow'+cls+'" onclick="goPronLesson(\''+l.id+'\')"><div class="no">'+no+'</div>'+thumb+'<div class="tx"><b>'+l.n+tags+'</b><span>'+sub+'</span></div>'+chip+'</div>';
+      }
+    });
+    h+='</div>';
+  });
+  return h;
+}
+function renderPronLesson(){
+  var f=pronFind(window.__pronCur||'L1'); var l=f.l;
+  var guest=pronGuest();
+  var flat=pronFlat(); var idx=flat.indexOf(l);
+  var prev=flat[idx-1], next=flat[idx+1];
+  var isL1=(l.id==='L1');
+  var h='<div class="pron-crumb"><a onclick="go(\'pron\')">← 发音训练</a> · '+f.g.t+' · 第 '+(idx+1)+' 课</div>';
+  if(guest && !l.open){
+    return h+'<div class="pron-lockbox"><b>这一课登录后解锁</b>游客可以免费试看第 1 课《元音（一）：a e i》，其余课程登录后开放，学习进度会自动保存。<br><br><button class="btn grad" onclick="_wbLandingToLogin()">登录解锁 →</button> <button class="btn ol" onclick="goPronLesson(\'L1\')">先看第 1 课</button></div>';
+  }
+  var done=!!PRON_DONE[l.id];
+  h+='<div class="pron-lhead"><h2>'+l.n+'</h2><span class="meta">'+(l.dyn?'动态题面':'口型视频')+' '+l.d+(l.open?' · 游客可试看':'')+'</span></div>';
+  if(isL1){
+    h+=pronVFrameHTML('')
+      +'<div class="pron-vcap">▲ 第 1 课真视频（整课 v2 定版 · 61 秒）· 视频经签名链接限时下发、站内播放带四角轻水印（漂移浮层）。</div>'
+      +'<div class="pron-segs"><span class="sl">分段</span>'
+      +[['引导',0],['a',5],['e',20],['i',35],['e · i 对比',50],['连读',57]]
+        .map(function(s){ return '<button class="pron-seg" onclick="pronSeek('+s[1]+')">'+s[0]+'<small>'+Math.floor(s[1]/60)+':'+('0'+(s[1]%60)).slice(-2)+'</small></button>'; }).join('')
+      +'</div>'
+      +'<div class="pron-cols">'
+      +'<div class="pron-card"><h3>口型要点</h3>'
+      +[['a','<b>两指宽大开口</b>，嘴唇自然张开不圆，舌平放、下颌下沉——比汉语「啊」张得更大。'],
+         ['e','<b>一指宽，嘴角微展</b>，是纯元音，没有汉语「诶」的 ei 滑音尾巴。'],
+         ['i','<b>唇间近一条线，微笑横展</b>，舌尖轻抵下齿，舌位比汉语「衣」更靠前。']]
+        .map(function(k){return '<div class="pron-kpt"><div class="kb">'+k[0]+'</div><p>'+k[1]+'</p></div>';}).join('')
+      +'<p style="font-size:12px;color:#A8A29E;line-height:1.7;margin:10px 0 0">舌头位置看不见，照视频里的舌位图在嘴里找位置。</p></div>'
+      +'<div class="pron-card"><h3>例词 · 点喇叭听发音</h3><div class="pron-wchips">'
+      +[['casa','房子'],['mesa','桌子'],['niña','女孩']]
+        .map(function(w){return '<span class="pron-wchip">'+w[0]+' <small>'+w[1]+'</small><span class="sp" title="播放发音" onclick="pronSpeakWord(\''+w[0]+'\',this)">'+icf('speaker-high-volume')+'</span></span>';}).join('')
+      +'</div><p style="font-size:12px;color:#A8A29E;line-height:1.7;margin:13px 0 0">例词都从单词卡真词库里选，学完这一课就进单词卡复习。跟读只打音节＋整词，不打孤立单音。</p></div>'
+      +'</div>'
+      +'<div class="pron-acts">'
+      +'<button class="btn grad" onclick="go(\'shadow\')">'+icf('microphone')+'跟读打分 · 读给我听</button>'
+      +'<button class="btn ol" onclick="document.getElementById(\'pronQuiz\').scrollIntoView({behavior:\'smooth\'})">'+icf('speaker-high-volume')+'听辨练习</button>'
+      +(done
+        ? '<button class="btn" style="background:#EAF7EE;color:#15803D;border:1px solid #BFE6CC" onclick="pronToggleDone(\''+l.id+'\')">✓ 已打卡完成（点按取消）</button>'
+        : '<button class="btn ol" onclick="pronToggleDone(\''+l.id+'\')">学完打卡</button>')
+      +'</div>'
+      +'<div class="pron-card pron-quiz" id="pronQuiz"><h3>听辨小练 · 这一课的耳朵关</h3>'
+      +'<p style="font-size:13.5px;color:#57534E;line-height:1.7;margin:0">本课共 3 题（e / i 对立 2 题＋单音三选 1 题），软提示给薄弱点，不锁后面的课。<br><span style="color:#A8A29E;font-size:12.5px">听辨音频正在制作中，做好即在本课开放；先看完视频、跟读例词，就是这一课的完整闭环。</span></p></div>';
+  } else if(l.dyn){
+    h+='<div class="pron-vframe"><div class="soon"><b>本课排产中</b><span>听辨课是动态题面（不拍口型片），按定稿脚本逐课推进</span></div><div class="dur">--:--</div></div>'
+      +'<div class="pron-vcap">▲ 本课题面位（尚未排产；第 1 课已上线，可先学第 1 课）</div>'
+      +'<div class="pron-card" style="margin-top:16px"><h3>本课安排</h3><p style="font-size:13.5px;color:#57534E;line-height:1.7;margin:0">题面说明 → 8–12 题听辨（每题播 2 遍、揭晓后慢速重播 1 遍）→ 小结。错题会标出对应课号，给「回看第 X 课」跳转。内容按《课时脚本设计-定稿》制作，不提前放占位题。</p></div>';
+  } else {
+    h+='<div class="pron-vframe"><div class="soon"><b>本课排产中</b><span>视频按发音生产线逐课推进，做好一课上一课</span></div><div class="dur">--:--</div></div>'
+      +'<div class="pron-vcap">▲ 本课视频位（尚未排产；第 1 课已上线样课可点开试看）</div>'
+      +'<div class="pron-card" style="margin-top:16px"><h3>本课安排</h3><p style="font-size:13.5px;color:#57534E;line-height:1.7;margin:0">页面四件套：口型视频＋侧面舌位示意图＋文字讲解＋跟读打分（只打音节＋例词整词），学完联动单词卡读真词。内容按《课时脚本设计-定稿》制作，不提前放占位文案。</p></div>';
+  }
+  h+='<div class="pron-pn">'
+    +(prev
+      ? '<div class="pn" onclick="goPronLesson(\''+prev.id+'\')"><span>上一课</span><b>← '+prev.n+'</b></div>'
+      : '<div class="pn off"><span>上一课</span><b>已是第一课</b></div>')
+    +(next
+      ? '<div class="pn next" onclick="goPronLesson(\''+next.id+'\')"><span>下一课'+(guest?' · 登录解锁':'')+'</span><b>'+next.n+' →</b></div>'
+      : '<div class="pn next off"><span>下一课</span><b>已是最后一课</b></div>')
+    +'</div>';
+  return h;
+}
+/* 渲染后钩子（沿 refine 包 _origRenderMain 同式）：pron 两页渲染后接线签名播放与水印 */
+if(typeof renderMain==='function' && !window.__pronHooked){
+  window.__pronHooked=true;
+  var _pronRM=renderMain;
+  renderMain=function(){ var r=_pronRM.apply(this,arguments); try{ pronWireMedia(); }catch(e){} return r; };
+}
+</script>
+
 </body>
 </html>
