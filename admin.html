@@ -1423,7 +1423,9 @@ const SEED={"words":[{"t":"basico","es":"hola","pos":"interj.","zh":"你好","ex
 </script>
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/2.27.1/cloudbase.full.js"></script>
 <script>var VDATA=[];</script>
-<script src="vdata_dele.js" defer onload="if(typeof renderWords==='function')try{renderWords();}catch(e){}"></script>
+<!-- 词统一批1「种子收口」（甲）：种子词不再读仓内 vdata_dele.js 文件片，改由
+     _ensureSeedWords() 拉正本四包 vocab_a1–b2＋种子清单 seed_manifest 过滤灌入 VDATA；
+     成员与文件片 2,141 词逐词一致，seed::<es> 掌握度键全命中。文件暂不删（回退口）。 -->
 <script>
 const SIELE_CLOUDBASE_CONFIG={
   env:"siele-prod-d2g15w3ug65796f47",
@@ -3298,6 +3300,82 @@ async function loadLearnerDash(){
 // ================= 单词管理 =================
 const W={kw:'',lvl:'all',cat:'all',mas:'all',page:1,size:20,sel:new Set(),view:'user'};
 const CATNAMES={basico:'基础',intermedio:'进阶',avanzado:'高级',general:'通用'};
+/* ===== 词统一批1「种子收口」：种子词改读正本过滤视图 =====
+   清单 seed_manifest（2,141 个 es＋source=dele-docx）入 content_bundles；
+   本加载器拉正本四包＋清单，按清单序过滤正本记录灌入 VDATA（级别/释义/例句全随正本）。
+   校验口径同主站词汇小包（结构/计数/FNV-1a 指纹），任一包不过整批拒用；
+   拉不到或校验不过 → 单词页出错误＋重试，不静默回落仓内文件片（回退走发版回滚）。 */
+var _seedState='idle'; /* idle|loading|ready|error */
+var _seedErr='';
+function _seedFnv1a(s){ var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
+function _seedValidateVocab(p,lvl,count){
+  if(!p||typeof p!=='object'||Array.isArray(p)) return false;
+  var m=p.meta;
+  if(!m||m.schemaVersion!==1||m.kind!=='vocab'||m.level!==lvl) return false;
+  if(!m.counts||m.counts['vocab_'+lvl.toLowerCase()+'_items']!==count) return false;
+  if(!Array.isArray(p.bank)||p.bank.length!==count) return false;
+  if(typeof m.sourceHash!=='string'||!m.sourceHash) return false;
+  var body={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)&&k!=='meta') body[k]=p[k]; }
+  return _seedFnv1a(JSON.stringify(body))===m.sourceHash;
+}
+function _seedValidateManifest(p){
+  if(!p||typeof p!=='object'||Array.isArray(p)) return false;
+  var m=p.meta;
+  if(!m||m.schemaVersion!==1||m.kind!=='seed_manifest') return false;
+  if(!m.counts||m.counts.seed_manifest_items!==2141) return false;
+  if(!Array.isArray(p.items)||p.items.length!==2141) return false;
+  if(typeof m.sourceHash!=='string'||!m.sourceHash) return false;
+  var body={}; for(var k in p){ if(Object.prototype.hasOwnProperty.call(p,k)&&k!=='meta') body[k]=p[k]; }
+  if(_seedFnv1a(JSON.stringify(body))!==m.sourceHash) return false;
+  var seen={};
+  for(var i=0;i<p.items.length;i++){
+    var it=p.items[i];
+    if(!it||!it.es||it.source!=='dele-docx'||seen[it.es]) return false;
+    seen[it.es]=1;
+  }
+  return true;
+}
+async function _ensureSeedWords(){
+  if(_seedState==='loading'||_seedState==='ready') return;
+  var ses=(typeof cloudSession==='function')?cloudSession():null;
+  if(!ses||!ses.sessionToken) return; /* 未登录不拉，登录后进单词页再触发 */
+  _seedState='loading'; _seedErr='';
+  try{
+    var specs=[['vocab_a1','A1',595],['vocab_a2','A2',1220],['vocab_b1','B1',1800],['vocab_b2','B2',1200]];
+    var jobs=specs.map(function(sp){ return callSieleAuth({action:'getDataBundle',sessionToken:ses.sessionToken,key:sp[0]}); });
+    jobs.push(callSieleAuth({action:'getDataBundle',sessionToken:ses.sessionToken,key:'seed_manifest'}));
+    var res=await Promise.all(jobs);
+    var canon={};
+    for(var i=0;i<specs.length;i++){
+      var r=res[i];
+      if(!r||!r.ok) throw new Error(specs[i][0]+' 拉取失败'+(r&&r.code?'（'+r.code+'）':''));
+      var pkg=JSON.parse(r.data);
+      if(!_seedValidateVocab(pkg,specs[i][1],specs[i][2])) throw new Error(specs[i][0]+' 校验不过');
+      pkg.bank.forEach(function(v){ if(v&&v.es&&!canon[v.es]) canon[v.es]=v; });
+    }
+    var mr=res[4];
+    if(!mr||!mr.ok) throw new Error('seed_manifest 拉取失败'+(mr&&mr.code?'（'+mr.code+'）':''));
+    var man=JSON.parse(mr.data);
+    if(!_seedValidateManifest(man)) throw new Error('seed_manifest 校验不过');
+    var out=[];
+    for(var j=0;j<man.items.length;j++){
+      var rec=canon[man.items[j].es];
+      if(!rec) throw new Error('清单词不在正本：'+man.items[j].es);
+      var copy={}; for(var k2 in rec){ if(Object.prototype.hasOwnProperty.call(rec,k2)) copy[k2]=rec[k2]; }
+      copy.source='dele-docx';
+      out.push(copy);
+    }
+    VDATA.length=0;
+    out.forEach(function(v){ VDATA.push(v); });
+    _seedState='ready';
+  }catch(e){
+    _seedState='error';
+    _seedErr=(e&&e.message)||String(e||'种子词加载失败');
+    try{console.warn('[admin] 种子词加载失败：',_seedErr);}catch(_){}
+  }
+  if(typeof renderWords==='function'){ try{renderWords();}catch(_){} }
+}
+window._seedRetry=function(){ if(_seedState==='error'){ _seedState='idle'; _ensureSeedWords(); } };
 // 虚拟合并：把用户词（DB.words，可编辑）和种子词（VDATA，只读 + 可标记掌握度）合并到一个统一列表
 function wMergedSource(){
   var out = [];
@@ -3361,6 +3439,7 @@ function renderWords(){
   var tabs=document.querySelectorAll('#wTabs .tabbtn');
   tabs.forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view')===(W.view||'user')); });
   var view=W.view||'user';
+  _ensureSeedWords(); /* 词统一批1：种子词按需拉取（幂等，未登录自动跳过） */
   // 在「按等级」视图下隐藏「全部等级」下拉（按 lvl 排序分组）
   var lvlSel=document.getElementById('wLvlSel');
   if(lvlSel) lvlSel.style.display = (view==='lvl') ? 'none' : '';
@@ -3389,7 +3468,11 @@ function renderWords(){
         '<td data-l="来源"><span class="bdg '+(isSeed?'seed':'user')+'" style="font-size:10px">'+(isSeed?'种子':'用户')+'</span></td>'+
         '<td data-l="操作">'+rowActions+'</td></tr>';
     }).join('')
-    :'<tr><td colspan="8"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>没有符合条件的单词</div></td></tr>')+'</tbody>';
+    :(view!=='user'&&_seedState==='error'
+      ?'<tr><td colspan="8"><div class="empty">种子词加载失败：'+esc(_seedErr)+'<br><button class="btn xs" onclick="_seedRetry()">重试</button></div></td></tr>'
+      :view!=='user'&&_seedState!=='ready'
+      ?'<tr><td colspan="8"><div class="empty">种子词加载中…</div></td></tr>'
+      :'<tr><td colspan="8"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>没有符合条件的单词</div></td></tr>'))+'</tbody>';
   renderPgn($('wPgn'),pgInfo.total,pgInfo.pages,W,'wJump');
   $('wBatchDel').classList.toggle('hide',!(view==='user' && W.sel.size));
   $('wBatchDel').textContent='🗑 删除选中('+W.sel.size+')';
@@ -3928,6 +4011,79 @@ function mergeById(localArr,remoteArr,trash){
   (remoteArr||[]).forEach(rx=>{const lx=map[rx.id];if(!lx||(rx.updatedAt||0)>(lx.updatedAt||0))map[rx.id]=rx;});
   return Object.values(map).filter(x=>!(trash[x.id]&&trash[x.id]>=(x.updatedAt||0)));
 }
+
+/* 同步竞态修复（内容感知 wb 仲裁）：wbSnap 是 ST 全量拷贝，空壳也带大量默认字段，
+   不能用「对象非空/时间戳更新」判断有无学习进度。只认进度、成绩、错题、删除墓碑、
+   重置水线等实质内容；纯偏好/待办在采纳云端时单独保留（见 wbAdoptRemoteWb）。 */
+function wbHasSubstance(data){
+  if(!data||typeof data!=='object')return false;
+  const meaningful=(v)=>{
+    if(v===null||v===undefined||v===false)return false;
+    if(typeof v==='number')return Number.isFinite(v)&&v!==0;
+    if(typeof v==='string')return !!v.trim();
+    if(Array.isArray(v))return v.some(meaningful);
+    if(typeof v==='object')return Object.values(v).some(meaningful);
+    return !!v;
+  };
+  const fields=['pronDone','grammarDone','grammarDoneTs','errors','vocabErrorBank','conjErrorBank',
+    'dictationErrorBank','errorDeleted','vocabErrorBankDel','conjErrorBankDel','quizResults','quizResultsTs',
+    'quizHistory','quizOrderPos','quizAnsweredLog','refineQuizState','flashIdx',
+    'flashProgressByLevel','flashIdxByLevel','flashLastPositionTs','flashPraStats','flashPraIdx',
+    'flashPraIdxByLevel','flashPraIdxTs','flashReviewSession','vocabReviewCount','vocabReviewCount_A1',
+    'vocabReviewCount_A2','vocabReviewCount_B1','vocabReviewCount_B2','vocabReviewCount_all',
+    'vocabDictation','dictationLog','dictationPending','flashPronunciation','recentlyStudiedWords','flipRated',
+    'streak','totalStudy','checkIns','lastStudy','shadowScores','refineShadowScores','sieleOralScores',
+    'sieleOralScoresDel','sieleOralScoresTomb','writingScores','writingScoresDel','speakScores','speakScoresDel',
+    'readingProgress','deleProgress','sieleMockHistory','wexamLast','conjNotes','conjRecent','speakModelEssays',
+    'vocabMastery','flashMastery','vocabResetAt','flashPraResetAt','sieleOralScoresWipeAt'];
+  if(fields.some(k=>meaningful(data[k])))return true;
+  if(data.dailyTasks&&typeof data.dailyTasks==='object'&&Object.values(data.dailyTasks).some(dt=>Array.isArray(dt)&&dt.some(t=>t&&t.done)))return true;
+  if(data.refineQuizData&&meaningful(data.refineQuizData.quizzes))return true;
+  if(data.pomodoro&&Number(data.pomodoro.completed||0)>0)return true;
+  if(data.sieleOralProgress&&(Number(data.sieleOralProgress.tarea||0)>1||Number(data.sieleOralProgress.question||0)>0||meaningful(data.sieleOralProgress.byTarea)))return true;
+  if(data.sieleMock&&(data.sieleMock.on||meaningful(data.sieleMock.items)||meaningful(data.sieleMock.chosen)||Number(data.sieleMock.created||0)>0))return true;
+  if(data.dash&&(Number(data.dash.vocabLearned||0)>0||Number(data.dash.vocabMastered||0)>0||Number(data.dash.grammarDone||0)>0||Number(data.dash.quizDone||0)>0))return true;
+  return Object.keys(data).some(k=>k.indexOf('writing_')===0&&typeof data[k]==='string'&&!!data[k].trim());
+}
+function wbAdoptRemoteWb(localWb,remoteWb){
+  const local=(localWb&&localWb.data)||{};
+  const data=JSON.parse(JSON.stringify((remoteWb&&remoteWb.data)||{}));
+  /* 本地虽无学习进度，刚设的偏好/计划不应因采纳云端进度而丢失：带 Ts 的按 Ts，
+     无 Ts 的偏好只在本地为非默认/非空时覆盖；待办按文本并集。 */
+  [['examDate','examDateTs'],['examType','examTypeTs'],['targetLevel','targetLevelTs'],
+   ['weeklyPlan','weeklyPlanTs'],['weeklyGoals','weeklyGoalsTs']].forEach(([k,tk])=>{
+    if(local[k]!==undefined&&local[k]!==null&&local[k]!==''&&(Number(local[tk]||0)>Number(data[tk]||0)||data[k]===undefined||data[k]===null||data[k]==='')){
+      data[k]=local[k]; if(local[tk])data[tk]=local[tk];
+    }
+  });
+  if(local.globalAccent&&local.globalAccent!=='la')data.globalAccent=local.globalAccent;
+  if(local.accentOverride&&typeof local.accentOverride==='object'&&Object.keys(local.accentOverride).length){
+    data.accentOverride=Object.assign({},data.accentOverride||{},local.accentOverride);
+  }
+  if(Array.isArray(local.dashQuick)&&local.dashQuick.length&&(Number(local.dashQuickTs||0)>Number(data.dashQuickTs||0)||!Array.isArray(data.dashQuick)||!data.dashQuick.length)){
+    data.dashQuick=local.dashQuick.slice(0,6); if(local.dashQuickTs)data.dashQuickTs=local.dashQuickTs;
+  }
+  if(local.flashMode)data.flashMode=local.flashMode;
+  if(local.plannerStart)data.plannerStart=local.plannerStart;
+  if(Array.isArray(local.tasks)&&local.tasks.length){
+    const seen={}; data.tasks=Array.isArray(data.tasks)?data.tasks:[];
+    data.tasks.forEach(t=>{if(t&&t.text)seen[t.text]=t;});
+    local.tasks.forEach(t=>{if(!t||!t.text)return; if(!seen[t.text]){data.tasks.push(t);seen[t.text]=t;}else if(t.done)seen[t.text].done=true;});
+  }
+  if(local.dailyTodos&&typeof local.dailyTodos==='object'&&!Array.isArray(local.dailyTodos)){
+    if(!data.dailyTodos||typeof data.dailyTodos!=='object'||Array.isArray(data.dailyTodos))data.dailyTodos={};
+    Object.keys(local.dailyTodos).forEach(dt=>{
+      if(!Array.isArray(data.dailyTodos[dt]))data.dailyTodos[dt]=[];
+      const seen={}; data.dailyTodos[dt].forEach(t=>{if(t&&t.text)seen[t.text]=t;});
+      (local.dailyTodos[dt]||[]).forEach(t=>{if(!t||!t.text)return; if(!seen[t.text]){data.dailyTodos[dt].push(t);seen[t.text]=t;}else if(t.done)seen[t.text].done=true;});
+    });
+  }
+  if(Array.isArray(local.dailyTodoDates)&&local.dailyTodoDates.length){
+    data.dailyTodoDates=Array.from(new Set([].concat(data.dailyTodoDates||[],local.dailyTodoDates))).sort();
+  }
+  return {ts:Math.max(Number((remoteWb&&remoteWb.ts)||0),Number((localWb&&localWb.ts)||0)),data};
+}
+
 function mergeData(db,remote){
   /* v94.15: 全局重置水线——云端 resetEpoch 新于本地 floor ⇒ 清空词库掌握度并推进 floor，
      晚到设备/后台也无法复活旧进度；与主站 mergeData 顶层检查对称 */
@@ -3969,7 +4125,18 @@ function mergeData(db,remote){
   db.reviews=mergeById(db.reviews,(remote.reviews||[]),trash);
   db.plans=mergeById(db.plans,(remote.plans||[]),trash);
   if(remote.settings&&remote.ts>(db.meta.lastSync||0))db.settings=Object.assign({},db.settings,remote.settings);
-  if(remote.wb&&(!db.wb||((remote.wb.ts||0)>(db.wb.ts||0))))db.wb=remote.wb;
+  if(remote.wb){
+    const localHas=wbHasSubstance(db.wb&&db.wb.data);
+    const remoteHas=wbHasSubstance(remote.wb.data);
+    if(remoteHas&&!localHas){
+      /* 全新设备空壳即使刚盖新时间戳也不得冲写云端进度：内容感知采纳云端。 */
+      db.wb=wbAdoptRemoteWb(db.wb,remote.wb);
+    }else if(localHas&&!remoteHas){
+      /* 云端空壳同理不得覆盖本地实质进度，随后 push 会把本地内容恢复到云端。 */
+    }else if(!db.wb||((remote.wb.ts||0)>(db.wb.ts||0))){
+      db.wb=remote.wb;
+    }
+  }
   if(remote.quizzes){db.quizzes=mergeQuizzes(db.quizzes||{version:1,quizzes:{}},remote.quizzes);saveQuizDataToLocal(db.quizzes);}
 }
 
