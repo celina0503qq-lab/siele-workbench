@@ -3825,7 +3825,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99-20261210171927';
+window.swVer = 'v99.1-20261210183451';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6473,6 +6473,9 @@ function skipDictation(){
   if(!ST.dictationErrorBank)ST.dictationErrorBank=[];
   ST.dictationErrorBank.push({es:w.es,zh:w.zh||'',userAnswer:'__skip__',correctAnswer:w.es,ts:Date.now()});
   if(ST.dictationErrorBank.length>200)ST.dictationErrorBank.splice(0,ST.dictationErrorBank.length-200);
+  // 评分观察项2修复：跳过与答错同口径发 vocab_review 事件（correct:false，函数侧计 0 分），
+  // 使服务端流水与本地 wrong 统计对齐——旧实现只写本地不发事件（评分审计附带观察）。
+  try{ if(window._seReport) _seReport('vocab_review',{itemId:w.es, level:w.lvl||'', result:{correct:false, mode:'dictation'}}); }catch(e){}
   save();
   _dictationState.idx++;
   document.getElementById('dictOverlay')?.remove();
@@ -6503,56 +6506,110 @@ function finishDictation(){
 }
 
 // ===== POMODORO =====
+/* 评分观察项1修复（番茄钟完成判定纯客户端）：旧实现 setInterval 每秒 remaining--
+   递减、remaining<=0 即判完成——把 remaining 改短（如改本地数据为 2）2 秒即完成
+   一颗、totalStudy +25（评分审计 2026-12-10 复现）。新实现改真实流逝时间校验：
+   段长只由 mode 决定（work 1500s / break 300s，不采信任何存量段长字段）；
+   流逝 = base（暂停前已累计秒）+ 本次运行 (Date.now()-runAt)/1000（时钟回拨或
+   runAt 被伪造到未来时本次流逝按 0 计）；remaining 降为派生展示值，每次渲染/
+   保存前由 _pomoSync() 回写，单独篡改 remaining 不再影响判定；完成只在真实
+   流逝 >= 段长时触发一次，切后台回来按墙钟补判。固有上限：completed/totalStudy
+   本体仍是客户端断言数据（可直接改值），但番茄不发计分事件、不进排行榜
+   （排行榜由函数按事件流复算），残余风险仅展示口径——函数侧参与对本项无必要。 */
 let _pomoTimer = null;
-function initPomodoro(){ updatePomoDisplay(); }
-function pomoToggle(){
-  if(ST.pomodoro.running){
-    ST.pomodoro.running = false; clearInterval(_pomoTimer);
-    document.getElementById('pomoStart').textContent = '▶ 继续';
+function _pomoDur(){ return ST.pomodoro.mode==='work' ? 25*60 : 5*60; }
+function _pomoElapsed(now){
+  var p=ST.pomodoro, e=(typeof p.base==='number'&&p.base>0)?p.base:0;
+  if(p.running && p.runAt){
+    var d=(now-p.runAt)/1000;
+    if(d>0) e+=d;
+  }
+  return e;
+}
+function _pomoSync(){
+  var p=ST.pomodoro, dur=_pomoDur();
+  var el=_pomoElapsed(Date.now());
+  if(el<0) el=0; if(el>dur) el=dur;
+  p.remaining=Math.ceil(dur-el);
+  return el;
+}
+function _pomoNewSeg(){
+  ST.pomodoro.base=0; ST.pomodoro.runAt=0; ST.pomodoro.remaining=_pomoDur();
+}
+function _pomoFinish(){
+  var p=ST.pomodoro;
+  clearInterval(_pomoTimer); _pomoTimer=null;
+  p.running=false; p.runAt=0; p.base=0;
+  if(p.mode==='work'){
+    p.completed++;
+    ST.totalStudy += 25;
+    updateStreak();
+    p.mode='break';
+    alert('¡Buen trabajo! 专注完成，休息5分钟。');
   } else {
-    ST.pomodoro.running = true;
+    p.mode='work';
+    alert('休息结束，继续专注！');
+  }
+  p.remaining=_pomoDur();
+  save();
+  var b=document.getElementById('pomoStart'); if(b) b.textContent='🍅 开始';
+  updatePomoDisplay();
+}
+function _pomoTick(){
+  if(_pomoSync()>=_pomoDur()){ _pomoFinish(); return; }
+  updatePomoDisplay();
+  save();
+}
+function initPomodoro(){
+  var p=ST.pomodoro;
+  /* 存量迁移：旧版 ST.pomodoro 无 base/runAt——按 remaining 近似还原已流逝
+     (base = 段长 - remaining, 钳制在 [0,段长])；旧版 running 态刷新后计时器
+     已死，统一落为暂停态，避免幽灵运行。 */
+  if(typeof p.base!=='number'){
+    var dur=_pomoDur();
+    var rem=(typeof p.remaining==='number')?p.remaining:dur;
+    p.base=Math.min(Math.max(dur-rem,0),dur);
+    p.runAt=0;
+    p.running=false;
+  }
+  _pomoSync();
+  updatePomoDisplay();
+}
+function pomoToggle(){
+  var p=ST.pomodoro;
+  if(p.running){
+    p.base=Math.min(_pomoElapsed(Date.now()),_pomoDur());
+    p.runAt=0; p.running=false;
+    clearInterval(_pomoTimer); _pomoTimer=null;
+    _pomoSync();
+    document.getElementById('pomoStart').textContent = '▶ 继续';
+    save();
+  } else {
+    if(typeof p.base!=='number') initPomodoro();
+    if(_pomoElapsed(Date.now())>=_pomoDur()) _pomoNewSeg();
+    p.runAt=Date.now(); p.running=true;
     document.getElementById('pomoStart').textContent = '⏸ 暂停';
-    _pomoTimer = setInterval(() => {
-      ST.pomodoro.remaining--;
-      if(ST.pomodoro.remaining <= 0){
-        clearInterval(_pomoTimer);
-        ST.pomodoro.running = false;
-        if(ST.pomodoro.mode === 'work'){
-          ST.pomodoro.completed++;
-          ST.totalStudy += 25;
-          updateStreak();
-          ST.pomodoro.mode = 'break';
-          ST.pomodoro.remaining = 5*60;
-          alert('¡Buen trabajo! 专注完成，休息5分钟。');
-        } else {
-          ST.pomodoro.mode = 'work';
-          ST.pomodoro.remaining = 25*60;
-          alert('休息结束，继续专注！');
-        }
-        save();
-        document.getElementById('pomoStart').textContent = '🍅 开始';
-      }
-      updatePomoDisplay();
-      save();
-    }, 1000);
+    _pomoTimer = setInterval(_pomoTick, 500);
+    _pomoTick();
   }
 }
 function pomoReset(){
-  clearInterval(_pomoTimer);
+  clearInterval(_pomoTimer); _pomoTimer=null;
   ST.pomodoro.running = false;
-  ST.pomodoro.remaining = ST.pomodoro.mode === 'work' ? 25*60 : 5*60;
+  _pomoNewSeg();
   save(); updatePomoDisplay();
   document.getElementById('pomoStart').textContent = '🍅 开始';
 }
 function pomoSwitch(){
-  clearInterval(_pomoTimer);
+  clearInterval(_pomoTimer); _pomoTimer=null;
   ST.pomodoro.running = false;
   ST.pomodoro.mode = ST.pomodoro.mode === 'work' ? 'break' : 'work';
-  ST.pomodoro.remaining = ST.pomodoro.mode === 'work' ? 25*60 : 5*60;
+  _pomoNewSeg();
   save(); updatePomoDisplay();
   document.getElementById('pomoStart').textContent = '🍅 开始';
 }
 function updatePomoDisplay(){
+  if(typeof ST.pomodoro.base==='number') _pomoSync();
   const m = Math.floor(ST.pomodoro.remaining/60);
   const s = ST.pomodoro.remaining%60;
   const tEl = document.getElementById('pomoTime');
@@ -15502,21 +15559,29 @@ function _sieleMockBar(){ // 激活中：吸顶进度横条
     +'</div>';
 }
 function _sieleMockReportHtml(flat){
-  var rows='',sum=0,cnt=0;
+  /* 评分观察项3修复：①未作答步计 0（分母=全部计分步，不再只按已答步算）；
+     ②T4 话题选择步（t4pair）是选题导航步、不是作答步——只展示不计分，
+     消除其三问均分与三个子问步的双计权（旧口径实测均分 68，正确口径 65）。 */
+  var rows='',sum=0,cnt=0,totalSteps=0;
   var _chosen = (ST.sieleMock && ST.sieleMock.chosen) || {};
   flat.forEach(function(s,i){
     var _sid = s.id || _chosen[i] || '';
-    var sc=_sieleMockStepScore(s,_sid);
     var b=getSieleOralBank()[s.t]||[];
     var q=null; for(var j=0;j<b.length;j++){ if(b[j].id===_sid){ q=b[j]; break; } }
     var name=q?(q.esTitle||q.title||q.id):(_sid||'（未选择）');
+    if(s.t4pair){
+      rows+='<tr><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px;color:#64748b;white-space:nowrap">T4·选题</td><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px">'+esc(String(name).slice(0,34))+'</td><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px;color:#94a3b8">已选择（不计分）</td></tr>';
+      return;
+    }
+    totalSteps++;
+    var sc=_sieleMockStepScore(s,_sid);
     if(sc!=null){ sum+=sc; cnt++; }
-    rows+='<tr><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px;color:#64748b;white-space:nowrap">T'+s.t+(s.sub!=null?('·问'+(s.sub+1)):'')+'</td><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px">'+esc(String(name).slice(0,34))+'</td><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px;font-weight:700;color:'+(sc>=75?'#16a34a':(sc!=null?'#d97706':'#94a3b8'))+'">'+(sc!=null?sc+' 分':'未作答')+'</td></tr>';
+    rows+='<tr><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px;color:#64748b;white-space:nowrap">T'+s.t+(s.sub!=null?('·问'+(s.sub+1)):'')+'</td><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px">'+esc(String(name).slice(0,34))+'</td><td style="padding:4px 6px;border-bottom:1px solid #eef2f7;font-size:11px;font-weight:700;color:'+(sc>=75?'#16a34a':(sc!=null?'#d97706':'#94a3b8'))+'">'+(sc!=null?sc+' 分':'未作答（计 0）')+'</td></tr>';
   });
-  var avg=cnt?Math.round(sum/cnt):0;
+  var avg=totalSteps?Math.round(sum/totalSteps):0;
   var verdict=avg>=85?'优秀：已达 SIELE 高分段表现，注意保持流利度与连接词多样性。':avg>=70?'良好：整体完成度高，可在要点覆盖与细节展开上再进一步。':avg>=55?'中等：建议针对薄弱 Tarea 回到训练模式专项练习后再次模考。':'起步阶段：先在训练模式熟悉各任务题型与节奏，再来挑战全真模拟。';
   return '<div class="t45ui" style="border:2px solid #16a34a;border-radius:12px;padding:10px 12px;margin:8px 0;background:#f0fdf4">'
-    +'<div style="display:flex;gap:9px;align-items:baseline;flex-wrap:wrap"><b style="font-size:13px;color:#16a34a">🎯 模拟考报告</b><span style="font-size:20px;font-weight:800;color:#065f46">'+avg+'</span><span class="sub" style="font-size:11px;color:#475569">均分（'+cnt+'/'+flat.length+' 步已作答）</span></div>'
+    +'<div style="display:flex;gap:9px;align-items:baseline;flex-wrap:wrap"><b style="font-size:13px;color:#16a34a">🎯 模拟考报告</b><span style="font-size:20px;font-weight:800;color:#065f46">'+avg+'</span><span class="sub" style="font-size:11px;color:#475569">均分（'+cnt+'/'+totalSteps+' 步已作答）</span></div>'
     +'<table style="width:100%;border-collapse:collapse;margin-top:6px">'+rows+'</table>'
     +'<div class="sub" style="font-size:11px;color:#334155;margin-top:6px">'+verdict+'</div>'
     +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:5px 14px" onclick="_sieleMockExit()">结束并退出</button><button class="btn sm ol" onclick="_sieleMockStartRandom()">再抽一卷</button></div>'
@@ -15530,19 +15595,22 @@ function _sieleMockSaveHistory(flat){
     var m=ST.sieleMock||{}; if(!m.created || !flat || !flat.length) return;
     ST.sieleMockHistory=ST.sieleMockHistory||[];
     for(var x=0;x<ST.sieleMockHistory.length;x++){ if(ST.sieleMockHistory[x].created===m.created) return; }
-    var rows=[],sum=0,cnt=0,byT={};
+    var rows=[],sum=0,cnt=0,totalSteps=0,byT={};
     var _chosen=(m&&m.chosen)||{};
     flat.forEach(function(s,i){
       var _sid=s.id || _chosen[i] || '';
-      var sc=_sieleMockStepScore(s,_sid);
       var b=getSieleOralBank()[s.t]||[], q=null;
       for(var j=0;j<b.length;j++){ if(b[j].id===_sid){ q=b[j]; break; } }
       var name=q?(q.esTitle||q.title||q.id):(_sid||'（未选择）');
-      if(sc!=null){ sum+=sc; cnt++; (byT[s.t]=byT[s.t]||[]).push(sc); }
+      if(s.t4pair){ rows.push({t:s.t, sub:null, id:_sid, name:String(name).slice(0,40), score:null, t4pair:true}); return; } /* 选题步不计分（观察项3） */
+      totalSteps++;
+      var sc=_sieleMockStepScore(s,_sid);
+      if(sc!=null){ sum+=sc; cnt++; }
+      (byT[s.t]=byT[s.t]||[]).push(sc!=null?sc:0); /* 未作答计 0（观察项3） */
       rows.push({t:s.t, sub:(s.sub!=null?s.sub:null), id:_sid, name:String(name).slice(0,40), score:sc});
     });
     var byAvg={}; Object.keys(byT).forEach(function(k){ var a=byT[k]; byAvg[k]=Math.round(a.reduce(function(p,c){return p+c;},0)/a.length); });
-    ST.sieleMockHistory.push({created:m.created, ts:m.created, tag:m.tag||'random', date:todayStr(), avg:(cnt?Math.round(sum/cnt):0), done:cnt, total:flat.length, byTarea:byAvg, steps:rows});
+    ST.sieleMockHistory.push({created:m.created, ts:m.created, tag:m.tag||'random', date:todayStr(), avg:(totalSteps?Math.round(sum/totalSteps):0), done:cnt, total:totalSteps, byTarea:byAvg, steps:rows});
     if(ST.sieleMockHistory.length>20) ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);
     save();
     try{ console.log('[mock] 回忆库已收录，累计', ST.sieleMockHistory.length, '次'); }catch(e){}
