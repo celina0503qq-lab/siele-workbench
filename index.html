@@ -3968,7 +3968,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.2-20261210201845';
+window.swVer = 'v99.2-20261210202301';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -21947,9 +21947,10 @@ window._deleCloudCall = function(action, params){
     setTimeout(function(){
       if (window._deleCloudPending[reqId]) {
         delete window._deleCloudPending[reqId];
-        reject(new Error('云同步请求超时'));
+        var _te = new Error('云同步请求超时'); _te.code = 'BRIDGE_TIMEOUT';
+        reject(_te);
       }
-    }, 20000);
+    }, action === 'getMediaUrls' ? 90000 : 45000); /* v99.2 桥超时分级：签名类 90s 与 SDK 对齐、普通 45s（原固定 20s 开页洪峰下误掐签名） */
     window._deleCloudBridgeInit();
     window._delePostToBridge({type:'siele-learning-request', reqId: reqId, action: action, params: params || {}});
   });
@@ -25661,20 +25662,42 @@ window.addEventListener('DOMContentLoaded', () => {
     if(!want.length) return Promise.resolve(result);
     var chunks = [];
     for(var i = 0; i < want.length; i += 50) chunks.push(want.slice(i, i + 50));
-    return Promise.all(chunks.map(_signChunk)).then(function(){
-      want.forEach(function(fid){ var c = _cache[fid]; if(c) result[fid] = c.url; });
-      return result;
-    });
+    /* v99.2 签名瞬时失败自动重试：桥超时/网络类错误退避 1.5s/4s 共 3 次尝试；
+       MEDIA_SIGN_DISABLED 与业务拒签（denied 逐条、resp.ok 缺 url）不重试 */
+    var TRANSIENT = { BRIDGE_TIMEOUT:1, NET_CLIENT_ERROR:1, BRIDGE_ERROR:1, MEDIA_SIGN_FAILED:1 };
+    var BACKOFF = [1500, 4000];
+    function attempt(n){
+      return Promise.all(chunks.map(_signChunk)).then(function(){
+        want.forEach(function(fid){ var c = _cache[fid]; if(c) result[fid] = c.url; });
+        return result;
+      }).catch(function(e){
+        var code = e && (e.code || e.message);
+        if(n < BACKOFF.length && TRANSIENT[code]){
+          return new Promise(function(r){ setTimeout(r, BACKOFF[n]); }).then(function(){ return attempt(n + 1); });
+        }
+        throw e;
+      });
+    }
+    return attempt(0);
   }
+  var _prefetchStarted = false;
   function prefetchC(){
-    if(_disabled || !hasSession()) return;
+    if(_disabled || !hasSession() || _prefetchStarted) return;
+    _prefetchStarted = true;
     try{
       var fids = [];
       ['es', 'la'].forEach(function(acc){
         var m = window.__TTS_MANIFEST && window.__TTS_MANIFEST[acc]; if(!m) return;
         Object.keys(m).forEach(function(k){ if(m[k] === 'c') fids.push(FILE_HEAD + 'audio/tts/' + acc + '/' + k + '.mp3'); });
       });
-      if(fids.length) sign(fids).catch(function(){});
+      /* v99.2 预签让路：50 件分片串行（原 6 路并行与开页洪峰抢桥），片间歇 800ms */
+      var chain = Promise.resolve();
+      for(var i = 0; i < fids.length; i += 50){
+        (function(chunk){
+          chain = chain.then(function(){ return sign(chunk).catch(function(){}); })
+            .then(function(){ return new Promise(function(r){ setTimeout(r, 800); }); });
+        })(fids.slice(i, i + 50));
+      }
     }catch(e){}
   }
 
@@ -25776,7 +25799,12 @@ window.addEventListener('DOMContentLoaded', () => {
     isDisabled: function(){ return _disabled; }, fileHead: FILE_HEAD, httpHead: HTTP_HEAD };
   window.__mediaWmAttach = attachWm;
   window.__mediaWmWatch = watchAudio;
-  window.addEventListener('load', function(){ setTimeout(prefetchC, 3500); setTimeout(hardenMedia, 1500); });
+  window.addEventListener('load', function(){
+    /* v99.2 预签延后到页面空闲（原 load 后 3.5s 正撞开页并发洪峰），无 idle 回调则 12s 兜底 */
+    if(window.requestIdleCallback) requestIdleCallback(function(){ prefetchC(); }, { timeout: 15000 });
+    else setTimeout(prefetchC, 12000);
+    setTimeout(hardenMedia, 1500);
+  });
   setInterval(hardenMedia, 4000);
 })();
 
@@ -31055,8 +31083,12 @@ function pronToggleDone(id){
   pronSaveDone(); renderMain();
 }
 /* ---- 签名播放接线：渲染后把签名链接写入 video/img，并挂四角水印 ---- */
-function pronVideoFail(show){
-  document.querySelectorAll('.pron-vframe .vfail').forEach(function(el){ el.style.display=show?'flex':'none'; });
+function pronVideoFail(show, code){
+  document.querySelectorAll('.pron-vframe .vfail').forEach(function(el){
+    el.style.display=show?'flex':'none';
+    var c=el.querySelector('.vfail-code');
+    if(c) c.textContent=(show&&code)?('（'+code+'）'):'';
+  });
 }
 function pronWireMedia(){
   try{
@@ -31072,8 +31104,8 @@ function pronWireMedia(){
     var vu=map && map[PRON_FID_VIDEO], pu=map && map[PRON_FID_POSTER];
     imgs.forEach(function(im){ if(pu) im.src=pu; });
     vids.forEach(function(v){ if(pu && !v.getAttribute('poster')) v.poster=pu; if(vu) v.src=vu; });
-    if(vids.length && !vu) pronVideoFail(true); else pronVideoFail(false);
-  }).catch(function(e){ pronVideoFail(true); });
+    if(vids.length && !vu) pronVideoFail(true,'MEDIA_DENIED'); else pronVideoFail(false);
+  }).catch(function(e){ pronVideoFail(true,(e&&(e.code||e.message))||'MEDIA_SIGN_FAILED'); });
 }
 function pronSeek(sec){
   var v=document.querySelector('video.pron-sign');
@@ -31085,7 +31117,7 @@ function pronVFrameHTML(extraCls){
   return '<div class="pron-vframe '+(extraCls||'')+'"><video class="pron-sign" controls preload="metadata" playsinline></video>'
     +'<div class="tag">签名播放 · 链接限时有效</div>'
     +'<div class="cap">正面口型 · 慢速示范＋常速 · 舌位图同步</div><div class="dur">01:01</div>'
-    +'<div class="vfail"><b>视频暂时无法加载</b><span>签名链接获取失败，点下方按钮重试；视频经限时签名下发，不提供永久直链。</span><button class="btn grad sm" onclick="pronWireMedia()">重新加载</button></div></div>';
+    +'<div class="vfail"><b>视频暂时无法加载</b><span>签名链接获取失败，点下方按钮重试；视频经限时签名下发，不提供永久直链。<small class="vfail-code"></small></span><button class="btn grad sm" onclick="pronWireMedia()">重新加载</button></div></div>';
 }
 function renderPron(){
   var guest=pronGuest();
