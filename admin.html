@@ -27,6 +27,20 @@
   });
 }catch(e){}})();
 </script>
+<script>
+/* 同步统一管线（2026-12-10）：admin 身份判定。
+   standalone=直接打开后台（顶层窗口），自身同步照常；
+   bridge=主站隐藏桥 iframe（?embed=bridge），panel=主站内可见后台面板（?embed=panel）；
+   内嵌两种身份一律抑制自动 syncNow，同步只归主站 index 一家（cloudSync），
+   本页只做桥转发与后台编辑，编辑落盘后通知父页合并上行。
+   无 embed 参数的内嵌（旧缓存主站）按 bridge 处理：父页在同步，抑制是安全侧。 */
+window.__sieleEmbedMode=(function(){try{
+  if(window.top===window.self)return 'standalone';
+  var m=new URLSearchParams(location.search).get('embed');
+  return (m==='panel'||m==='bridge')?m:'bridge';
+}catch(e){return 'standalone';}})();
+window.__sieleEmbeddedSyncOff=function(){return window.__sieleEmbedMode!=='standalone';};
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#C0392B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2864,7 +2878,7 @@ function enter(u,persist,profile){
   try{var cs=cloudSession();isAdmin=!!(cs&&(cs.role==='admin'||cs.role==='owner'));}catch(e){}
   document.querySelectorAll('.admin-only').forEach(function(el){el.classList.toggle('hide',!isAdmin);});
   /* v98.62：进后台先自动签发同步令牌（_ensureSyncToken 幂等），签好再静默同步，消除「令牌为空」误报源头 */
-  setTimeout(async()=>{ try{ if(window._ensureSyncToken) await window._ensureSyncToken(); }catch(e){} if(DB&&DB.syncCfg) syncNow(true); },600);
+  setTimeout(async()=>{ try{ if(window._ensureSyncToken) await window._ensureSyncToken(); }catch(e){} if(DB&&DB.syncCfg&&!window.__sieleEmbeddedSyncOff()) syncNow(true); },600); /* 统一管线：内嵌不自作主张同步 */
 }
 function doLogout(opts){
   const silent=opts&&opts.silent;
@@ -4012,7 +4026,7 @@ function serializeCloud(){
   return {v:1,ts:Date.now(),device:navigator.userAgent.slice(0,60),
     /* v94.15: 透传全局重置水线——admin push 不带此字段会把主站写进云端的 resetEpoch 抹掉 */
     resetEpoch:Number((DB.meta&&DB.meta.resetFloor)||0),
-    settings:DB.settings,seedW,seedQ,words,questions,reviews:DB.reviews,plans:DB.plans,trash:DB.trash,wb:DB.wb||null,quizzes:loadQuizData()};
+    settings:DB.settings,seedW,seedQ,words,questions,reviews:DB.reviews,plans:DB.plans,trash:DB.trash,wb:DB.wb||null,quizzes:loadQuizData(),dashQuick:(Array.isArray(DB.dashQuick)?DB.dashQuick.slice(0,6):null),dashQuickTs:(typeof DB.dashQuickTs==='number'?DB.dashQuickTs:0)}; /* 统一管线：与主站载荷同形，独立后台 push 不再抹 dashQuick */
 }
 function loadQuizData(){try{const raw=localStorage.getItem('swa_quiz_v1');return raw?JSON.parse(raw):{version:1,quizzes:{}};}catch(e){return{version:1,quizzes:{}};}}
 function saveQuizDataToLocal(data){try{localStorage.setItem('swa_quiz_v1',JSON.stringify(data));}catch(e){console.warn('saveQuizDataToLocal failed',e);}}
@@ -4160,6 +4174,11 @@ function mergeData(db,remote){
   db.reviews=mergeById(db.reviews,(remote.reviews||[]),trash);
   db.plans=mergeById(db.plans,(remote.plans||[]),trash);
   if(remote.settings&&remote.ts>(db.meta.lastSync||0))db.settings=Object.assign({},db.settings,remote.settings);
+  /* 统一管线：dashQuick 时间戳仲裁采纳（与主站 mergeData 同口径） */
+  try{
+    const _rqt=Number(remote.dashQuickTs||0),_lqt=Number(db.dashQuickTs||0);
+    if(Array.isArray(remote.dashQuick)&&(_rqt>_lqt||(!_rqt&&!_lqt))){db.dashQuick=remote.dashQuick.slice(0,6);if(_rqt>_lqt)db.dashQuickTs=_rqt;}
+  }catch(e){}
   if(remote.wb){
     const localHas=wbHasSubstance(db.wb&&db.wb.data);
     const remoteHas=wbHasSubstance(remote.wb.data);
@@ -4198,10 +4217,22 @@ function setSyncState(st,msg){
 function scheduleSync(){
   if(!DB||!DB.syncCfg)return;
   clearTimeout(syncTimer);
+  /* 统一管线：内嵌编辑落盘后通知父页（主站合并后台域并 cloudSync 上行），本页不跑第二引擎 */
+  if(window.__sieleEmbeddedSyncOff()){
+    syncTimer=setTimeout(()=>{ try{window.parent.postMessage({type:'siele-admin-db-saved',mode:window.__sieleEmbedMode},location.origin);}catch(e){} },4000);
+    return;
+  }
   syncTimer=setTimeout(()=>syncNow(true),4000);
 }
 async function syncNow(silent){
   if(!DB)return;
+  /* 统一管线：内嵌态手动「立即同步」转交主站 cloudSync（唯一引擎）；独立打开照常本页同步 */
+  if(window.__sieleEmbeddedSyncOff()){
+    try{window.parent.postMessage({type:'siele-admin-request-sync',mode:window.__sieleEmbedMode},location.origin);}catch(e){}
+    setSyncState('ok','已交主站统一同步 · 上次同步：'+fmtDT(DB.meta.lastSync));
+    if(!silent)toast('已交主站同步（统一管线）','info');
+    return;
+  }
   if(!DB.syncCfg){if(!silent){go('sync');toast('请先在下方配置云端存储','info');}return;}
   const cfg=DB.syncCfg,prov=PROVIDERS[cfg.provider];
   if(cfg.provider!=='cloudbase'){setSyncState('err','旧同步服务已下线，请在同步页改用腾讯云 CloudBase');if(!silent)go('sync');return;}
@@ -5216,6 +5247,7 @@ function updateSyncUI(){
   if(!DB)return;
   $('btnUnbind')&&$('btnUnbind').classList.toggle('hide',!DB.syncCfg);
   if(!DB.syncCfg)setSyncState('off');
+  else if(window.__sieleEmbeddedSyncOff())setSyncState('ok','主站统一同步 · 上次同步：'+fmtDT(DB.meta.lastSync));
   else if(syncState==='off')setSyncState('ok','上次同步：'+fmtDT(DB.meta.lastSync));
 }
 function renderSyncDetail(){
@@ -5337,9 +5369,12 @@ async function transferIn(code){
   dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)handleImportFile(f);});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
   // 定时轮询 + 页面可见时同步
-  setInterval(()=>{if(DB&&DB.syncCfg&&syncState!=='ing')syncNow(true);},120000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DB&&DB.syncCfg)syncNow(true);});
-  window.addEventListener('online',()=>{if(DB&&DB.syncCfg){toast('网络已恢复，正在同步…','info');syncNow(true);}});
+  /* 统一管线：内嵌态不挂自动同步触发器（轮询/可见/联网全归主站 cloudSync） */
+  if(!window.__sieleEmbeddedSyncOff()){
+    setInterval(()=>{if(DB&&DB.syncCfg&&syncState!=='ing')syncNow(true);},120000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DB&&DB.syncCfg)syncNow(true);});
+    window.addEventListener('online',()=>{if(DB&&DB.syncCfg){toast('网络已恢复，正在同步…','info');syncNow(true);}});
+  }
   // 主工作台登录框透传的云端凭据：仍由本页 doLogin 调用 CloudBase，成功后自动关闭 iframe 回到主工作台。
   window.addEventListener('message',function(ev){
     if(ev.origin!==location.origin||!ev.data)return;

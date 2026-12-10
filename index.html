@@ -3998,7 +3998,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.4-20261210212807';
+window.swVer = 'v99.5-20261210231653';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -21917,7 +21917,7 @@ window._deleCloudBridgeInit = function(){
   if (document.getElementById('wbAdminCloudBridge')) return;
   var ifr = document.createElement('iframe');
   ifr.id = 'wbAdminCloudBridge';
-  ifr.src = './admin.html';
+  ifr.src = './admin.html?embed=bridge'; /* 统一管线：隐藏桥身份 */
   ifr.style.cssText = 'display:none;width:0;height:0;border:0';
   ifr.onload = function(){
     window._deleCloudBridgeReady = true;
@@ -27014,7 +27014,7 @@ function serializeCloud(db){
     return {v:1,ts:Date.now(),device:'wb/'+navigator.userAgent.slice(0,50),dashQuick:(Array.isArray(db.dashQuick)?db.dashQuick.slice(0,6):null),dashQuickTs:(typeof db.dashQuickTs==='number'?db.dashQuickTs:0),
     /* v94.15: 全局重置水线随云端记录顶层上行——晚到设备 pull 时强制对齐，杜绝旧进度复活 */
     resetEpoch:(function(){try{return _vocabResetFloor();}catch(e){return Number(ST.vocabResetAt||0);}})(),
-    settings:db.settings,seedW:seedW,seedQ:seedQ,words:words,questions:questions,reviews:db.reviews,plans:db.plans,trash:db.trash,wb:db.wb||null};
+    settings:db.settings,seedW:seedW,seedQ:seedQ,words:words,questions:questions,reviews:db.reviews,plans:db.plans,trash:db.trash,wb:db.wb||null,quizzes:(function(){try{return (typeof RefineQuizDB!=='undefined')?RefineQuizDB.load():{version:1,quizzes:{}};}catch(e){return {version:1,quizzes:{}};}})()}; /* 统一管线：与后台载荷同形，主站 push 不再抹 quizzes */
 }
 function mergeById(la,ra,trash){
   var m={};la.forEach(function(x){m[x.id]=x;});
@@ -27059,6 +27059,10 @@ function mergeData(db,remote){
   db.questions=mergeById(db.questions,remote.questions||[],trash);
   db.reviews=mergeById(db.reviews,remote.reviews||[],trash);
   db.plans=mergeById(db.plans,remote.plans||[],trash);
+  /* 统一管线：settings 采纳与后台 mergeData 同口径（remote.ts 新于上次同步才采纳） */
+  if(remote.settings&&Number(remote.ts||0)>Number((db.meta&&db.meta.lastSync)||0))db.settings=Object.assign({},db.settings,remote.settings);
+  /* 统一管线：顶层 quizzes 域合并（独立后台/旧客户端写入；与 wb.refineQuizData 同语义） */
+  if(remote.quizzes&&remote.quizzes.quizzes&&typeof window._mergeRefineQuizData==='function')window._mergeRefineQuizData(remote.quizzes.quizzes);
   // wb 不再整体替换（会冲掉另一端错题/打卡/评分等），由调用方 mergeWbSnapshot 字段级合并
   if(remote.wb&&!db.wb)db.wb={ts:remote.wb.ts||0,data:{}};
 }
@@ -27629,6 +27633,40 @@ window._mergeFlashCursor = function(rm, floorTs){
   }catch(e){}
 };
 
+/* 统一管线：精炼笔记/答案历史合并抽为共用函数（wb.refineQuizData 与顶层 quizzes 同语义） */
+window._mergeRefineQuizData=function(rq){
+  if(!rq||typeof rq!=='object'||typeof RefineQuizDB==='undefined')return;
+  try{
+    var ldb=RefineQuizDB.load();
+    if(!ldb.quizzes)ldb.quizzes={};
+    Object.keys(rq).forEach(function(dt){
+      var rDate=rq[dt];
+      if(!rDate||typeof rDate!=='object')return;
+      if(!ldb.quizzes[dt])ldb.quizzes[dt]={};
+      Object.keys(rDate).forEach(function(lv){
+        var rEntry=rDate[lv]||{};
+        var lEntry=ldb.quizzes[dt][lv]||{attempts:[],notes:''};
+        if((rEntry.notes||'')&&((rEntry.notesTs||0)>(lEntry.notesTs||0)||!lEntry.notes)){
+          lEntry.notes=rEntry.notes;lEntry.notesTs=rEntry.notesTs||0;
+        }
+        if(Array.isArray(rEntry.attempts)&&rEntry.attempts.length){
+          var lAtts=lEntry.attempts||[];var lIds={};
+          lAtts.forEach(function(a){if(a&&a.id)lIds[a.id]=a;});
+          rEntry.attempts.forEach(function(a){
+            if(!a||!a.id)return;
+            var la=lIds[a.id];
+            if(!la){lIds[a.id]=a;lAtts.push(a);}
+            else if((a.timestamp||0)>(la.timestamp||0)){lAtts[lAtts.indexOf(la)]=a;lIds[a.id]=a;}
+          });
+          lEntry.attempts=lAtts;
+        }
+        if(rEntry.totalQuestions&&!lEntry.totalQuestions)lEntry.totalQuestions=rEntry.totalQuestions;
+        ldb.quizzes[dt][lv]=lEntry;
+      });
+    });
+    RefineQuizDB.save(ldb);
+  }catch(e){}
+};
 function mergeWbSnapshot(remote, wbTs){
   if(!remote || typeof remote!=='object') return;
   // v63：对端快照带着更新的重置纪元 ⇒ 本端就地重置（否则 max/union 合并把已清数据复活）
@@ -27892,43 +27930,8 @@ function mergeWbSnapshot(remote, wbTs){
       });
     });
   }
-  // 外刊精炼笔记 + 做题答案历史 refineQuizData：按 date+level 键，notes 取新(notesTs LWW)、attempts 按 id 并集，写回 RefineQuizDB
-  if(remote.refineQuizData && typeof remote.refineQuizData==='object' && typeof RefineQuizDB!=='undefined'){
-    try{
-      var rq = remote.refineQuizData.quizzes || {};
-      var ldb = RefineQuizDB.load();
-      if(!ldb.quizzes) ldb.quizzes = {};
-      Object.keys(rq).forEach(function(dt){
-        var rDate = rq[dt];
-        if(!rDate || typeof rDate!=='object') return;
-        if(!ldb.quizzes[dt]) ldb.quizzes[dt] = {};
-        Object.keys(rDate).forEach(function(lv){
-          var rEntry = rDate[lv] || {};
-          var lEntry = ldb.quizzes[dt][lv] || {attempts:[],notes:''};
-          // 笔记：时间戳新的为准（LWW）
-          if((rEntry.notes||'') && ((rEntry.notesTs||0) > (lEntry.notesTs||0) || !lEntry.notes)){
-            lEntry.notes = rEntry.notes;
-            lEntry.notesTs = rEntry.notesTs||0;
-          }
-          // 做题答案历史：按 id 并集去重
-          if(Array.isArray(rEntry.attempts) && rEntry.attempts.length){
-            var lAtts = lEntry.attempts || [];
-            var lIds = {};
-            lAtts.forEach(function(a){ if(a && a.id) lIds[a.id] = a; });
-            rEntry.attempts.forEach(function(a){
-              if(!a || !a.id) return;
-              var la = lIds[a.id];
-              if(!la) { lIds[a.id] = a; lAtts.push(a); }
-              else if((a.timestamp||0) > (la.timestamp||0)) { lAtts[lAtts.indexOf(la)] = a; lIds[a.id] = a; }
-            });
-            lEntry.attempts = lAtts;
-          }
-          ldb.quizzes[dt][lv] = lEntry;
-        });
-      });
-      RefineQuizDB.save(ldb);
-    }catch(e){}
-  }
+  // 外刊精炼笔记 + 做题答案历史 refineQuizData（统一管线：共用合并函数）
+  if(remote.refineQuizData&&typeof remote.refineQuizData==='object')window._mergeRefineQuizData(remote.refineQuizData.quizzes||{});
   // 合并后持久化
   try{save();saveBackup();}catch(e){}
   /* v72: 云数据合并后立即刷新仪表盘统计卡（修复首屏「已学 0」与进度卡矛盾） */
@@ -28066,13 +28069,13 @@ function openAdminPanel(targetPage){
   if(!panel){
     panel=document.createElement('div');
     panel.id='wbAdminPanel';
-    panel.innerHTML='<div class="wb-admin-bar"><b>后台管理</b><button type="button" onclick="closeAdminPanel()">← 返回学习平台</button></div><iframe id="wbAdminFrame" title="西语学习后台管理" src="admin.html" scrolling="yes" allow="fullscreen"></iframe>';
+    panel.innerHTML='<div class="wb-admin-bar"><b>后台管理</b><button type="button" onclick="closeAdminPanel()">← 返回学习平台</button></div><iframe id="wbAdminFrame" title="西语学习后台管理" src="admin.html?embed=panel" scrolling="yes" allow="fullscreen"></iframe>';
     document.body.appendChild(panel);
   }
   panel.classList.add('show');
   document.body.style.overflow='hidden';
   var frame=document.getElementById('wbAdminFrame');
-  if(frame && !frame.src) frame.src='admin.html';
+  if(frame && !frame.src) frame.src='admin.html?embed=panel';
   // 支持 'users'、'passwd' 等目标页
   if(targetPage && frame){
     var goto=function(){
@@ -28103,6 +28106,22 @@ function closeAdminPanel(){
 }
 window.addEventListener('message',function(ev){
   if(ev.origin!==location.origin)return;
+  /* 统一管线：内嵌后台编辑落盘/手动同步请求 → 主站合并后台域（words/questions/reviews/plans/
+     settings/trash/dashQuick，不碰 wb——wb 以主站 ST 为准）后 cloudSync 上行；同步只此一家。 */
+  if(ev.data&&(ev.data.type==='siele-admin-db-saved'||ev.data.type==='siele-admin-request-sync')){
+    try{
+      if(AU&&ADB){
+        var _nd=lsg(dataKey(AU),null);
+        if(_nd){
+          mergeData(ADB,{ts:(ev.data.mode==='panel'?Date.now():0),words:_nd.words||[],questions:_nd.questions||[],reviews:_nd.reviews||[],plans:_nd.plans||[],trash:_nd.trash||{},settings:_nd.settings,dashQuick:_nd.dashQuick,dashQuickTs:_nd.dashQuickTs});
+          if(_nd.syncCfg&&!ADB.syncCfg)ADB.syncCfg=_nd.syncCfg;
+          lss(dataKey(AU),ADB);
+        }
+        cloudSync(ev.data.type==='siele-admin-db-saved');
+      }
+    }catch(e){}
+    return;
+  }
   if(ev.data&&ev.data.type==='siele-close-admin'){closeAdminPanel();activate();return;}
   // 2026-09-27 v37 会话打通：后台管理退出登录时联动清工作台会话并弹登录罩
   if(ev.data&&ev.data.type==='siele-workbench-logout'){wbLogout(true);return;}
@@ -28366,7 +28385,7 @@ function _wbStatusFrameReady(cb){
   if(_wbStatusPingFrame&&_wbStatusPingFrame.contentWindow){try{cb(_wbStatusPingFrame);}catch(e){}return;}
   _wbStatusPingFrame=document.createElement('iframe');
   _wbStatusPingFrame.style.cssText='display:none;width:1px;height:1px;border:0';
-  _wbStatusPingFrame.src='admin.html?v='+Date.now();
+  _wbStatusPingFrame.src='admin.html?embed=bridge&v='+Date.now(); /* 统一管线：心跳框属桥身份 */
   _wbStatusPingFrame.onload=function(){try{cb(_wbStatusPingFrame);}catch(e){}};
   document.body.appendChild(_wbStatusPingFrame);
 }
