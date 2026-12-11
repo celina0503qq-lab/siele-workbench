@@ -604,34 +604,27 @@
     } else { try { console.warn('[guest] 未找到计数点', 'nextFlash'); } catch (e) {} }
   })();
 
-  // 外刊精炼（2026-12-04 站长改定）：点过即永久解锁——首次打开某期才扣当日限额并写入 refineUnlocked；
-  // 已解锁的期任意日复学免费、不计数；每日限额只限「新开」一期，新开第二期走 consume 的限额提示。
+  // 外刊精炼（2026-12-04 站长改定；v99.9 修「没选就被限额」）：点过即永久解锁——
+  // 游客进页只出目录（index renderRefine 侧），点选未解锁期先弹确认、确认才扣当日限额
+  // 并写入 refineUnlocked，取消不扣不打开；已解锁的期任意日复学免费、不计数不弹确认；
+  // 每日限额只限「新开」一期，额度已用完时走 consume 的限额提示墙。
+  // v99.9 删 renderRefineBody 自动 consume 包装器：渲染正文不再替游客选期扣额，
+  // 扣额只发生在下面 selectRefineDate 的确认路径（与云端按拉单期包登记解锁同口径）。
   var origSelectRefineDate = window.selectRefineDate;
   if (typeof origSelectRefineDate === 'function') {
     window.selectRefineDate = function (d) {
       if (isActive()) {
         var r = ensureRec();
         if (!r.refineUnlocked[d]) {
+          if (remaining('refine') <= 0) { consume('refine'); return undefined; } // 弹限额墙，不扣不打开
+          var ok = true;
+          try { ok = window.confirm('解锁本期将用掉今日免费额度（每天可新解锁 1 期），解锁后可永久复看。确定打开这一期吗？'); } catch (e) { ok = true; }
+          if (!ok) return undefined; // 取消：不扣额、不解锁、不打开
           if (!consume('refine')) return undefined;
           r = ensureRec(); r.refineUnlocked[d] = 1; saveRec(r);
         }
       }
       return origSelectRefineDate.apply(this, arguments);
-    };
-  }
-  var origRenderRefineBody = window.renderRefineBody;
-  if (typeof origRenderRefineBody === 'function') {
-    window.renderRefineBody = async function () {
-      var res = await origRenderRefineBody.apply(this, arguments);
-      try {
-        if (isActive() && typeof currentRefineDate !== 'undefined' && currentRefineDate) {
-          var r = ensureRec();
-          if (!r.refineUnlocked[currentRefineDate]) {
-            if (remaining('refine') > 0) { consume('refine'); r = ensureRec(); r.refineUnlocked[currentRefineDate] = 1; saveRec(r); }
-          }
-        }
-      } catch (e) { try { console.warn('[guest] refine 计数', e); } catch (_e) {} }
-      return res;
     };
   }
 
@@ -898,6 +891,11 @@
     remaining: remaining,
     content: guestContent,
     record: function () { return loadRec(); },
+    /* 游客 anon（函数 r31 契约）：设备号 guestId 本体，ensureRec 生成并落
+       siele_guest_v1、同一设备稳定；refine_data 拉单期包与 index 签音频
+       共用此口，勿另造标识。仅建记录不激活游客态（active 不动）。 */
+    anon: function () { return ensureRec().guestId; },
+    isRefineUnlocked: function (d) { var r = loadRec(); return !!(r && r.refineUnlocked && r.refineUnlocked[d]); },
     policy: function () { var r = ensureRec(); return policyFor(r.guestId); },
     api: {
       guestStart: function () { var r = ensureRec(); return { ok: true, guestId: r.guestId, firstSeen: r.firstSeen }; },

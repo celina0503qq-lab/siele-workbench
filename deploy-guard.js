@@ -165,7 +165,8 @@ const FN_MARKERS = [
  */
 const DATA_FILES = {
   /* 词统一批5：vdata_dele.js 退役删除，词库正本走云端 vocab 四包 */
-  'refine_data.js':   5,
+  /* v99.9：refine_data.js 改云端 loader（约 4.6KB），索引/单期/清单走云包，阈值随之下调 */
+  'refine_data.js':   3,
   'verbconj.js':      5,
 };
 
@@ -309,7 +310,7 @@ function checkServiceWorker(indexSrc) {
 
   if (!fs.existsSync(FILE('sw2.js'))) { bad('sw2.js 不存在'); return; }
   const sw2 = read('sw2.js');
-  const cacheMatch = sw2.match(/siele-suite-([a-z0-9-]+)/i);
+  const cacheMatch = sw2.match(/siele-suite-([a-z0-9.-]+)/i);
 
   if (!cacheMatch) { bad('sw2.js 中找不到 CACHE 常量'); return; }
   const cache = cacheMatch[1];
@@ -326,7 +327,7 @@ function checkServiceWorker(indexSrc) {
   if (fs.existsSync(FILE('sw.js'))) {
     const gi = fs.existsSync(FILE('.gitignore')) ? fs.readFileSync(FILE('.gitignore'), 'utf8') : '';
     const old = read('sw.js');
-    const oldCache = (old.match(/siele-suite-([a-z0-9-]+)/i) || [])[1] || '?';
+    const oldCache = (old.match(/siele-suite-([a-z0-9.-]+)/i) || [])[1] || '?';
     if (/^sw\.js\s*$/m.test(gi)) {
       info(`sw.js 为本地保留的退役文件（仓库已删 + gitignore 防回加），缓存名 siele-suite-${oldCache}`);
     } else {

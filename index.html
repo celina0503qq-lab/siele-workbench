@@ -3058,7 +3058,7 @@ window.SIELE_T45_GROUP = {};
 var VDATA = [];
 var VDATA_BY_LVL = {A1:[],A2:[],B1:[],B2:[],'专四':[]};
 </script>
-<script src="audio/manifest.js" defer></script>
+<!-- v99.9：audio/manifest.js 退出加载链，音频清单改走云包 refine_tts_manifest（refine_data.js 内 __TTS_MANIFEST_READY__，过渡回落开关开时失败才回落旧文件） -->
 <script>
 /* ===== v98.92 数据包缓存层：IndexedDB 主存（库 siele-bundle-cache / 表 bundles）=====
    背景：siele_bundle_v1_* 大包全塞 localStorage（单包可达 2.7MB），浏览器约 10MB
@@ -4003,7 +4003,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.8-20261211093149';
+window.swVer = 'v99.9-20261211150309';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5046,6 +5046,11 @@ async function speak(text, btn, accent, rate, _skipT0){
   var playRate = (typeof rate === 'number' && rate > 0 && rate <= 2) ? rate : 0.92;
   var session = ++_ttsSession;   // 新请求作废旧降级链，避免重复发声
 
+  // v99.9：音频清单改云包异步到货——未到时短等（最多 800ms）再判 Tier 0，避免首播误落设备 TTS
+  if(!window.__TTS_MANIFEST && window.__TTS_MANIFEST_READY__ && !_skipT0){
+    try{ await Promise.race([window.__TTS_MANIFEST_READY__, new Promise(function(r){ setTimeout(r, 800); })]); }catch(e){}
+    if(session !== _ttsSession) return;
+  }
   // Tier 0 (T1): 预生成 mp3 优先 — manifest 命中直接播，未命中走原降级链
   var _t0 = (typeof _ttsPlayMp3 === 'function' && !_skipT0) ? _ttsPlayMp3(text, accKey, playRate) : null;
   if(_t0){
@@ -11584,6 +11589,7 @@ function saveWriting(){
           <div style="font-size:10px;margin-top:2px">SIELE 等级映射</div>
         </div>
       </div>
+      <div id="aiCommentSlotW" style="margin:10px 0"></div>
       <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:12px;color:var(--tr)">📊 连接词分类 (${Object.keys(g.connectors).length}类 / ${g.uniqueConnectorCount}种)</summary><div style="margin-top:6px">${connItems}</div></details>
       <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;font-size:12px;color:var(--tr)">🔮 虚拟式触发 (${g.subjunctiveCount}处)</summary><div style="margin-top:6px">${subjItems}</div></details>
       <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;font-size:12px;color:var(--tr)">⭐ 高级句型</summary><div style="margin-top:6px">${advItems}</div></details>
@@ -11591,7 +11597,6 @@ function saveWriting(){
       <div style="margin-top:6px;padding:8px;background:${bandColor}15;border-radius:6px;font-size:11px;color:${bandColor}">
         <b>升级到 ${g.sieleBand === 'C1' ? '保持 C1' : nextBand(g.sieleBand) + ' 需要'}:</b> ${nextBandTip(g.sieleBand, g)}
       </div>
-      <div id="aiCommentSlotW"></div>
     </div>`;
     _v65RollNums(gradeEl);
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
@@ -13685,6 +13690,7 @@ function scoreSpeaking(text){
   const fb = document.getElementById('speakFeedback');
   if(fb){
     fb.innerHTML = `<b>评价：</b>${score >= 80 ? '<span style="color:var(--ok)">¡Excelente!</span>' : score >= 55 ? '<span style="color:var(--warn)">¡Bien!</span>' : '<span style="color:var(--bad)">¡Ánimo!</span>'}<br>
+      <div id="aiCommentSlotO" style="margin:10px 0"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-size:11px">
         <div>关键词命中：<b>${kwScore}%</b></div>
         <div>内容覆盖：<b>${coverageScore}%</b></div>
@@ -13693,8 +13699,7 @@ function scoreSpeaking(text){
       </div>
       <div style="margin-top:8px;padding:8px;background:#fef9c3;border-radius:6px;font-size:11.5px;line-height:1.5">
         <b>改进建议：</b><br>${advice.map(a => '<div style="margin:3px 0">• ' + a + '</div>').join('')}
-      </div>
-      <div id="aiCommentSlotO"></div>`;
+      </div>`;
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
     try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', task:((topic && (topic.title || topic.zh)) || ''), level:((topic && topic.lvl) || ''), text:text }; }); }catch(e){}
   }
@@ -18900,6 +18905,12 @@ function showEncouragement(type, score){
 }
 
 // ===== REFINE MODULE (外刊精炼) =====
+/* v99.9 游客目录态判定：游客进精炼页只出目录，点选未解锁期经 guest-mode 确认才扣额解锁；
+   已选且已解锁的期正常出正文；登录用户行为不变（默认最新一期直达）。 */
+function _rfHasSession(){ try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); return !!(s && s.sessionToken); }catch(e){ return false; } }
+function _rfGuestActive(){ return !_rfHasSession() && !!(window.GuestMode && typeof window.GuestMode.isActive === 'function' && window.GuestMode.isActive()); }
+function _rfGuestUnlocked(d){ try{ return !!(window.GuestMode && typeof window.GuestMode.isRefineUnlocked === 'function' && window.GuestMode.isRefineUnlocked(d)); }catch(e){ return false; } }
+function _rfGuestCatalogOnly(){ return _rfGuestActive() && !(currentRefineDate && _rfGuestUnlocked(currentRefineDate)); }
 let currentRefineDate = null;
 let currentRefineLevel = null; // null=显示全部 4 篇；或 'A1'/'A2'/'B1'/'B2'
 let __refineCache = {}; // date -> {words, articles, levelColors}
@@ -18953,7 +18964,7 @@ function __rfCatalogHtml(dates){
       <div class="rf2-qtr-h" role="button" tabindex="0" aria-expanded="${open}" onclick="__rfToggleQtr(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();__rfToggleQtr(this)}">${g.label}<span>${g.dates.length} 期</span><span class="rf2-qtr-chev">▸</span></div>
       <div class="rf2-qtr-grid">${g.dates.map(d => { const p = window.REFINE_PACKS[d]; const on = d === cur; return `
         <button type="button" class="rf2-qcard ${on ? 'on' : ''}" onclick="selectRefineDate('${d}')" aria-pressed="${on}">
-          <span class="rf2-qc-top"><b>第${p.issue}期</b><i>${d} · 周${p.weekday || ''}</i>${d === dates[0] ? '<em class="rf2-tag-new">最新</em>' : ''}${on ? '<em class="rf2-tag-cur">当前</em>' : ''}</span>
+          <span class="rf2-qc-top"><b>第${p.issue}期</b><i>${d} · 周${p.weekday || ''}</i>${d === dates[0] ? '<em class="rf2-tag-new">最新</em>' : ''}${on ? '<em class="rf2-tag-cur">当前</em>' : ''}${(_rfGuestActive() && _rfGuestUnlocked(d)) ? '<em class="rf2-tag-cur">已解锁</em>' : ''}</span>
           <span class="rf2-qc-theme">${esc(p.theme || '')}</span>
           <span class="rf2-qc-dots"><i class="da1">A1</i><i class="da2">A2</i><i class="db1">B1</i><i class="db2">B2</i></span>
         </button>`; }).join('')}
@@ -18971,7 +18982,8 @@ function renderRefine(){
     return `<div class="tb"><div><h2>📚 外刊精炼</h2><div class="d">每周精选外刊 · 中西双语精读 · 配套词汇与阅读题</div></div></div>
       <div class="empty">📭 暂未发布精炼包，请在每日 10:30 后查看。</div>`;
   }
-  if(!currentRefineDate) currentRefineDate = dates[0];
+  const guestCatalogOnly = _rfGuestCatalogOnly();
+  if(!currentRefineDate && !guestCatalogOnly) currentRefineDate = dates[0];
 
   const datePicker = __rfCatalogHtml(dates);
   // v53: 最新一期已过期提示(本周推送未到)
@@ -18983,10 +18995,25 @@ function renderRefine(){
     levels.map(l => `<button type="button" class="rd-lvl ${currentRefineLevel===l?'on':''}" data-lvl="${l}" onclick="selectRefineLevel('${l}')">${l}</button>`).join('') +
     '</div>';
 
-  const actions = `<div class="refine-actions">
+  /* v99.9：Word/html 下载入口仅登录可见可点；游客（含已解锁期）只见登录提示，无直链进 DOM */
+  const actions = _rfHasSession() ? `<div class="refine-actions">
     <a class="btn ol" href="articles/${currentRefineDate}.docx" download="外刊精炼-${currentRefineDate}.docx" target="_blank" rel="noopener noreferrer">📥 下载今日 Word</a>
     <a class="btn ol" href="articles/${currentRefineDate}.html" target="_blank" rel="noopener noreferrer">🗂️ 打开独立页（备用）</a>
-  </div>`;
+  </div>` : `<div class="refine-actions"><button type="button" class="btn ol" onclick="window._guestGoLogin&&window._guestGoLogin()">🔒 登录后可下载 Word / 打开独立页</button></div>`;
+
+  if(guestCatalogOnly){
+    let remain = null;
+    try{ if(window.GuestMode && typeof window.GuestMode.remaining === 'function') remain = window.GuestMode.remaining('refine'); }catch(e){}
+    const hint = (remain !== null && remain <= 0)
+      ? '今日免费解锁额度已用完：已解锁的期仍可直接打开复看，明天可再解锁一期；登录后可看全部期数。'
+      : '今日可免费解锁 1 期：点选一期开始，确认后解锁、之后可永久复看；已解锁的期可直接打开。';
+    return `<div class="rf2-scope"><div class="tb"><div><h2>📚 外刊精炼${renderModuleAccentToggle('refine')}</h2><div class="d">每周精选外刊 · 本期主题生词 · 15 个 + 4 篇分级精读 · Word 下载 + 在线阅读</div></div></div>
+    ${renderModuleCheckinBar ? renderModuleCheckinBar('refine','外刊精炼',icf('open-book')) : ''}
+    <div class="empty" style="text-align:left">👀 ${hint}</div>
+    ${datePicker}
+    ${staleTip}
+    <div id="refineBody"></div></div>`;
+  }
 
   const pack = window.REFINE_PACKS[currentRefineDate];
   const theme = pack.theme ? `<div class="refine-theme">📌 主题：${esc(pack.theme)}</div>` : '';
@@ -19046,6 +19073,7 @@ const RefineQuizDB = {
 async function renderRefineBody(){
   const el = document.getElementById('refineBody');
   if(!el) return;
+  if(_rfGuestCatalogOnly()) return; /* v99.9：游客目录态不自动拉单期包（拉包即登记解锁，须点选确认后才拉） */
   if(!currentRefineDate) return;
   try {
     const data = await window.loadRefineData(currentRefineDate);
@@ -19514,6 +19542,7 @@ const RF_INTRO_DATE = '2026-10-23';
 function __rfIntroMount(){
   const slot = document.getElementById('rfIntroSlot');
   if(!slot || slot.getAttribute('data-done')) return;
+  if(_rfGuestActive() && !_rfGuestUnlocked(RF_INTRO_DATE)){ slot.remove(); return; } /* v99.9：游客未解锁该期不预载单期包，防拉包误登记解锁 */
   slot.setAttribute('data-done', '1');
   if(!window.loadRefineData){ slot.remove(); return; }
   const keepA = window.ARTICLES, keepW = window.WORDS, keepD = window.__REFINE_DATE__;
@@ -20735,6 +20764,7 @@ function selectRefineLevel(l){
 
 // Auto-load body after the main shell renders (used by renderMain when refine is first opened)
 function _refineAutoLoad(){
+  if(_rfGuestCatalogOnly()) return; /* v99.9：游客目录态只出目录，不自动加载正文/intro */
   if(typeof currentPage === 'string' && currentPage === 'refine'){
     if(typeof __rfIntroMount === 'function'){ try{ __rfIntroMount(); }catch(e){} }
     setTimeout(window.renderRefineBody, 60);
@@ -25795,7 +25825,10 @@ window.addEventListener('DOMContentLoaded', () => {
    口径：批量签发（单次 ≤50）、缓存命中直接播、到期前 10 分钟后台续签、签发失败只提示重试、
    绝不回落永久直链；仅 mediaSign 开关关闭（MEDIA_SIGN_DISABLED）时回落既有播放路径。
    游客："c" 音频函数侧一律 GUEST_NEED_LOGIN——游客维持现状（本地优先、"c" 无本地文件走既有
-   云端直链），不进本版签名面；hero 视频游客可签（计游客媒体日额）。 */
+   云端直链），不进本版签名面；hero 视频游客可签（计游客媒体日额）。
+   r31 补 anon 契约：无会话签发带 anon（guest-mode 设备号 guestId，与
+   refine_data 拉单期包同一口），函数按 anon 哈希认已解锁期音频键集，
+   两边不一致即拒签；登录签发不带 anon（会话主体）。 */
 (function(){
   var HTTP_HEAD = 'https://7369-siele-prod-d2g15w3ug65796f47-1462979427.tcb.qcloud.la/';
   var FILE_HEAD = 'cloud://siele-prod-d2g15w3ug65796f47.7369-siele-prod-d2g15w3ug65796f47-1462979427/';
@@ -25803,6 +25836,14 @@ window.addEventListener('DOMContentLoaded', () => {
   var _cache = {}, _inflight = {}, _disabled = false;
 
   function hasSession(){ try{ return !!localStorage.getItem('swa_cloud_session_v1'); }catch(e){ return false; } }
+  /* r31 anon：与 refine_data guestAnon 同口——优先 GuestMode.anon()
+     （siele_guest_v1.guestId，同一设备稳定），未就绪直读同一记录。
+     有活会话不带（函数认会话主体；死令牌桥不外发、按游客带 anon）。 */
+  function guestAnon(){
+    try{ if(typeof window._deleGetSessionToken === 'function' ? !!window._deleGetSessionToken() : hasSession()) return null; }catch(e){}
+    try{ if(window.GuestMode && typeof window.GuestMode.anon === 'function') return window.GuestMode.anon() || ''; }catch(e){}
+    try{ var r = JSON.parse(localStorage.getItem('siele_guest_v1') || 'null'); return (r && r.guestId) || ''; }catch(e){ return ''; }
+  }
   function toFileID(u){ return (typeof u === 'string' && u.indexOf(HTTP_HEAD) === 0) ? FILE_HEAD + u.slice(HTTP_HEAD.length) : null; }
   function toHttp(fid){ return (typeof fid === 'string' && fid.indexOf(FILE_HEAD) === 0) ? HTTP_HEAD + fid.slice(FILE_HEAD.length) : null; }
   function peek(fid){
@@ -25815,7 +25856,9 @@ window.addEventListener('DOMContentLoaded', () => {
   function _signChunk(chunk){
     var fresh = chunk.filter(function(f){ return !_inflight[f]; });
     if(fresh.length){
-      var p = window._deleCloudCall('getMediaUrls', { items: fresh }).then(function(resp){
+      var _params = { items: fresh };
+      var _anon = guestAnon(); if(_anon !== null) _params.anon = _anon;
+      var p = window._deleCloudCall('getMediaUrls', _params).then(function(resp){
         if(resp && resp.code === 'MEDIA_SIGN_DISABLED'){ _disabled = true; var e1 = new Error('MEDIA_SIGN_DISABLED'); e1.code = 'MEDIA_SIGN_DISABLED'; throw e1; }
         if(!resp || !resp.ok){ var e2 = new Error((resp && resp.code) || 'MEDIA_SIGN_FAILED'); e2.code = (resp && resp.code) || 'MEDIA_SIGN_FAILED'; throw e2; }
         var urls = resp.urls || {};
@@ -30030,7 +30073,7 @@ var AI_CSS = [
 '.ai-analyze-bar input{flex:1;min-width:0;font:inherit;font-size:12px;border:0;background:transparent;outline:none;color:var(--ink,#3d2b1f)}',
 /* 【AI 参考评语】结算处按钮＋评语卡：ins 透明渐变玻璃，与 ai-panel 同族 */
 '.ai-cmt{margin-top:10px;box-sizing:border-box;max-width:100%}',
-'.ai-cmt-btn{font:inherit;font-size:12.5px;font-weight:700;border:1px solid rgba(226,164,120,.45);border-radius:999px;background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.3));color:var(--tr,#C2410C);padding:7px 16px;cursor:pointer;box-shadow:0 4px 14px rgba(194,65,12,.1)}',
+'.ai-cmt-btn{font:inherit;font-size:13.5px;font-weight:800;border:1px solid rgba(226,164,120,.45);border-radius:999px;background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.3));color:var(--tr,#C2410C);padding:9px 20px;cursor:pointer;box-shadow:0 4px 14px rgba(194,65,12,.1)}',
 '.ai-cmt-btn:disabled{opacity:.55;cursor:wait}',
 '.ai-cmt-note{font-size:11px;color:#A08B6D;margin-left:8px}',
 '.ai-cmt-card{margin-top:8px;background:linear-gradient(120deg,rgba(255,231,199,.14),rgba(255,199,163,.1) 52%,rgba(247,178,193,.12)),linear-gradient(rgba(255,253,248,.55),rgba(255,253,248,.55));border:1px solid rgba(226,164,120,.3);border-radius:16px;padding:9px 13px 11px;box-shadow:0 8px 24px rgba(120,60,40,.07);backdrop-filter:blur(6px)}',
