@@ -3423,8 +3423,9 @@ window.__bundleStore=(function(){
        · 游客不剥字段（闸门 guestStripFields 不给 vocab_* 设键）：词条无范文类敏感字段，
          例句是游客单词卡试用本体，下发口径与原字面量公开时一致。 */
   window.__VOCAB_KEYS = {A1:'vocab_a1',A2:'vocab_a2',B1:'vocab_b1',B2:'vocab_b2'};
-  window.__VOCAB_COUNTS = {A1:595,A2:1220,B1:1797,B2:1197}; /* 词统一批2：B1/B2 各退役3错形 */
-  window.__VOCAB_COUNTS_ALT = {B1:1800,B2:1200}; /* 过渡兼容：新前端先行部署时旧包仍可校验，包切换后可删 */
+  window.__VOCAB_COUNTS = {A1:608,A2:1315,B1:1980,B2:1620}; /* 词统一批3：精炼孤儿714词入正本（专名3入B2），总数5523 */
+  window.__VOCAB_COUNTS_ALT = {A1:595,A2:1220,B1:1797,B2:1197}; /* 过渡兼容：新前端先行部署时批2旧包仍可校验，包切换后可删 */
+  window.__vocabNoScore = function(v){ return !!(v && v.noScore); }; /* 批3：专名/短语入卡片与词汇库，不入默写与复习计分 */
   window.__VOCAB_LVLS = ['A1','A2','B1','B2'];
   window.__VOCAB_BANKS = {};
   window.__vocabReady = {}; window.__vocabLoadFailed = {}; window.__vocabChecked = {}; window.__vocabFetching = {};
@@ -4001,7 +4002,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.6-20261210233836';
+window.swVer = 'v99.7-20261211092150';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6496,7 +6497,7 @@ function countRedeemPool(){
   return {pool:pool,pending:pending};
 }
 function getDictationTree(){
-  var pool=(typeof VDATA!=='undefined'?VDATA:[]);
+  var pool=(typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es&&!window.__vocabNoScore(v);}); /* 批3：成长树只数计分词 */
   var totalWords=pool.length||1;
   var mastered=0;
   pool.forEach(function(v){if(v&&v.es&&(ST.vocabMastery[v.es]||0)>=3)mastered++;});
@@ -6526,12 +6527,12 @@ function renderFlashGarden(){
 function startDictationTest(options){
   options=options||{};
   if(!ST.flashMastery){return;}
-  var vocabPool=(typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es;});
+  var vocabPool=(typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es&&!window.__vocabNoScore(v);}); /* 批3：默写池排除专名/短语 */
   if(vocabPool.length<1)return;
   var requested=options.words||null;
   var words=[];
   if(Array.isArray(requested)&&requested.length){
-    words=requested.slice(0,Math.min(15,requested.length)).map(function(v){return {es:v.es,zh:v.zh||'',ex:v.ex||''};});
+    words=requested.filter(function(v){return v&&v.es&&!window.__vocabNoScore(v);}).slice(0,15).map(function(v){return {es:v.es,zh:v.zh||'',ex:v.ex||''};});
   }else if(options.fromRecent&&Array.isArray(ST.recentlyStudiedWords)&&ST.recentlyStudiedWords.length){
     // 优先从最近学过的词出题（Task #159：听写池跟随学过的词）
     var recentVocab=ST.recentlyStudiedWords.map(function(es){
@@ -7118,7 +7119,7 @@ window._dsBannerHtml = function(){
     var s = window._dataShortfall();
     if (!s.short) return '';
     var sty = 'background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:4px 10px;border-radius:7px;margin-bottom:8px;font-size:12px;line-height:1.5;display:flex;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden';
-    return '<div id="__ds_banner" style="' + sty + '"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">📴 离线精简 · 题库 ' + s.qN + '/6000 · 词汇 ' + s.vN + '/4809</span><button class="btn xs pr" style="flex:none" onclick="location.reload()">🔄 重新加载</button></div>';
+    return '<div id="__ds_banner" style="' + sty + '"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">📴 离线精简 · 题库 ' + s.qN + '/6000 · 词汇 ' + s.vN + '/5523</span><button class="btn xs pr" style="flex:none" onclick="location.reload()">🔄 重新加载</button></div>';
   }catch(e){ return ''; }
 };
 /* v98.46: 加载状态变化时原地刷新横幅（不整页重渲，不打扰正在做的题） */
@@ -7278,7 +7279,7 @@ function renderFlash(){
           <div class="hint">点击翻转查看释义 →</div>
         </div>
         <div class="ff bk">
-          <div style="font-size:18px;font-weight:700;margin-bottom:4px">${esc(v.zh)}</div>
+          <div style="font-size:${v.zh.length>90?13.5:v.zh.length>60?14.5:v.zh.length>30?16:18}px;font-weight:700;margin-bottom:4px;line-height:1.45;max-height:148px;overflow-y:auto;padding:0 2px">${esc(v.zh)}</div>
           <div class="ex" style="margin-top:6px;font-size:13px">${esc(v.ex)}</div>
           <div style="margin-top:8px">${spkBtnHTML(v.ex,getEffectiveAccent('flash'))}</div>
           <div class="hint">点击翻回 ←</div>
@@ -7746,10 +7747,11 @@ function rateFlash(level){
   const pool = syncFlashPosition(getFlashPool());
   if(pool.length === 0) return;
   const v = pool[ST.flashIdx];
+  var _noScore = window.__vocabNoScore(v); /* 批3：专名/短语不入复习计分 */
   var _sePrevM = ST.vocabMastery[v.es] || 0; /* WP3：评级前 mastery（事件过渡判定） */
   ST.flashMastery[v.es] = level;
   ST.vocabMastery[v.es] = level;
-  try{ if(window._seReport){
+  try{ if(window._seReport && !_noScore){
     if(_sePrevM===0 && level>0) _seReport('vocab_learned',{itemId:v.es, level:v.lvl||'', result:{masteryBefore:0, masteryAfter:level}});
     if(_sePrevM<3 && level>=3) _seReport('vocab_mastered',{itemId:v.es, level:v.lvl||'', result:{masteryBefore:_sePrevM, masteryAfter:level}});
   } }catch(e){}
@@ -7763,20 +7765,23 @@ function rateFlash(level){
      云端旧值（重置后 mastery=0）会把本端刚评的星级覆盖回 0，表现为「评了 8 个但仪表盘只显示 6」。 */
   try{ if(typeof window._wbMirrorMastery === 'function') window._wbMirrorMastery(v.es, level); }
   catch(e){ try{ console.warn('[flash] 评级镜像同步失败', e); }catch(_e){} }
-  incReviewCount(v.es);  // nested 自增 + 写入 flashLastPositionTs（断点续背用）
+  if(_noScore){ /* 只推进游标时间戳，不计复习次数 */
+    if(!ST.flashLastPositionTs || typeof ST.flashLastPositionTs!=='object') ST.flashLastPositionTs = {A1:0,A2:0,B1:0,B2:0,all:0,'专四':0};
+    ST.flashLastPositionTs[ST.flashLevel||'all'] = Date.now(); ST.flashLastPositionTs.all = Date.now();
+  } else incReviewCount(v.es);  // nested 自增 + 写入 flashLastPositionTs（断点续背用）
   if(!ST.flashReviewSession) ST.flashReviewSession=0;
-  ST.flashReviewSession++;
+  if(!_noScore) ST.flashReviewSession++;
   // 记录最近学过的词（环形缓冲，最多10个）—— 每10词触发的听写会优先测试这些词
   if(!ST.recentlyStudiedWords) ST.recentlyStudiedWords=[];
   var studiedEs=v.es;
   // 去重：如果已存在先移除旧记录
   ST.recentlyStudiedWords=ST.recentlyStudiedWords.filter(function(w){return w!==studiedEs;});
-  ST.recentlyStudiedWords.push(studiedEs);
+  if(!_noScore) ST.recentlyStudiedWords.push(studiedEs); /* 批3：noScore 不进默写优先池 */
   if(ST.recentlyStudiedWords.length>10) ST.recentlyStudiedWords.shift();
   // v62：本轮快照——记录自上次默写以来评过级的词（去重），触发默写后清空
   if(!ST.dictationPending) ST.dictationPending=[];
   ST.dictationPending=ST.dictationPending.filter(function(w){return w!==studiedEs;});
-  ST.dictationPending.push(studiedEs);
+  if(!_noScore) ST.dictationPending.push(studiedEs); /* 批3：noScore 不进默写快照 */
   // Persist the *next actual word* once, then defer the secondary backup so the next card can paint immediately.
   setFlashPosition(ST.flashIdx+1,pool);
   updateStreak();
@@ -8085,7 +8090,10 @@ const VOCAB_TOPIC_LABELS = {
   'env':'env · 环境','medio_ambiente':'medio_ambiente · 环境与生态',
   'compras_y_dinero':'compras_y_dinero · 购物与金钱','vida_diaria_y_hogar':'vida_diaria_y_hogar · 日常生活与家居',
   'familia_y_personas':'familia_y_personas · 家庭与人物','casa':'casa · 家居',
-  'intermedio':'intermedio · 中级','avanzado':'avanzado · 高级'
+  'intermedio':'intermedio · 中级','avanzado':'avanzado · 高级',
+  'política_economía':'política_economía · 政治与经济','sociedad':'sociedad · 社会',
+  'ciencia':'ciencia · 科学','arte_y_cultura':'arte_y_cultura · 艺术与文化',
+  'deporte':'deporte · 体育','tecnología':'tecnología · 科技','emociones':'emociones · 情感'
 };
 // 主题双语显示 helper：优先返回 VOCAB_TOPIC_LABELS 映射（'西语key · 中文'），否则返回原始 key
 function topicLabel(t){
@@ -26306,7 +26314,7 @@ window.showInviteGuide = function(reason){
 /* ===== 落地页六幕自动往返轮播（借鉴预览三改 2026-12-05）：词汇→语法→刷题→精炼→口语→考试专线六幕一屏轮播，自动往返＋箭头/幕点手动选幕；文案卡为 iOS 玻璃气泡（淡、透、带弹跳入场与点击回弹）；图上点击落红色邮戳（纯装饰层、pointer-events:none）。配图一律 t2-scenes 自产批原图（assets/images/acts 为原图字节级副本）；构图＝cover 铺满全框，逐幕 pos（横屏）/posm（竖屏）取景避开人脸与文案卡关键区；铺满裁掉原图右下角平台水印，按站长已批口径每幕角落加自有极小标注「AI 生成」（只标明 AI 生成、不带工具/品牌名）。每幕权限小字按站内现行口径（guest-mode.js GUEST_POLICY 与页面开关）：词汇/题库/精炼＝游客每日限量、语法＝游客不设防（不标）、口语＝跟读限量＋口语话题需登录、考试专线＝SIELE 游客限量＋DELE 需登录 ===== */
 window._lnActsHTML = function(){
   var acts = [
-    {img:'assets/images/acts/act-vocab.jpg',   k:'第一幕', es:'VOCABULARIO', line:'词不在词表里——在菜市场、厨房和每一条街道上。', sub:'4,809 个分级词汇 · 场景记忆 · 拉美口音发音', note:'游客可限量体验', flip:'', pos:'50% 30%', posm:'52% 50%'},
+    {img:'assets/images/acts/act-vocab.jpg',   k:'第一幕', es:'VOCABULARIO', line:'词不在词表里——在菜市场、厨房和每一条街道上。', sub:'5,523 个分级词汇 · 场景记忆 · 拉美口音发音', note:'游客可限量体验', flip:'', pos:'50% 30%', posm:'52% 50%'},
     {img:'assets/images/acts/act-grammar.jpg', k:'第二幕', es:'GRAMÁTICA',   line:'规则不靠死背，111 个语法点，一个一个讲透。',       sub:'语法点详解 · 配套练习 · RAE 权威链接', note:'', flip:' flip', pos:'50% 38%', posm:'50% 50%'},
     {img:'assets/images/acts/act-quiz.jpg',    k:'第三幕', es:'PRÁCTICA',    line:'6,000 道分级题，刷过的每一道，错题本都记着。',     sub:'A1–B2 分级题库 · 错题集自动归集 · 背题模式', note:'游客可限量体验', flip:'', pos:'50% 32%', posm:'50% 50%'},
     {img:'assets/images/acts/act-refine.jpg',  k:'第四幕', es:'LECTURA',     line:'每周一篇西语外刊，逐段读、逐句跟读。',           sub:'外刊精读 · 每周更新 · 逐段跟读评分', note:'游客可限量体验', flip:' flip', pos:'50% 42%', posm:'56% 50%'},
@@ -26447,7 +26455,7 @@ window._wbInsertLanding = function(){
     '<div class="hero-l">'+
       '<span class="pill rise d1">✦ 免费使用 · 邀请制注册</span>'+
       '<h1 class="rise d2">备考这条路，<em>Ánimo</em><br>陪你走完。</h1>'+
-      '<p class="sub rise d3">从第一个 hola，到考场上的侃侃而谈——4809 词 · 6000 题 · 口语模考，全流程都有回应。</p>'+
+      '<p class="sub rise d3">从第一个 hola，到考场上的侃侃而谈——5523 词 · 6000 题 · 口语模考，全流程都有回应。</p>'+
       '<p class="sub2 rise d4">跟读五维评分 · 外刊每周更新 · 学习进度云端同步，<b style="color:#0F172A">Ánimo</b>，西语学习者的加油声。</p>'+
       '<div class="cta-row rise d5">'+
         '<button class="btn grad big" id="lnStart" onclick="_wbLandingToLogin()">免费开始学习</button>'+
@@ -26474,7 +26482,7 @@ window._wbInsertLanding = function(){
     '</div>'+
   '</div></div>'+
   '<div class="stats"><div class="in">'+
-    '<div class="stat"><b data-ln-count="4809">4,809</b><span>分级词汇</span></div>'+
+    '<div class="stat"><b data-ln-count="5523">5,523</b><span>分级词汇</span></div>'+
     '<div class="stat"><b data-ln-count="6000">6,000</b><span>分级题库</span></div>'+
     '<div class="stat"><b data-ln-count="316">316</b><span>口语练习题</span></div>'+
     '<div class="stat"><b data-ln-count="111">111</b><span>语法点</span></div>'+
@@ -26753,7 +26761,7 @@ window._wbLandingRefresh = function(){
     var _quiz=(_st&&_st.quizResults)?Object.keys(_st.quizResults).length:0;
     var _gram=(_st&&_st.grammarDone)?Object.keys(_st.grammarDone).length:0;
     var _streak=(_st&&_st.streak)||0;
-    var _pct=Math.round(_learned/4809*1000)/10;
+    var _pct=Math.round(_learned/5523*1000)/10;
     /* 问候：h1 前插一行 ¡Hola */
     if(_h1 && !_h1.getAttribute('data-hi')){
       _h1.setAttribute('data-hi','1');
@@ -26795,7 +26803,7 @@ window._wbLandingRefresh = function(){
     if(_mk){ _mk.querySelector('h4').textContent='📈 我的进度 · 实时';
       var _r2=_mk.querySelector('.bar i'); if(_r2) _r2.style.width=Math.max(2,_pct)+'%';
       var _r3=_mk.querySelectorAll('.mrow');
-      if(_r3[0]) _r3[0].innerHTML='<span>📖 单词卡片</span><b>'+_learned+' / 4809</b>';
+      if(_r3[0]) _r3[0].innerHTML='<span>📖 单词卡片</span><b>'+_learned+' / 5523</b>';
       if(_r3[1]) _r3[1].innerHTML='<span>✏️ 题库测验</span><b>'+_quiz+' 题</b>';
       if(_r3[2]) _r3[2].innerHTML='<span>📐 语法点</span><b>'+_gram+' / 111</b>';
       var _c2=_mk.querySelectorAll('.chip');
@@ -26952,7 +26960,7 @@ function showLoginOverlay(){
   ov.className='wb-login-overlay';
   ov.innerHTML='<div class="wb-login-card">'+
     '<button type="button" class="wb-login-close" id="wbLoginClose" aria-label="关闭，返回落地页">&times;</button>'+
-    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>4,809</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div></div>'+
+    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>5,523</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div></div>'+
     '<div class="wb-login-main">'+
     '<div style="width:56px;height:56px;border-radius:50%;background:#c0392b;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:28px;margin:0 auto 12px">&Ntilde;</div>'+
     '<h1>Ánimo · Academia de Español</h1><div class="wb-brand-cn">西班牙语学苑</div>'+
