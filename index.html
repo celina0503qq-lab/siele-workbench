@@ -4003,7 +4003,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.9-20261211150309';
+window.swVer = 'v100.0-20261211175925';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6051,6 +6051,7 @@ function renderDash(){
 
   h += `</div>`;
   h += renderAbilityRadar();
+  h += renderWeakTop5(); /* v100.0 弱点 Top5 入口 */
   h += `</div>`; /* /home-b-data */
 
   // 今日待办区块已由 todoCardHtml 统一渲染（见文件末尾 renderDash 包装），此处不再重复。
@@ -6151,12 +6152,177 @@ function renderDash(){
   return h;
 }
 
+/* v100.0 雷达/错题三池归集 · 纯函数模块（站长 2026-12-11 批准五件全按推荐）
+   正本 5523 词（计分 5288 + noScore 专名/短语 235）。
+   三词池：vocabErrorBank（练习）/ dictationErrorBank+vocabDictation（默写）/ conjErrorBank（变位，按 verb 归词）。
+   ST.errors 为题目级错题（无 es 外键），不并入词级，只进纠错力分母（见报告需裁项）。
+   原则：只读归集，不写 ST；noScore 不计分不入弱点榜；正本外孤儿键单列不丢弃。 */
+(function (root) {
+  'use strict';
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function buildWordIndex(vdata) {
+    var map = Object.create(null), scored = 0, noScore = 0;
+    (vdata || []).forEach(function (v) {
+      if (!v || !v.es) return;
+      map[v.es] = v;
+      if (v.noScore) noScore++; else scored++;
+    });
+    return { map: map, total: scored + noScore, scored: scored, noScore: noScore };
+  }
+
+  /* 每词弱点分 0-100（越高越弱）：错次加权、连对/救赎抵扣、掌握度抵扣。权重见报告，需裁。 */
+  function weaknessScore(w) {
+    var s = 0;
+    s += Math.min(40, (w.practiceWrong || 0) * 8);
+    s += Math.min(30, Math.max(0, (w.dictWrong || 0) - (w.dictCorrect || 0)) * 6);
+    s += Math.min(20, (w.conjWrong || 0) * 5);
+    s -= Math.min(15, (w.practiceRight || 0) * 5);
+    if (w.redeemed) s -= 20;
+    s -= (w.mastery || 0) * 7; /* 0-3 星 */
+    return Math.max(0, Math.min(100, Math.round(s)));
+  }
+
+  function collectWordWeakness(st, vdata) {
+    st = st || {};
+    var idx = buildWordIndex(vdata);
+    var words = Object.create(null), orphans = [];
+    function slot(es) {
+      if (!has(words, es)) {
+        var v = idx.map[es] || null;
+        words[es] = { es: es, lvl: v ? v.lvl : null, zh: v ? v.zh : '', noScore: !!(v && v.noScore),
+          inCanon: !!v, mastery: 0, practiceWrong: 0, practiceRight: 0,
+          dictWrong: 0, dictCorrect: 0, redeemed: false, conjWrong: 0, sources: [] };
+        if (!v) orphans.push(es);
+      }
+      return words[es];
+    }
+    function src(w, s) { if (w.sources.indexOf(s) < 0) w.sources.push(s); }
+
+    var vm = st.vocabMastery || {};
+    Object.keys(vm).forEach(function (es) { if (vm[es] >= 1) slot(es).mastery = vm[es]; });
+
+    var vb = st.vocabErrorBank || {};
+    Object.keys(vb).forEach(function (es) {
+      var w = slot(es), e = vb[es] || {};
+      w.practiceWrong = e.wrong || 0; w.practiceRight = e.right || 0; src(w, 'practice');
+    });
+
+    var vd = st.vocabDictation || {};
+    Object.keys(vd).forEach(function (es) {
+      var r = vd[es] || {};
+      if (!(r.wrong > 0)) return;
+      var w = slot(es);
+      w.dictWrong = r.wrong || 0; w.dictCorrect = r.correct || 0; w.redeemed = !!r.redeemed;
+      src(w, 'dictation');
+    });
+    (st.dictationErrorBank || []).forEach(function (e) {
+      if (!e || !e.es) return;
+      var w = slot(e.es);
+      if (!has(vd, e.es)) { w.dictWrong = Math.max(w.dictWrong, 1); }
+      src(w, 'dictation');
+    });
+
+    (st.conjErrorBank || []).forEach(function (e) {
+      if (!e || !e.verb) return;
+      var w = slot(e.verb); w.conjWrong++; src(w, 'conj');
+    });
+
+    var list = Object.keys(words).map(function (es) {
+      var w = words[es]; w.score = weaknessScore(w); return w;
+    });
+    var weak = list.filter(function (w) {
+      return w.inCanon && !w.noScore && w.sources.length && w.score > 0;
+    }).sort(function (a, b) { return b.score - a.score || a.es.localeCompare(b.es); });
+
+    /* 雷达词汇维：分子只数计分正本内已学，分母 5288（现行 5523 含 noScore 且分子含孤儿键） */
+    var learnedScored = list.filter(function (w) {
+      return w.inCanon && !w.noScore && w.mastery >= 1;
+    }).length;
+    var vocabPct = idx.scored ? Math.min(100, Math.round(learnedScored / idx.scored * 100)) : 0;
+
+    /* 纠错力候选口径 B：题目池已掌握 + 三词池已出池/救赎，占全部错题事件 */
+    var gen = st.errors || [];
+    var genDone = gen.filter(function (e) { return e && e.reviewed; }).length;
+    var poolOpen = weak.length;
+    var poolDone = Object.keys(st.vocabErrorBankDel || {}).length
+      + list.filter(function (w) { return w.redeemed; }).length;
+    var corrDenom = gen.length + poolOpen + poolDone;
+    var corrPct = corrDenom ? Math.round((genDone + poolDone) / corrDenom * 100) : null;
+
+    return { index: { total: idx.total, scored: idx.scored, noScore: idx.noScore },
+      words: list, weak: weak, orphans: orphans,
+      radar: { vocabPct: vocabPct, learnedScored: learnedScored, corrPct: corrPct,
+        corrDetail: { genTotal: gen.length, genDone: genDone, poolOpen: poolOpen, poolDone: poolDone } } };
+  }
+
+  var api = { buildWordIndex: buildWordIndex, weaknessScore: weaknessScore, collectWordWeakness: collectWordWeakness };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.WordWeakness = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* v100.0 三池归集接线：只读派生，不写 ST；VDATA 未就绪返回 null 走旧口径不冒充 */
+function _wordWeakness(){
+  try{
+    if(typeof VDATA==='undefined'||!VDATA||!VDATA.length) return null;
+    return WordWeakness.collectWordWeakness(ST, VDATA);
+  }catch(e){ return null; }
+}
+function _weakSrcBadge(src){
+  var m={practice:'练习',dictation:'默写',conj:'变位'};
+  return (src||[]).map(function(k){return '<span style="font-size:10px;color:var(--soft);border:1px solid var(--line);border-radius:8px;padding:0 6px;margin-left:4px">'+(m[k]||k)+'</span>';}).join('');
+}
+/* 仪表盘弱点 Top5 入口（只排序不显分，站长裁定②③） */
+function renderWeakTop5(){
+  var r=_wordWeakness(); if(!r||!r.weak.length) return '';
+  var top=r.weak.slice(0,5);
+  var rows=top.map(function(w,i){
+    return '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px"><span style="color:var(--soft);width:16px">'+(i+1)+'.</span><b style="font-family:var(--serif)">'+esc(w.es)+'</b><span style="color:var(--soft);font-size:11.5px">'+esc(w.zh||'')+'</span>'+_weakSrcBadge(w.sources)+'</div>';
+  }).join('');
+  return '<div class="card home-fold"><h3>弱点词 Top 5 <span class="sub" style="font-size:10.5px;color:var(--soft)">练习/默写/变位三池归集 · 按弱点排序</span></h3>'+rows
+    +'<button class="btn sm ol" style="margin-top:6px" onclick="ST.errorMainTab=\'weak\';save();go(\'errors\')">去错题集看弱点总览 →</button></div>';
+}
+/* 错题集「弱点总览」视图（只排序不显分；孤儿键底部单列只读，站长裁定⑤） */
+function renderWeakList(){
+  var r=_wordWeakness();
+  if(!r) return '<div class="empty">词库正本尚未加载完成，弱点总览稍后再看。</div>';
+  var h='';
+  if(!r.weak.length){
+    h+='<div class="empty">暂无弱点词——练习、默写、变位三池的错词会自动归集到这里按弱点排序。</div>';
+  }else{
+    h+='<div class="err-item"><div style="display:flex;flex-direction:column">';
+    r.weak.slice(0,100).forEach(function(w,i){
+      var detail=[];
+      if(w.practiceWrong) detail.push('练习错 '+w.practiceWrong+' 次'+(w.practiceRight?' · 连对 '+w.practiceRight+'/3':''));
+      if(w.dictWrong) detail.push('默写错 '+w.dictWrong+' 次'+(w.redeemed?' · 已救赎':''));
+      if(w.conjWrong) detail.push('变位错 '+w.conjWrong+' 次');
+      if(w.mastery) detail.push('掌握 '+'★'.repeat(w.mastery));
+      h+='<div style="border:1px solid #E9DFCC;border-radius:10px;padding:8px 11px;margin-bottom:7px;background:#FFFDF8">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<span style="min-width:0"><span style="color:var(--soft);font-size:11px">'+(i+1)+'.</span> <b style="font-family:var(--serif);font-size:14px">'+esc(w.es)+'</b> <span style="color:var(--soft);font-size:11.5px">'+esc(w.zh||'')+'</span>'+_weakSrcBadge(w.sources)+'</span>'
+        +'<span style="font-size:10.5px;color:var(--soft);white-space:nowrap">'+esc(w.lvl||'')+'</span></div>'
+        +(detail.length?'<div style="margin-top:4px;font-size:11px;color:var(--soft)">'+detail.join(' · ')+'</div>':'')
+        +'</div>';
+    });
+    h+='</div></div>';
+    if(r.weak.length>100) h+='<div class="note" style="margin-top:8px">共 '+r.weak.length+' 个弱点词，先看最弱的 100 个。</div>';
+  }
+  if(r.orphans.length){
+    h+='<div class="note" style="margin-top:10px">正本外 '+r.orphans.length+' 词（旧词形或已退役词条的记录，只读保留、不计分）：'
+      + r.orphans.slice(0,50).map(function(es){return esc(es);}).join('、')
+      + (r.orphans.length>50?' …':'') + '</div>';
+  }
+  return h;
+}
+
 // ===== 能力雷达图（新增卡片，2026-08-20）=====
 // 六维（v94.12）：词汇掌握 / 语法完成 / 跟读均分 / 测验均分 / 口语均分 / 纠错力=错题集已掌握比例（全部基于真实 ST 数据）
 function abilityScores(){
-  const total = (typeof VDATA!=='undefined') ? VDATA.length : 0;
-  const mastered = Object.keys(ST.vocabMastery||{}).filter(function(k){ return ST.vocabMastery[k]>=1; }).length;
-  const vocab = total ? Math.min(100, Math.round(mastered/total*100)) : 0; /* WP5：词汇未就绪不冒充总数（原缺省 4866 已清），就绪后读 VDATA.length */
+  /* v100.0：词汇维分母改计分正本 5288（剔 noScore 235）、分子只数计分正本内已学；
+     纠错力改口径 B（题目池＋练习/默写/变位三词池合并，站长 2026-12-11 裁定①）。
+     VDATA 未就绪时归集为 null，词汇维 0 不冒充、纠错力退回题目池旧口径。 */
+  const _ww = _wordWeakness();
+  const vocab = (_ww && _ww.index.scored) ? _ww.radar.vocabPct : 0;
   const gramTotal = (typeof GFLAT!=='undefined' && GFLAT.length) ? GFLAT.length : 111;
   const gramDone = Object.keys(ST.grammarDone||{}).filter(function(k){ return ST.grammarDone[k]; }).length;
   const gram = Math.min(100, Math.round(gramDone/Math.max(1,gramTotal)*100));
@@ -6167,14 +6333,15 @@ function abilityScores(){
   const oralArr = Object.keys(ST.sieleOralScores||{}).map(function(k){ var s=ST.sieleOralScores[k]; return (s&&(s.bestScore||s.score))||0; });
   const oral = oralArr.length ? Math.round(oralArr.reduce(function(a,b){return a+b;},0)/oralArr.length) : 0;
   const errArr = (ST.errors&&ST.errors.length) ? ST.errors : null;
-  const corr = errArr ? Math.round(errArr.filter(function(x){ return x&&x.reviewed; }).length/errArr.length*100) : null;
+  const corr = (_ww && _ww.radar.corrPct!=null) ? _ww.radar.corrPct
+    : (errArr ? Math.round(errArr.filter(function(x){ return x&&x.reviewed; }).length/errArr.length*100) : null);
   return { vocab:vocab, gram:gram, shadow:shadow, quiz:quiz, oral:oral, corr:corr };
 }
 function renderAbilityRadar(){
   const s = abilityScores();
   /* v95.12: 雷达机制说明——各维公式透明化 */
   try{
-    var _exp='<div style="font-size:10.5px;color:var(--soft);margin-top:8px;line-height:1.7">📌 各维算法：<b>词汇</b>=已学词数÷总词库（学过即计入，掌握三星另计）｜<b>语法</b>=已完成语法点÷总点数｜<b>跟读</b>=跟读记录平均分｜<b>测验</b>=测验平均分｜<b>口语</b>=各题最高分平均｜<b>纠错力</b>=错题集中已掌握条数占比。数据实时取自本机学习记录并随云端同步。</div>';
+    var _exp='<div style="font-size:10.5px;color:var(--soft);margin-top:8px;line-height:1.7">📌 各维算法：<b>词汇</b>=已学词数÷总词库（学过即计入，掌握三星另计）｜<b>语法</b>=已完成语法点÷总点数｜<b>跟读</b>=跟读记录平均分｜<b>测验</b>=测验平均分｜<b>口语</b>=各题最高分平均｜<b>纠错力</b>=题目错题已掌握＋词汇三池（练习/默写/变位）已出池救赎占比。数据实时取自本机学习记录并随云端同步。</div>';
     var _old=renderAbilityRadar.toString().indexOf('_exp');
     if(_old<0){ window._wbRadarNote=_exp; }
   }catch(e){}
@@ -6231,7 +6398,7 @@ function renderAbilityRadar(){
   }).join('');
   return '<div class="radar-cute home-data-radar home-fold"><h3>能力雷达 <span class="sub" style="font-size:10.5px;color:var(--soft)">六维 · 基于真实学习数据</span></h3>'+
     '<div class="home-radar-body">'+radarSvg+'</div>'+
-    '<div style="font-size:10px;color:#b0a396;margin-top:6px;line-height:1.5">算法：词汇=已学÷总库 · 语法=完成÷总点 · 跟读/测验/口语=均分 · 纠错=错题已掌握占比</div></div>';
+    '<div style="font-size:10px;color:#b0a396;margin-top:6px;line-height:1.5">算法：词汇=已学÷计分词库 · 语法=完成÷总点 · 跟读/测验/口语=均分 · 纠错=题目＋三词池已纠正占比</div></div>';
 }
 
 /* ===== 学习主页预览一（2026-12-03）：设置面板开关 + 竖屏折叠组（事件委托，只改显隐不碰任何绑定） ===== */
@@ -6745,11 +6912,15 @@ function checkDictation(){
   const input = document.getElementById('dictInput');
   const resultEl = document.getElementById('dictResult');
   if(!input||!_dictationState||!_dictationState.currentWord)return;
+  /* v100.0 复验修复：反馈等待期（1.35/1.65s）重入守卫——此前重复触发会双计 correct/wrong
+     并双跳 idx，结算头行可出现答对数与实际作答不一致甚至 pct>100。 */
+  if(_dictationState._answeredIdx===_dictationState.idx)return;
+  _dictationState._answeredIdx=_dictationState.idx;
   const ans = input.value.trim().toLowerCase();
   const correct = _dictationState.currentWord.es.toLowerCase();
   const isCorrect = ans===correct;
   if(!ST.vocabDictation)ST.vocabDictation={};
-  const rec = ST.vocabDictation[_dictationState.currentWord.es]||{correct:0,wrong:0};
+  const rec = (Object.prototype.hasOwnProperty.call(ST.vocabDictation,_dictationState.currentWord.es)?ST.vocabDictation[_dictationState.currentWord.es]:null)||{correct:0,wrong:0}; /* v100.0 constructor 原型坑 */
   if(isCorrect){
     _dictationState.correct++; rec.correct=(rec.correct||0)+1;
     resultEl.className='dm-result ok'; resultEl.innerHTML='<span aria-hidden="true">✅</span> 正确！ <b>'+esc(correct)+'</b><div class="dm-praise show">¡Excelente! 你太厉害了！</div>';
@@ -6789,7 +6960,7 @@ function skipDictation(){
   // 跳过计入错误：写入 vocabDictation.wrong 统计 + 进入二次巩固错词库（与答错同等对待）
   var w=_dictationState.currentWord;
   if(!ST.vocabDictation)ST.vocabDictation={};
-  var rec=ST.vocabDictation[w.es]||{correct:0,wrong:0};
+  var rec=(Object.prototype.hasOwnProperty.call(ST.vocabDictation,w.es)?ST.vocabDictation[w.es]:null)||{correct:0,wrong:0}; /* v100.0 constructor 原型坑 */
   rec.wrong=(rec.wrong||0)+1;
   if(!ST.dictationLog)ST.dictationLog=[];
   ST.dictationLog.push(0);
@@ -6818,7 +6989,8 @@ function finishDictation(){
      vocabDictation 累计（getDictationTotals 的数据源）同为同一批作答事件同源。 */
   var state=_dictationState;
   if(!state||!state.words||!state.words.length){ _dictationState=null; return; } /* 静默返回：不渲染空浮层，也不误删已正常结算的浮层 */
-  var total=state.words.length, correct=state.correct, pct=total?Math.round(correct/total*100):0;
+  var correct=state.correct||0, _answered=correct+(state.wrong||0); /* v100.0 头行分母=实际作答数（正常=words.length），pct 钳制 0-100 */
+  var total=_answered>0?_answered:state.words.length, pct=total?Math.max(0,Math.min(100,Math.round(correct/total*100))):0;
   var tree=getDictationTree();
   _dictationState=null;
   document.getElementById('dictOverlay')?.remove();
@@ -7170,7 +7342,7 @@ function renderFlash(){
   // v95.5:「全部」池进度语义化——显示已学词数（vocabMastery>=1 计数）而非全量池断点（断点为独立游标无合计意义）
   // v95.34: 练习模式进度与翻牌彻底独立——练习始终显示练习游标（flashPraIdxByLevel），不再借用翻牌已学数（用户拍板 2026-10-24）
   /* v95.41: flipRated 存量回填（渲染前幂等，不依赖 remote 形态）——vocabMastery 已评而 flipRated 缺的词补 0；将来重置 floor>0 水线自动排除 */
-  try{ if(ST.vocabMastery && typeof ST.vocabMastery==='object'){ ST.flipRated = ST.flipRated || {}; Object.keys(ST.vocabMastery).forEach(function(es){ if(ST.vocabMastery[es] && !(es in ST.flipRated)) ST.flipRated[es] = 0; }); } }catch(e){}
+  try{ if(ST.vocabMastery && typeof ST.vocabMastery==='object'){ ST.flipRated = ST.flipRated || {}; Object.keys(ST.vocabMastery).forEach(function(es){ if(ST.vocabMastery[es] && !Object.prototype.hasOwnProperty.call(ST.flipRated,es) /* v100.0 constructor 原型坑 */) ST.flipRated[es] = 0; }); } }catch(e){}
   const _allMode = ST.flashLevel === 'all';
   /* v95.57: 只数「重置水线之后」的真实翻牌评价——双保险，防云端旧条目合并漏网导致“0 学习却显示有进度” */
   /* v95.57: _vocabResetFloor 定义在 IIFE 内，渲染作用域读不到（typeof 恒 false）——改为直接读状态 */
@@ -18424,12 +18596,14 @@ function renderErrors(){
   try{ window._quizErrMenuMigrate(); }catch(e){}
   if(!ST.errorMainTab) ST.errorMainTab = 'gen';
   var _vb=(ST.vocabErrorBank&&Object.keys(ST.vocabErrorBank).length)||0;
-  var _cb=(ST.conjErrorBank&&ST.conjErrorBank.length)||0;   var _db=(ST.dictationErrorBank&&ST.dictationErrorBank.length)||0;;
+  var _cb=(ST.conjErrorBank&&ST.conjErrorBank.length)||0;   var _db=(ST.dictationErrorBank&&ST.dictationErrorBank.length)||0;
+  var _wkR=_wordWeakness(); var _wk=_wkR?_wkR.weak.length:0; /* v100.0 弱点总览计数 */
   var mtabs = '<div class="err-tabs err-mtabs">'
     + '<button class="err-tab '+(ST.errorMainTab==='gen'?'on':'')+'" onclick="switchErrorMain(\'gen\')">练习错题<span class="cnt">'+ST.errors.length+'</span></button>'
     + '<button class="err-tab '+(ST.errorMainTab==='vocab'?'on':'')+'" onclick="switchErrorMain(\'vocab\')">词汇错题本<span class="cnt">'+_vb+'</span></button>'
     + '<button class="err-tab '+(ST.errorMainTab==='conj'?'on':'')+'" onclick="switchErrorMain(\'conj\')">变位错题<span class="cnt">'+_cb+'</span></button>'
     + '<button class="err-tab '+(ST.errorMainTab==='dict'?'on':'')+'" onclick="switchErrorMain(\'dict\')">默写错词<span class="cnt">'+_db+'</span></button>'
+    + '<button class="err-tab '+(ST.errorMainTab==='weak'?'on':'')+'" onclick="switchErrorMain(\'weak\')">弱点总览<span class="cnt">'+_wk+'</span></button>'
     + '</div>';
   if(ST.errorMainTab==='vocab'){
     return `<div class="tb"><div><h2>错题集</h2><div class="d">词汇错题本 · 练习答错自动入池 · 答对 3 次自动出池</div></div>
@@ -18440,6 +18614,11 @@ function renderErrors(){
     return `<div class="tb"><div><h2>错题集</h2><div class="d">变位错题 · 默写/听写答错自动入池 · 同题答对即出池</div></div>
       <span class="dp">共 ${_cb} 条</span>
     </div>${mtabs}${renderConjErrList()}`;
+  }
+  if(ST.errorMainTab==='weak'){
+    return `<div class="tb"><div><h2>错题集</h2><div class="d">弱点总览 · 练习/默写/变位三池同词归集 · 按弱点排序（不显分）</div></div>
+      <span class="dp">共 ${_wk} 词</span>
+    </div>${mtabs}${renderWeakList()}`;
   }
   if(ST.errorMainTab==='dict'){
     return `<div class="tb"><div><h2>错题集</h2><div class="d">默写错词 · 默写答错的词汇总（与「默写二次巩固」同池）</div></div>
@@ -25007,7 +25186,7 @@ function _errTombMark(bankKey, key){
   try{
     if(!key) return;
     var t = ST[bankKey] = ST[bankKey] || {};
-    var arr = t[key] = t[key] || [];
+    var arr = t[key] = (Object.prototype.hasOwnProperty.call(t,key)&&Array.isArray(t[key])) ? t[key] : []; /* v100.0 constructor 原型坑 */
     var now = Date.now();
     arr.push(now);
     if(arr.length > 200) arr.splice(0, arr.length - 200);
@@ -25035,7 +25214,7 @@ function _errTombMerge(remote, bankKey){
     ST[bankKey] = ST[bankKey] || {};
     Object.keys(rd).forEach(function(k){
       var r = Array.isArray(rd[k]) ? rd[k] : [rd[k]];
-      var cur = ST[bankKey][k] = ST[bankKey][k] || [];
+      var cur = ST[bankKey][k] = (Object.prototype.hasOwnProperty.call(ST[bankKey],k)&&Array.isArray(ST[bankKey][k])) ? ST[bankKey][k] : []; /* v100.0 constructor 原型坑 */
       r.forEach(function(x){ var v = Number(x)||0; if(v && cur.indexOf(v) < 0) cur.push(v); });
       if(cur.length > 200) cur.splice(0, cur.length - 200);
     });
@@ -25045,7 +25224,7 @@ function _vocabErrLog(v){
   if(!ST||!v||!v.es)return;
   if(!ST.vocabErrorBank)ST.vocabErrorBank={};
   _errTombClear('vocabErrorBankDel', v.es);   /* v95.67: 重新入池 ⇒ 撤销墓碑 */
-  var e=ST.vocabErrorBank[v.es]||{es:v.es,zh:v.zh||'',wrong:0,right:0,ts:0};
+  var e=(Object.prototype.hasOwnProperty.call(ST.vocabErrorBank,v.es)?ST.vocabErrorBank[v.es]:null)||{es:v.es,zh:v.zh||'',wrong:0,right:0,ts:0}; /* v100.0 constructor 原型坑 */
   e.wrong=(e.wrong||0)+1;e.right=0;e.ts=Date.now();if(v.zh&&!e.zh)e.zh=v.zh;
   ST.vocabErrorBank[v.es]=e;
 }
@@ -25190,7 +25369,7 @@ function _mergeErrorBanks(remote){
       if(!rv||!es)return;
       /* v95.67: 墓碑判定——本端删除时间晚于对端条目时间 ⇒ 对端条目已作废，不复活 */
       if(_errTombHas('vocabErrorBankDel', es, rv.ts))return;
-      var lv=ST.vocabErrorBank[es];
+      var lv=Object.prototype.hasOwnProperty.call(ST.vocabErrorBank,es)?ST.vocabErrorBank[es]:null; /* v100.0 constructor 原型坑 */
       if(!lv){ if((rv.right||0)>=3)return; ST.vocabErrorBank[es]={es:rv.es||es,zh:rv.zh||'',wrong:rv.wrong||0,right:rv.right||0,ts:rv.ts||0}; return; }
       lv.wrong=Math.max(lv.wrong||0,rv.wrong||0);
       lv.right=Math.max(lv.right||0,rv.right||0);
@@ -25200,7 +25379,7 @@ function _mergeErrorBanks(remote){
     });
     /* 兜底：本端若有残留但已有更晚墓碑，一并清掉 */
     Object.keys(ST.vocabErrorBank).forEach(function(es){
-      var lv=ST.vocabErrorBank[es];
+      var lv=Object.prototype.hasOwnProperty.call(ST.vocabErrorBank,es)?ST.vocabErrorBank[es]:null; /* v100.0 constructor 原型坑 */
       if(lv && _errTombHas('vocabErrorBankDel', es, lv.ts)) delete ST.vocabErrorBank[es];
     });
   }
@@ -27425,7 +27604,7 @@ function hydrate(){
   var _rzH=_vocabResetFloor();
   ADB.words.forEach(function(w){
     if(!w.es)return;
-    var mir=MIR.w[w.es]||[null,0];
+    var mir=(MIR.w&&Object.prototype.hasOwnProperty.call(MIR.w,w.es)&&Array.isArray(MIR.w[w.es]))?MIR.w[w.es]:[null,0]; /* v100.0 constructor 原型坑 */
     var localHas=Object.prototype.hasOwnProperty.call(ST.vocabMastery||{},w.es);
     var m=w.mastery||0;
     /* 2026-09-26 修复（缺失补齐）：MIR 的本意是"防止用旧的更新覆盖本地较新的值"。
@@ -27544,6 +27723,7 @@ function hydrate(){
       else if(_pgOk&&_syncRunDefer)window._wbPendingUpdate=true; /* v98.87：轮询合并只落盘，待用户切页生效 */
     }catch(e){}
   }
+  try{ if(typeof _wbGateRelease==='function') _wbGateRelease(); }catch(e){} /* v100.0 下行合并完成，放行上行门 */
 }
 
 /* ---------- ST → ADB（推送本地学习动作） ---------- */
@@ -27685,8 +27865,23 @@ function _mergePronDone(remote){
     }
   }catch(e){}
 }
+/* v100.0 硬化：上行 hydrate 完成门——本会话首次 hydrate() 完成前暂缓 doPush，
+   防新设备/新账号空壳 ST 在云端数据下行合并前先把空快照推上云；hydrate 完成后补推。
+   10 秒兜底放行，防 hydrate 路径异常时上行永久停摆。 */
+var _wbHydrateDone=false,_wbPushPending=false,_wbGateTimer=null;
+function _wbGateRelease(){
+  if(_wbHydrateDone) return;
+  _wbHydrateDone=true;
+  if(_wbGateTimer){clearTimeout(_wbGateTimer);_wbGateTimer=null;}
+  if(_wbPushPending){_wbPushPending=false;try{doPush();}catch(e){}}
+}
 function doPush(){
   if(!AU||!ADB)return;
+  if(!_wbHydrateDone){
+    _wbPushPending=true;
+    if(!_wbGateTimer)_wbGateTimer=setTimeout(function(){try{console.warn('[sync] hydrate 门兜底放行');}catch(e){}_wbGateRelease();},10000);
+    return;
+  }
   var s2=calcSig();
   if(s2===SIG)return; // 无实质变化（如番茄钟每秒计时）
   SIG=s2;
@@ -27694,7 +27889,7 @@ function doPush(){
   var map={};ADB.words.forEach(function(w){if(w.es)map[w.es.toLowerCase()]=w;});
   var vm=ST.vocabMastery||{};
   Object.keys(vm).forEach(function(es){
-    var m=vm[es]||0,mir=MIR.w[es];
+    var m=vm[es]||0,mir=(MIR.w&&Object.prototype.hasOwnProperty.call(MIR.w,es)&&Array.isArray(MIR.w[es]))?MIR.w[es]:null; /* v100.0 constructor 原型坑 */
     if(mir&&mir[0]===m)return;
     var w=map[es.toLowerCase()];
     if(!w){
@@ -27904,7 +28099,7 @@ function mergeWbSnapshot(remote, wbTs){
       if(rt > (Number(ST.flipRated[es])||0)) ST.flipRated[es] = rt;
     });
     /* v95.41: flipRated 存量回填——vocabMastery 已评而 flipRated 缺的词补 0（时间未知；floor=0 不排除，将来重置 floor>0 自动排除=重置语义正确），幂等 */
-    try{ if(ST.vocabMastery && typeof ST.vocabMastery==='object'){ ST.flipRated = ST.flipRated || {}; Object.keys(ST.vocabMastery).forEach(function(es){ if(ST.vocabMastery[es] && !(es in ST.flipRated)) ST.flipRated[es] = 0; }); } }catch(e){}
+    try{ if(ST.vocabMastery && typeof ST.vocabMastery==='object'){ ST.flipRated = ST.flipRated || {}; Object.keys(ST.vocabMastery).forEach(function(es){ if(ST.vocabMastery[es] && !Object.prototype.hasOwnProperty.call(ST.flipRated,es) /* v100.0 constructor 原型坑 */) ST.flipRated[es] = 0; }); } }catch(e){}
   }
   /* v98.0→v98.4: 快捷配置跨设备漫游——dashQuickTs 仲裁（远端更晚才采纳，防本地编辑被云同步覆盖回去；v98.4b 用水线 max） */
   try{
@@ -27978,7 +28173,7 @@ function mergeWbSnapshot(remote, wbTs){
     if(_rTs2>_lTs2){ ST.flashPraStats={correct:Number(remote.flashPraStats.correct||0),wrong:Number(remote.flashPraStats.wrong||0),streak:Number(remote.flashPraStats.streak||0),bestStreak:Number(remote.flashPraStats.bestStreak||0),_ts:_rTs2}; }
   }
   // 掌握度：取 max
-  if(remote.vocabMastery){Object.keys(remote.vocabMastery).forEach(function(es){var rm=remote.vocabMastery[es]||0,lm=ST.vocabMastery[es]||0;if(rm>lm){ST.vocabMastery[es]=rm;ST.flashMastery[es]=rm;}});}
+  if(remote.vocabMastery){Object.keys(remote.vocabMastery).forEach(function(es){var rm=remote.vocabMastery[es]||0,lm=Object.prototype.hasOwnProperty.call(ST.vocabMastery||{},es)?(ST.vocabMastery[es]||0):0;if(rm>lm){ST.vocabMastery[es]=rm;ST.flashMastery[es]=rm;}});} /* v100.0 constructor 词条原型坑：本地无键时 ST.vocabMastery['constructor'] 是 Object 构造器，rm>lm 恒假致云端掌握度永不下行 */
   // v44: 测验结果并集合并（时间戳去重、取最新 20；兼容旧「取更长」数据），不再互丢
   if(remote.quizResults || remote.quizResultsTs){
     var _qmW = window._qrMergePairs(ST.quizResults, ST.quizResultsTs, remote.quizResults, remote.quizResultsTs);
@@ -29481,7 +29676,7 @@ async function standaloneSync(showLog){
           if(rt2 > (Number(ST.flipRated[es])||0)) ST.flipRated[es] = rt2;
         });
     /* v95.41: flipRated 存量回填——vocabMastery 已评而 flipRated 缺的词补 0（时间未知；floor=0 不排除，将来重置 floor>0 自动排除=重置语义正确），幂等 */
-    try{ if(ST.vocabMastery && typeof ST.vocabMastery==='object'){ ST.flipRated = ST.flipRated || {}; Object.keys(ST.vocabMastery).forEach(function(es){ if(ST.vocabMastery[es] && !(es in ST.flipRated)) ST.flipRated[es] = 0; }); } }catch(e){}
+    try{ if(ST.vocabMastery && typeof ST.vocabMastery==='object'){ ST.flipRated = ST.flipRated || {}; Object.keys(ST.vocabMastery).forEach(function(es){ if(ST.vocabMastery[es] && !Object.prototype.hasOwnProperty.call(ST.flipRated,es) /* v100.0 constructor 原型坑 */) ST.flipRated[es] = 0; }); } }catch(e){}
       }
       // 云端位置更新时，自动将 flashLevel 切到最近活跃的 level（断点续背）
       try{
