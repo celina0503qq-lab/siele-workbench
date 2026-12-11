@@ -3074,7 +3074,7 @@ var VDATA_BY_LVL = {A1:[],A2:[],B1:[],B2:[],'专四':[]};
 window.__bundleStore=(function(){
   var DB_NAME='siele-bundle-cache', DB_VER=1, STORE='bundles';
   var mem={}, db=null, dbFailed=false;
-  function isVocabSeed(k){ return /_vocab(_[ab][12])?$/.test(k); }
+  function isVocabSeed(k){ return /_vocab_[ab][12]$/.test(k); }
   function lsRead(k){ try{ var raw=localStorage.getItem(k); if(!raw) return null; var e=JSON.parse(raw); return (e&&typeof e==='object'&&typeof e.data==='string')?e:null; }catch(e){ return null; } }
   function lsWrite(k,ent){ try{ localStorage.setItem(k, JSON.stringify(ent)); return true; }catch(e){ return false; } }
   function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
@@ -3120,7 +3120,8 @@ window.__bundleStore=(function(){
     mem[k]=ent;
     return idbPut(k,ent).then(function(ok){ if(ok&&!isVocabSeed(k)) lsDel(k); return ok; });
   }
-  var KNOWN=['grammar','grammar_quiz_map','vocab','vocab_a1','vocab_a2','vocab_b1','vocab_b2','oral_t1','oral_t2','oral_t3','oral_t4','oral_t5','qbank_a1','qbank_a2','qbank_b1','qbank_b2','dele_a1','dele_a2','dele_b1','dele_b2'];
+  try{ ['siele_bundle_v1_vocab','siele_guest_bundle_v1_vocab'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(_e){} delete mem[k]; }); }catch(_e){} /* 批5 旧单键 vocab 存量清理 */
+  var KNOWN=['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','oral_t1','oral_t2','oral_t3','oral_t4','oral_t5','qbank_a1','qbank_a2','qbank_b1','qbank_b2','dele_a1','dele_a2','dele_b1','dele_b2'];
   function pickEntry(loggedKey){
     if(mem[loggedKey]) return mem[loggedKey];
     var gk=loggedKey.replace('siele_bundle_v1_','siele_guest_bundle_v1_');
@@ -4002,7 +4003,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v99.7-20261211092150';
+window.swVer = 'v99.8-20261211093149';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -13361,20 +13362,7 @@ function toggleSpeakRecord(){
   }
 }
 
-/* ===== v94.20: 数据后端化——受控数据集加载器（内存缓存，不落盘不进 SW） ===== */
-window._wbDataCache = {};
-window._wbData = {
-  require: function(name){
-    if (window._wbDataCache[name]) return Promise.resolve(window._wbDataCache[name]);
-    return window._deleCloudCall('getData', { name: name }).then(function(r){
-      if (r && r.ok && r.data){
-        window._wbDataCache[name] = r.data;
-        return r.data;
-      }
-      return Promise.reject(new Error((r && r.code) || 'DATA_ERROR'));
-    });
-  }
-};
+/* 词统一批5：死加载器 _wbData（getData 受控数据集）退役，零调用方已复查 */
 /* 题库加载状态（renderMain 横幅用）：v98.63 起题库云端源走 content_bundles 包通道、无 getData 注入推进，
    初值即 settled；数据缩水时横幅仍走 _dataShortfall 的离线精简兜底（退役空转的 _wbDataCloudInject 同置此值） */
 window._wbDataLoadState = { settled: true, pending: 0, failed: [], maxAttempt: 1 };

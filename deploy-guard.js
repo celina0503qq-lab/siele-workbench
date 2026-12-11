@@ -164,7 +164,7 @@ const FN_MARKERS = [
  * 数据文件（存在性 + 最小体积，KB）
  */
 const DATA_FILES = {
-  'vdata_dele.js':    100,
+  /* 词统一批5：vdata_dele.js 退役删除，词库正本走云端 vocab 四包 */
   'refine_data.js':   5,
   'verbconj.js':      5,
 };
@@ -357,15 +357,7 @@ function checkDataFiles() {
   }
   if (!missing) ok(`${Object.keys(DATA_FILES).length} 个数据文件体积正常`);
 
-  // 词库条目数合理性（抽样）
-  try {
-    const v1 = read('vdata_batch1.js');
-    const n1 = count(v1, '{"t":');
-    if (n1 < 100) bad(`vdata_batch1.js 词条仅 ${n1} 条，疑似损坏`);
-    else ok(`vdata_batch1.js 词条 ${n1} 条`);
-  } catch (e) {
-    warn('词条抽样失败：' + e.message.split('\n')[0]);
-  }
+  /* 词统一批5：vdata_batch1.js 词条抽样随文件退役移除 */
 
   // 备份文件混入提醒（已被 .gitignore 覆盖的本地保留备份降级为 info）
   try {
