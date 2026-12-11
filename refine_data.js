@@ -30,6 +30,19 @@
 // 5) 2026-09-02 第 17 期 — 主题：超市购物 · 图书馆与阅读文化 · 极端高温冲击欧洲经济 · 大学可负担住房与机会平等
 // 6) 2026-08-28 第 16 期 — 主题：药店买药 · 弗拉门戈文化 · 就业流动趋势 · 马略卡过度旅游争议
 window.REFINE_PACKS = {
+  "2026-12-11": {
+    date: "2026-12-11",
+    weekday: "五",
+    issue: 32,
+    theme: "去火车站买票 · 塞维利亚四月节 · 西班牙高铁开放竞争 · 西班牙人工智能监管法案",
+    sources: [
+      { level: "A1", source: "DELE Ahora", sourceUrl: "https://deleahora.com/actividades/comprension-de-lectura", topic: "El viaje en tren de Carlos" },
+      { level: "A2", source: "DELE Ahora", sourceUrl: "https://deleahora.com/actividades/comprension-de-lectura", topic: "La Feria de Abril de Sevilla" },
+      { level: "B1", source: "Vía Libre", sourceUrl: "https://vialibre-ffe.com/noticias.asp?not=44604", topic: "La liberalización de la alta velocidad en España" },
+      { level: "B2", source: "La Gaceta de Canarias", sourceUrl: "https://lagacetadecanarias.com/?p=18277", topic: "La ley española de gobernanza de la inteligencia artificial" }
+    ]
+  },
+
   "2026-12-04": {
     date: "2026-12-04",
     weekday: "五",
@@ -444,5 +457,6 @@ window.loadRefineData = function(dateKey) {
   });
   return window.__REFINE_INFLIGHT[dateKey];
 };
+
 
 
