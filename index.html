@@ -3949,40 +3949,168 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 else { try{ window.__grammarFetchNow(); }catch(e){} }
 </script>
 <script>
-/* ===== WP8（v99 备版）：index 内嵌数据外链按需加载器 =====
-   写作/阅读/每日/动词用法/语法练习五组数据已拆至独立文件，进入对应页面时才拉取，
-   加载完成自动重渲染当前页；首屏不再全量下发。verbconj.js 随动词用法组同载。 */
+/* ===== 题目后端化（2026-12-12 施工批）：写作/阅读/每日/动词用法/语法练习五云包 =====
+   ensureIndexData 四组改云包拉取（登录 getDataBundle／游客 getGuestBundle，writing_bank
+   仅登录＋writingEnabled 守卫在函数侧），knownUpdatedAt 短路＋__bundleStore(IDB) 缓存＋
+   FNV-1a 指纹＋counts 校验，校验不过整包拒用；灌入同名全局，页面渲染零改动。
+   verbconj.js 为变位引擎（代码非题库）留仓，随 verb 组 script 加载。
+   回落开关 __TOPIC_FALLBACK（观察窗期默认开）：云包拉取重试耗尽后回落旧 data_*.js；
+   删仓批撤开关与旧文件。洗题改 counts 时须同步 __TOPIC_COUNTS（同 oral 先例）。 */
 window.__idxDataState = {};
 window.__idxDataPromise = {};
+window.__TOPIC_FALLBACK = true;
+window.__TOPIC_BUNDLES = {
+  writing: ['writing_bank'],
+  reading: ['reading_pack', 'daily_pack'],
+  verb: ['verb_usage'],
+  grammar: ['grammar_practice']
+};
+window.__TOPIC_KIND = { writing_bank:'writing', reading_pack:'reading', daily_pack:'daily', verb_usage:'verb', grammar_practice:'grammar_practice' };
+window.__TOPIC_COUNTS = {
+  writing_bank: { WRITING_TASKS:91, WRITING_EXTRA:6, SIELE_WRITING_BANK:77, SIELE_WRITING_TPL_GUIDES:4, SIELE_WRITING_ESSAYS:3, WRITING_TASK_ESSAYS:14 },
+  reading_pack: { READING_ARTICLES:14, READING_LONGFORM:4, READING_LONGFORM_EXTENSIONS:4 },
+  daily_pack: { A1_DAILY_BANK:4, A2_DAILY_BANK:4, B1_DAILY_BANK:4, B2_DAILY_BANK:4 },
+  verb_usage: { VERB_USAGE:56, VERB_USAGE_GROUPS:56 },
+  grammar_practice: { GRAMMAR_PRACTICE:25 }
+};
+window.__TOPIC_GLOBALS = {
+  writing_bank: ['WRITING_TASKS','WRITING_EXTRA','SIELE_WRITING_BANK','SIELE_WRITING_TPL_GUIDES','SIELE_WRITING_ESSAYS','WRITING_TASK_ESSAYS'],
+  reading_pack: ['READING_ARTICLES','READING_LONGFORM','READING_LONGFORM_EXTENSIONS'],
+  daily_pack: ['A1_DAILY_BANK','A2_DAILY_BANK','B1_DAILY_BANK','B2_DAILY_BANK'],
+  verb_usage: ['VERB_USAGE','VERB_USAGE_GROUPS'],
+  grammar_practice: ['GRAMMAR_PRACTICE']
+};
 window.__IDX_DATA_FILES = {
   writing: ['data_writing.js'],
   reading: ['data_reading.js', 'data_daily.js'],
   verb: ['data_verb_usage.js', 'verbconj.js'],
   grammar: ['data_grammar_practice.js']
 };
+function __topicFnv1a(s){ var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
+window.__topicValidatePkg = function(pkg, key){
+  try{
+    if(!pkg || typeof pkg!=='object' || Array.isArray(pkg)) return false;
+    var m = pkg.meta;
+    if(!m || m.schemaVersion!==1 || m.kind!==window.__TOPIC_KIND[key]) return false;
+    var exp = window.__TOPIC_COUNTS[key];
+    if(!m.counts) return false;
+    var body = {};
+    for(var g=0; g<window.__TOPIC_GLOBALS[key].length; g++){
+      var name = window.__TOPIC_GLOBALS[key][g];
+      var v = pkg[name];
+      if(v===undefined || v===null) return false;
+      var n = Array.isArray(v) ? v.length : Object.keys(v).length;
+      if(n!==exp[name] || m.counts[name]!==exp[name]) return false;
+      body[name] = v;
+    }
+    if(typeof m.sourceHash!=='string' || __topicFnv1a(JSON.stringify(body))!==m.sourceHash) return false;
+    return true;
+  }catch(e){ return false; }
+};
+window.__topicApplyPkg = function(pkg, key){
+  try{
+    window.__TOPIC_GLOBALS[key].forEach(function(name){ window[name] = pkg[name]; });
+    window.__TOPIC_FROM_BUNDLE = window.__TOPIC_FROM_BUNDLE || {};
+    window.__TOPIC_FROM_BUNDLE[key] = true;
+    return true;
+  }catch(e){ return false; }
+};
+function __topicStoreGet(key, guest){
+  try{
+    var st = window.__bundleStore; if(!st) return null;
+    return st.peekEntry((guest?'siele_guest_bundle_v1_':'siele_bundle_v1_')+key) || null;
+  }catch(e){ return null; }
+}
+function __topicFetchOnce(key){
+  return new Promise(function(resolve){
+    var done=false; function finish(ok){ if(!done){ done=true; resolve(ok); } }
+    try{
+      if(typeof window._deleCloudCall!=='function'){ finish(false); return; }
+      var logged = !!(window._deleGetSessionToken && window._deleGetSessionToken());
+      if(!logged && !window.__guestActive){ finish(false); return; }
+      if(key==='writing_bank' && !logged){ finish(false); return; } /* 仅登录，游客不拉（函数侧同拒） */
+      var entry = __topicStoreGet(key, !logged) || (logged ? __topicStoreGet(key, true) : null);
+      var known = (entry && entry.updatedAt) || '';
+      function takeData(dataStr, updatedAt){
+        var pkg; try{ pkg=JSON.parse(dataStr); }catch(e){ finish(false); return; }
+        if(!window.__topicValidatePkg(pkg, key)){ finish(false); return; }
+        try{ window.__bundleStore.setEntry((logged?'siele_bundle_v1_':'siele_guest_bundle_v1_')+key, {updatedAt: updatedAt||'', data: dataStr}); }catch(e){}
+        finish(window.__topicApplyPkg(pkg, key));
+      }
+      function takeCache(){
+        if(entry && typeof entry.data==='string'){
+          var pkg; try{ pkg=JSON.parse(entry.data); }catch(e){ finish(false); return; }
+          if(window.__topicValidatePkg(pkg, key)){ finish(window.__topicApplyPkg(pkg, key)); return; }
+        }
+        finish(false);
+      }
+      var call = logged
+        ? window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:known})
+        : window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:known});
+      Promise.resolve(call).then(function(r){
+        try{
+          if(!r || !r.ok){ finish(false); return; }
+          if(r.code==='BUNDLE_NOT_MODIFIED' || !(typeof r.data==='string' && r.data)){
+            if(entry && typeof entry.data==='string'){ takeCache(); return; }
+            /* 无缓存却回未变更：无 known 重拉一次 */
+            var call2 = logged
+              ? window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:''})
+              : window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:''});
+            Promise.resolve(call2).then(function(r2){
+              try{
+                if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
+                takeData(r2.data, r2.updatedAt);
+              }catch(e){ finish(false); }
+            }).catch(function(){ finish(false); });
+            return;
+          }
+          takeData(r.data, r.updatedAt);
+        }catch(e){ finish(false); }
+      }).catch(function(){ finish(false); });
+    }catch(e){ finish(false); }
+  });
+}
+function __topicFetchRetry(key, attempt){
+  return __topicFetchOnce(key).then(function(ok){
+    if(ok) return true;
+    var delays = [900, 2200];
+    if(attempt < delays.length){
+      return new Promise(function(res){ setTimeout(function(){ __topicFetchRetry(key, attempt+1).then(res); }, delays[attempt]); });
+    }
+    return false;
+  });
+}
+function __topicLoadScript(src){
+  return new Promise(function(res, rej){
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function(){ res(true); };
+    s.onerror = function(){ rej(new Error('index data load fail: ' + src)); };
+    document.head.appendChild(s);
+  });
+}
 window.ensureIndexData = function(key){
   if (window.__idxDataState[key] === 'ready') return Promise.resolve(true);
   if (window.__idxDataPromise[key]) return window.__idxDataPromise[key];
   window.__idxDataState[key] = 'loading';
-  var files = window.__IDX_DATA_FILES[key] || [];
-  var p = Promise.resolve();
-  files.forEach(function(src){
-    p = p.then(function(){
-      return new Promise(function(res, rej){
-        var s = document.createElement('script');
-        s.src = src;
-        s.onload = function(){ res(); };
-        s.onerror = function(){ rej(new Error('index data load fail: ' + src)); };
-        document.head.appendChild(s);
-      });
-    });
+  var bundles = window.__TOPIC_BUNDLES[key] || [];
+  var jobs = bundles.map(function(bk){ return __topicFetchRetry(bk, 0); });
+  if (key === 'verb') jobs.push(__topicLoadScript('verbconj.js').then(function(){ return true; }, function(){ return false; }));
+  var p = Promise.all(jobs).then(function(results){
+    if (results.every(function(x){ return x; })) return true;
+    if (!window.__TOPIC_FALLBACK) throw new Error('topic bundle load fail: ' + key);
+    /* 观察窗回落：云包失败回落旧文件（删仓批撤） */
+    var files = window.__IDX_DATA_FILES[key] || [];
+    var chain = Promise.resolve();
+    files.forEach(function(src){ chain = chain.then(function(){ return __topicLoadScript(src); }); });
+    return chain.then(function(){ return true; });
   });
   window.__idxDataPromise[key] = p.then(function(){
     window.__idxDataState[key] = 'ready';
     return true;
   }).catch(function(e){
     window.__idxDataState[key] = 'error'; window.__idxDataPromise[key] = null;
-    try{ console.warn('[WP8] 内嵌数据外链加载失败:', key, e); }catch(_e){}
+    try{ console.warn('[topic-backend] 数据加载失败:', key, e); }catch(_e){}
     throw e;
   });
   return window.__idxDataPromise[key];
@@ -4003,7 +4131,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v100.1-20261212183125';
+window.swVer = 'v100.2-20261212190428';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5401,6 +5529,9 @@ const NAV = [
   {s:'DELE', items:[
     {id:'dele', icon:icf('memo'), label:'DELE专项', reqFlag:'deleSpecial'},
   ]},
+  {s:'专四', items:[
+    {id:'zhuan4', icon:icf('bullseye'), label:'西语专四'},
+  ]},
 ];
 
 let currentPage = 'dash';
@@ -5444,7 +5575,7 @@ function renderNav(){
 function _wbIsValidPage(p){
   var ok = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,writing:1,speaking:1,
     planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
-    deleA1:1,deleA2:1,deleB1:1,deleB2:1};
+    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1};
   p = String(p);
   return !!ok[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
 }
@@ -5640,6 +5771,7 @@ function renderMain(){
     case 'siele': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('sieleSpecial')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderSiele(); break;
     case 'netdisk': h += (function(){try{var _s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return !!(_s&&(_s.role==='admin'||_s.role==='owner'));}catch(e){return false;}})() ? renderNetdisk() : (typeof window._renderNoAccess==='function'?window._renderNoAccess():''); break;
     case 'errors': h += renderErrors(); break;
+    case 'zhuan4': h += renderZhuan4(); break;
     case 'reading': h += (function(){try{var _s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return !!(_s&&(_s.role==='admin'||_s.role==='owner'));}catch(e){return false;}})() ? (window.__idxDataState['reading']==='ready' ? renderReading() : window.__idxGateHtml('reading','reading')) : (typeof window._renderNoAccess==='function'?window._renderNoAccess():''); break; /* 2026-12-04 外刊阅读仅管理员（与 netdisk case 同式，挡 hash 直达） */
     case 'refine': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('refinePack')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderRefine(); break;
     case 'dele': h += (typeof window._wbFlagsAllowed==='function' && !window._wbFlagsAllowed('deleSpecial')) ? (typeof window._renderNoAccess==='function'?window._renderNoAccess():'') : renderDeleHub(); break;
@@ -32122,5 +32254,147 @@ if(typeof renderMain==='function' && !window.__pronHooked){
 })();
 </script>
 
+<script>
+/* ===== 专四 UI 壳（2026-12-12 站长批准先上壳，题库后填）=====
+   定版口径：v2.5 配色（v2 亮底色渐变玻璃保留、小彩件 saturate(.85)）；
+   入口进顶栏主导航（NAV「专四」组），右上角只留同步与账号；
+   四页：真题套卷（整卷计分）/分模块训练/高频词/作文范文；
+   阅读·听力·翻译全屏做题：左题面右选项分栏独立滑动＋返回键（竖屏上下分栏）；
+   高频词 1075 挂现有单词卡（flashLevel='专四'，进度与全站共享）；
+   其余占位「题库整理中」，真题转录好一包填一包（云包后填，壳不改）。
+   云同步：状态位读登录态；专四进度字段待题库批并入 wb 快照（合并点见报告）。 */
+(function(){
+'use strict';
+var Z4_TAB = 'papers';
+var Z4_MODS = [
+  {id:'listening', ico:'🎧', name:'听力理解', desc:'真题音频 · 无音频年份 TTS 补录'},
+  {id:'reading',   ico:'📖', name:'阅读理解', desc:'左题面右选项 · 分栏独立滑动'},
+  {id:'grammar',   ico:'🧩', name:'语法词汇', desc:'单选 · 逐题解析'},
+  {id:'cloze',     ico:'🕳️', name:'完形填空', desc:'篇章 · 分栏独立滑动'},
+  {id:'writing',   ico:'✍️', name:'写作',     desc:'命题作文 · 自写范文对照'}
+];
+function z4SyncHtml(){
+  var u=null; try{ u=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
+  if(u && u.username) return '<span class="z4sync">☁ 已云同步 · 手机电脑接着做</span>';
+  return '<span class="z4sync z4sync-guest">☁ 登录后云同步 · 手机电脑接着做</span>';
+}
+function z4WordCount(){
+  try{ if(typeof VDATA_BY_LVL!=='undefined' && VDATA_BY_LVL['专四'] && VDATA_BY_LVL['专四'].length) return VDATA_BY_LVL['专四'].length; }catch(e){}
+  return 1075;
+}
+var Z4_CSS = ''
++'#z4page{color:#292524;background:radial-gradient(560px 320px at 8% -4%,rgba(245,158,11,.34),transparent 65%),radial-gradient(640px 360px at 92% 0%,rgba(236,72,153,.30),transparent 65%),radial-gradient(720px 460px at 55% 108%,rgba(139,92,246,.26),transparent 65%),linear-gradient(160deg,#FFF7ED,#FDF2F8 52%,#F5F3FF);border-radius:24px;padding:22px 18px 30px;margin:6px 0 18px}'
++'#z4page,#z4page *,#z4full,#z4full *{letter-spacing:0!important;word-spacing:0!important;text-align:left!important}'
++'.z4wrap{max-width:1220px;margin:0 auto}'
++'.z4head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}'
++'.z4h{font-size:32px;font-weight:800;margin:2px 0;background:linear-gradient(90deg,#C2410C,#E11D63 55%,#7C3AED);-webkit-background-clip:text;background-clip:text;color:transparent}'
++'.z4sub{color:#78716C;margin-bottom:4px}'
++'.z4sync{filter:saturate(.85);background:rgba(236,253,245,.85);color:#047857;border:1px solid rgba(16,185,129,.25);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}'
++'.z4sync-guest{background:rgba(255,251,235,.9);color:#B45309;border-color:rgba(245,158,11,.35)}'
++'.z4tabs{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}'
++'.z4tab{background:rgba(255,255,255,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.75);border-radius:999px;padding:9px 18px;font-weight:700;box-shadow:0 4px 14px rgba(120,53,15,.08);cursor:pointer;font-size:15px;color:#292524}'
++'.z4tab.on{filter:saturate(.85);background:linear-gradient(135deg,#C2410C,#E11D63);color:#fff;border-color:transparent}'
++'.z4grid{display:grid;grid-template-columns:1fr;gap:14px}'
++'@media(min-width:900px){.z4grid{grid-template-columns:1.28fr .92fr}}'
++'.z4col{display:flex;flex-direction:column;gap:14px}'
++'.z4card{background:rgba(255,255,255,.66);backdrop-filter:blur(14px) saturate(1.25);border:1px solid rgba(255,255,255,.8);border-radius:22px;padding:18px 20px;box-shadow:0 10px 30px rgba(120,53,15,.10)}'
++'.z4card h3{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}'
++'.z4ico{filter:saturate(.85);width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;background:linear-gradient(145deg,#fff7ed,#fce7f3);box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(194,65,12,.16)}'
++'.z4muted{color:#78716C;font-size:14px;line-height:1.65}'
++'.z4btn{filter:saturate(.85);background:linear-gradient(135deg,#C2410C,#E11D63);color:#fff;border:none;border-radius:999px;padding:11px 24px;font-weight:700;cursor:pointer;margin-top:10px;box-shadow:0 6px 16px rgba(225,29,99,.28);font-size:15px}'
++'.z4btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}'
++'.z4tag{filter:saturate(.85);background:#FFF7ED;color:#C2410C;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700}'
++'.z4tag.grn{background:#ECFDF5;color:#047857}.z4tag.amb{background:#FFFBEB;color:#B45309}.z4tag.grey{background:#F5F5F4;color:#78716C}'
++'.z4paper{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:15px;background:rgba(255,255,255,.72);margin:8px 0;border:1px solid rgba(255,255,255,.85)}'
++'.z4paper b{font-size:15px}.z4paper .sp{flex:1}'
++'.z4mod{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(255,255,255,.72);margin:8px 0;border:1px solid rgba(255,255,255,.85);cursor:pointer;width:100%;color:#292524;font-size:15px}'
++'.z4mod:hover{background:rgba(255,255,255,.92)}'
++'.z4mod .sp{flex:1}.z4mod small{display:block;color:#78716C;font-size:13px;margin-top:2px}'
++'.z4big{font-size:26px;font-weight:800}.z4grn{color:#059669}'
+/* 全屏做题 */
++'#z4full{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;background:linear-gradient(160deg,#FFF7ED,#FDF2F8 52%,#F5F3FF);color:#292524}'
++'.z4full-top{display:flex;align-items:center;gap:14px;padding:12px 16px;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.8)}'
++'.z4back{border:1px solid rgba(225,29,99,.35);background:rgba(255,255,255,.85);color:#BE123C;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer;font-size:15px}'
++'.z4full-title{font-size:17px;font-weight:800;flex:1}'
++'.z4split{flex:1;display:flex;min-height:0}'
++'.z4pane{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 22px;min-height:0}'
++'.z4pane-l{background:rgba(255,255,255,.55)}'
++'.z4pane-r{background:rgba(255,255,255,.82)}'
++'@media(max-width:899px){.z4split{flex-direction:column}.z4pane{flex:1}}'
++'.z4opt{display:block;width:100%;margin:8px 0;padding:12px 15px;border-radius:14px;border:1px solid rgba(231,229,228,.9);background:rgba(255,255,255,.9);font-size:15px;cursor:pointer;text-align:left;color:#292524}'
++'.z4audio{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:12px 16px;margin-bottom:14px}'
++'.z4play{filter:saturate(.85);width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg,#C2410C,#E11D63);color:#fff;font-size:18px;cursor:not-allowed;opacity:.5}'
++'.z4wave{flex:1;height:8px;border-radius:99px;background:linear-gradient(90deg,#FDBA74,#F9A8D4,#C4B5FD);opacity:.55}';
+function z4Css(){ if(!document.getElementById('z4css')){ var s=document.createElement('style'); s.id='z4css'; s.textContent=Z4_CSS; document.head.appendChild(s); } }
+function z4TabsHtml(){
+  var tabs=[['papers','真题套卷（整卷计分）'],['modules','分模块训练'],['words','高频词 '+z4WordCount()],['essays','作文范文']];
+  return '<div class="z4tabs">'+tabs.map(function(t){ return '<button class="z4tab'+(Z4_TAB===t[0]?' on':'')+'" onclick="__z4Tab(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
+}
+function z4PapersHtml(){
+  var years=['2024','2023','2022','2021','2019','2018'];
+  return '<div class="z4grid"><div class="z4col">'
+  +'<div class="z4card"><h3><span class="z4ico">🧾</span>真题套卷 · 整卷计分 <span class="z4tag amb">题库整理中</span></h3>'
+  +'<p class="z4muted">整套限时模考：听力 / 阅读 / 语法词汇 / 完形 / 写作，一口气做完统一交卷出总分，逐题解析自写。真题转录好一包填一包。</p>'
+  +'<button class="z4btn" disabled>开始整卷（整理中）</button></div>'
+  +'<div class="z4card"><h3><span class="z4ico">🗂️</span>历年套卷</h3>'
+  +years.map(function(y){ return '<div class="z4paper"><b>'+y+' 年卷</b><span class="z4tag grey">整理中</span><span class="sp"></span><span class="z4muted">›</span></div>'; }).join('')
+  +'</div></div><div class="z4col">'
+  +'<div class="z4card"><h3><span class="z4ico">📈</span>最近成绩</h3><p class="z4muted">做完第一套整卷后，这里显示总分走势与各模块得分。成绩随账号云同步。</p></div>'
+  +'<div class="z4card"><h3><span class="z4ico">🎯</span>分模块训练</h3><p class="z4muted">听力 / 阅读 / 语法词汇 / 完形 / 写作分项练，错题进错题集。</p><button class="z4btn" onclick="__z4Tab(\'modules\')">去分模块训练</button></div>'
+  +'</div></div>';
+}
+function z4ModulesHtml(){
+  return '<div class="z4card"><h3><span class="z4ico">🎯</span>分模块训练 <span class="z4tag amb">题库整理中</span></h3>'
+  +'<p class="z4muted">点进模块即全屏做题：左题面右选项分栏、各自独立滑动，左上角返回。题库填充后逐模块开放。</p>'
+  +Z4_MODS.map(function(m){ return '<button class="z4mod" onclick="__z4Full(\''+m.id+'\')"><span class="z4ico">'+m.ico+'</span><span><b>'+m.name+'</b><small>'+m.desc+'</small></span><span class="sp"></span><span class="z4tag grey">整理中</span><span>›</span></button>'; }).join('')
+  +'</div>';
+}
+function z4WordsHtml(){
+  return '<div class="z4grid"><div class="z4col">'
+  +'<div class="z4card"><h3><span class="z4ico">🃏</span>专四高频词 <span class="z4tag grn">已可用</span></h3>'
+  +'<p class="z4muted">共 <b class="z4big z4grn">'+z4WordCount()+'</b> 词，挂全站单词卡：同一份掌握进度、同一套四档评分，专四池为标签不做副本。真题生词后续回流进池。</p>'
+  +'<button class="z4btn" onclick="__z4WordsGo()">开始背专四高频词</button></div></div>'
+  +'<div class="z4col"><div class="z4card"><h3><span class="z4ico">☁️</span>跨设备接着背</h3>'
+  +'<p class="z4muted">断点与进度随账号云同步，手机背到哪、电脑接着哪。</p></div></div></div>';
+}
+function z4EssaysHtml(){
+  return '<div class="z4card"><h3><span class="z4ico">✍️</span>作文范文 <span class="z4tag amb">整理中</span></h3>'
+  +'<p class="z4muted">自写范文（按题型）＋议论文模板；我的作文可手动触发 AI 评语（不自动调用）。范文写好一包填一包。</p>'
+  +'<div class="z4paper"><b>议论文范文</b><span class="z4tag grey">整理中</span><span class="sp"></span><span class="z4muted">›</span></div>'
+  +'<div class="z4paper"><b>应用文范文</b><span class="z4tag grey">整理中</span><span class="sp"></span><span class="z4muted">›</span></div>'
+  +'<div class="z4paper"><b>作文模板</b><span class="z4tag grey">整理中</span><span class="sp"></span><span class="z4muted">›</span></div></div>';
+}
+window.renderZhuan4 = function(){
+  z4Css();
+  var body = Z4_TAB==='modules' ? z4ModulesHtml() : Z4_TAB==='words' ? z4WordsHtml() : Z4_TAB==='essays' ? z4EssaysHtml() : z4PapersHtml();
+  return '<div id="z4page"><div class="z4wrap">'
+  +'<div class="z4head"><div><div class="z4h">西语专四</div><div class="z4sub">真题套卷 · 分模块训练 · 高频词 · 作文范文</div></div>'+z4SyncHtml()+'</div>'
+  +z4TabsHtml()+body+'</div></div>';
+};
+window.__z4Tab = function(t){ Z4_TAB=t; if(typeof renderMain==='function') renderMain(); };
+window.__z4WordsGo = function(){
+  try{ if(typeof ST!=='undefined' && ST){ ST.flashLevel='专四'; if(typeof saveST==='function') saveST(); } }catch(e){}
+  if(typeof go==='function') go('flash');
+};
+window.__z4Full = function(modId){
+  z4Css();
+  var m = Z4_MODS.filter(function(x){return x.id===modId;})[0] || Z4_MODS[1];
+  var old=document.getElementById('z4full'); if(old) old.remove();
+  var audio = modId==='listening'
+    ? '<div class="z4audio"><button class="z4play" disabled>▶</button><div class="z4wave"></div><span class="z4muted">真题音频整理中 · 无音频年份 TTS 补录</span></div>' : '';
+  var filler = '<p class="z4muted" style="line-height:2">题库整理中。真题转录填充后，这里显示题面原文；左右两栏各自独立滑动翻页，互不干扰。翻译题同理：左原文、右作答。</p>'.repeat(16);
+  var d=document.createElement('div'); d.id='z4full';
+  d.innerHTML = '<div class="z4full-top"><button class="z4back" onclick="__z4FullClose()">‹ 返回</button>'
+    +'<span class="z4full-title">'+m.ico+' '+m.name+'</span>'+z4SyncHtml()+'</div>'
+    +'<div class="z4split"><div class="z4pane z4pane-l" id="z4PaneL">'+audio+'<h3 style="margin:0 0 10px">题面</h3>'+filler+'</div>'
+    +'<div class="z4pane z4pane-r" id="z4PaneR"><h3 style="margin:0 0 10px">选项 / 作答 <span class="z4tag amb">题库整理中</span></h3>'
+    +'<button class="z4opt" disabled>A. —</button><button class="z4opt" disabled>B. —</button><button class="z4opt" disabled>C. —</button><button class="z4opt" disabled>D. —</button>'
+    +filler+'</div></div>';
+  document.body.appendChild(d);
+};
+window.__z4FullClose = function(){ var d=document.getElementById('z4full'); if(d) d.remove(); };
+})();
+
+</script>
 </body>
 </html>
