@@ -4003,7 +4003,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v100.0-20261211175925';
+window.swVer = 'v100.1-20261212183125';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -22303,6 +22303,105 @@ window._deleGetSessionToken = function(){
     return token;
   } catch(e) { return null; }
 };
+
+/* ===== v100.1 登录过期修复（站长 2026-12-12 批准：修小件+滑动续签）=====
+   根因（诊断 multi-device-login-diag-20261212）：令牌 7 天过期后本机留半登录态，
+   芯片点不开重登、带死令牌签名回 UNAUTHORIZED。本组：启动清过期会话、芯片直达
+   登录浮层（预填账号）、签名 UNAUTHORIZED 清令牌弹重登、checkStatus 滑动续签落盘。 */
+window._wbExpiredUsername = '';
+window._wbReadStoredSession = function(key){
+  try{ return JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){ return null; }
+};
+/* 清过期/残缺会话（cloud + admin 两键）；记下用户名供芯片文案与登录预填。活会话不动。 */
+window._wbClearExpiredSession = function(){
+  var cleared = false, name = '';
+  var cloud = window._wbReadStoredSession('swa_cloud_session_v1');
+  if(cloud && (cloud.username || cloud.sessionToken) && !window._sieleTokenAlive(cloud.sessionToken || '')){
+    name = cloud.username || '';
+    try{ localStorage.removeItem('swa_cloud_session_v1'); }catch(e){}
+    cleared = true;
+  }
+  var adm = window._wbReadStoredSession('swa_admin_session_v1');
+  if(adm && (adm.username || adm.sessionToken) && !window._sieleTokenAlive(adm.sessionToken || '')){
+    if(!name) name = adm.username || '';
+    try{ localStorage.removeItem('swa_admin_session_v1'); }catch(e){}
+    cleared = true;
+  }
+  if(cleared && name){
+    window._wbExpiredUsername = name;
+    try{ localStorage.setItem('swa_last_username_v1', name); }catch(e){}
+  }
+  return cleared;
+};
+/* 服务端回 UNAUTHORIZED（令牌过期/被撤销的客户端未知面）：清本机会话、芯片转
+   「登录已过期」；popup 时弹登录浮层（每页只弹一次，防预签洪峰连环弹窗）。 */
+window._wbHandleAuthExpired = function(opts){
+  opts = opts || {};
+  var cloud = window._wbReadStoredSession('swa_cloud_session_v1');
+  var name = opts.username || (cloud && cloud.username) || window._wbExpiredUsername || '';
+  if(cloud){
+    try{ localStorage.removeItem('swa_cloud_session_v1'); }catch(e){}
+  }
+  var adm = window._wbReadStoredSession('swa_admin_session_v1');
+  if(adm && (!name || adm.username === name || !window._sieleTokenAlive(adm.sessionToken || ''))){
+    try{ localStorage.removeItem('swa_admin_session_v1'); }catch(e){}
+  }
+  if(name){
+    window._wbExpiredUsername = name;
+    try{ localStorage.setItem('swa_last_username_v1', name); }catch(e){}
+  }
+  try{ if(typeof setChip === 'function') setChip('notoken'); }catch(e){}
+  if(opts.popup && !window._wbReloginPopped){
+    window._wbReloginPopped = true;
+    window._wbRelogin(name);
+  }
+  return true;
+};
+/* 直达登录浮层：先清过期会话（否则 showLoginOverlay 见 username 回落地页），
+   绕过落地页、预填账号、聚焦密码框。仍有活会话则不打断，返回 false。 */
+window._wbRelogin = function(username){
+  var name = username || window._wbExpiredUsername || '';
+  if(!name){ try{ name = localStorage.getItem('swa_last_username_v1') || ''; }catch(e){} }
+  window._wbClearExpiredSession();
+  if(window._deleGetSessionToken && window._deleGetSessionToken()) return false;
+  window._wbFromLanding = true;
+  if(typeof showLoginOverlay === 'function') showLoginOverlay();
+  try{
+    var u = document.getElementById('wbLoginUser');
+    if(u && name && !u.value) u.value = name;
+    var p = document.getElementById('wbLoginPass');
+    if(p && name) p.focus(); else if(u) u.focus();
+    var sub = document.querySelector('#wbLoginOverlay .sub');
+    if(sub) sub.textContent = '登录已过期，请重新登录，学习数据已保留';
+  }catch(e){}
+  return true;
+};
+/* 滑动续签落盘：checkStatus 回 renewedSessionToken（剩 <2 天时函数侧签发）后
+   更新 cloud 会话，同名 admin 会话一并更新；只接受更晚 exp，防旧回包覆盖新令牌。 */
+window._wbApplyRenewedToken = function(resp){
+  try{
+    if(!resp || !resp.ok) return false;
+    var nt = resp.renewedSessionToken || '';
+    if(!nt || !window._sieleTokenAlive(nt)) return false;
+    var cloud = window._wbReadStoredSession('swa_cloud_session_v1');
+    if(!cloud || !cloud.username) return false;
+    if(resp.username && resp.username !== cloud.username) return false;
+    if(window._sieleTokenExp(nt) <= window._sieleTokenExp(cloud.sessionToken || '')) return false;
+    cloud.sessionToken = nt;
+    if(resp.role) cloud.role = resp.role;
+    cloud.ts = Date.now();
+    localStorage.setItem('swa_cloud_session_v1', JSON.stringify(cloud));
+    var adm = window._wbReadStoredSession('swa_admin_session_v1');
+    if(adm && adm.username === cloud.username){
+      adm.sessionToken = nt;
+      if(resp.role) adm.role = resp.role;
+      adm.ts = Date.now();
+      localStorage.setItem('swa_admin_session_v1', JSON.stringify(adm));
+    }
+    window._wbExpiredUsername = '';
+    return true;
+  }catch(e){ return false; }
+};
 window._delePostToBridge = function(msg){
   // 自动附带 sessionToken, 让 admin.html 不依赖自身的登录态
   var token = window._deleGetSessionToken();
@@ -22324,6 +22423,13 @@ window._deleCloudCall = function(action, params){
     var _resolve = function(resp){
       try{
         var _code = resp && resp.code;
+        /* v100.1：滑动续签落盘（checkStatus 等回 renewedSessionToken 时） */
+        try{ if(resp && resp.renewedSessionToken && window._wbApplyRenewedToken) window._wbApplyRenewedToken(resp); }catch(e){}
+        /* v100.1：带会话调用回 UNAUTHORIZED ⇒ 清死令牌、芯片转「登录已过期」；
+           媒体签名（用户点播面）另弹登录浮层。无会话的游客调用不触发。 */
+        if(_code === 'UNAUTHORIZED' && window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')){
+          try{ window._wbHandleAuthExpired({popup: action === 'getMediaUrls'}); }catch(e){}
+        }
         if((_code === 'SESSION_REVOKED' || _code === 'USER_DISABLED') && !window._wbKickedOnce){
           window._wbKickedOnce = true;
           try{ if(typeof handleCloudKick === 'function') handleCloudKick('您的登录状态已失效（密码已更改或会话被撤销），本地学习数据已保留，请重新登录。'); }catch(e){}
@@ -26039,7 +26145,13 @@ window.addEventListener('DOMContentLoaded', () => {
       var _anon = guestAnon(); if(_anon !== null) _params.anon = _anon;
       var p = window._deleCloudCall('getMediaUrls', _params).then(function(resp){
         if(resp && resp.code === 'MEDIA_SIGN_DISABLED'){ _disabled = true; var e1 = new Error('MEDIA_SIGN_DISABLED'); e1.code = 'MEDIA_SIGN_DISABLED'; throw e1; }
-        if(!resp || !resp.ok){ var e2 = new Error((resp && resp.code) || 'MEDIA_SIGN_FAILED'); e2.code = (resp && resp.code) || 'MEDIA_SIGN_FAILED'; throw e2; }
+        if(!resp || !resp.ok){
+          /* v100.1：签名 UNAUTHORIZED 自动清令牌弹重登（不再只报「暂时无法加载」） */
+          if(resp && resp.code === 'UNAUTHORIZED' && window._wbHandleAuthExpired){
+            try{ window._wbHandleAuthExpired({popup: true}); }catch(e){}
+          }
+          var e2 = new Error((resp && resp.code) || 'MEDIA_SIGN_FAILED'); e2.code = (resp && resp.code) || 'MEDIA_SIGN_FAILED'; throw e2;
+        }
         var urls = resp.urls || {};
         Object.keys(urls).forEach(function(fid){
           if(urls[fid] && urls[fid].url) _cache[fid] = { url: urls[fid].url, expiresAt: urls[fid].expiresAt || (Date.now() + (resp.ttlSec || 2700) * 1000) };
@@ -26203,6 +26315,7 @@ window.addEventListener('DOMContentLoaded', () => {
   window.__mediaSign = { sign: sign, peek: peek, toFileID: toFileID, toHttp: toHttp, prefetchC: prefetchC,
     isDisabled: function(){ return _disabled; }, fileHead: FILE_HEAD, httpHead: HTTP_HEAD };
   window.__mediaWmAttach = attachWm;
+  window.__mediaWmText = wmText; /* r32：图片下载合成叠身份行复用同一文案 */
   window.__mediaWmWatch = watchAudio;
   window.addEventListener('load', function(){
     /* v99.2 预签延后到页面空闲（原 load 后 3.5s 正撞开页并发洪峰），无 idle 回调则 12s 兜底 */
@@ -27450,14 +27563,22 @@ var chip=null;
 function hasConfirmedCloudSync(){
   return !!(ADB&&ADB.syncCfg&&ADB.meta&&ADB.meta.lastSync);
 }
+window._wbChipClick=function(){
+  var alive=false;
+  try{ alive=!!(window._deleGetSessionToken&&window._deleGetSessionToken()); }catch(e){}
+  if(window._wbChipState==='notoken'||window._wbChipState==='nologin'||!alive){
+    if(window._wbRelogin&&window._wbRelogin())return;
+  }
+  openAdminPanel();
+};
 function ensureChip(){
   if(chip)return chip;
   chip=document.getElementById('wbSyncChip');
-  if(chip)return chip;
+  if(chip){ chip.onclick=window._wbChipClick; return chip; }
   chip=document.createElement('div');
   chip.id='wbSyncChip';
   chip.style.cssText='position:fixed;bottom:22px;right:14px;z-index:99999;font-size:12px;font-weight:700;padding:8px 14px;border-radius:22px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);user-select:none;display:flex;align-items:center;gap:6px;font-family:inherit;transition:.25s;max-width:calc(100vw - 28px);white-space:normal;word-break:break-word;line-height:1.45;backdrop-filter:blur(5px) saturate(1.3);-webkit-backdrop-filter:blur(5px) saturate(1.3)';
-  chip.onclick=function(){openAdminPanel();};
+  chip.onclick=window._wbChipClick;
   document.body.appendChild(chip);
   return chip;
 }
@@ -27488,19 +27609,20 @@ function setChip(st,msg){
   if(st==='nologin'&&_ses)st='local';
   /* 对称门：无会话且未登录时，同步类状态（err/ing/ok 等）一律降级 nologin——
      退出前在途的同步失败回调不得在退出后把浮条改回「同步失败：登录已过期」 */
-  if(!_ses&&!AU&&st!=='nologin')st='nologin';
-  var _cu=AU||(_ses&&_ses.username)||'';
+  if(!_ses&&!AU&&st!=='nologin'&&!(st==='notoken'&&window._wbExpiredUsername))st='nologin';
+  var _cu=AU||(_ses&&_ses.username)||window._wbExpiredUsername||'';
   var map={
     nologin:['#fff7ed','#c2410c','⚠️ 未登录 · 进度仅存本机，点此登录同步'],
     local:['#f1f5f9','#475569','👤 '+_cu+' · 未配置云同步，点此配置'],
-    notoken:['#fff7ed','#c2410c','⚠️ '+_cu+' · 登录态缺少同步令牌，点此重新登录'],
+    notoken:['#fff7ed','#c2410c','⚠️ '+_cu+' · 登录已过期，点此重新登录'],
     ok:['#ecfdf5','#047857','☁️ '+_cu+' · 已同步'+(last?' '+last:'')],
     ing:['#eff6ff','#1d4ed8','🔄 '+_cu+' · 同步中…'],
     err:['#fef2f2','#b91c1c','❌ 同步失败'+(msg?('：'+String(msg).slice(0,30)):'')+' · 点此查看']
   };
+  window._wbChipState=st;
   var v=map[st]||map.local;
   c.style.background=_wbChipBg(v[0]);c.style.color=v[1];c.textContent=v[2];
-  c.title=st==='nologin'?'前往后台管理系统登录，登录后学习进度将多设备同步':'打开后台管理系统查看同步详情';
+  c.title=(st==='nologin'||st==='notoken')?'点此重新登录，登录后学习进度将多设备同步':'打开后台管理系统查看同步详情';
   try{ window._wbSyncChipGate(); }catch(e){}
 }
 /* v72: 启动看门狗 —— 云调用挂起时芯片不再永久停在「正在读取同步状态」 */
@@ -28772,6 +28894,11 @@ function triggerCloudKickCheck(reason){
   if(reason!=='timer' && now-_wbLastPingAt<10000)return;
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
+  /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
+  if(window._sieleTokenAlive && !window._sieleTokenAlive(cloud.sessionToken)){
+    try{ window._wbHandleAuthExpired({username:cloud.username}); }catch(e){}
+    return;
+  }
   _wbLastPingAt=now;
   _wbPingInFlight=true;
   var reqId='ck'+(Date.now())+Math.random().toString(36).slice(2,6);
@@ -28786,6 +28913,11 @@ function triggerCloudKickCheck(reason){
     if(!ev.data||ev.data.type!=='siele-cloud-check-status-result'||ev.data.reqId!==reqId)return;
     window.removeEventListener('message',handler);
     _wbPingInFlight=false;
+    /* v100.1：心跳回包带续签令牌（剩 <2 天滑动续签）即落盘 */
+    try{ if(ev.data.renewedSessionToken && window._wbApplyRenewedToken) window._wbApplyRenewedToken(ev.data); }catch(e){}
+    if(ev.data.code==='UNAUTHORIZED'){
+      try{ window._wbHandleAuthExpired({}); }catch(e){}
+    }
     if(ev.data.code==='USER_DISABLED'){
       handleCloudKick('您的账号已被管理员停用，本地学习数据已保留。如需恢复请联系管理员。');
     }
@@ -29097,8 +29229,10 @@ window._deleStOwnerGuard=function(){
 
 /* ---------- 激活 ---------- */
 function activate(){
+  /* v100.1：启动查 exp，过期清半登录态（cloud+admin 两键），不留「显示已登录却无令牌」 */
+  try{ if(window._wbClearExpiredSession)window._wbClearExpiredSession(); }catch(e){}
   AU=activeUser();
-  if(!AU){showLoginOverlay();setChip('nologin');return;}
+  if(!AU){showLoginOverlay();setChip(window._wbExpiredUsername?'notoken':'nologin');return;}
   /* 游客隔离兜底：任何路径（含跨标签 storage 事件）触发登录激活时，先把游客桶换回账号桶，
      保证其后的账号守卫/hydrate/doPush 只接触账号态，游客数据永不入账号库 */
   try{ if(window._stIsGuestBucket && window._stIsGuestBucket() && window._stExitGuestBucket) window._stExitGuestBucket(); }catch(e){}
@@ -31723,7 +31857,7 @@ function renderPron(){
     g.lessons.forEach(function(l,i){
       var no=String(i+1);
       var thumb;
-      if(l.real){ thumb='<div class="thumb"><img class="pron-poster" alt=""><span class="play">▶</span></div>'; }
+      if(l.real){ thumb='<div class="thumb"><img class="pron-poster" data-wm alt=""><span class="play">▶</span></div>'; }
       else if(l.dyn){ thumb='<div class="thumb"><span class="soon-t">动态题面</span></div>'; }
       else { thumb='<div class="thumb"><span class="play">▶</span><span class="soon-t" style="position:absolute;bottom:2px;right:5px">排产中</span></div>'; }
       var tags='';
@@ -31810,6 +31944,182 @@ if(typeof renderMain==='function' && !window.__pronHooked){
   var _pronRM=renderMain;
   renderMain=function(){ var r=_pronRM.apply(this,arguments); try{ pronWireMedia(); }catch(e){} return r; };
 }
+</script>
+
+<script>
+/* ===== 指导图动态水印层（v100.1 并入，2026-12-12 站长批准）=====
+   水印独立层不烘图；后台一处配置（adminSetImageWatermark）经 getSiteConfig
+   下发 imageWatermark 全站跟随、随时可换，旧图不重新生成；下载 canvas 合成
+   （当前配置水印＋身份行）。用法：图片加 data-wm（data-wm="off" 豁免），
+   data-wm-download="1" 显示下载按钮；或 window.__imgWm.wrap/download。
+   未下发/下发失败用内置默认，不阻塞看图。 */
+(function () {
+  var DEFAULT = { enabled: true, mode: 'text', text: 'Ánimo 西班牙语学苑', imageUrl: '',
+    position: 'bottom-right', opacity: 0.55, sizePct: 4.2, color: 'rgba(146,64,14,1)', rotate: 0, gapPct: 5 };
+  var cfg = Object.assign({}, DEFAULT);
+  var style = document.createElement('style');
+  style.textContent =
+    '.iwm-wrap{position:relative;display:block;line-height:0}' +
+    '.iwm-wrap>img{display:block;width:100%}' +
+    '.iwm{position:absolute;z-index:5;pointer-events:none;user-select:none;-webkit-user-select:none;' +
+    'font-weight:700;letter-spacing:.04em;line-height:1.3;white-space:nowrap;' +
+    'text-shadow:0 1px 2px rgba(255,255,255,.7),0 0 6px rgba(255,255,255,.45)}' +
+    '.iwm img{display:block;width:100%;height:auto}' +
+    '.iwm-dl{position:absolute;z-index:6;top:8px;right:8px;border:1px solid rgba(180,150,110,.45);' +
+    'background:rgba(255,251,240,.88);color:#7C4A12;border-radius:99px;padding:3px 10px;font-size:11px;' +
+    'font-weight:700;cursor:pointer;line-height:1.5}';
+  document.head.appendChild(style);
+  function place(el, wrap) {
+    var w = wrap.clientWidth || 320;
+    el.style.fontSize = Math.max(10, w * cfg.sizePct / 100) + 'px';
+    el.style.opacity = cfg.opacity;
+    el.style.color = cfg.color;
+    el.style.transform = cfg.rotate ? 'rotate(' + cfg.rotate + 'deg)' : '';
+    el.style.top = el.style.bottom = el.style.left = el.style.right = 'auto';
+    var g = cfg.gapPct + '%';
+    if (cfg.position === 'top-left') { el.style.top = g; el.style.left = g; }
+    else if (cfg.position === 'top-right') { el.style.top = g; el.style.right = g; }
+    else if (cfg.position === 'bottom-left') { el.style.bottom = g; el.style.left = g; }
+    else if (cfg.position === 'center') {
+      el.style.top = '50%'; el.style.left = '50%';
+      el.style.transform = 'translate(-50%,-50%)' + (cfg.rotate ? ' rotate(' + cfg.rotate + 'deg)' : '');
+    } else { el.style.bottom = g; el.style.right = g; }
+    if (cfg.mode === 'image') el.style.width = (cfg.sizePct * 4) + '%';
+  }
+  function makeEl() {
+    var el = document.createElement('span');
+    el.className = 'iwm'; el.setAttribute('aria-hidden', 'true');
+    if (cfg.mode === 'image' && cfg.imageUrl) {
+      var im = document.createElement('img'); im.src = cfg.imageUrl; im.alt = ''; el.appendChild(im);
+    } else el.textContent = cfg.text;
+    return el;
+  }
+  function renderInto(wrap) {
+    wrap.querySelectorAll('.iwm').forEach(function (e) { e.remove(); });
+    if (!cfg.enabled) return;
+    if ((wrap.clientWidth || 0) < 160) return; /* 小缩略图不叠字，避免溢出 */
+    if (cfg.position === 'tile') {
+      for (var r = 0; r < 3; r++) for (var c = 0; c < 2; c++) {
+        var t = makeEl(); wrap.appendChild(t); place(t, wrap);
+        t.style.top = (18 + r * 32) + '%'; t.style.left = (8 + c * 48) + '%'; t.style.right = 'auto'; t.style.bottom = 'auto';
+      }
+      return;
+    }
+    var el = makeEl(); wrap.appendChild(el); place(el, wrap);
+  }
+  function wrap(img) {
+    if (!img || img.dataset.wm === 'off') return null;
+    if (img.closest('.iwm-wrap')) return img.closest('.iwm-wrap');
+    if (!img.parentNode) return null;
+    var w = document.createElement('span'); w.className = 'iwm-wrap';
+    img.parentNode.insertBefore(w, img); w.appendChild(img);
+    if (img.dataset.wmDownload === '1') {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'iwm-dl'; btn.textContent = '⬇ 带水印下载';
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        download(img).catch(function () { try { toast('下载合成失败（图片跨域受限），未提供无水印原图', 'err'); } catch (e) {} });
+      });
+      w.appendChild(btn);
+    }
+    renderInto(w);
+    if (window.ResizeObserver) new ResizeObserver(function () { renderInto(w); }).observe(w);
+    return w;
+  }
+  function scan(root) { (root || document).querySelectorAll('img[data-wm]').forEach(wrap); }
+  function refresh(newCfg) {
+    if (newCfg) cfg = Object.assign({}, DEFAULT, newCfg);
+    document.querySelectorAll('.iwm-wrap').forEach(renderInto);
+  }
+  /* 下载合成：原图＋当前配置水印＋身份行 → PNG；跨域污染/失败直接拒绝，
+     绝不回落无水印原图。 */
+  function download(img, filename) {
+    return new Promise(function (resolve, reject) {
+      if (!img || !img.naturalWidth) { reject(new Error('IMAGE_NOT_LOADED')); return; }
+      var c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      var x = c.getContext('2d');
+      try { x.drawImage(img, 0, 0); } catch (e) { reject(e); return; }
+      function finish() {
+        try {
+          /* 身份行（与播放器水印同文案） */
+          if (typeof window.__mediaWmText === 'function') {
+            x.globalAlpha = 0.75; x.fillStyle = 'rgba(43,32,22,1)';
+            x.font = '600 ' + Math.max(11, c.width * 0.022) + 'px sans-serif';
+            var idt = window.__mediaWmText();
+            x.fillText(idt, c.width - x.measureText(idt).width - c.width * 0.02, c.height - c.width * 0.02);
+          }
+          c.toBlob(function (b) {
+            if (!b) { reject(new Error('CANVAS_TAINTED')); return; }
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(b); a.download = filename || 'animo-image.png'; a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+            resolve(b);
+          }, 'image/png');
+        } catch (e) { reject(e); }
+      }
+      if (!cfg.enabled) { finish(); return; }
+      x.globalAlpha = cfg.opacity;
+      var fs = Math.max(12, c.width * cfg.sizePct / 100), g = c.width * cfg.gapPct / 100;
+      function posFor(tw, th) {
+        var px = c.width - tw - g, py = c.height - g;
+        if (cfg.position === 'top-left') { px = g; py = g + th; }
+        if (cfg.position === 'top-right') { py = g + th; }
+        if (cfg.position === 'bottom-left') { px = g; }
+        if (cfg.position === 'center') { px = (c.width - tw) / 2; py = c.height / 2; }
+        return [px, py];
+      }
+      if (cfg.mode === 'image' && cfg.imageUrl) {
+        var wm = new Image(); wm.crossOrigin = 'anonymous';
+        wm.onload = function () {
+          try {
+            var ww = c.width * cfg.sizePct * 4 / 100, wh = ww * wm.naturalHeight / wm.naturalWidth;
+            if (cfg.position === 'tile') {
+              for (var r = 0; r < 3; r++) for (var col = 0; col < 2; col++)
+                x.drawImage(wm, c.width * (0.08 + col * 0.48), c.height * (0.18 + r * 0.32), ww, wh);
+            } else { var p = posFor(ww, wh); x.drawImage(wm, p[0], p[1] - wh, ww, wh); }
+          } catch (e) { reject(e); return; }
+          finish();
+        };
+        wm.onerror = function () { reject(new Error('WATERMARK_IMAGE_LOAD_FAILED')); };
+        wm.src = cfg.imageUrl;
+        return;
+      }
+      x.fillStyle = cfg.color;
+      x.font = '700 ' + fs + 'px sans-serif';
+      var tw = x.measureText(cfg.text).width;
+      if (cfg.position === 'tile') {
+        for (var r2 = 0; r2 < 3; r2++) for (var c2 = 0; c2 < 2; c2++) {
+          x.save();
+          x.translate(c.width * (0.08 + c2 * 0.48), c.height * (0.18 + r2 * 0.32));
+          if (cfg.rotate) x.rotate(cfg.rotate * Math.PI / 180);
+          x.fillText(cfg.text, 0, 0); x.restore();
+        }
+      } else {
+        var p2 = posFor(tw, fs);
+        x.save(); x.translate(p2[0], p2[1]);
+        if (cfg.rotate) x.rotate(cfg.rotate * Math.PI / 180);
+        x.fillText(cfg.text, 0, 0); x.restore();
+      }
+      finish();
+    });
+  }
+  function loadConfig() {
+    if (typeof window._deleCloudCall !== 'function') return;
+    window._deleCloudCall('getSiteConfig', {}).then(function (r) {
+      if (r && r.ok && r.imageWatermark) refresh(r.imageWatermark);
+    }).catch(function () { /* 失败用默认，不阻塞看图 */ });
+  }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { m.addedNodes.forEach(function (n) {
+      if (n.nodeType === 1) { if (n.tagName === 'IMG' && n.dataset.wm !== undefined) wrap(n); scan(n); }
+    }); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  window.__imgWm = { wrap: wrap, scan: scan, refresh: refresh, download: download, loadConfig: loadConfig,
+    getConfig: function () { return Object.assign({}, cfg); }, DEFAULT: DEFAULT };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { scan(); loadConfig(); });
+  else { scan(); loadConfig(); }
+})();
 </script>
 
 </body>

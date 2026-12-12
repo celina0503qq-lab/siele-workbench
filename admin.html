@@ -1368,6 +1368,28 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="mediaSignCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
   </div>
 
+
+  <div class="card" id="imgWmCfgCard" style="margin-top:13px">
+    <h3><span class="ic">💧</span>图片水印配置</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">指导图等站内图片的水印是独立层、不烘进图片：这里改一处，全站下次进站自动跟随，旧图不用重新生成；下载时按当前配置合成并叠身份行。</div>
+    <fieldset id="imgWmCfgFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="iwmEnabled" type="checkbox" style="width:auto" oninput="imgWmPreview()"> 启用图片水印层</label></div>
+      <div class="fld"><label>模式</label><select id="iwmMode" oninput="imgWmPreview()"><option value="text">文字水印</option><option value="image">图片水印</option></select></div>
+      <div class="fld"><label>水印文字（1–80 字）</label><input id="iwmText" type="text" maxlength="80" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>水印图地址（图片模式；https:// 或站内相对路径）</label><input id="iwmImageUrl" type="text" placeholder="https://…" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>位置</label><select id="iwmPosition" oninput="imgWmPreview()"><option value="bottom-right">右下角</option><option value="bottom-left">左下角</option><option value="top-right">右上角</option><option value="top-left">左上角</option><option value="center">居中</option><option value="tile">平铺</option></select></div>
+      <div class="fld"><label>透明度（0.05–1）</label><input id="iwmOpacity" type="number" min="0.05" max="1" step="0.05" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>大小·占图宽 %（1–20）</label><input id="iwmSizePct" type="number" min="1" max="20" step="0.1" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>颜色（#hex 或 rgba(…)）</label><input id="iwmColor" type="text" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>旋转角度（-45–45，平铺/居中常用）</label><input id="iwmRotate" type="number" min="-45" max="45" step="1" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>距边 %（0–20）</label><input id="iwmGapPct" type="number" min="0" max="20" step="0.5" oninput="imgWmPreview()"></div>
+      <div class="fld"><label>实时预览</label><div id="iwmPreview" style="position:relative;height:150px;border-radius:12px;border:1px solid #E9DFCC;background:linear-gradient(140deg,#FFF6EA,#F3E7D3);overflow:hidden"><span style="position:absolute;left:12px;top:10px;font-size:12px;color:#8A7968">指导图示例面</span><span id="iwmPreviewWm" style="position:absolute;font-weight:700;white-space:nowrap;text-shadow:0 1px 2px rgba(255,255,255,.7)"></span></div></div>
+      <button class="btn blk" type="button" onclick="imgWmCfgSave()" style="margin-top:6px">保存配置</button>
+    </fieldset>
+    <div class="hint" id="imgWmCfgMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
+    <div class="hint" id="imgWmCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+  </div>
+
   <div class="card" id="mediaUserLimitCard" style="margin-top:13px">
     <h3><span class="ic">🎚️</span>媒体签名 · 单用户覆盖</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">优先级：<b>单用户覆盖 ＞ 登录档 ＞ 游客档</b>。每日上限空＝继承登录档、0＝禁用该用户签发、正数＝个人上限；签名时长空＝继承登录档。两项都空保存＝清除覆盖。管理员/站长恒不限（覆盖可存不执法）。改动留痕进安全审计。</div>
@@ -1703,7 +1725,24 @@ async function callSieleAi(data){
   }
   throw lastErr;
 }
-function cloudSession(){return lsGet(CLOUD_SESSION_KEY,null)||lsGet(WORKBENCH_SESSION_KEY,null);}
+/* v100.1：令牌 exp 客户端预检（与 index _sieleTokenAlive 同口径）；桥只认活令牌，
+   过期 admin 会话不再回落上行（曾致媒体签名带死令牌回 UNAUTHORIZED、游客档也播不了） */
+function __sieleTokenAlive(t){
+  try{
+    var seg=String(t||'').split('.')[0]; if(!seg)return false;
+    var b64=seg.replace(/-/g,'+').replace(/_/g,'/');
+    while(b64.length%4)b64+='=';
+    var p=JSON.parse(atob(b64));
+    return Number(p&&p.exp)>Date.now();
+  }catch(e){ return false; }
+}
+function cloudSession(){
+  var a=lsGet(CLOUD_SESSION_KEY,null);
+  if(a&&__sieleTokenAlive(a.sessionToken))return a;
+  var w=lsGet(WORKBENCH_SESSION_KEY,null);
+  if(w&&__sieleTokenAlive(w.sessionToken))return w;
+  return null;
+}
 function cloudIsAdminSes(ses){return !!(ses&&(ses.role==='admin'||ses.role==='owner'));}
 function cloudIsOwnerSes(ses){return !!(ses&&ses.role==='owner');}
 function saveCloudSession(session){
@@ -3034,7 +3073,8 @@ window.addEventListener('message',function(ev){
         } else if(lAct==='getMediaUrls'){
           // v98.91 media sign (siele-auth r25): items passthrough; no session = guest tier
           lResult = await callSieleAuth({action:'getMediaUrls', sessionToken: lToken,
-            items: (ev.data.params && ev.data.params.items) || []});
+            items: (ev.data.params && ev.data.params.items) || [],
+            anon: (ev.data.params && ev.data.params.anon) || ''});
         } else if(lAct==='getGuestPolicy'){
           // 游客二期策略下发（2026-11-22 函数批配套）：免 token
           lResult = await callSieleAuth({action:'getGuestPolicy'});
@@ -5500,7 +5540,7 @@ async function transferIn(code){
           var res=await app.callFunction({name:'siele-auth',data:{action:'checkStatus',sessionToken:st}});
           var p=res&&res.result!==undefined?res.result:res;
           if(window.parent&&window.parent!==window){
-            window.parent.postMessage({type:'siele-cloud-check-status-result',reqId:ev.data.reqId,ok:!!(p&&p.ok),code:(p&&p.code)||'ERROR'},location.origin);
+            window.parent.postMessage({type:'siele-cloud-check-status-result',reqId:ev.data.reqId,ok:!!(p&&p.ok),code:(p&&p.code)||'ERROR',renewedSessionToken:(p&&p.renewedSessionToken)||'',username:(p&&p.username)||'',role:(p&&p.role)||'',sessionExpiresAt:(p&&p.sessionExpiresAt)||0},location.origin);
           }
         }catch(e){
           if(window.parent&&window.parent!==window){
@@ -6121,6 +6161,7 @@ async function renderAsrPane(){
   try{ await aiuLoadAllUsers(); asrRenderUserPick(); }catch(e){}
   try{ await gateCfgLoad(); }catch(e){}
   try{ await mediaSignCfgLoad(); }catch(e){}
+  try{ await imgWmCfgLoad(); }catch(e){}
   try{ msRenderUserPick(); await msUserLimitListLoad(); }catch(e){}
 }
 function asrRenderStats(){
@@ -6233,6 +6274,72 @@ async function mediaSignCfgSave(){
   try{
     var r = await callSieleAuth({ action:'setMediaSignConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ toast('媒体签名配置已保存'); mediaSignCfgLoad(); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+
+/* ---------- 图片水印配置（siele-auth r32：adminGet/adminSetImageWatermark，入参键 config；owner 改/admin 读） ---------- */
+var _imgWmCfg = null;
+function imgWmPreview(){
+  var wm = $('iwmPreviewWm'); if(!wm) return;
+  var box = $('iwmPreview');
+  var on = $('iwmEnabled').checked;
+  wm.style.display = on ? '' : 'none';
+  if(!on) return;
+  var mode = $('iwmMode').value, url = $('iwmImageUrl').value.trim();
+  if(mode === 'image' && url){ wm.innerHTML = ''; var im = document.createElement('img'); im.src = url; im.alt = ''; im.style.width = '100%'; wm.appendChild(im); }
+  else wm.textContent = $('iwmText').value || 'Ánimo 西班牙语学苑';
+  var bw = (box && box.clientWidth) || 480;
+  wm.style.fontSize = Math.max(10, bw * (Number($('iwmSizePct').value) || 4.2) / 100) + 'px';
+  wm.style.opacity = Number($('iwmOpacity').value) || 0.55;
+  wm.style.color = $('iwmColor').value || 'rgba(146,64,14,1)';
+  wm.style.width = (mode === 'image') ? ((Number($('iwmSizePct').value) || 4.2) * 4) + '%' : 'auto';
+  wm.style.top = wm.style.bottom = wm.style.left = wm.style.right = 'auto';
+  wm.style.transform = '';
+  var g = (Number($('iwmGapPct').value) || 0) + '%', pos = $('iwmPosition').value;
+  var rot = Number($('iwmRotate').value) || 0;
+  if(pos === 'top-left'){ wm.style.top = g; wm.style.left = g; }
+  else if(pos === 'top-right'){ wm.style.top = g; wm.style.right = g; }
+  else if(pos === 'bottom-left'){ wm.style.bottom = g; wm.style.left = g; }
+  else if(pos === 'center'){ wm.style.top = '50%'; wm.style.left = '50%'; wm.style.transform = 'translate(-50%,-50%)'; }
+  else if(pos === 'tile'){ wm.style.top = '42%'; wm.style.left = '30%'; }
+  else { wm.style.bottom = g; wm.style.right = g; }
+  if(rot) wm.style.transform = (wm.style.transform ? wm.style.transform + ' ' : '') + 'rotate(' + rot + 'deg)';
+}
+async function imgWmCfgLoad(){
+  var owner = aiuIsOwner();
+  var fs = $('imgWmCfgFs'); if(fs) fs.disabled = !owner;
+  var note = $('imgWmCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
+  try{
+    var r = await callSieleAuth({ action:'adminGetImageWatermark', sessionToken: aiuToken() });
+    if(r && r.ok && r.config){
+      _imgWmCfg = r.config;
+      $('iwmEnabled').checked = r.config.enabled !== false;
+      $('iwmMode').value = r.config.mode || 'text';
+      $('iwmText').value = r.config.text || '';
+      $('iwmImageUrl').value = r.config.imageUrl || '';
+      $('iwmPosition').value = r.config.position || 'bottom-right';
+      $('iwmOpacity').value = r.config.opacity != null ? r.config.opacity : 0.55;
+      $('iwmSizePct').value = r.config.sizePct != null ? r.config.sizePct : 4.2;
+      $('iwmColor').value = r.config.color || 'rgba(146,64,14,1)';
+      $('iwmRotate').value = r.config.rotate != null ? r.config.rotate : 0;
+      $('iwmGapPct').value = r.config.gapPct != null ? r.config.gapPct : 5;
+      $('imgWmCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝内置默认）';
+      imgWmPreview();
+    } else { $('imgWmCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
+  }catch(e){ $('imgWmCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
+}
+async function imgWmCfgSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
+  var patch = { enabled: $('iwmEnabled').checked, mode: $('iwmMode').value,
+    text: $('iwmText').value, imageUrl: $('iwmImageUrl').value.trim(),
+    position: $('iwmPosition').value, opacity: Number($('iwmOpacity').value),
+    sizePct: Number($('iwmSizePct').value), color: $('iwmColor').value.trim(),
+    rotate: Number($('iwmRotate').value), gapPct: Number($('iwmGapPct').value) };
+  try{
+    var r = await callSieleAuth({ action:'adminSetImageWatermark', sessionToken: aiuToken(), config: patch });
+    if(r && r.ok){ toast('图片水印配置已保存，全站下次进站跟随'); imgWmCfgLoad(); }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }
