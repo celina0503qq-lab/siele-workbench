@@ -3505,36 +3505,48 @@ window.__bundleStore=(function(){
         if(window.__vocabReady[lvl] && window.__vocabChecked[lvl]){ finish(true); return; }
         if(typeof window._deleCloudCall!=='function'){ finish(false); return; }
         var logged = !!(window._deleGetSessionToken && window._deleGetSessionToken());
-        if(!logged && !window.__guestActive){ finish(false); return; }
+        /* v100.4：未登录且未进游客也走游客通道拉词包（白名单公开读），不判死 */
         var key = window.__VOCAB_KEYS[lvl];
         var entry = __vocabStoreGet(key);
         var known = (entry && entry.updatedAt) || '';
         function takeData(dataStr, updatedAt, channel){
-          var p; try{ p=JSON.parse(dataStr); }catch(e){ finish(false); return; }
-          if(!window.__vocabValidatePkg(p, lvl)){ finish(false); return; }
+          var p; try{ p=JSON.parse(dataStr); }catch(e){ if(channel==='user') guestFallback(); else finish(false); return; }
+          if(!window.__vocabValidatePkg(p, lvl)){ if(channel==='user') guestFallback(); else finish(false); return; }
           __vocabStoreSet(key, updatedAt, dataStr, channel==='guest');
           window.__vocabApplyPkg(p, lvl, channel);
           finish(true);
         }
+        function guestFallback(){
+          /* v100.4 专四高频词修复：登录通道拉包失败（令牌失效/UNAUTHORIZED 等）时
+             回落游客通道——vocab 四包本在游客白名单，不让单词卡整页判死。 */
+          try{
+            window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:''}).then(function(r){
+              try{
+                if(!r || !r.ok || typeof r.data!=='string'){ finish(false); return; }
+                takeData(r.data, r.updatedAt, 'guest');
+              }catch(e){ finish(false); }
+            }).catch(function(){ finish(false); });
+          }catch(e){ finish(false); }
+        }
         if(logged){
           window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:known}).then(function(r){
             try{
-              if(!r || !r.ok){ finish(false); return; }
+              if(!r || !r.ok){ guestFallback(); return; }
               if(r.code==='BUNDLE_NOT_MODIFIED'){
                 if(window.__vocabReady[lvl]){ finish(true); return; }
                 window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:''}).then(function(r2){
                   try{
-                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
+                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ guestFallback(); return; }
                     takeData(r2.data, r2.updatedAt, 'user');
-                  }catch(e){ finish(false); }
-                }).catch(function(){ finish(false); });
+                  }catch(e){ guestFallback(); }
+                }).catch(function(){ guestFallback(); });
                 return;
               }
-              if(typeof r.data!=='string'){ finish(false); return; }
+              if(typeof r.data!=='string'){ guestFallback(); return; }
               if(known && r.updatedAt && String(r.updatedAt)===String(known) && window.__vocabReady[lvl]){ finish(true); return; }
               takeData(r.data, r.updatedAt, 'user');
-            }catch(e){ finish(false); }
-          }).catch(function(){ finish(false); });
+            }catch(e){ guestFallback(); }
+          }).catch(function(){ guestFallback(); });
         } else {
           window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:known}).then(function(r){
             try{
@@ -3598,6 +3610,11 @@ window.__bundleStore=(function(){
       var missing = need.filter(function(l){ return !window.__vocabReady[l]; });
       if(!missing.length) return null;
       var failed = missing.some(function(l){ return !!window.__vocabLoadFailed[l]; });
+      if(failed && missing.length < need.length){
+        /* v100.4：部分级别已就绪先放行渲染（专四池跨四级，先到的词先背），缺级后台重试补齐 */
+        missing.forEach(function(l){ delete window.__vocabLoadFailed[l]; try{ window.__vocabEnsure(l); }catch(e){} });
+        return null;
+      }
       if(failed){
         return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">词汇数据加载失败</div><div class="sub" style="margin-bottom:12px">网络或服务暂时不可用，词汇没有加载成功。</div><button class="btn" onclick="window.__vocabRetry()">重新加载</button></div>';
       }
@@ -4131,7 +4148,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v100.3-20261212221052';
+window.swVer = 'v100.4-20261213000123';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -32371,6 +32388,7 @@ window.renderZhuan4 = function(){
 window.__z4Tab = function(t){ Z4_TAB=t; if(typeof renderMain==='function') renderMain(); };
 window.__z4WordsGo = function(){
   try{ if(typeof ST!=='undefined' && ST){ ST.flashLevel='专四'; if(typeof saveST==='function') saveST(); } }catch(e){}
+  try{ if(window.__VOCAB_LVLS&&window.__vocabEnsure){ window.__VOCAB_LVLS.forEach(function(l){ if(window.__vocabLoadFailed) delete window.__vocabLoadFailed[l]; window.__vocabEnsure(l); }); } }catch(e){}
   if(typeof go==='function') go('flash');
 };
 window.__z4Full = function(modId){
