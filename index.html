@@ -4160,7 +4160,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v100.6-20261213122454';
+window.swVer = 'v100.7-20261213173040';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6911,7 +6911,7 @@ function isDictAutoOff(){
 }
 function setDictAutoOff(off){
   try{if(off)localStorage.setItem('wb_dict_auto_off_v1','1');else localStorage.removeItem('wb_dict_auto_off_v1');}catch(e){}
-  requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
+  if(currentPage==='flash')renderMain();
 }
 /* 2026-12-04：站内自绘确认弹窗 _wbConfirm（替代原生 window.confirm）
    背景：原生 confirm 会被自动化浏览器吞掉（等效点取消），按钮看着像死了（「重置翻牌记忆」实测中招）；
@@ -8127,7 +8127,7 @@ function rateFlash(level){
   save();
   deferFlashBackup();
   const shouldDictate=ST.flashReviewSession>0&&ST.flashReviewSession%10===0&&!isDictAutoOff();
-  requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
+  if(currentPage==='flash')renderMain();
   if(shouldDictate){
     // v62：本轮快照出题——默写词表 = 自上次默写以来评过级的词（打乱后出题），考后清空
     var _vpool=(typeof VDATA!=='undefined'?VDATA:[]);
@@ -8142,25 +8142,25 @@ function nextFlash(alreadySaved){
   if(ST.flashMode==='practice'){ // v94.0: 练习模式走独立游标，不牵动卡片
     const _p=getFlashPool(); _praSetIdx(_praIdxOf(_p)+1,_p);
     if(!alreadySaved)save();
-    requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
+    if(currentPage==='flash')renderMain();
     return;
   }
   const pool=syncFlashPosition(getFlashPool());
   setFlashPosition(ST.flashIdx+1,pool);
   if(!alreadySaved)save();
-  requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
+  if(currentPage==='flash')renderMain();
 }
 function prevFlash(){
   if(ST.flashMode==='practice'){ // v94.0: 练习模式走独立游标，不牵动卡片
     const _p=getFlashPool(); _praSetIdx(_praIdxOf(_p)-1,_p);
     save();
-    requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
+    if(currentPage==='flash')renderMain();
     return;
   }
   const pool=syncFlashPosition(getFlashPool());
   setFlashPosition(ST.flashIdx-1,pool);
   save();
-  requestAnimationFrame(function(){if(currentPage==='flash')renderMain();});
+  if(currentPage==='flash')renderMain();
 }
 function initFlash(){}
 
@@ -33347,5 +33347,810 @@ html,body{overflow-x:hidden!important}
  padding-left:max(18px,calc((100vw - 1220px)/2))!important;
  padding-right:max(18px,calc((100vw - 1220px)/2))!important}
 </style>
+
+<style id="v1007-dash-css">
+/* 仪表盘疏排 v2：只动排布间距，不动学习设置排按钮/气泡样式 */
+@media (min-width:901px){
+  #main:has(>.home-grid){max-width:1320px!important;padding:26px 34px 76px!important}
+  .home-grid{gap:20px!important;grid-template-columns:minmax(0,1.5fr) minmax(350px,.9fr)!important;
+    grid-template-areas:"greet greet" "set set" "hero todo" "stats quick" "data pomo" "check exam" "plan plan"!important}
+  .home-grid>.card{padding:20px 22px!important}
+  .home-grid>.home-b-data{padding:0!important}
+  .home-grid>.g.g4{padding:18px 12px!important}
+  .home-grid>.g.g4 .card.stat{padding:10px 24px!important}
+  .home-grid .home-b-todo{line-height:1.65}
+  .home-grid .quick-grid{gap:12px!important}
+}
+@media (max-width:900px){
+  .home-grid{gap:16px!important}
+  .home-grid>.card{padding:16px 18px!important}
+  .home-grid>.home-b-data{padding:0!important}
+}
+@media (min-width:901px){.home-grid>.home-b-exam{align-self:start}}
+/* 仪表盘 v3：¡Hola / 学习设置那一排撤气泡兜底，直接在页面底色上。
+   只撤这一排的整条底（渐变底/边框/圆角/阴影/毛玻璃），
+   「学习设置」按钮本身、问候文字、其余疏排与卡片一概不动。 */
+#main .home-grid > .home-b-greet{
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  padding:4px 0 2px !important;
+}
+/* 仪表盘选中态：撤红橙渐变圆圈/胶囊，恢复原来 emoji 下方小点。
+   只动竖屏子菜单排 #navBSub 的选中按钮（仪表盘/发音训练/单词卡片/词汇库同排），
+   其余页面、顶栏、底栏一概不动。结构里本就有 .dot（5px 圆点，选中才显），
+   是后来通用选中渐变把整钮刷成了胶囊；这里把整钮底撤回透明，让小点露出来。 */
+#navBSub button.on{
+  background:transparent !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  color:#7A6A58 !important;
+}
+#navBSub button.on .ic{
+  background:transparent !important;
+  box-shadow:none !important;
+  filter:none !important;
+}
+#navBSub button.on .dot{
+  visibility:visible !important;
+  width:5px !important;
+  height:5px !important;
+  border-radius:50% !important;
+  background:#C2410C !important;
+  margin:3px 0 4px !important;
+}
+#navBSub button.on .lb{
+  color:#C2410C !important;
+  font-weight:700 !important;
+}
+
+</style>
+
+<style id="v1007-vocab-css">
+body[data-page="vocab"]{--ink:#2B2118;--sub:#7A6A58;--line:#F0DEC6}
+body[data-page="vocab"]{background:
+ radial-gradient(900px 520px at 85% -10%,rgba(251,191,36,.20),transparent 60%),
+ radial-gradient(820px 520px at -10% 8%,rgba(248,113,72,.16),transparent 60%),
+ linear-gradient(180deg,#FFF9F0,#FFF6EA 42%,#FFFDF8)!important;
+ background-attachment:fixed!important;color:var(--ink)}
+body[data-page="vocab"]{--a1:#059669;--a2:#0EA5E9;--btn-r:999px;--card-r:20px;--head-r:22px}
+body[data-page="vocab"]{--a1:#D9480F;--a2:#E11D63;--btn-r:999px;--card-r:20px;--head-r:22px}
+body[data-page="vocab"] #main{color:var(--ink)}
+body[data-page="vocab"] #main a{color:var(--a1)}
+body[data-page="vocab"] #main>.tb,body[data-page="vocab"] #main .home-b-greet,body[data-page="vocab"] #main .pron-hero,body[data-page="vocab"] #main>.card.uif-head{
+ background:radial-gradient(520px 260px at 4% -40%,color-mix(in srgb,var(--a1) 26%,transparent),transparent 65%),
+ radial-gradient(560px 300px at 100% -30%,color-mix(in srgb,var(--a2) 22%,transparent),transparent 65%),
+ linear-gradient(155deg,rgba(255,251,243,.94),rgba(255,243,226,.90))!important;
+ border:1px solid rgba(255,255,255,.9)!important;border-radius:var(--head-r)!important;
+ box-shadow:0 10px 28px color-mix(in srgb,var(--a1) 14%,transparent)!important;color:var(--ink)!important;
+ backdrop-filter:blur(14px) saturate(1.3)}
+body[data-page="vocab"] #main>.tb h2,body[data-page="vocab"] #main .home-b-greet h2,body[data-page="vocab"] #main .pron-hero h2,body[data-page="vocab"] #main>.card.uif-head h2{color:var(--ink)!important}
+body[data-page="vocab"] #main .card,body[data-page="vocab"] #main .z4card,body[data-page="vocab"] #main .plan-card,body[data-page="vocab"] #main .home-hero,body[data-page="vocab"] #main .qb,body[data-page="vocab"] #main .qcard,body[data-page="vocab"] #main .sh-box,body[data-page="vocab"] #main .sh-fill,body[data-page="vocab"] #main .err-item,body[data-page="vocab"] #main .refine-article-card,body[data-page="vocab"] #main .pron-lrow,body[data-page="vocab"] #main .stat,body[data-page="vocab"] #main .acc,body[data-page="vocab"] #main .qside-card,body[data-page="vocab"] #main .qsum-bar{
+ background:rgba(255,253,248,.88)!important;border:1px solid rgba(255,255,255,.9)!important;
+ border-radius:var(--card-r)!important;box-shadow:0 8px 24px rgba(146,84,32,.08)!important;
+ color:var(--ink)!important;backdrop-filter:blur(12px) saturate(1.2)}
+body[data-page="vocab"] #main .note,body[data-page="vocab"] #main .tip,body[data-page="vocab"] #main .hint{background:color-mix(in srgb,var(--a1) 7%,#FFFDF8)!important;
+ border:1px solid color-mix(in srgb,var(--a1) 20%,#fff)!important;color:#5B4632!important;border-radius:16px!important}
+body[data-page="vocab"] #main button,body[data-page="vocab"] #main .btn{border-radius:var(--btn-r)!important;min-height:44px;font-weight:700;filter:none!important}
+body[data-page="vocab"] #main .btn.pr,body[data-page="vocab"] #main .btn.primary,body[data-page="vocab"] #main button.pr,body[data-page="vocab"] #main .btn.grad,body[data-page="vocab"] #main .z4btn,body[data-page="vocab"] #main .sh-box .rb.idle,body[data-page="vocab"] #main .home-hero .btn.gh,body[data-page="vocab"] #main .home-b-hero .btn.gh{
+ background:linear-gradient(135deg,var(--a1),var(--a2))!important;color:#fff!important;border:none!important;
+ box-shadow:0 7px 18px color-mix(in srgb,var(--a1) 35%,transparent)!important}
+body[data-page="vocab"] #main .btn:not(.pr):not(.primary):not(.grad):not(.gh):not(.ol):not(.on),body[data-page="vocab"] #main button.btn:not(.pr):not(.on):not(.gh):not(.ol){
+ background:rgba(255,255,255,.82)!important;color:color-mix(in srgb,var(--a1) 72%,#2B2118)!important;
+ border:1px solid color-mix(in srgb,var(--a1) 26%,#fff)!important;
+ box-shadow:0 3px 10px rgba(146,84,32,.07)!important;backdrop-filter:blur(8px)}
+body[data-page="vocab"] #main .btn.gh,body[data-page="vocab"] #main button.gh{background:transparent!important;color:#6B5636!important;
+ border:1px solid #EAD9BE!important;box-shadow:none!important}
+body[data-page="vocab"] #main .btn.ol,body[data-page="vocab"] #main button.ol{background:rgba(255,255,255,.9)!important;
+ color:color-mix(in srgb,var(--a1) 65%,#2B2118)!important;
+ border:1.5px solid color-mix(in srgb,var(--a1) 45%,#fff)!important;box-shadow:none!important}
+body[data-page="vocab"] #main .btn.sm,body[data-page="vocab"] #main button.sm{min-height:38px}
+body[data-page="vocab"] #main .btn.xs,body[data-page="vocab"] #main button.xs{min-height:32px}
+body[data-page="vocab"] #main button:disabled,body[data-page="vocab"] #main .btn:disabled{opacity:.42;box-shadow:none!important}
+body[data-page="vocab"] #main .spk{width:38px;height:38px;min-height:38px;flex:none;align-self:flex-start;border-radius:50%!important;
+ background:color-mix(in srgb,var(--a1) 12%,#fff)!important;color:var(--a1)!important;
+ border:1px solid color-mix(in srgb,var(--a1) 22%,#fff)!important;box-shadow:none!important}
+body[data-page="vocab"] #main .z4tab,body[data-page="vocab"] #main .err-tab,body[data-page="vocab"] #main .chip,body[data-page="vocab"] #main .tab,body[data-page="vocab"] #main .dictation-tab{
+ background:rgba(255,255,255,.75)!important;color:#6B5636!important;
+ border:1px solid color-mix(in srgb,var(--a1) 18%,#fff)!important;border-radius:999px!important;
+ min-height:44px;box-shadow:none!important;backdrop-filter:blur(8px)}
+body[data-page="vocab"] #main .z4tab.on,body[data-page="vocab"] #main .err-tab.on,body[data-page="vocab"] #main .chip.on,body[data-page="vocab"] #main .tab.on,body[data-page="vocab"] #main .dictation-tab.on,body[data-page="vocab"] #main [aria-selected="true"],body[data-page="vocab"] #main .btn.on,body[data-page="vocab"] #main button.on{
+ background:linear-gradient(135deg,var(--a1),var(--a2))!important;color:#fff!important;border:none!important;
+ box-shadow:0 6px 16px color-mix(in srgb,var(--a1) 32%,transparent)!important}
+body[data-page="vocab"] #main .err-tab.on .cnt,body[data-page="vocab"] #main .z4tab.on .cnt{background:rgba(255,255,255,.28)!important;color:#fff!important}
+body[data-page="vocab"] #main select,body[data-page="vocab"] #main .ios-sel,body[data-page="vocab"] #main input[type="text"],body[data-page="vocab"] #main input[type="search"],body[data-page="vocab"] #main input[type="date"],body[data-page="vocab"] #main input[type="email"],body[data-page="vocab"] #main input[type="password"],body[data-page="vocab"] #main input[type="number"],body[data-page="vocab"] #main textarea{
+ background:rgba(255,255,255,.88)!important;color:#4A3826!important;
+ border:1px solid color-mix(in srgb,var(--a1) 22%,#EAD9BE)!important;
+ border-radius:var(--btn-r)!important;min-height:44px;backdrop-filter:blur(8px)}
+body[data-page="vocab"] #main textarea{border-radius:16px!important}
+body[data-page="vocab"] #main select:focus,body[data-page="vocab"] #main input:focus,body[data-page="vocab"] #main textarea:focus{outline:none!important;
+ border-color:var(--a1)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 20%,transparent)!important}
+body[data-page="vocab"] #main input[type="checkbox"],body[data-page="vocab"] #main input[type="radio"]{accent-color:var(--a1)}
+body[data-page="vocab"] #main .badge,body[data-page="vocab"] #main .tag,body[data-page="vocab"] #main .dp,body[data-page="vocab"] #main .pr-badge,body[data-page="vocab"] #main .z4tag,body[data-page="vocab"] #main .tagA,body[data-page="vocab"] #main .rf2-pill,body[data-page="vocab"] #main .rf2-hw-chip,body[data-page="vocab"] #main [class*="badge"]{
+ background:color-mix(in srgb,var(--a1) 11%,#fff)!important;
+ color:color-mix(in srgb,var(--a1) 78%,#2B2118)!important;
+ border:1px solid color-mix(in srgb,var(--a1) 20%,#fff)!important;border-radius:999px!important;box-shadow:none!important}
+body[data-page="vocab"] #main .qopt,body[data-page="vocab"] #main .opt,body[data-page="vocab"] #main .sh-item,body[data-page="vocab"] #main .ci,body[data-page="vocab"] #main .z4paper,body[data-page="vocab"] #main .gi{
+ background:rgba(255,255,255,.82)!important;border:1px solid var(--line)!important;
+ border-radius:16px!important;color:var(--ink)!important;backdrop-filter:blur(8px)}
+body[data-page="vocab"] #main .qopt:hover,body[data-page="vocab"] #main .opt:hover,body[data-page="vocab"] #main .sh-item:hover,body[data-page="vocab"] #main .ci:hover{
+ background:color-mix(in srgb,var(--a1) 6%,#fff)!important;border-color:color-mix(in srgb,var(--a1) 35%,#fff)!important}
+body[data-page="vocab"] #main .qopt.on,body[data-page="vocab"] #main .qopt.sel,body[data-page="vocab"] #main .opt.on,body[data-page="vocab"] #main .sh-item.on,body[data-page="vocab"] #main .ci.on{
+ background:color-mix(in srgb,var(--a1) 12%,#fff)!important;border-color:var(--a1)!important;
+ color:color-mix(in srgb,var(--a1) 80%,#2B2118)!important;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--a1) 20%,transparent)!important}
+body[data-page="vocab"] #main .qopt.ok,body[data-page="vocab"] #main .qopt.correct,body[data-page="vocab"] #main .opt.correct{background:#EDF7E8!important;border-color:#7BA05B!important;color:#2E5B2E!important}
+body[data-page="vocab"] #main .qopt.wrong,body[data-page="vocab"] #main .qopt.err,body[data-page="vocab"] #main .opt.wrong{background:#FDECEA!important;border-color:#D64541!important;color:#8B1E1E!important}
+body[data-page="vocab"] #main .bar>i,body[data-page="vocab"] #main .bar>span,body[data-page="vocab"] #main [class*="progress"]>i{background:linear-gradient(90deg,var(--a1),var(--a2))!important}
+body[data-page="vocab"] #main .bar{background:color-mix(in srgb,var(--a1) 12%,#fff)!important;border-radius:999px}
+body[data-page="vocab"] .topnav .ni.on,body[data-page="vocab"] .topnav a.on{color:var(--a1)!important;border-color:var(--a1)!important}
+body[data-page="vocab"] #main .ah{background:radial-gradient(420px 200px at 0% -60%,color-mix(in srgb,var(--a1) 20%,transparent),transparent 65%),
+ linear-gradient(150deg,rgba(255,251,243,.95),rgba(255,243,226,.92))!important;color:var(--ink)!important;
+ border-bottom:1px solid var(--line)!important;padding:14px 18px!important;min-height:52px;cursor:pointer}
+body[data-page="vocab"] #main .ah h4{color:var(--ink)!important;margin:0}
+body[data-page="vocab"] #main .ah .cnt{background:color-mix(in srgb,var(--a1) 11%,#fff)!important;
+ color:color-mix(in srgb,var(--a1) 78%,#2B2118)!important;
+ border:1px solid color-mix(in srgb,var(--a1) 20%,#fff)!important;border-radius:999px!important;padding:4px 12px}
+body[data-page="vocab"] #main .acc.open{box-shadow:0 12px 30px color-mix(in srgb,var(--a1) 16%,transparent)!important}
+body[data-page="vocab"] #main .search-drop,body[data-page="vocab"] .dropdown-menu,body[data-page="vocab"] .menu-pop,body[data-page="vocab"] [class*="dropdown"],body[data-page="vocab"] [class*="popover"]{
+ background:rgba(255,253,248,.96)!important;border:1px solid var(--line)!important;border-radius:18px!important;
+ box-shadow:0 16px 36px rgba(146,84,32,.16)!important;backdrop-filter:blur(14px)}
+body[data-page="vocab"] #main details>summary{cursor:pointer;min-height:44px}
+body[data-page="vocab"] .modal,body[data-page="vocab"] .dialog,body[data-page="vocab"] [role="dialog"],body[data-page="vocab"] .sheet,body[data-page="vocab"] .pop-card{
+ background:rgba(255,253,248,.97)!important;border:1px solid rgba(255,255,255,.9)!important;
+ border-radius:24px!important;box-shadow:0 24px 60px rgba(120,53,15,.22)!important;color:var(--ink)!important}
+body[data-page="vocab"] .modal .btn.pr,body[data-page="vocab"] .dialog .btn.pr,body[data-page="vocab"] [role="dialog"] .btn.pr{
+ background:linear-gradient(135deg,var(--a1),var(--a2))!important;color:#fff!important;border:none!important}
+body[data-page="vocab"] #main table,body[data-page="vocab"] #main .tbl{background:transparent!important;color:var(--ink)!important}
+body[data-page="vocab"] #main th{background:color-mix(in srgb,var(--a1) 10%,#fff)!important;
+ color:color-mix(in srgb,var(--a1) 75%,#2B2118)!important;border-color:var(--line)!important}
+body[data-page="vocab"] #main td{border-color:#F6E7D2!important;background:transparent!important}
+body[data-page="vocab"] #main tr:hover td{background:color-mix(in srgb,var(--a1) 5%,#fff)!important}
+body[data-page="vocab"] #main .day-cell.today{background:linear-gradient(135deg,var(--a1),var(--a2))!important;color:#fff!important}
+body[data-page="vocab"] #main .day-cell{background:rgba(255,255,255,.8)!important;border-color:var(--line)!important;border-radius:14px!important}
+body[data-page="vocab"] #main .sh-box{background:radial-gradient(420px 240px at 0% -30%,rgba(236,72,153,.24),transparent 65%),
+ radial-gradient(460px 260px at 100% 0%,rgba(249,115,22,.22),transparent 65%),
+ linear-gradient(155deg,rgba(255,251,243,.94),rgba(253,242,248,.92))!important}
+body[data-page="vocab"] #main .sh-step-n{background:linear-gradient(135deg,#DB2777,#F97316)!important;color:#fff!important;font-family:Georgia,serif!important}
+body[data-page="vocab"] #main .sh-meta span{background:rgba(255,255,255,.8)!important;color:#9D174D!important;border:1px solid #FBCFE8!important;border-radius:999px!important}
+body[data-page="vocab"] #main .sh-fill{background:radial-gradient(380px 200px at 100% 110%,rgba(249,115,22,.18),transparent 65%),
+ linear-gradient(155deg,rgba(255,251,245,.94),rgba(253,242,248,.92))!important}
+body[data-page="vocab"] #verbUsageAcc{--a1:#0F766E;--a2:#06B6D4}
+body[data-page="vocab"] #verbConjAcc{--a1:#4F46E5;--a2:#8B5CF6}
+body[data-page="vocab"] #main #z4page,body[data-page="vocab"] #main .z4page{width:100vw!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;
+ border-radius:0!important;border:none!important;box-shadow:none!important;
+ background:radial-gradient(720px 420px at 0% -10%,rgba(245,158,11,.30),transparent 65%),
+ radial-gradient(760px 460px at 100% 0%,rgba(236,72,153,.26),transparent 65%),
+ radial-gradient(820px 520px at 55% 115%,rgba(139,92,246,.24),transparent 65%),
+ linear-gradient(170deg,#FFFBF3,#FDF2F8 48%,#F5F3FF)!important;
+ padding:22px max(18px,calc((100vw - 1220px)/2)) 30px!important}
+body[data-page="vocab"] #main .z4h{background:linear-gradient(90deg,#C2410C,#E11D63 55%,#8B5CF6)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+body[data-page="vocab"] #main .z4ico{background:rgba(255,255,255,.8)!important;border:1px solid rgba(255,255,255,.95)!important}
+body[data-page="vocab"] #main .z4sync{background:rgba(255,255,255,.8)!important;color:#9D174D!important;border:1px solid #FBCFE8!important}
+body[data-page="vocab"] .sf2.sf2d{background:linear-gradient(160deg,#2A211B,#1C1917)!important;color:#E7DDD2!important}
+body[data-page="vocab"] .sf2.sf2d a{color:#FDBA8A!important}
+@media (max-width:900px){body[data-page="vocab"] #main .card,body[data-page="vocab"] #main .z4card{border-radius:min(var(--card-r),18px)!important}}
+/* ===== 词汇库 UI 修正预览（2026-12-13 站长批，未发版，基线 v100.4 + v3）=====
+   批：绿色太深脱离未登录页、下方太空。
+   改：词汇库身份色撤深绿 #059669→天蓝，换未登录页淡橙红（陶土橙→杏桃）；
+   两手风琴撤深青绿/靛蓝，换浅杏桃/浅豆沙，同奶油底一家；
+   下方填满靠真词表渲染（台架样本补齐 ex 等字段），表头吸顶、行距舒展；
+   标题口音小钮不再被 44px 撑成大胶囊。 */
+body[data-page="vocab"]{--a1:#DE6B45;--a2:#F0A868;--btn-r:999px;--card-r:20px;--head-r:22px}
+#verbUsageAcc{--a1:#C97A4E;--a2:#F2C29B}
+#verbConjAcc{--a1:#C4707A;--a2:#EFB7A0}
+/* 头图光晕淡橙红，不再绿蓝 */
+body[data-page="vocab"] #main>.tb{
+ background:radial-gradient(520px 260px at 4% -40%,rgba(222,107,69,.20),transparent 65%),
+ radial-gradient(560px 300px at 100% -30%,rgba(240,168,104,.24),transparent 65%),
+ linear-gradient(155deg,rgba(255,251,243,.96),rgba(255,240,224,.92))!important;
+ box-shadow:0 10px 28px rgba(222,107,69,.13)!important}
+/* 标题里口音小钮：小而精，不撑高标题行 */
+body[data-page="vocab"] #main>.tb .chip{min-height:28px!important;padding:2px 9px!important;font-size:12px!important}
+body[data-page="vocab"] #main>.tb .chip.on{background:linear-gradient(135deg,#DE6B45,#F0A868)!important;color:#fff!important}
+/* 打卡卡左边框/完成钮同淡橙红一家 */
+body[data-page="vocab"] #main .ckb .btn{background:linear-gradient(135deg,#DE6B45,#F0A868)!important;color:#fff!important;border:none!important}
+/* 词表：填满下方，白玻璃容器+吸顶表头+舒展行 */
+body[data-page="vocab"] #main .vt{width:100%;border-collapse:separate;border-spacing:0}
+body[data-page="vocab"] #main .vt thead th{position:sticky;top:0;z-index:2;
+ background:linear-gradient(180deg,#FFF3E4,#FFEDD8)!important;color:#9A4A28!important;
+ font-size:12px;letter-spacing:.04em;padding:10px 12px;text-align:left;border-bottom:1px solid #F3DCC0!important}
+body[data-page="vocab"] #main .vt td{padding:11px 12px!important;vertical-align:middle;
+ border-bottom:1px solid #F8E9D4!important;background:rgba(255,253,248,.85)}
+body[data-page="vocab"] #main .vt tbody tr:hover td{background:#FFF6EA!important}
+body[data-page="vocab"] #main .vt .ec{font-family:Georgia,serif;font-size:16px;font-weight:700;color:#8A3B1E;cursor:pointer;white-space:nowrap}
+body[data-page="vocab"] #main .vt .pcell{color:#A08B74;font-size:12px;white-space:nowrap}
+body[data-page="vocab"] #main .vt .tm{background:#FDEBD9!important;color:#9A4A28!important;
+ border:1px solid #F3D3AE!important;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+body[data-page="vocab"] #main .vt .spk{width:34px;height:34px;min-height:34px;
+ background:#FDEBD9!important;color:#C65B35!important;border:1px solid #F3D3AE!important}
+body[data-page="vocab"] #main .mdd{display:inline-block;width:11px;height:11px;border-radius:50%;
+ background:#EFE0CB;margin:0 2px;cursor:pointer;vertical-align:middle}
+body[data-page="vocab"] #main .mdd.on{background:linear-gradient(135deg,#DE6B45,#F0A868)}
+/* 搜索/筛选/口音行同系 */
+body[data-page="vocab"] #main .sb input,body[data-page="vocab"] #main .sb select{
+ background:rgba(255,255,255,.92)!important;border:1px solid #F0D9BE!important;color:#5B4632!important}
+body[data-page="vocab"] #main .chip.on{background:linear-gradient(135deg,#DE6B45,#F0A868)!important;color:#fff!important;border:none!important}
+/* 手风琴头浅杏桃/浅豆沙，展开卡白玻璃 */
+#verbUsageAcc .ah{background:radial-gradient(420px 200px at 0% -60%,rgba(242,194,155,.55),transparent 65%),
+ linear-gradient(150deg,rgba(255,251,243,.97),rgba(255,242,228,.94))!important}
+#verbConjAcc .ah{background:radial-gradient(420px 200px at 0% -60%,rgba(239,183,160,.55),transparent 65%),
+ linear-gradient(150deg,rgba(255,251,243,.97),rgba(253,240,236,.94))!important}
+#verbUsageAcc .cnt{background:#FDEBD9!important;color:#9A4A28!important;border:1px solid #F3D3AE!important}
+#verbConjAcc .cnt{background:#FBE7E2!important;color:#9A4A4E!important;border:1px solid #F0CFC4!important}
+#verbUsageAcc .card,#verbConjAcc .card{background:rgba(255,253,248,.92)!important;
+ border:1px solid #F6E3CC!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(190,110,60,.07)!important}
+#verbConjAcc .chip.on{background:linear-gradient(135deg,#C4707A,#EFB7A0)!important;color:#fff!important;border:none!important}
+#verbConjAcc .btn.pr{background:linear-gradient(135deg,#C4707A,#EFB7A0)!important;color:#fff!important;border:none!important}
+#verbUsageAcc .spk,#verbConjAcc .spk{background:#FDEBD9!important;color:#C65B35!important;border:1px solid #F3D3AE!important}
+/* 竖屏词表收列：藏词性+例句，单词/释义/等级/熟练度不挤 */
+@media (max-width:640px){
+ body[data-page="vocab"] #main .vt th:nth-child(4),body[data-page="vocab"] #main .vt td:nth-child(4),
+ body[data-page="vocab"] #main .vt th:nth-child(6),body[data-page="vocab"] #main .vt td:nth-child(6){display:none}
+ body[data-page="vocab"] #main .vt td{padding:10px 8px!important}
+ body[data-page="vocab"] #main .vt .ec{font-size:15px}
+}
+/* 仪表盘最上方三钮恢复原配色（站长补），其余按 v3 */
+body[data-page="dash"] #main .home-setbtn{background:var(--hpaper,#FFFDF8)!important;color:var(--hink,#2B2118)!important;
+ border:1px solid var(--hline,#EAD9BE)!important;border-radius:10px!important;box-shadow:none!important}
+body[data-page="dash"] #main .home-hero .btnsA .btn{
+ background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 52%,rgba(0,0,0,.07)),var(--hred,#C0392B)!important;
+ color:#fff!important;border:1px solid var(--hredd,#96281B)!important;border-radius:10px!important;
+ box-shadow:0 4px 14px rgba(192,57,43,.30)!important}
+body[data-page="vocab"] #main .vt .spk{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important}
+body[data-page="vocab"] #main .vt td:first-child{width:50px}
+body[data-page="dash"] #main button.btn.hbtn2.home-setbtn{background:var(--hpaper,#FFFDF8)!important;color:var(--hink,#2B2118)!important;border:1px solid var(--hline,#EAD9BE)!important;border-radius:10px!important;box-shadow:none!important}
+@media (max-width:640px){body[data-page="vocab"] #main>.tb{padding-left:54px!important}}
+body[data-page="dash"] #main .btn.hbtn2.home-setbtn:not(.pr):not(.primary):not(.grad):not(.gh):not(.ol):not(.on){background:#FFFDF8!important;color:#2B2118!important;border:1px solid #EAD9BE!important;border-radius:10px!important;box-shadow:none!important}
+
+/* ===== 难词解析 + 变位 UI v2 · 收一档单色淡渐变（2026-12-13 预览，未发版）=====
+   站长批 v1「太花了」：撤粉/薰衣草/薄荷/珊瑚多色分区与五色分组，
+   全页只用一支淡橙红（#DE6B45→#F0A868，对标未登录页）的极淡渐变；
+   标签改浅底深字（不再饱和渐变白字），阴影减半；
+   排版保留 v1：正文左对齐放大、变位格栅、发音钮正圆、无左竖条。 */
+#verbUsageAcc,#verbConjAcc{
+  --vd-main:#DE6B45;--vd-light:#F0A868;--vd-deep:#B4552F;
+  --vd-ink:#4A3428;--vd-soft:#9A7B68;
+  --vd-wash:linear-gradient(135deg,rgba(240,168,104,.10),rgba(222,107,69,.045));
+  --vd-line:rgba(240,168,104,.30);
+}
+/* 手风琴头：单色极淡渐变 */
+#verbUsageAcc .ah,#verbConjAcc .ah{
+  background:linear-gradient(135deg,#FFFBF4,#FDF0E2)!important;
+  border-radius:22px!important;border:1px solid var(--vd-line)!important;
+  box-shadow:0 6px 18px rgba(222,107,69,.06)!important;
+  padding:16px 20px!important}
+#verbUsageAcc .ah h4,#verbConjAcc .ah h4{font-size:17px!important;letter-spacing:.01em}
+#verbUsageAcc .ab,#verbConjAcc .ab{padding:10px 12px 14px!important}
+
+/* ---------- 难词解析卡 ---------- */
+#verbUsageAcc .vd-usage{
+  background:linear-gradient(160deg,#FFFFFF,#FFFAF3)!important;
+  border:1px solid var(--vd-line)!important;border-radius:24px!important;
+  box-shadow:0 8px 22px rgba(222,107,69,.06)!important;
+  margin:12px 0!important;padding:18px 20px 14px!important}
+#verbUsageAcc .vd-u-head{margin-bottom:12px!important;gap:10px!important;flex-wrap:wrap}
+#verbUsageAcc .vd-u-head>span:first-child{font-size:20px!important;line-height:1.25}
+#verbUsageAcc .vd-u-head>span:nth-child(2){
+  font-size:12px!important;color:var(--vd-deep)!important;font-weight:700;
+  background:rgba(240,168,104,.18);
+  border-radius:999px;padding:3px 11px}
+/* 分区：四区同一层极淡橙洗，不再一区一色 */
+#verbUsageAcc .vd-sec{
+  display:flex;gap:12px;align-items:flex-start;
+  background:var(--vd-wash);
+  border-radius:16px;padding:11px 14px!important;margin:0 0 8px!important;
+  font-size:13.5px!important;line-height:1.75!important;color:var(--vd-ink);
+  text-align:left!important;letter-spacing:0!important;word-spacing:0!important}
+#verbUsageAcc .vd-sec-label{
+  flex:0 0 auto;font-size:11px;font-weight:800;
+  color:var(--vd-deep)!important;background:rgba(240,168,104,.22)!important;
+  border-radius:999px;padding:3px 10px;margin-top:2px;white-space:nowrap;
+  box-shadow:none!important}
+/* 搭配/短语小片：白底细边 */
+#verbUsageAcc .vd-chip{
+  background:#fff!important;border:1px solid var(--vd-line);
+  border-radius:999px!important;padding:3px 11px!important;margin:2px 3px 2px 0!important;
+  font-size:12.5px;box-shadow:none!important}
+
+/* ---------- 变位卡 ---------- */
+#conjVocabDetail .vd-conj{
+  background:linear-gradient(165deg,#FFFFFF,#FFFAF3)!important;
+  border:1px solid var(--vd-line)!important;border-radius:26px!important;
+  box-shadow:0 8px 22px rgba(222,107,69,.06)!important;
+  margin:12px 0!important}
+#conjVocabDetail .vd-c-head{
+  background:linear-gradient(120deg,#FFF8F0,#FDEBDD)!important;
+  padding:16px 20px!important;gap:10px!important;flex-wrap:wrap}
+#conjVocabDetail .vd-c-head>span:first-child{font-size:24px!important;line-height:1.2}
+#conjVocabDetail .vd-c-head>span{border-radius:999px!important;padding:3px 11px!important}
+#conjVocabDetail .vd-c-head>span:nth-child(2){background:rgba(255,255,255,.75)!important;color:var(--vd-deep)!important;font-weight:700}
+/* 易错点：同一层极淡橙洗 */
+#conjVocabDetail .vd-tips{
+  margin:14px 16px 2px;padding:13px 16px!important;border-radius:18px;
+  background:var(--vd-wash)}
+#conjVocabDetail .vd-tips-head{margin-bottom:7px!important}
+#conjVocabDetail .vd-tips-head span{
+  background:rgba(240,168,104,.22)!important;color:var(--vd-deep)!important;
+  border-radius:999px!important;padding:4px 12px!important;font-size:11.5px!important;
+  box-shadow:none!important}
+#conjVocabDetail .vd-tip{
+  position:relative;font-size:13px!important;line-height:1.7!important;
+  color:var(--vd-ink);margin:4px 0 4px 2px!important;padding-left:2px;
+  text-align:left!important;letter-spacing:0!important}
+
+/* 时态分组头：全组同一浅底深字胶囊 + 极淡渐隐线 */
+#conjVocabDetail .vd-groups{padding:8px 16px 16px!important}
+#conjVocabDetail .vd-group-head{margin:16px 0 9px!important;gap:10px!important}
+#conjVocabDetail .vd-group-head>span:first-child{
+  border-radius:999px!important;padding:4px 13px!important;font-size:12px!important;
+  color:var(--vd-deep)!important;background:rgba(240,168,104,.20)!important;
+  box-shadow:none!important}
+#conjVocabDetail .vd-group-head>span:last-child{
+  height:1px!important;border-radius:1px;
+  background:linear-gradient(90deg,rgba(240,168,104,.35),transparent)!important}
+/* 时态行：白卡细边 + 格栅；热门只加深同一色一档 */
+#conjVocabDetail .vd-tense{
+  display:grid!important;grid-template-columns:128px 1fr 38px;gap:12px;
+  align-items:center!important;margin:0 0 8px!important;padding:11px 13px!important;
+  border-radius:18px!important;border:1px solid rgba(240,168,104,.22)!important;
+  background:rgba(255,255,255,.75)!important;
+  box-shadow:none!important}
+#conjVocabDetail .vd-tense.vd-hot{
+  background:linear-gradient(135deg,rgba(240,168,104,.14),rgba(222,107,69,.06))!important;
+  border-color:var(--vd-line)!important}
+#conjVocabDetail .vd-tense-label{
+  width:auto!important;font-size:12.5px!important;font-weight:800!important;
+  color:var(--vd-deep)!important;line-height:1.45}
+#conjVocabDetail .vd-cells{
+  display:grid!important;grid-template-columns:repeat(3,1fr);gap:7px 10px;flex:none!important}
+#conjVocabDetail .vd-cell{
+  display:block!important;margin:0!important;white-space:normal!important;
+  background:#fff;border:1px solid rgba(240,168,104,.20);
+  border-radius:13px;padding:6px 10px 7px;box-shadow:none}
+#conjVocabDetail .vd-person{
+  display:block;font-size:10px!important;font-weight:600!important;
+  color:var(--vd-soft)!important;letter-spacing:.02em;margin-bottom:1px}
+#conjVocabDetail .vd-form{font-size:14.5px!important;font-weight:700!important;color:var(--vd-ink)!important}
+/* 发音钮：正圆单色淡渐变 */
+#verbUsageAcc .spk,#verbConjAcc .spk,#conjVocabDetail .spk{
+  width:38px!important;height:38px!important;min-width:38px;aspect-ratio:1;border-radius:50%!important;
+  flex:0 0 auto!important;font-size:15px!important;border:1px solid var(--vd-line)!important;
+  background:linear-gradient(135deg,#F9D3AC,#F0A868)!important;color:#8A3B1E!important;
+  box-shadow:0 3px 8px rgba(222,107,69,.14)!important}
+/* 搜索框 iOS 胶囊 */
+#verbUsageAcc .sb input,#verbConjAcc .sb input{
+  border-radius:999px!important;background:rgba(255,255,255,.9)!important;
+  border:1px solid var(--vd-line)!important;padding:11px 18px!important;
+  box-shadow:none!important}
+/* 动词胶囊选中：单色淡渐变深字 */
+#verbConjAcc .chip.on{
+  background:linear-gradient(135deg,#F9D3AC,#F0A868)!important;color:#8A3B1E!important;
+  border:none!important;box-shadow:none!important}
+
+/* ---------- 竖屏 ---------- */
+@media (max-width:640px){
+  #verbUsageAcc .ab,#verbConjAcc .ab{padding:8px 8px 12px!important}
+  #verbUsageAcc .vd-usage{padding:15px 14px 11px!important;border-radius:22px!important}
+  #verbUsageAcc .vd-u-head{flex-wrap:nowrap!important}
+  #verbUsageAcc .vd-u-head>span:first-child{font-size:18px!important;min-width:0}
+  #verbUsageAcc .vd-u-head>span:nth-child(2){white-space:nowrap}
+  #verbUsageAcc .vd-sec{flex-direction:column;gap:6px;padding:10px 12px!important;font-size:13px!important}
+  #verbUsageAcc .vd-sec-label{margin-top:0}
+  #conjVocabDetail .vd-groups{padding:6px 10px 12px!important}
+  #conjVocabDetail .vd-tips{margin:12px 10px 2px;padding:11px 13px!important}
+  #conjVocabDetail .vd-tense{
+    grid-template-columns:1fr 38px;grid-template-areas:"label spk" "cells cells";
+    gap:8px;padding:10px 11px!important}
+  #conjVocabDetail .vd-tense-label{grid-area:label;font-size:13px!important}
+  #conjVocabDetail .vd-tense .spk{grid-area:spk}
+  #conjVocabDetail .vd-cells{grid-area:cells;grid-template-columns:repeat(2,1fr);gap:6px}
+  #conjVocabDetail .vd-form{font-size:14px!important}
+  #conjVocabDetail .vd-c-head{padding:14px 16px!important}
+}
+
+/* 词汇库 v2：对标其他菜单（渐变头图+白玻璃卡+胶囊筛选），基线 v100.6，未发版 */
+body[data-page="vocab"]{--a1:#DE6B45;--a2:#E88CA0;--ink:#2B2118;--mut:#8A7A68}
+/* 头图：同其他菜单的圆角渐变带，右端不再空一大片奶油 */
+body[data-page="vocab"] #main>.tb{
+ background:radial-gradient(560px 240px at 0% -60%,rgba(240,168,104,.45),transparent 65%),
+ radial-gradient(620px 260px at 100% -50%,rgba(232,140,160,.42),transparent 65%),
+ linear-gradient(120deg,#FFF6EC,#FDECE4 55%,#FBE3E8)!important;
+ border:1px solid rgba(255,255,255,.9)!important;border-radius:24px!important;
+ padding:20px 24px!important;box-shadow:0 12px 30px rgba(222,107,69,.14)!important}
+body[data-page="vocab"] #main>.tb h2{font-size:28px!important;color:var(--ink)!important;letter-spacing:.01em}
+body[data-page="vocab"] #main>.tb .d{color:#7A6552!important;font-size:13px!important;margin-top:4px}
+body[data-page="vocab"] #main>.tb .chip{min-height:28px!important;padding:2px 10px!important;font-size:12px!important;background:rgba(255,255,255,.75)!important;border:1px solid rgba(222,107,69,.25)!important}
+body[data-page="vocab"] #main>.tb .chip.on{background:linear-gradient(135deg,#DE6B45,#E88CA0)!important;color:#fff!important;border:none!important}
+/* 打卡：白卡，无左竖线，主钮渐变实心 */
+body[data-page="vocab"] #main .ckb{background:rgba(255,255,255,.92)!important;border:1px solid #F1E2D2!important;
+ border-radius:18px!important;box-shadow:0 6px 18px rgba(190,110,60,.08)!important;padding:14px 18px!important}
+body[data-page="vocab"] #main .ckb .btn{background:linear-gradient(135deg,#DE6B45,#E88CA0)!important;color:#fff!important;
+ border:none!important;border-radius:999px!important;padding:9px 18px!important;box-shadow:0 6px 16px rgba(222,107,69,.28)!important}
+/* 工具栏：同题库菜单白胶囊，一行排齐 */
+body[data-page="vocab"] #main .sb{display:flex!important;gap:10px!important;flex-wrap:wrap;margin:14px 0 10px!important}
+body[data-page="vocab"] #main .sb input{flex:1 1 320px!important;height:44px!important;border-radius:14px!important;
+ background:#fff!important;border:1px solid #EADBC8!important;color:var(--ink)!important;padding:0 16px!important;
+ box-shadow:0 3px 10px rgba(190,110,60,.06)!important;font-size:14px!important}
+body[data-page="vocab"] #main .sb select{flex:0 1 180px!important;height:44px!important;border-radius:14px!important;
+ background:#fff!important;border:1px solid #EADBC8!important;color:#5B4632!important;padding:0 14px!important;
+ box-shadow:0 3px 10px rgba(190,110,60,.06)!important;font-size:14px!important}
+/* 口音：iOS 分段小胶囊 */
+body[data-page="vocab"] #main .fcb{display:flex!important;align-items:center;gap:8px!important;margin:2px 0 12px!important}
+body[data-page="vocab"] #main .fcb .chip{min-height:34px!important;padding:6px 16px!important;border-radius:999px!important;
+ background:#fff!important;border:1px solid #EADBC8!important;color:#5B4632!important;font-size:13px!important}
+body[data-page="vocab"] #main .fcb .chip.on{background:linear-gradient(135deg,#DE6B45,#E88CA0)!important;color:#fff!important;border:none!important;box-shadow:0 6px 16px rgba(222,107,69,.28)!important}
+/* 词表：白卡容器，墨字，行高收紧 */
+body[data-page="vocab"] #main .vt{width:100%;border-collapse:separate;border-spacing:0;background:#fff}
+body[data-page="vocab"] #main .vt thead th{position:sticky;top:0;z-index:2;background:#FFF9F2!important;
+ color:#9A6A4A!important;font-size:12px;letter-spacing:.06em;padding:11px 14px!important;text-align:left;
+ border-bottom:1px solid #F1E2D2!important}
+body[data-page="vocab"] #main .vt td{padding:10px 14px!important;vertical-align:middle;background:#fff!important;
+ border-bottom:1px solid #F6EBDD!important;color:var(--ink)!important;font-size:14px}
+body[data-page="vocab"] #main .vt tbody tr:nth-child(even) td{background:#FFFCF7!important}
+body[data-page="vocab"] #main .vt tbody tr:hover td{background:#FFF3E8!important}
+body[data-page="vocab"] #main .vt .ec{font-family:Georgia,serif;font-size:17px;font-weight:700;color:#3A2415;cursor:pointer;white-space:nowrap}
+body[data-page="vocab"] #main .vt .pcell{color:var(--mut)!important;font-size:12px;white-space:nowrap}
+body[data-page="vocab"] #main .vt .tm{background:#FDECE4!important;color:#B4502E!important;border:1px solid #F3CDB8!important;
+ border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+body[data-page="vocab"] #main .vt .spk{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+ padding:0!important;border-radius:50%!important;background:#FDECE4!important;color:#C65B35!important;border:1px solid #F3CDB8!important}
+body[data-page="vocab"] #main .vt td:nth-child(6){color:var(--mut)!important}
+body[data-page="vocab"] #main .mdd{display:inline-block;width:11px;height:11px;border-radius:50%;background:#EFE0CB;margin:0 2px;cursor:pointer;vertical-align:middle}
+body[data-page="vocab"] #main .mdd.on{background:linear-gradient(135deg,#DE6B45,#E88CA0)}
+/* 手风琴同白卡一家 */
+#verbUsageAcc .ah,#verbConjAcc .ah{background:linear-gradient(120deg,#FFF6EC,#FDECE4)!important;border-radius:18px!important}
+#verbUsageAcc .card,#verbConjAcc .card{background:rgba(255,255,255,.94)!important;border:1px solid #F1E2D2!important;
+ border-radius:16px!important;box-shadow:0 4px 14px rgba(190,110,60,.07)!important}
+@media (max-width:640px){
+ body[data-page="vocab"] #main>.tb{padding:16px 18px 16px 54px!important;border-radius:20px!important}
+ body[data-page="vocab"] #main>.tb h2{font-size:24px!important}
+ body[data-page="vocab"] #main .sb input{flex:1 1 100%!important}
+ body[data-page="vocab"] #main .sb select{flex:1 1 0!important;min-width:0}
+ body[data-page="vocab"] #main .vt th:nth-child(4),body[data-page="vocab"] #main .vt td:nth-child(4),
+ body[data-page="vocab"] #main .vt th:nth-child(6),body[data-page="vocab"] #main .vt td:nth-child(6){display:none}
+ body[data-page="vocab"] #main .vt td{padding:10px 8px!important}
+ body[data-page="vocab"] #main .vt .ec{font-size:16px}
+}
+body[data-page="vocab"] #main .ckb button.btn{background:linear-gradient(135deg,#DE6B45,#E88CA0)!important;color:#fff!important;border:none!important}
+
+/* 2026-12-13 站长批：词汇学习打卡左边不要竖线，撤净。
+   根源：vocab-fix.css 第20行 .ckb{border-left:4px solid #EFA06F!important}
+   本件置于全部预览 CSS 最后，且构建时已把该行从 vocab-fix 剔除（双保险）。
+   打卡卡四边统一 1px 细边；管理员卡/note/变位热门行同撤左竖条。 */
+body[data-page="vocab"] #main .ckb{
+  border:1px solid rgba(243,211,174,.95)!important;
+  border-left:1px solid rgba(243,211,174,.95)!important;
+  box-shadow:0 10px 26px rgba(222,107,69,.10)!important;
+  border-radius:20px!important}
+body[data-page="vocab"] #main .ckb::before,
+body[data-page="vocab"] #main .ckb::after{content:none!important;display:none!important}
+body[data-page="vocab"] #main .card{border-left:1px solid #F6E3CC!important}
+body[data-page="vocab"] #main .note{border-left:1px solid #E9DFCC!important;border-radius:10px!important}
+#conjVocabDetail [style*="border-left"],
+#verbUsageAcc [style*="border-left"],
+#verbConjAcc [style*="border-left"]{border-left:none!important}
+body[data-page="vocab"] #main .ckb.card{border-left:1px solid rgba(243,211,174,.95)!important}
+
+/* 词汇库熟练度图例美化：白玻璃胶囊+三圆点填充数，与词行圆点同形同色阶，基线 v100.6，未发版 */
+body[data-page="vocab"] #main .vocab-legend{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 2px 14px}
+body[data-page="vocab"] #main .vl-title{
+ font-size:12px;font-weight:700;letter-spacing:.14em;color:#9A6A4A;margin-right:2px}
+body[data-page="vocab"] #main .vl-chip{
+ display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 12px;border-radius:999px;
+ background:rgba(255,255,255,.88);border:1px solid #F1E2D2;
+ box-shadow:0 3px 10px rgba(190,110,60,.06);
+ font-size:12.5px;font-weight:600;color:#5B4632;line-height:1}
+body[data-page="vocab"] #main .vl-dots{display:inline-flex;gap:3px;align-items:center}
+body[data-page="vocab"] #main .vl-dots i{
+ width:8px;height:8px;border-radius:50%;background:#EFE0CB;display:block}
+body[data-page="vocab"] #main .vl-dots i.l1{background:#F0A868}
+body[data-page="vocab"] #main .vl-dots i.l2{background:#DE6B45}
+body[data-page="vocab"] #main .vl-dots i.l3{background:linear-gradient(135deg,#5E9C74,#7FB894)}
+body[data-page="vocab"] #main .vl-chip.lv3{border-color:#CFE3D4;background:rgba(246,251,247,.92)}
+body[data-page="vocab"] #main .vl-hint{font-size:11.5px;color:#B09A83;margin-left:2px}
+/* 词行圆点同色阶：1 浅杏、2 陶土橙、3 柔绿，与图例一一对应 */
+body[data-page="vocab"] #main .vt .mdd{width:10px;height:10px;background:#EFE0CB}
+body[data-page="vocab"] #main .vt .mdd.on:nth-child(1){background:#F0A868}
+body[data-page="vocab"] #main .vt .mdd.on:nth-child(2){background:#DE6B45}
+body[data-page="vocab"] #main .vt .mdd.on:nth-child(3){background:linear-gradient(135deg,#5E9C74,#7FB894)}
+@media (max-width:640px){
+ body[data-page="vocab"] #main .vocab-legend{gap:6px;margin:10px 0 12px}
+ body[data-page="vocab"] #main .vl-chip{padding:5px 11px 5px 10px;font-size:12px}
+ body[data-page="vocab"] #main .vl-hint{display:none}
+}
+
+</style>
+
+<script id="v1007-vocab-js">
+/* v3：给 body 标当前页（驱动每页渐变身份）；无 .tb 页首卡加头图 class。不扫内联色。 */
+(function(){
+  function tag(){
+    var p=(typeof currentPage!=='undefined'&&currentPage)?currentPage:'landing';
+    if(document.body&&document.body.dataset.page!==p)document.body.dataset.page=p;
+    var main=document.getElementById('main');if(!main)return;
+    if(main.querySelector(':scope>.tb')||main.querySelector('.pron-hero'))return;
+    var card=main.querySelector(':scope>.card');
+    if(card&&!card.classList.contains('uif-head'))card.classList.add('uif-head');
+  }
+  new MutationObserver(function(){tag();}).observe(document.documentElement,{childList:true,subtree:true});
+  tag();setInterval(tag,600);
+})();
+
+/* 难词解析 + 变位排版 UI 优化（2026-12-13 预览，未发版）
+   只给现有 DOM 打标加类，不改数据/文案/onclick；施工时随 renderVocab 后调用或保留观察器。
+   ?vd=off 时不启用，供改前对照截图。 */
+(function(){
+  if(/[?&]vd=off\b/.test(location.search)) return;
+  var KINDS={'辨析':'disc','搭配':'coll','常见错误':'err','短语':'phrase'};
+  function tagUsage(){
+    document.querySelectorAll('#verbUsageAcc .card').forEach(function(card){
+      if(card.dataset.vd) return; card.dataset.vd='1'; card.classList.add('vd-usage');
+      var kids=[].slice.call(card.children);
+      kids.forEach(function(el,i){
+        if(i===0){ el.classList.add('vd-u-head'); return; }
+        var b=el.querySelector('b'); var label=b?b.textContent.replace(/[：:]/g,'').trim():'';
+        el.classList.add('vd-sec'); el.dataset.kind=KINDS[label]||'disc';
+        if(b){ b.classList.add('vd-sec-label'); b.textContent=label; }
+        el.querySelectorAll('span').forEach(function(s){
+          if(s.style && s.style.background) s.classList.add('vd-chip');
+        });
+      });
+    });
+  }
+  function tagConj(){
+    document.querySelectorAll('#conjVocabDetail .card').forEach(function(card){
+      if(card.dataset.vd) return; card.dataset.vd='1'; card.classList.add('vd-conj');
+      var kids=[].slice.call(card.children);
+      kids.forEach(function(el,i){
+        if(i===0){ el.classList.add('vd-c-head'); return; }
+        /* 易错点块：含「易错点」字样且不在时态区 */
+        if(el.textContent.indexOf('易错点')>=0 && !el.querySelector('button.spk')){
+          el.classList.add('vd-tips');
+          [].slice.call(el.children).forEach(function(t,j){
+            t.classList.add(j===0?'vd-tips-head':'vd-tip');
+          });
+          return;
+        }
+        /* 时态区容器 */
+        el.classList.add('vd-groups'); var gi=0;
+        [].slice.call(el.children).forEach(function(row){
+          var spk=row.querySelector('button.spk');
+          if(!spk){ row.classList.add('vd-group-head'); row.dataset.g=gi++; return; }
+          row.classList.add('vd-tense');
+          if(row.textContent.indexOf('🔥')>=0) row.classList.add('vd-hot');
+          var spans=[].slice.call(row.children);
+          spans.forEach(function(s){
+            if(s.tagName==='SPAN' && s.style && s.style.width) s.classList.add('vd-tense-label');
+            else if(s.tagName==='SPAN'){ s.classList.add('vd-cells'); }
+          });
+          row.querySelectorAll('.vd-cells > span').forEach(function(cell){
+            cell.classList.add('vd-cell');
+            var b=cell.querySelector('b'); if(b) b.classList.add('vd-person');
+            var f=cell.querySelector('span'); if(f) f.classList.add('vd-form');
+          });
+        });
+      });
+    });
+  }
+  function run(){ try{ tagUsage(); tagConj(); }catch(e){} }
+  var timer=null;
+  var mo=new MutationObserver(function(){
+    clearTimeout(timer); timer=setTimeout(run,60);
+  });
+  function start(){ run(); mo.observe(document.body,{childList:true,subtree:true}); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start);
+  else start();
+  window.__vdEnhance=run;
+})();
+
+/* 熟练度图例：把旧红黄绿圆点+星星行换成胶囊图例，只改图例节点，不动数据/文案口径 */
+(function(){
+  var HTML = '<span class="vl-title">熟练度</span>'
+    + '<span class="vl-chip lv1"><span class="vl-dots"><i class="l1"></i><i></i><i></i></span>初学</span>'
+    + '<span class="vl-chip lv2"><span class="vl-dots"><i class="l1"></i><i class="l2"></i><i></i></span>熟悉</span>'
+    + '<span class="vl-chip lv3"><span class="vl-dots"><i class="l1"></i><i class="l2"></i><i class="l3"></i></span>掌握</span>'
+    + '<span class="vl-hint">点词行圆点标记</span>';
+  function fix(){ if(typeof currentPage!=='undefined'&&currentPage!=='vocab')return;
+    var main = document.getElementById('main');
+    if(main){var d=main.querySelector(':scope > .tb .d');
+      if(d && d.textContent.indexOf('点击星星')>-1) d.textContent=d.textContent.replace('点击星星标记掌握度','点击圆点标记掌握度');}
+    if(!main || main.querySelector('.vocab-legend')) return;
+    var divs = main.querySelectorAll(':scope > div');
+    for(var i=0;i<divs.length;i++){
+      if(divs[i].textContent.indexOf('熟练度图例') === 0){
+        divs[i].className = 'vocab-legend';
+        divs[i].removeAttribute('style');
+        divs[i].innerHTML = HTML;
+        return;
+      }
+    }
+  }
+  new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});
+  fix(); setInterval(fix,600);
+})();
+
+</script>
+
+<script id="v1007-wordcard-js">
+/* 单词卡片三问题修复补丁（预览/施工件，2026-12-13）
+   ①停全清单预签：prefetchC 原把 manifest 全部 'c' 条目（现 8252 条=166 批×50）
+     串行签名+片间800ms，单批实测约4s ⇒ 开页后约13分钟持续占用 admin 桥，
+     词包拉取/点播签名/同步推送全跟它抢桥，是加载慢与喇叭迟迟无声的主因。
+     改：prefetchC 空转；改为只预签当前词+后5词（一次批量签名）。
+   ②部分就绪立即渲染+缺级冷却重试：原门在缺级终败前整页加载卡，终败后每次
+     renderMain（含点「下一个」）都删失败标记再 ensure 缺级 ⇒ 点下一个就重拉云端。
+     改：有任一级就绪即渲染（专四池先到先背）；缺级 ensure 每级60s冷却，
+     渲染路径不再无条件触发拉取。
+   ③拉包去重：__vocabEnsure 与 _wbBundleRefresh 并发拉同一 vocab 包无共享
+     inflight，同一包下两遍/校验两遍/apply 两遍。改：_deleCloudCall 对
+     getDataBundle/getGuestBundle 同 key 在途请求共享同一 Promise。
+   ④喇叭口径提示：选西班牙口音但该词只有拉美录音时明示回落；例句双口音
+     均无录音（全库例句 manifest 命中0）时明示暂无录音再走设备语音，
+     不再静默无声让用户以为坏了。 */
+(function(){
+  'use strict';
+  if(window.__wordcardFix) return;
+  var stats={prefetchCKilled:0,gatePartial:0,gateCooldownSkip:0,dedupHit:0,prefetchWords:0};
+  window.__wordcardFix={stats:stats};
+
+  /* ③ 拉包去重（最先装，包住原始通道） */
+  if(typeof window._deleCloudCall==='function'){
+    var _origCall=window._deleCloudCall, _inflight={};
+    window._deleCloudCall=function(action,params){
+      if((action==='getDataBundle'||action==='getGuestBundle')&&params&&params.key){
+        var k=action+':'+params.key+':'+(params.knownUpdatedAt||'');
+        if(_inflight[k]){stats.dedupHit++;return _inflight[k];}
+        var p=_origCall(action,params);
+        _inflight[k]=p;
+        var clr=function(){if(_inflight[k]===p)delete _inflight[k];};
+        if(p&&p.then)p.then(clr,clr);
+        return p;
+      }
+      return _origCall(action,params);
+    };
+  }
+
+  /* ① 停全清单预签 + 按需预签当前词组 */
+  function killPrefetchC(){
+    if(window.__mediaSign&&!window.__mediaSign.__wcKilled){
+      window.__mediaSign.__wcKilled=true;
+      window.__mediaSign.prefetchC=function(){stats.prefetchCKilled++;};
+    }
+  }
+  killPrefetchC();
+  document.addEventListener('DOMContentLoaded',killPrefetchC);
+  window.addEventListener('load',killPrefetchC);
+
+  function mp3Key(text){var t=String(text).trim(),h=5381;for(var i=0;i<t.length;i++){h=((h<<5)+h+t.charCodeAt(i))>>>0;}return t.length+'_'+h.toString(16);}
+  /* 预签一组词：每词只签将实际播放的那一口音（es命中签es，否则签la） */
+  window.__wcPrefetchWords=function(words,accent){
+    try{
+      if(!window.__mediaSign||!window.__TTS_MANIFEST||!words||!words.length)return;
+      var order=(accent==='es')?['es','la']:['la','es'],fids=[];
+      words.forEach(function(w){
+        var k=mp3Key(w);
+        for(var i=0;i<order.length;i++){
+          var m=window.__TTS_MANIFEST[order[i]];
+          if(m&&m[k]==='c'){fids.push(window.__mediaSign.fileHead+'audio/tts/'+order[i]+'/'+k+'.mp3');break;}
+        }
+      });
+      if(fids.length){stats.prefetchWords+=fids.length;window.__mediaSign.sign(fids).catch(function(){});}
+    }catch(e){}
+  };
+  function prefetchAroundCurrent(){
+    try{
+      if(typeof getFlashPool!=='function'||typeof ST==='undefined')return;
+      var pool=getFlashPool();if(!pool.length)return;
+      var acc=(typeof getEffectiveAccent==='function')?getEffectiveAccent('flash'):'la';
+      var words=[];
+      for(var i=0;i<6;i++)words.push(pool[(ST.flashIdx+i)%pool.length].es);
+      window.__wcPrefetchWords(words,acc);
+    }catch(e){}
+  }
+
+  /* ② 部分就绪立即渲染 + 缺级冷却 */
+  var _ensureAt={};
+  if(typeof window.__vocabGateHtml==='function'){
+    var _origGate=window.__vocabGateHtml;
+    window.__vocabGateHtml=function(lvls){
+      try{
+        var need=(lvls&&lvls.length)?lvls:window.__VOCAB_LVLS;
+        var ready=need.filter(function(l){return !!window.__vocabReady[l];});
+        var missing=need.filter(function(l){return !window.__vocabReady[l];});
+        if(missing.length&&ready.length){
+          stats.gatePartial++;
+          var now=Date.now();
+          missing.forEach(function(l){
+            if(now-(_ensureAt[l]||0)<60000){stats.gateCooldownSkip++;return;}
+            _ensureAt[l]=now;
+            try{window.__vocabEnsure(l);}catch(e){}
+          });
+          return null; /* 先渲染已有级别，缺级后台补齐后 applyPkg 自动重渲 */
+        }
+      }catch(e){}
+      return _origGate(lvls);
+    };
+  }
+
+  /* 点下一个/评级后：只预签后5词音频，不触发词包拉取 */
+  ['nextFlash','prevFlash','rateFlash'].forEach(function(fn){
+    if(typeof window[fn]==='function'&&!window[fn].__wcWrapped){
+      var orig=window[fn];
+      var wrapped=function(){var r=orig.apply(this,arguments);
+        if(window.requestIdleCallback)requestIdleCallback(prefetchAroundCurrent,{timeout:4000});
+        else setTimeout(prefetchAroundCurrent,1200);
+        return r;};
+      wrapped.__wcWrapped=true;window[fn]=wrapped;
+    }
+  });
+
+  /* ④ 喇叭口径提示 */
+  if(typeof window.speak==='function'&&!window.speak.__wcWrapped){
+    var _origSpeak=window.speak,_hinted={};
+    var wrappedSpeak=function(text,btn,accent,rate,skip){
+      try{
+        var man=window.__TTS_MANIFEST;
+        if(man&&text&&!skip){
+          var k=mp3Key(text),acc=accent||'la';
+          var hasEs=!!(man.es&&man.es[k]),hasLa=!!(man.la&&man.la[k]);
+          if(acc==='es'&&!hasEs&&hasLa&&!_hinted.esFallback){
+            _hinted.esFallback=1;
+            if(window.toast)toast('该词暂无西班牙口音录音，已用拉美发音播放');
+          }else if(!hasEs&&!hasLa&&String(text).trim().split(/\s+/).length>2&&!_hinted.exNone){
+            _hinted.exNone=1;
+            if(window.toast)toast('例句暂无录音，改用设备语音朗读；单词发音为云端录音');
+          }
+        }
+      }catch(e){}
+      return _origSpeak.apply(this,arguments);
+    };
+    wrappedSpeak.__wcWrapped=true;window.speak=wrappedSpeak;
+  }
+})();
+
+/* 单词点下一个消停顿加载卡（2026-12-13 站长令，必须消掉）：
+   只要已有词可背（VDATA 非空），单词卡页永不出「词汇数据加载中/失败」整页卡——
+   缺级只在后台冷却补齐，点下一个/上一个/评级直接换词渲染，不被加载卡打断。
+   真无词（首进且四包全未到）才走原加载卡。 */
+(function(){
+  'use strict';
+  if(window.__wcNextFix) return;
+  var stats={gateBypass:0,ensure:0};
+  window.__wcNextFix={stats:stats};
+  var _at={};
+  if(typeof window.__vocabGateHtml==='function'){
+    var _orig=window.__vocabGateHtml;
+    window.__vocabGateHtml=function(lvls){
+      try{
+        var onFlash=(typeof currentPage!=='undefined'&&currentPage==='flash');
+        var hasWords=(typeof VDATA!=='undefined'&&VDATA&&VDATA.length>0);
+        if(onFlash&&hasWords){
+          var need=(lvls&&lvls.length)?lvls:(window.__VOCAB_LVLS||[]);
+          var now=Date.now();
+          need.forEach(function(l){
+            if(window.__vocabReady&&window.__vocabReady[l])return;
+            if(now-(_at[l]||0)<60000)return;
+            _at[l]=now;stats.ensure++;
+            try{window.__vocabEnsure(l);}catch(e){}
+          });
+          stats.gateBypass++;
+          return null;
+        }
+      }catch(e){}
+      return _orig(lvls);
+    };
+  }
+})();
+
+</script>
 </body>
 </html>
