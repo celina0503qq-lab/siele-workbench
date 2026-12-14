@@ -3107,6 +3107,36 @@ body[data-page="dash"] #main .home-hero .streak-banner .btn.hbtn2:disabled{
   border:1px solid rgba(60,60,67,.16)!important;border-radius:999px;box-shadow:none!important}
 
 </style>
+<style id="v1013-refine-wm">
+/* 精炼视频水印修复 fix4（并版施工件，基线 v101.2，站长 2026-12-14 定中长版）
+   1) 自有全屏钮（学发音课 .pron-fsbtn 语言）：全屏整个 .rf2-vid-frame，水印浮层随行；
+   2) 水印中长文案：仅精炼视频面文案「Ánimo西班牙语学苑·用户名」，横竖字号均 11px
+      白字深影＋半透明深底小签；fix3 的短文案「Ánimo·用户名」太短，改回学苑全称但不带哈希/时间；
+   3) 水印位置定版：挂在视频画面里面、直接在片内「第 X 期 · 级别 标题」标签正下方，
+      左缘与标签对齐，不再四角轮换、不落全屏黑边。坐标由 fix.js __rfVidPinWm 按
+      视频实际显示区（contain 黑边扣除）计算，resize/全屏切换时重钉。 */
+.rf2-vid-fsbtn{position:absolute;top:12px;right:12px;z-index:70;width:40px;height:40px;
+  border:1px solid rgba(255,255,255,.72);border-radius:12px;background:rgba(28,25,23,.58);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.rf2-vid-fsbtn:hover,.rf2-vid-fsbtn:focus-visible{background:rgba(185,58,22,.82);outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
+.rf2-vid-fsbtn svg{width:21px;height:21px;display:block}
+.rf2-vid-fsbtn .ic-fsx{display:none}
+.rf2-vid-frame.is-fullscreen .rf2-vid-fsbtn .ic-fs{display:none}
+.rf2-vid-frame.is-fullscreen .rf2-vid-fsbtn .ic-fsx{display:block}
+.rf2-vid-frame .mwm{font-size:11px;line-height:1.35;color:#fff;letter-spacing:0;transition:none;transform:none;
+  background:rgba(28,25,23,.34);border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:1px 7px;
+  text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){.rf2-vid-frame .mwm{font-size:11px;padding:1px 6px}}
+.rf2-vid-frame:fullscreen,.rf2-vid-frame:-webkit-full-screen{width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0;background:#000;box-shadow:none}
+.rf2-vid-frame:fullscreen .rf2-vid-video,.rf2-vid-frame:-webkit-full-screen .rf2-vid-video{object-fit:contain}
+.rf2-vid-frame:fullscreen .rf2-vid-fsbtn,.rf2-vid-frame:-webkit-full-screen .rf2-vid-fsbtn{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+/* fix4：水印固定钉在片内标签下方（坐标由 JS 按视频显示区写入 inline top/left），
+   旧四角轮换的避让 transform 全部撤掉，inline 坐标即最终位置。 */
+
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-control-knobs" viewBox="0 0 32 32"><path d="M26.27 2H5.75C3.68 2 2 3.68 2 5.75V26.23C2 28.3 3.68 29.98 5.75 29.98H26.27C28.34 29.98 30.02 28.3 30.02 26.23V5.75C30.02 3.68 28.34 2 26.27 2Z" fill="#BEBEBE"/>
@@ -4374,7 +4404,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.2-20261214190950';
+window.swVer = 'v101.3-20261214195014';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19206,42 +19236,84 @@ function renderErrorsStats(){
     return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:11px"><span style="width:84px">${t.label}</span><div style="flex:1;height:6px;background:#f1e8da;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${t.color};border-radius:3px"></i></div><b style="width:46px;text-align:right">${n} 条 · ${pct}%</b></div>`;
   }).join('') || '<div style="font-size:11px;color:var(--soft)">暂无分类数据</div>';
 
-  // 知识点聚合 v94.9（B3）：题目自带考点标签优先 → 文本词元聚合（虚词过滤 + 易混对合并），输出「A vs B 混用 ×N」级精确表述
+  // 知识点聚合（2026-12-14 考点提及过滤）：考点只认三路——题目自带标签（过泛词停用表）、
+  // 易混对（整词匹配）、解析里的语法考点白名单。旧兜底把题面/解析所有 ≥4 字母实词都计数，
+  // tarea（题型名）、hacer（泛用动词）这类词因此冒充考点；只加两个停用词治标，
+  // 下一个冒头的会是 texto/opción/pregunta，故整段兜底撤掉，无白名单命中就不编考点。
   const _norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const _STOP = new Set(['de','la','el','que','y','en','a','los','las','un','una','es','del','se','por','su','al','lo','como','mas','más','o','pero','sus','le','ha','me','si','sin','sobre','este','esta','esto','con','para','cuando','muy','hay','the','of','https','http','www','dle','rae']);
+  // 泛词停用表：题型/卷面词、泛用动词、虚词、元话语词。只作标签守卫，不再作词元计数来源。
+  const _STOP = new Set(('tarea tareas ejercicio ejercicios pregunta preguntas respuesta respuestas opcion opciones texto textos lectura audio parte partes numero ejemplo ejemplos frase frases oracion oraciones palabra palabras significa significado correcta correcto incorrecta incorrecto siguiente anterior completa completar elige selecciona marca escribe lee escucha mira observa'
+    + ' hacer hace hacen hacemos hacian hecho diciendo decir dice dicen tener tiene tienen tenia ser es son era eran estar esta estan estaba haber ha han habia hay ir va van iba venir viene vienen poder puede pueden querer quiere quieren saber sabe saben poner pone salir sale seguir sigue llevar lleva dejar deja parecer parece quedar queda hablar habla ver ve dan dar da dan conocer conoce pensar piensa encontrar encuentra pasar pasa deber debe llegar llega llamar llama vivir vive sentir siente tratar trata contar cuenta empezar empieza esperar espera buscar busca existir existe entrar entra trabajar trabaja escribir escribe perder pierde producir produce ocurrir ocurre recibir recibe'
+    + ' de la el que y en a los las un una del se por su al lo como mas o pero sus le ha me si sin sobre este esta esto con para cuando muy ya tambien hasta desde donde quien quienes cual cuales porque pues entonces luego asi bien mal mucho mucha muchos muchas poco poca otro otra otros otras mismo misma todo toda todos todas cada algo nada alguien nadie siempre nunca ahora antes despues aqui alli ahi hoy ayer manana'
+    + ' the of and to in is are was were with for on at by an be this that it as or from'
+    + ' https http www dle rae siele dele zhuan4 lexico gramatica vocabulario comprension auditiva escrita oral').split(/\s+/));
+  // 易混对：整词出现才算（旧 includes 子串匹配会把 porque/importante 里的 por 误计为 por vs para）
   const PAIRS = [
     ['por vs para', ['por','para']], ['ser vs estar', ['ser','estar']],
+    ['saber vs conocer', ['saber','conocer']], ['pedir vs preguntar', ['pedir','preguntar']],
+    ['llevar vs traer', ['llevar','traer']], ['muy vs mucho', ['muy','mucho']],
     ['indefinido vs imperfecto', ['indefinido','imperfecto']],
-    ['subjuntivo vs indicativo', ['subjuntivo','indicativo']],
-    ['pretérito vs perfecto', ['preterito','perfecto']]
+    ['subjuntivo vs indicativo', ['subjuntivo','indicativo']]
   ];
-  const pairCount = {}; const kwCount = {};
+  // 语法考点白名单：[展示名, 解析文本模式]。模式对去重音小写文本匹配，中西术语都认。
+  // 注意避开元话语词：裸「辨析」是解析固定栏目名不算考点；artículo 兼指文章不认西班牙语形。
+  const _KP = [
+    ['虚拟式', /subjuntivo|虚拟式|虚拟语气/],
+    ['条件式', /condicional|条件式/],
+    ['简单过去时', /\bindefinido\b|preterito simple|简单过去/],
+    ['过去未完成时', /\bimperfecto\b|过去未完成|未完成过去/],
+    ['现在完成时', /perfecto compuesto|presente perfecto|现在完成/],
+    ['过去完成时', /pluscuamperfecto|过去完成/],
+    ['将来时', /\bfuturo\b|将来时|将来式/],
+    ['命令式', /imperativo|命令式/],
+    ['动名词', /gerundio|动名词/],
+    ['过去分词', /participio|过去分词/],
+    ['不定式', /infinitivo|动词原形|不定式/],
+    ['自复动词', /reflexiv|pronominal|自复/],
+    ['及物/不及物', /transitivo|intransitivo|及物|不及物/],
+    ['关系从句', /pronombre relativo|oracion(?:es)? de relativo|relativa|关系从句|关系代词/],
+    ['间接引语', /estilo indirecto|间接引语/],
+    ['被动语态', /\bpasiva\b|被动语态|被动式/],
+    ['比较级', /comparativ|比较级/],
+    ['最高级', /superlativ|最高级/],
+    ['性数一致', /concordancia|性数一致|阴阳性/],
+    ['重音', /acentuacion|acentual|重音|\btilde\b/],
+    ['介词', /preposicion|介词/],
+    ['连词', /conjuncion|连接词|连词/],
+    ['副词', /adverbio|副词/],
+    ['形容词', /adjetivo|形容词/],
+    ['冠词', /冠词/],
+    ['代词', /pronombre|代词/],
+    ['固定搭配', /colocacion|固定搭配|固定短语|固定表达|固定结构/],
+    ['词义辨析', /词义辨析|近义词辨析/],
+    ['gustar 类动词', /\bgustar\b/],
+    ['动词短语', /perifrasis|动词短语|情态动词/]
+  ];
+  const kwCount = {};
   ST.errors.forEach(e=>{
-    const raw = [e.question, e.note, e.myAnswer, e.correctAnswer].filter(Boolean).join(' · ');
-    const q = _norm(raw);
-    let matched = false;
-    // ① 题目自带考点标签（tag/topic/kpoint 字段，quiz 导入时可直接携带）
+    const labels = new Set(); // 同一条错题同一考点只算 1
+    // ① 题目自带考点标签：泛词标签（如 tarea）直接丢弃，不冒充考点
     const tag = String(e.tag || e.topic || e.kpoint || '').trim();
-    if(tag){ kwCount[tag] = (kwCount[tag]||0)+1; matched = true; }
-    // ② 易混对：同条错题同时出现一对易混词 → 计一次「A vs B」
+    if(tag && !_STOP.has(_norm(tag))) labels.add(tag);
+    // ② 考点信号取解析（note）优先：题面里的 tarea/hacer 等泛词不参与；
+    //    无解析时才退到题面+答案，且仍只过白名单/易混对，不做词元计数。
+    const noteText = _norm(e.note || '');
+    const hay = noteText.length >= 10 ? noteText
+      : _norm([e.question, e.myAnswer, e.correctAnswer].filter(Boolean).join(' · '));
+    const toks = new Set(hay.match(/[a-zñ]+/g) || []);
     PAIRS.forEach(p=>{
-      if(q.includes(p[1][0]) && q.includes(p[1][1])){ pairCount[p[0]] = (pairCount[p[0]]||0)+1; matched = true; }
+      if(toks.has(p[1][0]) && toks.has(p[1][1])) labels.add(p[0]);
     });
-    if(matched) return;
-    // ③ 兜底：词元切分，过滤虚词/超短词，取实词词元
-    // UI 预览·数据修 3：按「不同错题」去重计数——同一条错题内同一词元重复出现只算 1（此前数的是词频，1 条错题能刷出 ×7）
-    const _seenTok = new Set();
-    (q.match(/[a-zñ]{4,}/g)||[]).forEach(w=>{
-      if(!_STOP.has(w)) _seenTok.add(w);
+    _KP.forEach(kp=>{
+      if(kp[1].test(hay)) labels.add(kp[0]);
     });
-    _seenTok.forEach(w=>{ kwCount[w] = (kwCount[w]||0)+1; });
+    labels.forEach(k=>{ kwCount[k] = (kwCount[k]||0)+1; });
   });
-  const merged = Object.entries(pairCount).map(([k,n])=>[k,n]);
-  Object.entries(kwCount).forEach(([k,n])=>{
-    const hit = merged.find(m=>m[0].includes(k) || m[0].split(' vs ').some(x=>x===k));
-    if(hit) hit[1] += n; else merged.push([k,n]);
-  });
-  const topKw = merged.sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>[k,Math.max(n,0)]);
+  // 只展示至少 2 道错题提到的考点，单次提及不构成「高频考点」；并列时按名称定序
+  const topKw = Object.entries(kwCount)
+    .filter(([,n])=>n>=2)
+    .sort((a,b)=> b[1]-a[1] || (a[0]<b[0]?-1:1))
+    .slice(0,3);
   const kwHtml = topKw.length ? topKw.map(k=>`<span class="chip" style="background:#FDF3E3;color:#92400E;border-color:#E9DFCC">${k[0]} · ${k[1]} 道错题提到</span>`).join('') : '<span style="font-size:11px;color:var(--soft)">练习后自动聚合高频知识点</span>';
 
   const reviewedPct = total ? Math.round(ST.errors.filter(e=>e.reviewed).length/total*100) : 0;
@@ -20083,6 +20155,115 @@ function __rfVidToggle(btn){
   if(stage) stage.hidden = !willOpen;
   if(bar){ bar.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); bar.style.display = willOpen ? 'none' : ''; }
 }
+/* 精炼视频水印修复 fix4（并版施工件，基线 v101.2，站长 2026-12-14 定中长版）
+   并版改动点：
+   ① __rfVidPlay 里 controlsList 'nodownload' → 'nodownload nofullscreen'（禁原生全屏，原生全屏只全屏 video 本体、水印浮层被丢下）；
+   ② __rfVidPlay 建 video 后、__mediaWmAttach(frame) 之后加一行 __rfVidAddFsBtn(frame)（内含水印钉位）；
+   ③ 本文件函数＋fix.css 一并入 index.html（函数放 __rfVidPlay 旁，CSS 放 .rf2-vid-frame 样式旁）。
+   水印位置：挂在视频画面里面、片内「第 X 期 · 级别 标题」标签正下方，左缘与标签对齐，
+   不再四角轮换。片内标签在成片模板中左缘约 2.8% 宽、下缘约 12.5% 高，故水印
+   left = 显示区左 + 2.8% 显示宽，top = 显示区顶 + 13.8% 显示高；显示区按 contain
+   扣除全屏黑边计算，横竖/全屏/退出都重钉，永不落黑边。
+   iOS Safari 不支持普通元素全屏时只能 webkitEnterFullscreen 交系统播放器，水印浮层无法跟随，属系统限制（同发音课口径）；playsinline 已有。
+   fix4 中长文案：仅精炼视频面显示「Ánimo西班牙语学苑·用户名」（无哈希/时间），
+   不改全局 wmText()，发音课/音频小签/图片下载合成文案不受影响。__mediaWmAttach
+   每 14 秒把带哈希时间文案写回，MutationObserver 监听文本变化当场改回中长文案。 */
+function __rfVidShortWm(frame){
+  if(!frame) return;
+  var mwm = frame.querySelector('.mwm');
+  if(!mwm) return;
+  var name = '游客';
+  try{
+    var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null');
+    if(s && s.username) name = s.username;
+  }catch(e){}
+  var txt = 'Ánimo西班牙语学苑·' + name;
+  if(mwm.textContent !== txt) mwm.textContent = txt;
+}
+function __rfVidPinWm(frame){
+  if(!frame) return;
+  var mwm = frame.querySelector('.mwm');
+  if(!mwm) return;
+  __rfVidShortWm(frame);
+  var fw = frame.clientWidth, fh = frame.clientHeight;
+  if(!fw || !fh) return;
+  var v = frame.querySelector('video.rf2-vid-video');
+  var va = (v && v.videoWidth && v.videoHeight) ? (v.videoWidth / v.videoHeight) : (16 / 9);
+  var dw, dh, dx, dy;
+  if(fw / fh > va){ dh = fh; dw = fh * va; dx = (fw - dw) / 2; dy = 0; }
+  else { dw = fw; dh = fw / va; dx = 0; dy = (fh - dh) / 2; }
+  var left = Math.round(dx + dw * 0.028);
+  var top = Math.round(dy + dh * 0.138);
+  if(mwm.__rfPinning) return;
+  mwm.__rfPinning = 1;
+  mwm.style.left = left + 'px';
+  mwm.style.top = top + 'px';
+  mwm.style.right = 'auto';
+  mwm.style.bottom = 'auto';
+  mwm.__rfPinning = 0;
+}
+function __rfVidFsSync(){
+  var fs = document.fullscreenElement || document.webkitFullscreenElement || null;
+  document.querySelectorAll('.rf2-vid-frame').forEach(function(frame){
+    var on = fs === frame;
+    frame.classList.toggle('is-fullscreen', on);
+    var btn = frame.querySelector('.rf2-vid-fsbtn');
+    if(btn){ btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', on ? '退出全屏' : '全屏播放（保留水印）'); }
+    __rfVidPinWm(frame);
+    setTimeout(function(){ __rfVidPinWm(frame); }, 60);
+  });
+}
+function __rfVidFullscreen(btn){
+  var frame = btn && btn.closest ? btn.closest('.rf2-vid-frame') : null;
+  if(!frame) return;
+  var fs = document.fullscreenElement || document.webkitFullscreenElement || null;
+  if(fs === frame){
+    var exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if(exit){ try{ var xr = exit.call(document); if(xr && xr.catch) xr.catch(function(){}); }catch(e){} }
+    return;
+  }
+  var video = frame.querySelector('video.rf2-vid-video');
+  function iosFallback(){ if(video && video.webkitEnterFullscreen){ try{ video.webkitEnterFullscreen(); }catch(e){} } }
+  if(frame.requestFullscreen){
+    try{ var r = frame.requestFullscreen(); if(r && r.catch) r.catch(iosFallback); }
+    catch(e){ iosFallback(); }
+  }else if(frame.webkitRequestFullscreen){
+    try{ frame.webkitRequestFullscreen(); }catch(e){ iosFallback(); }
+  }else iosFallback();
+}
+function __rfVidAddFsBtn(frame){
+  if(!frame || frame.querySelector('.rf2-vid-fsbtn')) return;
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'rf2-vid-fsbtn';
+  btn.setAttribute('aria-label', '全屏播放（保留水印）'); btn.setAttribute('aria-pressed', 'false'); btn.title = '全屏播放';
+  btn.innerHTML = '<svg class="ic-fs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>'
+    + '<svg class="ic-fsx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>';
+  btn.addEventListener('click', function(){ __rfVidFullscreen(btn); });
+  frame.appendChild(btn);
+  /* 水印钉位＋中长文案：立即钉一次；__mediaWmAttach 每 14 秒轮换四角改 inline 坐标
+     并写回带哈希时间文案，用 MutationObserver 当场改回标签下方＋「Ánimo西班牙语学苑·用户名」；尺寸变化重钉。 */
+  __rfVidPinWm(frame);
+  var mwm = frame.querySelector('.mwm');
+  if(mwm && window.MutationObserver && !mwm.__rfPinWatched){
+    mwm.__rfPinWatched = 1;
+    new MutationObserver(function(){ if(!mwm.__rfPinning) __rfVidPinWm(frame); })
+      .observe(mwm, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true });
+  }
+  if(window.ResizeObserver && !frame.__rfPinObserved){
+    frame.__rfPinObserved = 1;
+    new ResizeObserver(function(){ __rfVidPinWm(frame); }).observe(frame);
+  }
+  var v = frame.querySelector('video.rf2-vid-video');
+  if(v && !v.__rfPinMeta){
+    v.__rfPinMeta = 1;
+    v.addEventListener('loadedmetadata', function(){ __rfVidPinWm(frame); });
+  }
+  if(!window.__rfVidFsWired){
+    window.__rfVidFsWired = 1;
+    document.addEventListener('fullscreenchange', __rfVidFsSync);
+    document.addEventListener('webkitfullscreenchange', __rfVidFsSync);
+  }
+}
 function __rfVidPlay(btn){
   const root = btn && btn.closest ? btn.closest('.rf2-vid') : null;
   if(!root) return;
@@ -20093,7 +20274,7 @@ function __rfVidPlay(btn){
   const v = document.createElement('video');
   v.className = 'rf2-vid-video';
   v.setAttribute('controls', '');
-  v.setAttribute('controlsList', 'nodownload');
+  v.setAttribute('controlsList', 'nodownload nofullscreen');
   v.setAttribute('playsinline', '');
   v.setAttribute('preload', 'auto');
   const poster = root.getAttribute('data-poster');
@@ -20101,6 +20282,7 @@ function __rfVidPlay(btn){
   v.src = url;
   frame.appendChild(v);
   if(window.__mediaWmAttach) window.__mediaWmAttach(frame);
+  __rfVidAddFsBtn(frame);
   const p = v.play && v.play();
   if(p && p.catch) p.catch(() => {});
 }
