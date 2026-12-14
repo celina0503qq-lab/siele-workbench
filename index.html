@@ -45,6 +45,125 @@
 <meta name="apple-mobile-web-app-title" content="Ánimo 西班牙语学苑">
 
 <title>Ánimo 西班牙语学苑 · DELE &amp; SIELE</title>
+<style id="wbBootCss">
+html{background:#FFF7ED}
+html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{visibility:hidden!important}
+#wbBootSkeleton{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#FFF7ED 0%,#FFFDF9 55%,#FFF 100%);display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#2B2118;transition:opacity .25s ease}
+#wbBootSkeleton.wb-boot-hide{opacity:0;pointer-events:none}
+#wbBootSkeleton .wb-boot-card{width:min(420px,100%);text-align:center}
+#wbBootSkeleton .wb-boot-logo{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#D9502A,#B93A16);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;box-shadow:0 12px 28px rgba(185,58,22,.28)}
+#wbBootSkeleton .wb-boot-brand{font-size:20px;font-weight:900;letter-spacing:.2px}
+#wbBootSkeleton .wb-boot-sub{font-size:13px;color:#8A7968;margin:4px 0 22px}
+#wbBootSkeleton .wb-boot-bar{height:12px;border-radius:999px;background:linear-gradient(90deg,#F3E2D3 25%,#FBEFE3 50%,#F3E2D3 75%);background-size:200% 100%;animation:wbBootShine 1.2s linear infinite;margin:10px auto}
+#wbBootSkeleton .wb-boot-bar.b1{width:82%}#wbBootSkeleton .wb-boot-bar.b2{width:64%}#wbBootSkeleton .wb-boot-bar.b3{width:46%}
+#wbBootSkeleton .wb-boot-msg{font-size:13px;color:#6B5D4F;margin-top:18px}
+@keyframes wbBootShine{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){#wbBootSkeleton .wb-boot-bar{animation:none}}
+</style>
+<script>
+/* ===== 刷新闪退修复（2026-12-15，未发版）：启动门 =====
+   根因：① 门户启动在 load+400ms 才决定显隐，已登录刷新也会先被落地页盖住，
+   且落地页模板先按未登录渲染（登录/免费注册）；② 路由只靠 hash，点首页清 hash
+   后刷新丢位置，子状态无记忆；③ SW 新版激活即自动 reload（仅 .fcv-video 让路）。
+   本段在 head 同步读本地登录态（只读不验云端，弱网不等网络），先骨架屏遮住
+   未定状态，activate/INIT 定版后由 __wbBootRelease 放行。 */
+(function(){
+  var boot = {state:'anon', intent:'landing', route:'', username:'', startedAt:Date.now(), released:false};
+  function readSession(){
+    try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; }
+  }
+  function tokenExp(tok){
+    try{
+      /* 本站令牌为 payload.签名 两段式（与 _sieleTokenExp 同口径），非 JWT 三段 */
+      var part = String(tok||'').split('.')[0]||'';
+      part = part.replace(/-/g,'+').replace(/_/g,'/');
+      while(part.length % 4) part += '=';
+      var json = decodeURIComponent(atob(part).split('').map(function(c){
+        return '%' + ('00'+c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return Number(JSON.parse(json).exp)||0;
+    }catch(e){ return 0; }
+  }
+  var ses = readSession();
+  if(ses && ses.username){
+    boot.username = String(ses.username);
+    boot.state = tokenExp(ses.sessionToken) > Date.now() ? 'logged' : 'expired';
+  } else if(ses && ses.sessionToken){
+    boot.state = 'expired';
+  }
+  var valid = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,writing:1,speaking:1,
+    planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
+    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1};
+  function validPage(p){
+    p = String(p||'');
+    return !!valid[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
+  }
+  var hashPage = '';
+  try{ hashPage = decodeURIComponent((location.hash||'').replace(/^#/,'')); }catch(e){ hashPage=''; }
+  if(hashPage === 'exam') hashPage = 'dash';
+  var lastRoute = '', entered = false, resume = false;
+  try{
+    lastRoute = sessionStorage.getItem('swa_last_route_v1')||'';
+    entered = sessionStorage.getItem('swa_app_entered_v1')==='1';
+    resume = sessionStorage.getItem('swa_sw_resume_app')==='1';
+  }catch(e){}
+  if(lastRoute === 'exam') lastRoute = 'dash';
+  var navType = '';
+  try{
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    navType = nav ? nav.type : '';
+  }catch(e){}
+  boot.navType = navType;
+  if(boot.state === 'logged'){
+    if(validPage(hashPage)){ boot.route = hashPage; boot.intent = 'app'; }
+    else if(entered || resume){
+      boot.route = validPage(lastRoute) ? lastRoute : 'dash';
+      boot.intent = 'app';
+    } else if(navType === 'reload' && validPage(lastRoute)){
+      boot.route = lastRoute; boot.intent = 'app';
+    } else {
+      boot.intent = 'portal';
+    }
+    if(boot.intent === 'app' && boot.route && !validPage(hashPage)){
+      try{ history.replaceState(null,'','#'+boot.route); }catch(e){}
+    }
+  } else if(boot.state === 'expired'){
+    boot.intent = 'relogin';
+    boot.route = validPage(hashPage) ? hashPage : (validPage(lastRoute) ? lastRoute : '');
+  }
+  window.__wbBoot = boot;
+  try{ document.documentElement.classList.add('wb-booting'); }catch(e){}
+  window.__wbBootRelease = function(reason){
+    if(boot.released) return;
+    boot.released = true;
+    boot.releasedAt = Date.now();
+    boot.releaseReason = reason||'';
+    try{ document.documentElement.classList.remove('wb-booting'); }catch(e){}
+    try{
+      var sk = document.getElementById('wbBootSkeleton');
+      if(sk){ sk.classList.add('wb-boot-hide'); setTimeout(function(){ if(sk.parentNode) sk.parentNode.removeChild(sk); }, 320); }
+    }catch(e){}
+  };
+  /* 兜底：任何启动链异常都不许骨架屏永久遮挡 */
+  setTimeout(function(){ window.__wbBootRelease('failsafe'); }, 12000);
+  /* 交互时刻（SW 更新空闲判定用） */
+  window.__wbLastInteractAt = Date.now();
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){
+    try{ document.addEventListener(ev, function(){ window.__wbLastInteractAt = Date.now(); }, {passive:true, capture:true}); }catch(e){}
+  });
+  /* 刷新/关闭前记路由（go() 已记，此为子状态与异常路径兜底） */
+  function saveRoute(){
+    try{
+      var p = (typeof currentPage !== 'undefined' && currentPage) ? String(currentPage)
+        : decodeURIComponent((location.hash||'').replace(/^#/,''));
+      if(validPage(p)) sessionStorage.setItem('swa_last_route_v1', p==='exam'?'dash':p);
+    }catch(e){}
+  }
+  try{ window.addEventListener('pagehide', saveRoute); }catch(e){}
+  try{ window.addEventListener('beforeunload', saveRoute); }catch(e){}
+})();
+</script>
+
 <style>
 :root{--tr:#C0392B;--trd:#962d22;--am:#E08E0B;--aml:#F5B041;--ink:#2B2118;--soft:#6B5D4F;--line:#ECE3DA;--teal:#1F6F5C;--teall:#2E8B73;--ok:#2E7D32;--warn:#E65100;--bad:#B71C1C;--bg:#FAF6F1;--paper:#fff;--sh:0 6px 22px rgba(120,60,40,.09);--r:16px;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;--serif:Georgia,"Songti SC","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif;--lv1:#10b981;--lv2:#3b82f6;--lv3:#f59e0b;--lv4:#ef4444;--lvt1:#2E7D32;--lvt2:#1565C0;--lvt3:#C12A2A;--lvt4:#6A1B9A;--m-vocab:#2E7D32;--m-gram:#1565C0;--m-out:#B45309;--m-quiz:#6A1B9A}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box;margin:0;padding:0}body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.55;font-size:15px}button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}input,select,textarea{font-family:inherit}a{color:var(--tr);text-decoration:none}a:hover{text-decoration:underline}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#d8c9b1;border-radius:8px}
@@ -3431,6 +3550,28 @@ body:not(.z4-vocab-on) .z4hw{background:none;border-bottom:none;cursor:text}
 </style>
 </head>
 <body>
+<script>
+/* 刷新闪退修复：骨架屏（body 首节点，解析到此立即上屏，遮住未定登录态） */
+(function(){
+  try{
+    if(document.getElementById('wbBootSkeleton')) return;
+    var b = window.__wbBoot || {};
+    var msg = b.state==='logged' ? '正在恢复你的学习进度…'
+      : b.state==='expired' ? '登录状态已过期，正在为你打开重新登录…'
+      : '正在打开 Ánimo 西班牙语学苑…';
+    var d = document.createElement('div');
+    d.id = 'wbBootSkeleton';
+    d.setAttribute('role','status');
+    d.setAttribute('aria-label', msg);
+    d.innerHTML = '<div class="wb-boot-card"><div class="wb-boot-logo">Ñ</div>'
+      + '<div class="wb-boot-brand">Ánimo · Academia de Español</div>'
+      + '<div class="wb-boot-sub">西班牙语学苑</div>'
+      + '<div class="wb-boot-bar b1"></div><div class="wb-boot-bar b2"></div><div class="wb-boot-bar b3"></div>'
+      + '<div class="wb-boot-msg">' + msg + '</div></div>';
+    document.body.insertBefore(d, document.body.firstChild);
+  }catch(e){}
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-control-knobs" viewBox="0 0 32 32"><path d="M26.27 2H5.75C3.68 2 2 3.68 2 5.75V26.23C2 28.3 3.68 29.98 5.75 29.98H26.27C28.34 29.98 30.02 28.3 30.02 26.23V5.75C30.02 3.68 28.34 2 26.27 2Z" fill="#BEBEBE"/>
 <path fill-rule="evenodd" clip-rule="evenodd" d="M18.1699 11.0898C18.1699 13.5798 20.1999 15.6098 22.6899 15.6098C25.1799 15.6098 27.2099 13.5798 27.2099 11.0898C27.2099 8.59982 25.1799 6.56982 22.6899 6.56982C20.1999 6.56982 18.1699 8.59982 18.1699 11.0898ZM6.2199 14.2798C7.0999 15.1598 8.2599 15.5998 9.4199 15.5998C10.5799 15.5998 11.7299 15.1598 12.6099 14.2798C14.3699 12.5198 14.3699 9.64982 12.6099 7.88982C10.8499 6.12982 7.9799 6.12982 6.2199 7.88982C4.4599 9.64982 4.4599 12.5198 6.2199 14.2798ZM9.4199 27.4998C6.9299 27.4998 4.8999 25.4698 4.8999 22.9798C4.8999 20.4898 6.9299 18.4598 9.4199 18.4598C11.9099 18.4598 13.9399 20.4898 13.9399 22.9798C13.9399 25.4698 11.9099 27.4998 9.4199 27.4998ZM19.4899 26.1798C20.3699 27.0598 21.5299 27.4998 22.6899 27.4998C23.8399 27.4998 24.9999 27.0598 25.8799 26.1798C27.6399 24.4198 27.6399 21.5498 25.8799 19.7898C24.1199 18.0298 21.2499 18.0298 19.4899 19.7898C17.7299 21.5498 17.7299 24.4198 19.4899 26.1798Z" fill="#D3D3D3"/>
 <path fill-rule="evenodd" clip-rule="evenodd" d="M12.8298 11.0897C12.8298 12.973 11.3031 14.4997 9.41977 14.4997C7.53647 14.4997 6.00977 12.973 6.00977 11.0897C6.00977 9.2064 7.53647 7.67969 9.41977 7.67969C11.3031 7.67969 12.8298 9.2064 12.8298 11.0897ZM26.0998 11.0897C26.0998 12.973 24.5731 14.4997 22.6898 14.4997C20.8065 14.4997 19.2798 12.973 19.2798 11.0897C19.2798 9.2064 20.8065 7.67969 22.6898 7.67969C24.5731 7.67969 26.0998 9.2064 26.0998 11.0897ZM9.41977 26.3897C11.3031 26.3897 12.8298 24.863 12.8298 22.9797C12.8298 21.0964 11.3031 19.5697 9.41977 19.5697C7.53647 19.5697 6.00977 21.0964 6.00977 22.9797C6.00977 24.863 7.53647 26.3897 9.41977 26.3897ZM26.0998 22.9797C26.0998 24.863 24.5731 26.3897 22.6898 26.3897C20.8065 26.3897 19.2798 24.863 19.2798 22.9797C19.2798 21.0964 20.8065 19.5697 22.6898 19.5697C24.5731 19.5697 26.0998 21.0964 26.0998 22.9797Z" fill="#0092E7"/>
@@ -4696,7 +4837,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.6-20261214211420';
+window.swVer = 'v101.7-20261215002535';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6204,6 +6345,9 @@ function _wbGoCore(page){
 function go(page){
 var _from = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
 _wbGoCore(page);
+/* 刷新闪退修复：记最后菜单 + 已进入工作台，刷新直达原页不回落地页 */
+try{ sessionStorage.setItem('swa_last_route_v1', String(currentPage)); sessionStorage.setItem('swa_app_entered_v1','1'); }catch(e){}
+try{ var _sesG=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sesG&&_sesG.username&&typeof window._wbLandingHide==='function') window._wbLandingHide(); }catch(e){}
 try{
 if(!window._wbBackNav && typeof currentPage !== 'undefined' && currentPage !== _from && _wbIsValidPage(_from)){
 var _st = window._wbViewStack || (window._wbViewStack = []);
@@ -26956,6 +27100,13 @@ window.addEventListener('DOMContentLoaded', () => {
   }catch(e){}
   try{ renderNav(); }catch(e){}
   try{ renderMain(); }catch(e){}
+  /* 刷新闪退修复：已登录且刷新前在工作台内——藏落地页、放行骨架，直达原菜单 */
+  try{
+    if(window.__wbBoot && window.__wbBoot.state==='logged' && window.__wbBoot.intent==='app'){
+      if(typeof window._wbLandingHide==='function') window._wbLandingHide();
+      if(typeof window.__wbBootRelease==='function') window.__wbBootRelease('init-app');
+    }
+  }catch(e){}
   // 全部 4 级题库统一注入 (A1/A2/B1/B2 同格式)
   function tryInjectGeneric(level, retries){
     var varName = 'DELE_BANK_' + level;
@@ -27450,37 +27601,72 @@ function _swDoReload(){
      落地页展示，不再把正在学习的用户打回落地页（标记只由本自动刷新写入，手动刷新不受影响）。 */
   try{
     var _sesR=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
-    if(_sesR&&_sesR.username) sessionStorage.setItem('swa_sw_resume_app','1');
+    if(_sesR&&_sesR.username){
+      sessionStorage.setItem('swa_sw_resume_app','1');
+      sessionStorage.setItem('swa_app_entered_v1','1');
+      if(typeof currentPage!=='undefined' && currentPage) sessionStorage.setItem('swa_last_route_v1', String(currentPage));
+    }
   }catch(_re){}
   console.log('[sw] 新版本已激活，自动刷新 ('+window._swPendingVer+')');
   window.location.reload();
 }
+function _swBusyNow(){
+  /* 刷新闪退修复：忙碌判定扩到全部音视频/全屏/画中画/输入中，不再只认 .fcv-video */
+  try{
+    if(_fcvAnyBusy()) return true;
+    var media = document.querySelectorAll('video,audio');
+    for(var i=0;i<media.length;i++){
+      var m = media[i];
+      if(m && !m.paused && !m.ended && m.readyState > 2) return true;
+    }
+    if(document.fullscreenElement || document.webkitFullscreenElement) return true;
+    if(document.pictureInPictureElement) return true;
+    var ae = document.activeElement;
+    if(ae && (ae.tagName==='INPUT' || ae.tagName==='TEXTAREA' || ae.isContentEditable)) return true;
+  }catch(e){}
+  return false;
+}
+function _swShowUpdateBanner(){
+  try{
+    if(document.getElementById('wbSwUpdBanner')) return;
+    var bar = document.createElement('div');
+    bar.id = 'wbSwUpdBanner';
+    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:99999;'
+      + 'background:#FFFDF8;color:#2B2118;border:1px solid #E9DFCC;border-radius:14px;'
+      + 'box-shadow:0 12px 32px rgba(80,50,20,.18);font-size:13px;padding:10px 14px;'
+      + 'display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);font-family:inherit';
+    bar.innerHTML = '<span>🆕 新版本已就绪，不打断当前学习</span>'
+      + '<button type="button" id="wbSwUpdNow" style="cursor:pointer;border:none;background:#C2410C;color:#fff;'
+      + 'border-radius:9px;padding:6px 12px;font-size:13px;font-weight:700">立即刷新</button>'
+      + '<button type="button" id="wbSwUpdLater" style="cursor:pointer;border:1px solid #E9DFCC;background:#fff;color:#6B5D4F;'
+      + 'border-radius:9px;padding:6px 12px;font-size:13px">稍后</button>';
+    (document.body||document.documentElement).appendChild(bar);
+    document.getElementById('wbSwUpdNow').addEventListener('click', function(){ _swDoReload(); });
+    document.getElementById('wbSwUpdLater').addEventListener('click', function(){
+      var b=document.getElementById('wbSwUpdBanner'); if(b) b.remove();
+    });
+  }catch(e){}
+}
 function _swReloadOrDefer(ver){
-  /* v98.40 SW 防重：同一版本在同一会话最多自动刷新一次——服务器/CDN 交替返回不同
-     版本的 sw2.js 时，防「激活→刷新→再激活另一版本→再刷新」循环；手动刷新与新版本
-     横幅不受影响，下一版本（页面版本串变化）仍可正常自动刷一次。 */
+  /* 刷新闪退修复（2026-12-15）：新版激活不再强制 reload 打断学习中页面。
+     只挂横幅提示；自动刷新仅发生在页面已隐藏、或 5 分钟无交互且无音视频/输入时。
+     同一版本同一会话只提示一次（沿 v98.40 防重）。 */
   try{
     if(sessionStorage.getItem('swa_sw_reloaded_for')===String(ver))return;
     sessionStorage.setItem('swa_sw_reloaded_for',String(ver));
   }catch(_se){}
   window._swPendingVer = ver;
-  if(!_fcvAnyBusy()){ _swDoReload(); return; }
-  if(window._swReloadPending) return; /* 已挂起：只更新版本号，不重复挂起 */
+  if(window._swReloadPending) return;
   window._swReloadPending = true;
-  console.log('[sw] 新版本已激活，但视频播放中——推迟刷新，播完再刷 ('+ver+')');
-  var _recheck = function(){
-    setTimeout(function(){ if(window._swReloadPending && !_fcvAnyBusy()) _swDoReload(); }, 300);
-  };
-  try{
-    document.querySelectorAll('.fcv-video').forEach(function(v){
-      v.addEventListener('ended', _recheck);
-      v.addEventListener('pause', _recheck);
-    });
-  }catch(_ae){}
+  console.log('[sw] 新版本已激活，横幅提示、推迟刷新 ('+ver+')');
+  _swShowUpdateBanner();
+  if(window._swReloadTimer) clearInterval(window._swReloadTimer);
   window._swReloadTimer = setInterval(function(){
-    if(!window._swReloadPending){ clearInterval(window._swReloadTimer); window._swReloadTimer = null; return; }
-    if(!_fcvAnyBusy()) _swDoReload();
-  }, 5000);
+    if(!window._swReloadPending){ clearInterval(window._swReloadTimer); window._swReloadTimer=null; return; }
+    var idleMs = Date.now() - (window.__wbLastInteractAt||0);
+    var hidden = document.visibilityState === 'hidden';
+    if((hidden || idleMs >= 5*60*1000) && !_swBusyNow()) _swDoReload();
+  }, 30000);
 }
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){
@@ -28255,13 +28441,16 @@ window._wbLandingPortalBoot = function(){
       var _resumeApp=false;
       try{ _resumeApp=sessionStorage.getItem('swa_sw_resume_app')==='1'; if(_resumeApp) sessionStorage.removeItem('swa_sw_resume_app'); }catch(e){}
       window._wbLandingRefresh();
-      if(_resumeApp){ if(typeof window._wbLandingHide==='function') window._wbLandingHide(); }
+      /* 刷新闪退修复：刷新前在工作台内（entered/route/resume）一律直达，不回门户落地页 */
+      var _directApp = _resumeApp || (window.__wbBoot && window.__wbBoot.intent==='app');
+      if(_directApp){ if(typeof window._wbLandingHide==='function') window._wbLandingHide(); }
       else window._wbLandingShow();
+      try{ if(typeof window.__wbBootRelease==='function') window.__wbBootRelease('portal-boot'); }catch(e){}
       try{ if(typeof renderNav==='function') renderNav(); }catch(e){} }
   }catch(e){}
 };
 try{ window.addEventListener('load', function(){ setTimeout(window._wbLandingPortalBoot, 400); }); }catch(e){}
-window._wbLandingShowNav = function(){ window._wbLandingShow(); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} };
+window._wbLandingShowNav = function(){ try{ sessionStorage.removeItem('swa_app_entered_v1'); }catch(e){} window._wbLandingShow(); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} };
 window._wbLandingShow = function(){
   try{
     var _ld = document.getElementById('wbLanding');
@@ -28299,6 +28488,8 @@ window._wbLandingShow = function(){
 };
 window._wbLandingHide = function(){
   try{ var _ld = document.getElementById('wbLanding'); if(_ld) _ld.style.display = 'none'; document.body.style.overflow = ''; }catch(e){}
+  /* 刷新闪退修复：已登录进入工作台即记 entered，刷新直达不回落地页 */
+  try{ var _sesH=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sesH&&_sesH.username) sessionStorage.setItem('swa_app_entered_v1','1'); }catch(e){}
   try{ window._wbSyncChipGate&&window._wbSyncChipGate(); }catch(e){}
 };
 
@@ -28397,6 +28588,7 @@ function showLoginOverlay(){
   var fp=document.getElementById('wbForgotPwd');
   if(fp)fp.addEventListener('click',function(){showLoginOverlay();openAdminPanel('passwd');});
 }
+window.showLoginOverlay = showLoginOverlay; /* 刷新闪退修复：供 _wbRelogin 跨块调用 */
 function hideLoginOverlay(){
   var ov=document.getElementById('wbLoginOverlay');
   if(ov)ov.classList.add('hide');
@@ -29839,6 +30031,7 @@ async function wbLogout(silent){
   try{localStorage.removeItem(LSS);}catch(e){}
   try{localStorage.removeItem('swa_cloud_session_v1');}catch(e){}
   try{localStorage.removeItem('wb_menu_flags_v1');}catch(e){}
+  try{sessionStorage.removeItem('swa_app_entered_v1');sessionStorage.removeItem('swa_last_route_v1');}catch(e){}
   AU=null;ADB=null;
   setChip('nologin');
   showLoginOverlay();
@@ -30285,15 +30478,33 @@ function activate(){
   /* v100.1：启动查 exp，过期清半登录态（cloud+admin 两键），不留「显示已登录却无令牌」 */
   try{ if(window._wbClearExpiredSession)window._wbClearExpiredSession(); }catch(e){}
   AU=activeUser();
-  if(!AU){showLoginOverlay();setChip(window._wbExpiredUsername?'notoken':'nologin');return;}
+  if(!AU){
+    /* 刷新闪退修复：令牌过期直达重登表单（预填账号），不再落回未登录落地页 */
+    if(window._wbExpiredUsername && typeof window._wbRelogin==='function') window._wbRelogin(window._wbExpiredUsername);
+    else showLoginOverlay();
+    setChip(window._wbExpiredUsername?'notoken':'nologin');
+    try{ if(typeof window.__wbBootRelease==='function') window.__wbBootRelease('activate-anon'); }catch(e){}
+    return;
+  }
   /* 游客隔离兜底：任何路径（含跨标签 storage 事件）触发登录激活时，先把游客桶换回账号桶，
      保证其后的账号守卫/hydrate/doPush 只接触账号态，游客数据永不入账号库 */
   try{ if(window._stIsGuestBucket && window._stIsGuestBucket() && window._stExitGuestBucket) window._stExitGuestBucket(); }catch(e){}
   hideLoginOverlay();
+  /* 刷新闪退修复：门户意图当场展示门户并放行（不等 load+400ms）；直达意图藏落地页放行 */
+  try{
+    if(window.__wbBoot && window.__wbBoot.intent==='portal'){
+      if(typeof window._wbLandingRefresh==='function') window._wbLandingRefresh();
+      if(typeof window._wbLandingShow==='function') window._wbLandingShow();
+    } else if(typeof window._wbLandingHide==='function'){
+      window._wbLandingHide();
+    }
+    if(typeof window.__wbBootRelease==='function') window.__wbBootRelease('activate-logged');
+  }catch(e){}
   try{ if(window._deleStOwnerGuard) window._deleStOwnerGuard(); }catch(e){}
   ADB=lsg(dataKey(AU),null);
   if(!ADB){
     showLoginOverlay();setChip('nologin');AU=null;
+    try{ if(typeof window.__wbBootRelease==='function') window.__wbBootRelease('activate-nodata'); }catch(e){}
     // 2026-09-17: session 在但本地学习数据缺失 → 多为存储空间不足导致后台写入失败，给出明确自救指引
     try{
       var _pf=document.getElementById('wbLfP');
