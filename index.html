@@ -3239,6 +3239,196 @@ body #z4full .z4play,body #z4page .z4play,.z4play{display:inline-flex!important;
 }
 
 </style>
+<style id="v1016-z4parse">
+/* 专四解析模式预览 v4（2026-12-14 站长：出处定位气泡所有字体黑色加粗，看不清；未推送）
+   v4 只改气泡文字：全部 #000 黑色、字重 700/800，内层透明渐变略提不透明度保可读仍透底；极浅粉下划线/高亮沿 v3。
+   只换色相不回鲜艳：下划线渐变极浅粉 #F2B8C6→#F7CFDA→#EFD9E8，
+   句子高亮 rgba(248,205,218,.50)，题号签/开关/气泡描边同极浅粉系；
+   深梅正文与对错红绿保留可读性。气泡 ins/iOS 透明渐变（上 .50→下 .16 + blur 6px），不遮底部文字。
+   交卷后开关：原文出处下划线 + 点开渐变气泡详细解释。
+   与右侧解析分工：右侧讲「为什么选它」，下划线讲「答案在原文哪一句」，
+   气泡只给出处句 + 一句定位理由 + 跳题，不复制整段解析。 */
+
+/* 顶栏开关 */
+.z4parse-sw{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 14px;border-radius:999px;
+  background:rgba(255,255,255,.92);border:1px solid rgba(214,150,168,.28);color:#B08A96;
+  font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.z4parse-sw .track{width:40px;height:23px;border-radius:999px;background:rgba(60,60,67,.14);
+  position:relative;transition:background .25s;flex:none}
+.z4parse-sw .track i{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(99,49,63,.25);transition:left .25s}
+.z4parse-sw[aria-checked="true"] .track{background:linear-gradient(135deg,#F2B8C6,#F7CFDA)}
+.z4parse-sw[aria-checked="true"] .track i{left:19px}
+
+/* 原文出处下划线（解析模式开才显） */
+.z4ev{position:relative;cursor:pointer;border-radius:4px;padding:0 1px;
+  background:linear-gradient(180deg,transparent 62%,rgba(248,205,218,.50) 62%);
+  box-shadow:inset 0 -2px 0 0 transparent;
+  border-bottom:2px solid transparent;
+  background-image:linear-gradient(180deg,transparent 62%,rgba(248,205,218,.50) 62%),
+    linear-gradient(90deg,#F2B8C6,#F7CFDA 55%,#EFD9E8);
+  background-size:100% 100%,100% 2px;background-position:0 0,0 100%;background-repeat:no-repeat}
+.z4ev:hover{background-color:rgba(254,243,247,.9)}
+.z4ev .z4ev-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:16px;
+  padding:0 5px;margin-left:3px;border-radius:999px;vertical-align:super;
+  background:linear-gradient(135deg,#F2B8C6,#F7CFDA);color:#63313F;
+  font-size:10.5px;font-weight:700;line-height:1;box-shadow:0 2px 6px rgba(214,150,168,.28)}
+.z4ev.wrong .z4ev-n{background:linear-gradient(135deg,#F2B7C4,#F6CBD6)}
+.z4ev.active{background-color:rgba(253,238,243,.95)}
+body:not(.z4-parse-on) .z4ev{background:none;cursor:text}
+body:not(.z4-parse-on) .z4ev .z4ev-n{display:none}
+
+/* 渐变气泡解释卡 */
+.z4ev-pop{position:absolute;z-index:60;width:min(360px,calc(100vw - 32px));
+  border-radius:20px;padding:1.5px;
+  background:linear-gradient(140deg,rgba(242,184,198,.55),rgba(247,207,218,.50) 52%,rgba(239,217,232,.55));
+  box-shadow:0 18px 44px rgba(214,150,168,.20),0 3px 10px rgba(99,49,63,.10)}
+.z4ev-pop-in{border-radius:18.5px;padding:14px 16px 13px;color:#000;font-weight:700;
+  background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,250,252,.55) 55%,rgba(252,250,255,.38));
+  backdrop-filter:blur(6px) saturate(1.1);-webkit-backdrop-filter:blur(6px) saturate(1.1)}
+.z4ev-pop h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;color:#000;font-weight:800}
+.z4ev-pop h4 .n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;
+  padding:0 7px;border-radius:999px;background:linear-gradient(135deg,rgba(246,203,214,.82),rgba(249,221,229,.82));
+  color:#000;font-size:12px;font-weight:800}
+.z4ev-pop h4 .res{margin-left:auto;font-size:12px;font-weight:800;color:#000}
+.z4ev-pop h4 .res.ok,.z4ev-pop h4 .res.no{color:#000}
+.z4ev-pop blockquote{margin:0 0 9px;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.65;
+  background:linear-gradient(160deg,rgba(255,252,249,.28),rgba(254,250,252,.18) 55%,rgba(252,250,255,.12));
+  border:1px solid rgba(214,150,168,.22);color:#000;font-weight:700}
+.z4ev-pop p{margin:0;font-size:13.5px;line-height:1.75;color:#000;font-weight:700}
+.z4ev-pop p b{color:#000;font-weight:800}
+.z4ev-pop .row{display:flex;gap:8px;margin-top:11px}
+.z4ev-pop .go{flex:1;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(135deg,rgba(246,203,214,.70),rgba(249,221,229,.70));color:#000;font-weight:800;font-size:13px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(214,150,168,.20)}
+.z4ev-pop .x{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.45);
+  border:1px solid rgba(214,150,168,.24);color:#000;font-weight:800;font-size:13px;cursor:pointer}
+
+/* 定位到题目：右侧卡闪一下渐变描边 */
+@keyframes z4evFlash{0%{box-shadow:0 0 0 3px rgba(242,184,198,.9)}100%{box-shadow:0 0 0 3px rgba(242,184,198,0)}}
+.z4q-flash{animation:z4evFlash 1.4s ease-out 2}
+
+</style>
+<style id="v1016-z4vocab">
+/* 专四生词难词点击高亮预览（2026-12-14 站长点单，未推送）
+   学外刊精炼：正文难词标记可点，玻璃小卡给词义+发音+加入生词本。
+   练习专项（分模块训练）自动开关、默认开；考试组件（整卷限时）不加开关、不标记。
+   配色守专四 v3 淡桃粉 + 解析模式 v2 降饱和口径（装饰色 S×0.2），
+   与解析下划线区分：生词=点线下划+极淡底，解析出处=实线渐变+题号签。 */
+
+/* 顶栏开关（与解析模式同款） */
+.z4vocab-sw{display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 14px;border-radius:999px;
+  background:rgba(255,255,255,.92);border:1px solid rgba(147,107,121,.22);color:#9A8187;
+  font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.z4vocab-sw .track{width:40px;height:23px;border-radius:999px;background:rgba(60,60,67,.14);
+  position:relative;transition:background .25s;flex:none}
+.z4vocab-sw .track i{position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(99,49,63,.25);transition:left .25s}
+.z4vocab-sw[aria-checked="true"] .track{background:linear-gradient(135deg,#BEB1AC,#CAB7BE)}
+.z4vocab-sw[aria-checked="true"] .track i{left:19px}
+
+/* 正文生词标记（生词模式开才显；考试模式不渲染开关且 body 无 z4-vocab-on） */
+body.z4-vocab-on .z4hw{cursor:pointer;border-radius:4px;padding:0 1px;
+  background:linear-gradient(180deg,transparent 68%,rgba(202,183,190,.34) 68%);
+  border-bottom:1.5px dotted rgba(154,129,135,.75)}
+body.z4-vocab-on .z4hw:hover{background-color:rgba(254,243,247,.9)}
+body.z4-vocab-on .z4hw.active{background-color:rgba(232,225,228,.95);border-bottom-style:solid}
+body:not(.z4-vocab-on) .z4hw{background:none;border-bottom:none;cursor:text}
+
+/* 词义玻璃小卡（学精炼 rf2-hwpop，专四降饱和版） */
+.z4hw-pop{position:absolute;z-index:60;width:min(320px,calc(100vw - 32px));
+  border-radius:20px;padding:1.5px;
+  background:linear-gradient(140deg,#BEB1AC,#CAB7BE 52%,#CAC4D4);
+  box-shadow:0 18px 44px rgba(146,124,132,.18),0 3px 10px rgba(99,49,63,.10)}
+.z4hw-pop-in{border-radius:18.5px;padding:13px 15px 12px;color:#4A2E38;
+  background:linear-gradient(165deg,rgba(255,255,255,.97),rgba(255,250,252,.95) 55%,rgba(252,250,255,.96));
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.z4hw-pop .head{display:flex;align-items:center;gap:8px}
+.z4hw-pop .w{font-size:17px;font-weight:700;color:#63313F}
+.z4hw-pop .ipa{font-size:12.5px;color:#9A8187}
+.z4hw-pop .spk{margin-left:auto;flex:none;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(147,107,121,.22);background:#FFFDF8;cursor:pointer;font-size:14px;line-height:1}
+.z4hw-pop .pos{margin-top:3px;font-size:12.5px;color:#9A8187}
+.z4hw-pop .m{margin-top:7px;font-size:14px;line-height:1.7}
+.z4hw-pop .m b{color:#63313F}
+.z4hw-pop .ex{margin-top:8px;padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.65;
+  background:linear-gradient(160deg,#FFFCF9,#FEFAFC 55%,#FCFAFF);
+  border:1px solid rgba(147,107,121,.16);color:#5B3A44}
+.z4hw-pop .row{display:flex;gap:8px;margin-top:11px}
+.z4hw-pop .add{flex:1;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(135deg,#BEB1AC,#CAB7BE);color:#63313F;font-weight:700;font-size:13px;cursor:pointer}
+.z4hw-pop .add.done{background:rgba(255,255,255,.92);border-color:rgba(147,107,121,.25);color:#7A6A62}
+.z4hw-pop .x{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.92);
+  border:1px solid rgba(147,107,121,.20);color:#9A8187;font-weight:600;font-size:13px;cursor:pointer}
+
+</style>
+<style id="v1016-z4book">
+/* 专四子菜单「生词本」栏目预览（2026-12-14 站长点单，未推送）
+   位置：专四子菜单第五栏（真题套卷/分模块训练/高频词/作文范文/生词本）。
+   来源：练习专项生词模式点词卡「＋加入生词本」；考试模式不加、不收词。
+   配色：专四 v3 淡桃粉 + 解析 v3 极浅粉，ins/iOS 白色渐变气泡、细边柔影，
+   颜色只给选中/状态，不鲜艳、不遮字。 */
+.z4book-tab .cnt{display:inline-flex;min-width:20px;height:20px;padding:0 6px;margin-left:6px;
+  align-items:center;justify-content:center;border-radius:999px;font-size:12px;font-weight:700;
+  background:rgba(248,205,218,.55);color:#63313F;vertical-align:2px}
+.z4tab.on.z4book-tab .cnt{background:rgba(255,255,255,.55)}
+
+.z4book-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 14px}
+@media(max-width:699px){.z4book-stats{grid-template-columns:repeat(2,1fr)}}
+.z4book-stat{border-radius:20px;padding:14px 16px;border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(255,250,252,.92));
+  box-shadow:0 8px 24px rgba(146,124,132,.10)}
+.z4book-stat b{display:block;font-size:26px;line-height:1.15;color:#63313F;font-weight:800}
+.z4book-stat span{font-size:13px;color:#9A8187}
+.z4book-stat .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+
+.z4book-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.z4book-search{flex:1 1 220px;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;
+  background:rgba(255,255,255,.94);border:1px solid rgba(147,107,121,.18);color:#9A8187;font-size:14px}
+.z4book-search input{flex:1;border:none;outline:none;background:none;font-size:14px;color:#4A2E38;min-width:0}
+.z4book-chip{padding:8px 15px;border-radius:999px;border:1px solid rgba(147,107,121,.16);
+  background:rgba(255,255,255,.88);color:#7A5A64;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.z4book-chip.on{background:linear-gradient(135deg,#F2B8C6,#F7CFDA);color:#63313F;border-color:rgba(255,255,255,.9);font-weight:700}
+.z4book-review{margin-left:auto;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(135deg,#E1A289,#F091B3);color:#63313F;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+@media(max-width:899px){.z4book-review{margin-left:0}}
+
+.z4book-list{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){.z4book-list{grid-template-columns:1fr 1fr}}
+.z4book-card{border-radius:22px;padding:16px 18px 14px;border:1px solid rgba(255,255,255,.92);
+  background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(255,250,252,.94) 60%,rgba(252,250,255,.95));
+  box-shadow:0 10px 28px rgba(146,124,132,.10)}
+.z4book-card .head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.z4book-card .w{font-size:19px;font-weight:800;color:#63313F}
+.z4book-card .ipa{font-size:12.5px;color:#9A8187}
+.z4book-card .spk{flex:none;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1;
+  border:1px solid rgba(147,107,121,.20);background:#FFFDF8}
+.z4book-card .state{margin-left:auto;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.z4book-card .state.new{background:rgba(248,205,218,.55);color:#8A4A5E}
+.z4book-card .state.learning{background:rgba(255,243,214,.9);color:#8A6D1F}
+.z4book-card .state.done{background:rgba(220,242,228,.9);color:#2E7D32}
+.z4book-card .pos{margin-top:3px;font-size:12.5px;color:#9A8187}
+.z4book-card .m{margin-top:7px;font-size:14.5px;line-height:1.7;color:#4A2E38}
+.z4book-card .m b{color:#63313F}
+.z4book-card .ex{margin-top:9px;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.65;color:#5B3A44;
+  background:linear-gradient(160deg,#FFFCF9,#FEFAFC 55%,#FCFAFF);border:1px solid rgba(147,107,121,.14)}
+.z4book-card .src{margin-top:10px;font-size:12.5px;color:#9A8187;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.z4book-card .src .from{padding:2px 9px;border-radius:999px;background:rgba(248,205,218,.38);color:#8A4A5E;font-weight:600}
+.z4book-card .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:flex-start}
+.z4book-card .act{margin:0;padding:7px 15px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;
+  background:rgba(255,255,255,.92);border:1px solid rgba(147,107,121,.20);color:#7A5A64}
+.z4book-card .act.main{background:linear-gradient(135deg,#F2B8C6,#F7CFDA);color:#63313F;border-color:rgba(255,255,255,.9);font-weight:700}
+.z4book-card .act.remove{margin-left:auto;color:#B08A94}
+
+.z4book-empty{border-radius:24px;padding:44px 24px;
+  border:1px dashed rgba(147,107,121,.30);background:rgba(255,255,255,.72);color:#7A5A64}
+#z4page .z4book-empty,#z4page .z4book-empty *{text-align:center!important}
+.z4book-empty .big{font-size:34px;margin-bottom:10px}
+.z4book-empty b{display:block;font-size:17px;color:#63313F;margin-bottom:6px}
+.z4book-empty p{margin:0;font-size:14px;line-height:1.8}
+.z4book-note{margin-top:14px;font-size:13px;color:#9A8187;line-height:1.8}
+
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-control-knobs" viewBox="0 0 32 32"><path d="M26.27 2H5.75C3.68 2 2 3.68 2 5.75V26.23C2 28.3 3.68 29.98 5.75 29.98H26.27C28.34 29.98 30.02 28.3 30.02 26.23V5.75C30.02 3.68 28.34 2 26.27 2Z" fill="#BEBEBE"/>
@@ -4506,7 +4696,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.5-20261214202810';
+window.swVer = 'v101.6-20261214211420';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5298,6 +5488,9 @@ function migrateVocabReviewCount(){
 }
 function updateStreak(){
   const t = todayStr();
+  /* 打卡同步修复：学习即签到，写入 checkIns 与仪表盘日历/学习计划本周打卡同源 */
+  if(!ST.checkIns) ST.checkIns = [];
+  if(ST.checkIns.indexOf(t) < 0){ ST.checkIns.push(t); ST.checkIns.sort(); }
   if(ST.lastStudy !== t){
     const y = _localDateStr(new Date(Date.now()-86400000)); /* v43: 本地时区，与 lastStudy 键口径一致 */
     if(ST.lastStudy === y) ST.streak++;
@@ -5906,6 +6099,7 @@ const NAV = [
   ]},
   {s:'专四', items:[
     {id:'zhuan4', icon:icf('bullseye'), label:'西语专四'},
+    {id:'zhuan4', icon:'📖', label:'生词本', act:'__z4GoBook()'},
   ]},
 ];
 
@@ -5940,7 +6134,7 @@ function renderNav(){
     visibleItems.forEach(it => {
       const on = navOnId === it.id ? ' on' : '';
       const locked = it.reqFlag && !(typeof window._wbFlagsAllowed === 'function' && window._wbFlagsAllowed(it.reqFlag));
-      h += '<button class="ni'+on+'" onclick="go(\''+it.id+'\')"><span class="ic">'+it.icon+'</span><span><span class="lbl">'+it.label+'</span>'+(locked?' <span class="dsc">'+icf('locked')+' 需管理员开启</span>':'')+'</span></button>';
+      h += '<button class="ni'+on+'" onclick="'+(it.act||('go(\''+it.id+'\')'))+'"><span class="ic">'+it.icon+'</span><span><span class="lbl">'+it.label+'</span>'+(locked?' <span class="dsc">'+icf('locked')+' 需管理员开启</span>':'')+'</span></button>';
     });
     h += '</div></div>';
   });
@@ -6272,7 +6466,7 @@ function renderStreakBanner(){
   var _todosVal = (ST.dailyTodos && typeof ST.dailyTodos==='object' && !Array.isArray(ST.dailyTodos)) ? ST.dailyTodos[today] : [];
   if(!Array.isArray(_todosVal)) _todosVal = [];
   const todaysTodos = _todosVal;
-  const isCheckedToday = ST.lastStudy === today;
+  const isCheckedToday = ST.lastStudy === today || (ST.checkIns||[]).indexOf(today) >= 0;
   const totalTodos = (todaysTodos||[]).length;
   const todoRemain = (todaysTodos||[]).filter(t=>!t.done).length;
   const todosTxt = totalTodos > 0 ? `${totalTodos - todoRemain}/${totalTodos}` : '0/0';
@@ -15089,7 +15283,7 @@ function initPlanner(){
     for(let i=6;i>=0;i--){
       const d = new Date(today.getTime() - i*86400000);
       const ds = _localDateStr(d); /* v43: 本地时区，与 lastStudy 键口径一致 */
-      const checked = ST.lastStudy === ds || (i===0 && ST.streak>0);
+      const checked = (ST.checkIns||[]).indexOf(ds) >= 0 || ST.lastStudy === ds;
       hg += `<div class="plan-day${checked?' is-checked':''}" onclick="checkIn('${ds}')">
         <div class="pd-dow">${days[d.getDay()]}</div>
         <div class="pd-num">${d.getDate()}</div>
@@ -15101,9 +15295,20 @@ function initPlanner(){
 }
 
 function checkIn(dateStr){
-  ST.lastStudy = dateStr;
-  if(dateStr === todayStr()) updateStreak();
-  save();
+  /* 打卡同步修复：与仪表盘 doCheckIn 同源写 checkIns；补往日卡不回拨 lastStudy */
+  if(!ST.checkIns) ST.checkIns = [];
+  if(ST.checkIns.indexOf(dateStr) < 0){ ST.checkIns.push(dateStr); ST.checkIns.sort(); }
+  if(dateStr === todayStr()){
+    updateStreak();
+  } else {
+    try{
+      var _n = 0, _d = new Date();
+      if(ST.checkIns.indexOf(todayStr()) < 0) _d = new Date(Date.now() - 86400000);
+      for(;;){ var _ds = _localDateStr(_d); if(ST.checkIns.indexOf(_ds) >= 0){ _n++; _d = new Date(_d.getTime() - 86400000); } else break; }
+      if(_n > (ST.streak||0)) ST.streak = _n;
+    }catch(_e){}
+  }
+  save(); if(typeof saveBackup === 'function') saveBackup();
   renderMain();
 }
 
@@ -33042,8 +33247,8 @@ function z4WordCount(){return 1075;}
 function z4st(){
   try{
     if(typeof ST==='undefined'||!ST)return {papers:{},modules:{},errors:{}};
-    if(!ST.zhuan4||typeof ST.zhuan4!=='object')ST.zhuan4={v:1,_ts:0,papers:{},modules:{},errors:{},errorsDel:{}};
-    var z=ST.zhuan4; z.papers=z.papers||{}; z.modules=z.modules||{}; z.errors=z.errors||{}; z.errorsDel=z.errorsDel||{};
+    if(!ST.zhuan4||typeof ST.zhuan4!=='object')ST.zhuan4={v:1,_ts:0,papers:{},modules:{},errors:{},errorsDel:{},book:{},bookDel:{}};
+    var z=ST.zhuan4; z.papers=z.papers||{}; z.modules=z.modules||{}; z.errors=z.errors||{}; z.errorsDel=z.errorsDel||{}; z.book=z.book||{}; z.bookDel=z.bookDel||{};
     return z;
   }catch(e){return {papers:{},modules:{},errors:{}};}
 }
@@ -33076,6 +33281,10 @@ window._mergeZhuan4=function(remote){
       if(!le||(re.lastTs||0)>(le.lastTs||0))z.errors[k]={wrong:Math.max(re.wrong||0,le?le.wrong||0:0),right:Math.max(re.right||0,le?le.right||0:0),lastTs:re.lastTs||0,my:re.my||'',ans:re.ans||''};
     });
     Object.keys(z.errorsDel).forEach(function(k){if(z.errors[k]&&(z.errorsDel[k]||0)>=(z.errors[k].lastTs||0))delete z.errors[k];});
+    z.book=z.book||{};z.bookDel=z.bookDel||{};
+    Object.keys(r.bookDel||{}).forEach(function(k){if((r.bookDel[k]||0)>(z.bookDel[k]||0))z.bookDel[k]=r.bookDel[k];});
+    Object.keys(r.book||{}).forEach(function(k){var rb=r.book[k]||{},lb=z.book[k];if(!lb||(rb.ts||0)>(lb.ts||0))z.book[k]=rb;});
+    Object.keys(z.bookDel).forEach(function(k){if(z.book[k]&&(z.bookDel[k]||0)>=(z.book[k].ts||0))delete z.book[k];});
     z._ts=Math.max(z._ts||0,r._ts||0);
   }catch(e){}
 };
@@ -33550,8 +33759,8 @@ var Z4_CSS=''
 +'.z4derr{margin:6px 0;padding-left:20px;line-height:1.8;font-size:14px}';
 function z4Css(){if(!document.getElementById('z4css')){var s=document.createElement('style');s.id='z4css';s.textContent=Z4_CSS;document.head.appendChild(s);}}
 function z4TabsHtml(){
-  var tabs=[['papers','真题套卷（整卷计分）'],['modules','分模块训练'],['words','高频词 '+z4WordCount()],['essays','作文范文']];
-  return '<div class="z4tabs">'+tabs.map(function(t){return '<button class="z4tab'+(Z4_TAB===t[0]?' on':'')+'" onclick="__z4Tab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')+'</div>';
+  var tabs=[['papers','真题套卷（整卷计分）'],['modules','分模块训练'],['words','高频词 '+z4WordCount()],['essays','作文范文'],['book','生词本']];
+  return '<div class="z4tabs">'+tabs.map(function(t){var extra=t[0]==='book'?'<span class="cnt">'+z4BookList().length+'</span>':'';return '<button class="z4tab'+(t[0]==='book'?' z4book-tab':'')+(Z4_TAB===t[0]?' on':'')+'" onclick="__z4Tab(\''+t[0]+'\')">'+t[1]+extra+'</button>';}).join('')+'</div>';
 }
 function attempts(){var p=z4st().papers[String(Z4_YEAR)];return (p&&p.attempts)||[];}
 function modAttempts(id){var m=z4st().modules[z4ModKey(id)];return (m&&m.attempts)||[];}
@@ -33680,9 +33889,9 @@ function z4EssaysHtml(){
 window.renderZhuan4=function(){
   z4Css();
   if(!DATA&&(logged()||preview()))window.__z4EnsureData();
-  var body=Z4_TAB==='modules'?z4ModulesHtml():Z4_TAB==='words'?z4WordsHtml():Z4_TAB==='essays'?z4EssaysHtml():z4PapersHtml();
+  var body=Z4_TAB==='modules'?z4ModulesHtml():Z4_TAB==='words'?z4WordsHtml():Z4_TAB==='essays'?z4EssaysHtml():Z4_TAB==='book'?z4BookHtml():z4PapersHtml();
   return '<div id="z4page"><div class="z4wrap">'
-  +'<div class="z4head"><div><div class="z4h">西语专四</div><div class="z4sub">真题套卷 · 分模块训练 · 高频词 · 作文范文</div></div>'+z4SyncHtml()+'</div>'
+  +'<div class="z4head"><div><div class="z4h">西语专四</div><div class="z4sub">真题套卷 · 分模块训练 · 高频词 · 作文范文 · 生词本</div></div>'+z4SyncHtml()+'</div>'
   +z4TabsHtml()+body+'</div></div>';
 };
 window.__z4Tab=function(t){Z4_TAB=t;if(typeof renderMain==='function')renderMain();};
@@ -33713,8 +33922,13 @@ window.__z4Start=function(mode,mod,secId){
     if(!ok||!DATA){if(typeof toast==='function')toast(logged()?'题库加载失败，请重试':(z4Expired()?'登录已过期，请重新登录':'登录后可做真题'),'err');return;}
     var dr=draftOf(mode,mod)||{};
     SES={mode:mode,mod:mod||'',sec:secId||dr.sec||sesSecs0(mode,mod),answers:dr.answers||{},self:dr.self||{},
-      startedAt:dr.startedAt||Date.now(),deadline:dr.deadline||(mode==='full'?Date.now()+z4cfg().limitMin*60000:0),submitted:false,result:null};
+      startedAt:dr.startedAt||Date.now(),deadline:dr.deadline||(mode==='full'?Date.now()+z4cfg().limitMin*60000:0),submitted:false,result:null,parseOn:false,vocabOn:true};
     openFull();startTimer();
+    if(mode==='module'&&typeof window.__vocabEnsure==='function'){
+      Promise.all(['A1','A2','B1','B2'].map(function(l){try{return window.__vocabEnsure(l);}catch(e){return null;}})).then(function(){
+        if(SES&&SES.mode==='module'&&document.getElementById('z4full')&&!document.querySelector('#z4full .z4hw'))openFull(true);
+      });
+    }
   });
 };
 function sesSecs0(mode,mod){return mode==='full'?z4FullSecs()[0]:(z4Mods().filter(function(m){return m.id===mod;})[0]||{secs:['dictado']}).secs[0];}
@@ -33836,6 +34050,290 @@ function bindAudio(){
   au.onended=function(){var b=document.getElementById('z4PlayBtn');if(b){b.innerHTML=__z4PlayIcon('play');b.setAttribute('aria-label','播放');}};
   if(z4PendingAutoplay&&audioState==='ready'){z4PendingAutoplay=false;setTimeout(function(){window.__z4Play();},60);}
 }
+/* ===== v101.6 专四解析模式 v4 + 生词高亮 + 生词本（2026-12-14 她点选一起发）=====
+   解析模式：交卷后顶栏开关（默认关）；原文出处下划线极浅粉，点开 ins/iOS 透明渐变气泡，
+   气泡字体全黑加粗（v4 定版）。出处句来源：解析 定位/解析 字段内嵌西语引文与题干西语片段，
+   在原文中逐词定位（空白填空 ____ 作通配）；定位不到的题不画线、不编出处。
+   与右侧解析分工：右侧讲为什么选它，下划线讲答案在原文哪一句；气泡只给出处句+考点+跳题。
+   生词模式：练习专项（分模块）自动开关默认开，考试组件（整卷）不加开关不标记不收词。
+   词源：本节 vocab/hardWords + 全站词库 VDATA 中 tag=专四 的词（释义用已洗正本，不编义）。
+   生词本：专四子菜单第五栏 + 顶栏专四下拉直达；记录存 ST.zhuan4.book 随账号云同步，
+   下行合并逐词 ts 取新 + bookDel 墓碑（见 _mergeZhuan4 补丁）。 */
+var Z4_BOOK_Q='', Z4_BOOK_F='all', Z4_REVIEW=null;
+function z4BookSt(){var z=z4st();z.book=z.book||{};z.bookDel=z.bookDel||{};return z;}
+function z4BookList(){var z=z4BookSt();return Object.keys(z.book).map(function(k){return z.book[k];}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});}
+function z4NormTok(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ]/g,'');}
+function z4Tokens(text){
+  var out=[],re=/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+|_+/g,m;
+  while((m=re.exec(String(text||''))))out.push({raw:m[0],start:m.index,end:m.index+m[0].length,norm:/^_+$/.test(m[0])?'_':z4NormTok(m[0])});
+  return out;
+}
+function z4SpanishRuns(v){
+  var out=[],re=/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ,;:'’\-]{10,}/g,m;
+  while((m=re.exec(String(v||''))))out.push(m[0]);
+  return out;
+}
+function z4EvidenceSpan(text,q){
+  var e=(q&&q.explanation_draft)||{},cands=[];
+  if(e.evidence)cands.push(String(e.evidence));
+  z4SpanishRuns(e['定位']).forEach(function(x){cands.push(x);});
+  z4SpanishRuns(e['解析']).forEach(function(x){cands.push(x);});
+  z4SpanishRuns(q&&q.stem).forEach(function(x){cands.push(x);});
+  var T=z4Tokens(text),best=null;
+  cands.forEach(function(c,ci){
+    var Q=z4Tokens(c).map(function(t){return t.norm;}).filter(Boolean);
+    if(Q.length<3)return;
+    for(var i=0;i<T.length;i++){
+      var j=0;
+      while(i+j<T.length&&j<Q.length&&(T[i+j].norm===Q[j]||T[i+j].norm==='_'))j++;
+      if(j>=4||(j===Q.length&&j>=3)){
+        var cand={start:T[i].start,end:T[i+j-1].end,len:j,ci:ci};
+        if(!best||cand.len>best.len||(cand.len===best.len&&cand.ci<best.ci))best=cand;
+      }
+    }
+  });
+  return best;
+}
+function z4VocabMap(s){
+  var map={};
+  function add(w,ipa,pos,m,ex){
+    w=String(w||'').trim();if(!w||/\s/.test(w))return;
+    var k=z4NormTok(w);if(k.length<4||map[k])return;
+    map[k]={w:w,ipa:ipa||'',pos:pos||'',m:m||'',ex:ex||''};
+  }
+  function addList(list){
+    (list||[]).forEach(function(v){
+      if(Array.isArray(v))add(v[0],'',v[1],v[2],'');
+      else if(v&&typeof v==='object')add(v.w||v.es||v.word,v.ipa,v.pos||v.type,v.m||v.zh||v.meaning,v.ex||v.example);
+    });
+  }
+  addList(s&&s.vocab);addList(s&&s.hardWords);
+  (s&&s.passages||[]).forEach(function(p){addList(p&&p.hardWords);addList(p&&p.vocab);});
+  try{
+    if(typeof VDATA!=='undefined'&&Array.isArray(VDATA)){
+      VDATA.forEach(function(v){if(v&&v.tag==='专四')add(v.es,v.ipa,v.pos,v.zh,v.ex);});
+    }
+  }catch(e){}
+  return map;
+}
+var Z4_HW_SEEN={};
+function z4MarkChunk(s,text,vmap,doVocab){
+  if(!doVocab||!vmap||!Object.keys(vmap).length)return esc(text);
+  var toks=z4Tokens(text),out='',pos=0;
+  toks.forEach(function(t){
+    var ent=vmap[t.norm];
+    if(ent&&!Z4_HW_SEEN[t.norm]){
+      Z4_HW_SEEN[t.norm]=1;
+      out+=esc(text.slice(pos,t.start))+'<span class="z4hw" data-hw="'+esc(t.norm)+'" tabindex="0" onclick="__z4HwPop(this,event)">'+esc(text.slice(t.start,t.end))+'</span>';
+      pos=t.end;
+    }
+  });
+  return out+esc(text.slice(pos));
+}
+function z4PassageTextHtml(s,text){
+  text=String(text||'');
+  var doVocab=!!(SES&&SES.mode==='module'&&SES.vocabOn!==false);
+  var vmap=doVocab?z4VocabMap(s):null;
+  if(doVocab)window.__z4HwMap=vmap;
+  var spans=[];
+  if(SES&&SES.submitted&&(s.questions||[]).length){
+    (s.questions||[]).forEach(function(q){
+      var sp=z4EvidenceSpan(text,q);
+      if(sp)spans.push({start:sp.start,end:sp.end,q:q});
+    });
+    spans.sort(function(a,b){return a.start-b.start;});
+    var kept=[],lastEnd=-1;
+    spans.forEach(function(sp){if(sp.start>=lastEnd){kept.push(sp);lastEnd=sp.end;}});
+    spans=kept;
+    window.__z4EvMap=window.__z4EvMap||{};
+    spans.forEach(function(sp){window.__z4EvMap[sp.q.key]={sec:s,q:sp.q,quote:text.slice(sp.start,sp.end)};});
+  }
+  if(!spans.length)return z4MarkChunk(s,text,vmap,doVocab);
+  var out='',pos=0;
+  spans.forEach(function(sp){
+    var res=gradeQ(sp.q,SES.answers[sp.q.key]||'');
+    out+=z4MarkChunk(s,text.slice(pos,sp.start),vmap,doVocab);
+    out+='<span class="z4ev'+(res&&res.ok?'':' wrong')+'" data-qkey="'+esc(sp.q.key)+'" tabindex="0" onclick="__z4EvPop(this,event)">'
+      +z4MarkChunk(s,text.slice(sp.start,sp.end),vmap,doVocab)
+      +'<span class="z4ev-n">'+sp.q.n+' '+(res&&res.ok?'✓':(res&&res.blank?'–':'✗'))+'</span></span>';
+    pos=sp.end;
+  });
+  return out+z4MarkChunk(s,text.slice(pos),vmap,doVocab);
+}
+function z4ClosePops(){
+  ['z4EvPop','z4HwPop'].forEach(function(id){var p=document.getElementById(id);if(p)p.remove();});
+  document.querySelectorAll('#z4full .z4ev.active,#z4full .z4hw.active').forEach(function(e){e.classList.remove('active');});
+}
+function z4PlacePop(pop,anchor){
+  var full=document.getElementById('z4full');if(!full)return;
+  full.appendChild(pop);
+  var r=anchor.getBoundingClientRect(),fr=full.getBoundingClientRect();
+  var pw=pop.offsetWidth,ph=pop.offsetHeight;
+  var x=Math.min(Math.max(12,r.left-fr.left),Math.max(12,fr.width-pw-12));
+  var y=r.bottom-fr.top+10;
+  if(y+ph>fr.height-8)y=Math.max(8,r.top-fr.top-ph-10);
+  pop.style.left=x+'px';pop.style.top=y+'px';
+}
+window.__z4ParseToggle=function(){
+  if(!SES||!SES.submitted)return;
+  SES.parseOn=!SES.parseOn;
+  document.body.classList.toggle('z4-parse-on',!!SES.parseOn);
+  var sw=document.getElementById('z4ParseSw');if(sw)sw.setAttribute('aria-checked',String(!!SES.parseOn));
+  if(!SES.parseOn)z4ClosePops();
+  else if(!document.querySelector('#z4full .z4ev')&&typeof toast==='function')toast('本节解析暂无可定位的出处句','info');
+};
+window.__z4VocabToggle=function(){
+  if(!SES||SES.mode!=='module')return;
+  SES.vocabOn=SES.vocabOn===false?true:false;
+  document.body.classList.toggle('z4-vocab-on',!!SES.vocabOn);
+  var sw=document.getElementById('z4VocabSw');if(sw)sw.setAttribute('aria-checked',String(!!SES.vocabOn));
+  if(!SES.vocabOn)z4ClosePops();
+};
+window.__z4EvPop=function(el,ev){
+  if(ev)ev.stopPropagation();
+  if(!document.body.classList.contains('z4-parse-on'))return;
+  var d=(window.__z4EvMap||{})[el.getAttribute('data-qkey')];if(!d)return;
+  z4ClosePops();el.classList.add('active');
+  var q=d.q,e=q.explanation_draft||{},res=gradeQ(q,SES.answers[q.key]||'');
+  var pop=document.createElement('div');pop.className='z4ev-pop';pop.id='z4EvPop';
+  pop.innerHTML='<div class="z4ev-pop-in"><h4><span class="n">'+q.n+'</span>出处定位<span class="res '+(res.ok?'ok':'no')+'">'+(res.ok?'✓ 答对':(res.blank?'– 未答':'✗ 答错'))+'</span></h4>'
+    +'<blockquote>“'+esc(d.quote)+'”</blockquote>'
+    +'<p><b>考点</b> '+esc(e['考点']||'本题考点')+(e['定位']?' · '+esc(e['定位']):'')+'</p>'
+    +'<div class="row"><button class="go" onclick="__z4EvGo(\''+esc(q.key)+'\')">定位到第 '+q.n+' 题 ›</button><button class="x" onclick="__z4ClosePops()">关闭</button></div></div>';
+  z4PlacePop(pop,el);
+};
+window.__z4ClosePops=function(){z4ClosePops();};
+window.__z4EvGo=function(key){
+  var card=document.getElementById('z4q-'+key);if(!card)return;
+  try{card.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){card.scrollIntoView(true);}
+  card.classList.remove('z4q-flash');void card.offsetWidth;card.classList.add('z4q-flash');
+};
+window.__z4HwPop=function(el,ev){
+  if(ev)ev.stopPropagation();
+  if(!SES||SES.mode!=='module'||!document.body.classList.contains('z4-vocab-on'))return;
+  var k=el.getAttribute('data-hw'),ent=(window.__z4HwMap||{})[k];if(!ent)return;
+  z4ClosePops();el.classList.add('active');
+  var inBook=!!z4BookSt().book[k];
+  var pop=document.createElement('div');pop.className='z4hw-pop';pop.id='z4HwPop';
+  pop.innerHTML='<div class="z4hw-pop-in"><div class="head"><span class="w">'+esc(ent.w)+'</span>'
+    +(ent.ipa?'<span class="ipa">'+esc(ent.ipa)+'</span>':'')
+    +'<button class="spk" aria-label="朗读" onclick="__z4Speak(\''+esc(ent.w)+'\',this)">🔊</button></div>'
+    +(ent.pos?'<div class="pos">'+esc(ent.pos)+'</div>':'')
+    +'<div class="m">'+(ent.m?esc(ent.m):'释义待补')+'</div>'
+    +(ent.ex?'<div class="ex">'+esc(ent.ex)+'</div>':'')
+    +'<div class="row"><button class="add'+(inBook?' done':'')+'" onclick="__z4BookAdd(\''+esc(k)+'\',this)">'+(inBook?'✓ 已在生词本':'＋加入生词本')+'</button>'
+    +'<button class="x" onclick="__z4ClosePops()">关闭</button></div></div>';
+  z4PlacePop(pop,el);
+};
+window.__z4Speak=function(w,btn){
+  try{if(typeof speak==='function'){speak(w,btn);return;}}catch(e){}
+  try{var u=new SpeechSynthesisUtterance(w);u.lang='es-ES';speechSynthesis.speak(u);}catch(e){}
+};
+window.__z4BookAdd=function(k,btn){
+  var ent=(window.__z4HwMap||{})[k];if(!ent)return;
+  var z=z4BookSt(),s=SES?secById(SES.sec):null;
+  z.book[k]={w:ent.w,ipa:ent.ipa||'',pos:ent.pos||'',m:ent.m||'',ex:ent.ex||'',
+    src:(s?s.title.replace(/^PRUEBA \d+ /,''):''),year:Z4_YEAR,sec:SES?SES.sec:'',ts:Date.now(),state:(z.book[k]&&z.book[k].state)||'new'};
+  delete z.bookDel[k];
+  z4save();
+  if(btn){btn.textContent='✓ 已在生词本';btn.classList.add('done');}
+  if(typeof toast==='function')toast('已加入生词本','ok');
+};
+window.__z4GoBook=function(){
+  Z4_TAB='book';
+  if(typeof currentPage!=='undefined'&&currentPage==='zhuan4'){if(typeof renderMain==='function')renderMain();}
+  else if(typeof go==='function')go('zhuan4');
+};
+window.__z4BookSearch=function(v){Z4_BOOK_Q=String(v||'');var el=document.getElementById('z4BookList');if(el)el.innerHTML=z4BookListHtml();};
+window.__z4BookFilter=function(f){Z4_BOOK_F=f;if(typeof renderMain==='function')renderMain();};
+window.__z4BookState=function(k){
+  var z=z4BookSt(),b=z.book[k];if(!b)return;
+  b.state=b.state==='new'?'learning':(b.state==='learning'?'done':'new');b.ts=Date.now();z4save();
+  if(typeof renderMain==='function')renderMain();
+};
+window.__z4BookRemove=function(k){
+  var z=z4BookSt();delete z.book[k];z.bookDel[k]=Date.now();z4save();
+  if(typeof renderMain==='function')renderMain();
+};
+function z4BookFiltered(){
+  var q=Z4_BOOK_Q.trim().toLowerCase();
+  return z4BookList().filter(function(b){
+    if(Z4_BOOK_F==='due'&&b.state==='done')return false;
+    if(Z4_BOOK_F==='done'&&b.state!=='done')return false;
+    if(q&&((b.w||'')+' '+(b.m||'')).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+}
+function z4BookListHtml(){
+  var list=z4BookFiltered();
+  if(!list.length)return '<div class="z4book-empty"><div class="big">📖</div><b>还没有生词</b><p>在分模块训练的练习专项里打开生词模式，点正文里带点线下划的难词，<br>在词卡里点「＋加入生词本」就会收进来。整卷考试不收词。</p></div>';
+  var stateName={new:'待复习',learning:'复习中',done:'已掌握'};
+  return '<div class="z4book-list">'+list.map(function(b){
+    var k=z4NormTok(b.w);
+    return '<div class="z4book-card"><div class="head"><span class="w">'+esc(b.w)+'</span>'
+      +(b.ipa?'<span class="ipa">'+esc(b.ipa)+'</span>':'')
+      +'<button class="spk" aria-label="朗读" onclick="__z4Speak(\''+esc(b.w)+'\',this)">🔊</button>'
+      +'<span class="state '+(b.state==='done'?'done':(b.state==='learning'?'learning':'new'))+'">'+(stateName[b.state]||'待复习')+'</span></div>'
+      +(b.pos?'<div class="pos">'+esc(b.pos)+'</div>':'')
+      +'<div class="m">'+(b.m?esc(b.m):'释义待补')+'</div>'
+      +(b.ex?'<div class="ex">'+esc(b.ex)+'</div>':'')
+      +'<div class="src">'+(b.src?'<span class="from">'+esc((b.year?b.year+' · ':'')+b.src)+'</span>':'')
+      +'<span>'+new Date(b.ts||Date.now()).toLocaleDateString()+' 加入</span></div>'
+      +'<div class="row"><button class="act main" onclick="__z4BookState(\''+esc(k)+'\')">'+(b.state==='done'?'标为待复习':(b.state==='learning'?'标记掌握':'开始复习'))+'</button>'
+      +'<button class="act remove" onclick="__z4BookRemove(\''+esc(k)+'\')">移出</button></div></div>';
+  }).join('')+'</div>';
+}
+function z4BookHtml(){
+  var all=z4BookList(),today=new Date().toDateString();
+  var nToday=all.filter(function(b){return new Date(b.ts||0).toDateString()===today;}).length;
+  var nDue=all.filter(function(b){return b.state!=='done';}).length;
+  var nDone=all.filter(function(b){return b.state==='done';}).length;
+  function chip(f,label){return '<button class="z4book-chip'+(Z4_BOOK_F===f?' on':'')+'" onclick="__z4BookFilter(\''+f+'\')">'+label+'</button>';}
+  return '<div class="z4book-stats">'
+    +'<div class="z4book-stat"><b>'+all.length+'</b><span>生词总数</span></div>'
+    +'<div class="z4book-stat"><b>'+nToday+'</b><span>今日新增</span></div>'
+    +'<div class="z4book-stat"><b>'+nDue+'</b><span><i class="dot" style="background:#F2B8C6"></i>待复习</span></div>'
+    +'<div class="z4book-stat"><b>'+nDone+'</b><span><i class="dot" style="background:#7FB98A"></i>已掌握</span></div></div>'
+    +'<div class="z4book-tools"><label class="z4book-search">🔍<input placeholder="搜生词或释义" value="'+esc(Z4_BOOK_Q)+'" oninput="__z4BookSearch(this.value)"></label>'
+    +chip('all','全部')+chip('due','待复习')+chip('done','已掌握')
+    +'<button class="z4book-review" onclick="__z4ReviewStart()">开始复习</button></div>'
+    +'<div id="z4BookList">'+z4BookListHtml()+'</div>'
+    +'<p class="z4book-note">生词来自练习专项点词加入，带出处（哪年哪篇）；整卷考试不加生词模式、不收词。记录随账号云同步，游客存本机。</p>';
+}
+window.__z4ReviewStart=function(){
+  var due=z4BookList().filter(function(b){return b.state!=='done';});
+  if(!due.length){if(typeof toast==='function')toast('没有待复习的生词','info');return;}
+  Z4_REVIEW={list:due,i:0,flip:false};
+  z4ReviewPaint();
+};
+function z4ReviewPaint(){
+  var old=document.getElementById('z4Review');if(old)old.remove();
+  if(!Z4_REVIEW)return;
+  var b=Z4_REVIEW.list[Z4_REVIEW.i];
+  var d=document.createElement('div');d.id='z4Review';
+  d.setAttribute('style','position:fixed;inset:0;z-index:10002;background:rgba(70,45,55,.32);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px');
+  d.innerHTML='<div style="width:min(440px,100%);border-radius:24px;padding:26px 24px 20px;background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(255,250,252,.94));border:1px solid rgba(255,255,255,.92);box-shadow:0 18px 44px rgba(146,124,132,.22);text-align:center">'
+    +'<div style="font-size:13px;color:#9A8187;font-weight:700">生词复习 '+(Z4_REVIEW.i+1)+' / '+Z4_REVIEW.list.length+'</div>'
+    +'<div style="font-size:30px;font-weight:800;color:#63313F;margin:14px 0 4px">'+esc(b.w)+' <button class="spk" aria-label="朗读" onclick="__z4Speak(\''+esc(b.w)+'\',this)" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(147,107,121,.2);background:#FFFDF8;cursor:pointer">🔊</button></div>'
+    +(b.ipa?'<div style="font-size:13px;color:#9A8187">'+esc(b.ipa)+'</div>':'')
+    +(Z4_REVIEW.flip
+      ?'<div style="margin-top:14px;font-size:16px;line-height:1.8;color:#4A2E38">'+(b.pos?esc(b.pos)+' · ':'')+esc(b.m||'释义待补')+(b.ex?'<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:#FFFCF9;font-size:13.5px;text-align:left">'+esc(b.ex)+'</div>':'')+'</div>'
+       +'<div style="display:flex;gap:10px;margin-top:18px"><button class="z4btn ghost" style="flex:1;margin:0" onclick="__z4ReviewMark(false)">不认识</button><button class="z4btn" style="flex:1;margin:0" onclick="__z4ReviewMark(true)">认识</button></div>'
+      :'<button class="z4btn" style="margin-top:18px" onclick="__z4ReviewFlip()">看释义</button>')
+    +'<div style="margin-top:14px"><button class="z4btn ghost" style="margin:0" onclick="__z4ReviewClose()">结束复习</button></div></div>';
+  document.body.appendChild(d);
+}
+window.__z4ReviewFlip=function(){if(Z4_REVIEW){Z4_REVIEW.flip=true;z4ReviewPaint();}};
+window.__z4ReviewMark=function(know){
+  if(!Z4_REVIEW)return;
+  var b=Z4_REVIEW.list[Z4_REVIEW.i],z=z4BookSt(),k=z4NormTok(b.w);
+  if(z.book[k]){z.book[k].state=know?(z.book[k].state==='learning'?'done':'learning'):'new';z.book[k].ts=Date.now();z4save();}
+  Z4_REVIEW.i++;Z4_REVIEW.flip=false;
+  if(Z4_REVIEW.i>=Z4_REVIEW.list.length){Z4_REVIEW=null;var old=document.getElementById('z4Review');if(old)old.remove();if(typeof toast==='function')toast('本轮复习完成','ok');if(typeof renderMain==='function')renderMain();return;}
+  z4ReviewPaint();
+};
+window.__z4ReviewClose=function(){Z4_REVIEW=null;var old=document.getElementById('z4Review');if(old)old.remove();if(typeof renderMain==='function')renderMain();};
+
 /* ---------- 全屏渲染 ---------- */
 function listenFillHtml(s){
   var seg=z4Seg()||{};var isDict=s.kind==='dictation';
@@ -33861,15 +34359,15 @@ function passageHtml(s){
     var voc=(s.vocab||[]).map(function(v){return '<span class="z4tag grey">'+esc(Array.isArray(v)?v.join(' '):v)+'</span>';}).join(' ');
     return '<h3 style="margin:0 0 10px">'+esc(s.title)+'</h3>'+(voc?'<p>'+voc+'</p>':'')
       +'<p class="z4muted">先听音频再作答（右侧 10 题）。原文转写交卷后在解析里看。</p>'
-      +(SES.submitted?'<details open><summary><b>听力原文</b></summary><p class="z4passage">'+esc(s.transcript)+'</p></details>':'')+listenFillHtml(s);
+      +(SES.submitted?'<details open><summary><b>听力原文</b></summary><p class="z4passage">'+z4PassageTextHtml(s,s.transcript)+'</p></details>':'')+listenFillHtml(s);
   }
-  if(s.kind==='translation')return '<h3 style="margin:0 0 10px">'+esc(s.title)+'</h3><p class="z4passage">'+esc(s.src)+'</p>'+(s.note?'<p class="z4muted">'+esc(s.note)+'</p>':'');
-  return '<h3 style="margin:0 0 10px">'+esc(s.title)+'</h3>'+(s.passages||[]).map(function(p){return '<p class="z4passage">'+esc(p.text)+'</p>';}).join('<hr style="border:none;border-top:1px dashed rgba(194,65,12,.3);margin:16px 0">');
+  if(s.kind==='translation')return '<h3 style="margin:0 0 10px">'+esc(s.title)+'</h3><p class="z4passage">'+(s.id==='tr-es-zh'?z4PassageTextHtml(s,s.src):esc(s.src))+'</p>'+(s.note?'<p class="z4muted">'+esc(s.note)+'</p>':'');
+  return '<h3 style="margin:0 0 10px">'+esc(s.title)+'</h3>'+(s.passages||[]).map(function(p){return '<p class="z4passage">'+z4PassageTextHtml(s,p.text)+'</p>';}).join('<hr style="border:none;border-top:1px dashed rgba(194,65,12,.3);margin:16px 0">');
 }
 function questionHtml(s,q){
   var my=SES.answers[q.key]||'',res=SES.submitted?gradeQ(q,my):null;
   var _opts=Object.keys(q.options||{});var _short=q.type!=='fill_verb'&&_opts.length>=2&&_opts.every(function(k){return (k+'. '+q.options[k]).length<=26;});
-  var h='<div class="z4q'+(_short?' z4q-short':'')+'"><h4>'+q.n+'. '+esc(q.stem)+' <span class="z4tag grey">'+fmt(q.score)+' 分</span>'
+  var h='<div class="z4q'+(_short?' z4q-short':'')+'" id="z4q-'+q.key+'"><h4>'+q.n+'. '+esc(q.stem)+' <span class="z4tag grey">'+fmt(q.score)+' 分</span>'
     +(res?(res.ok?'<span class="z4mark ok">✓</span> 答对':'<span class="z4mark '+(res.blank?'blank':'bad')+'">'+(res.blank?'–':'✕')+'</span> '+(res.blank?'未答':'答错')):'')
     +(res&&res.accentOnly?'<span class="z4tag amb">重音容错判对</span>':'')+'</h4>';
   if(q.type==='fill_verb'){
@@ -34001,6 +34499,11 @@ window.__z4WrongOnly=function(){
 function paintScoreHead(){var el=document.getElementById('z4ScoreHead');if(el)el.outerHTML=resultHeadHtml();}
 function openFull(keepScroll){
   z4Css();
+  Z4_HW_SEEN={};window.__z4EvMap={};
+  var _sl=0,_sr=0;
+  if(keepScroll){var _pl=document.getElementById('z4PaneL'),_pr=document.getElementById('z4PaneR');if(_pl)_sl=_pl.scrollTop;if(_pr)_sr=_pr.scrollTop;}
+  document.body.classList.toggle('z4-parse-on',!!(SES&&SES.submitted&&SES.parseOn));
+  document.body.classList.toggle('z4-vocab-on',!!(SES&&SES.mode==='module'&&SES.vocabOn!==false));
   var s=secById(SES.sec)||secById(sesSecs()[0]);
   SES.sec=s.id;
   var title=SES.mode==='full'?'🧾 '+Z4_YEAR+' 整卷':(z4Mods().filter(function(m){return m.id===SES.mod;})[0]||{}).name+' · '+Z4_YEAR;
@@ -34012,8 +34515,11 @@ function openFull(keepScroll){
   var needAudio=['dictado','escucha-1','escucha-2'].indexOf(s.id)>=0;
   var old=document.getElementById('z4full');if(old)old.remove();
   var d=document.createElement('div');d.id='z4full';
+  var _sw='';
+  if(SES.mode==='module')_sw+='<button class="z4vocab-sw" id="z4VocabSw" role="switch" aria-checked="'+(SES.vocabOn!==false)+'" onclick="__z4VocabToggle()">生词模式<span class="track"><i></i></span></button>';
+  if(SES.submitted)_sw+='<button class="z4parse-sw" id="z4ParseSw" role="switch" aria-checked="'+!!SES.parseOn+'" onclick="__z4ParseToggle()">解析模式<span class="track"><i></i></span></button>';
   d.innerHTML='<div class="z4full-top"><button class="z4back" onclick="__z4FullClose()">‹ 返回</button>'
-    +'<span class="z4full-title">'+esc(title)+'</span><span class="z4timer" id="z4Timer">'+timerText()+'</span>'+z4SyncHtml()+'</div>'
+    +'<span class="z4full-title">'+esc(title)+'</span>'+_sw+'<span class="z4timer" id="z4Timer">'+timerText()+'</span>'+z4SyncHtml()+'</div>'
     +'<div class="z4secnav">'+nav+'</div>'
     +(SES.submitted?resultHeadHtml():'')
     +'<div class="z4split"><div class="z4pane z4pane-l" id="z4PaneL">'+(needAudio?audioHtml()+'<audio id="z4Audio" preload="metadata"></audio>':'')+passageHtml(s)+'</div>'
@@ -34024,9 +34530,11 @@ function openFull(keepScroll){
     +'<button class="z4btn" id="z4NextBtn" onclick="__z4Next()">'+(z4cfg().audio[s.id]?(z4cfg().audio[(sesSecs()[sesSecs().indexOf(s.id)+1]||'')]?'下一听力 ›':'下一节 ›'):'下一题 ›')+'</button>'
     +'</div>';
   document.body.appendChild(d);
+  if(keepScroll){var _nl=document.getElementById('z4PaneL'),_nr=document.getElementById('z4PaneR');if(_nl)_nl.scrollTop=_sl;if(_nr)_nr.scrollTop=_sr;}
   refreshFoot();bindAudio();if(needAudio)ensureAudio();
 }
 window.__z4FullClose=function(){
+  z4ClosePops();document.body.classList.remove('z4-parse-on');document.body.classList.remove('z4-vocab-on');
   saveDraft();stopTimer();
   var au=document.getElementById('z4Audio');if(au)au.pause();
   var d=document.getElementById('z4full');if(d)d.remove();
@@ -34044,7 +34552,7 @@ window.__z4Submit=function(auto){
   if(!SES||SES.submitted)return;
   var p=progress(),blank=p.total-p.done;
   if(!auto&&!confirm('交卷？'+(blank?'还有 '+blank+' 道客观题未答。':'客观题已答完。')+'交卷后出分并显示逐题解析与听写扣分明细，翻译再自评取均值。'))return;
-  SES.submitted=true;SES.result=gradeAll();stopTimer();
+  SES.submitted=true;SES.parseOn=false;SES.result=gradeAll();stopTimer();
   var z=z4st(),r=SES.result,now=Date.now();
   /* 错题：zhuan4.errors 逐键记账＋全站错题集 autoLogQuizError */
   r.rows.forEach(function(row){
