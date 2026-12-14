@@ -3207,6 +3207,38 @@ body[data-page="dash"] #main .home-hero .streak-banner .btn.hbtn2:disabled{
 }
 
 </style>
+<style id="v1015-playbtn">
+/* 专四播放钮三角居中：按钮 flex 居中 + SVG 图标（不用 ▶/⏸ 字形，避全局 text-align:left 与字体字形偏移） */
+body #z4full .z4play,body #z4page .z4play,.z4play{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;line-height:1!important;text-align:center!important}
+.z4play svg{width:18px;height:18px;display:block;flex:none;pointer-events:none}
+
+</style>
+<style id="v1015-refine-float">
+/* 精炼漂浮气泡重叠修复（2026-12-14 站长截图：A2 篇右侧两气泡重叠）
+   真因：视频默认收起（或无视频）时气泡带 .rf2-floats 只有 78px 高，
+   而 fs2（右上圆气泡）/ fs4（右中圆气泡）/ fs3（右下词气泡）三只全钉在右边同一列，
+   78px 里必然叠成一团（fs2 与 fs4 位置几乎完全重合，fs3 被压在下面只露半截）。
+   修法：收起/无视频态把气泡带改横向一排——fs1 词气泡靠左（左距沿用原 64px），
+   fs2 起靠右依次排开、间距 12px，互不重叠；视频展开态（气泡浮在画面四角）不生效、原样不动。
+   窄屏 ≤760px 原规则隐藏 fs3/fs4，只剩 fs1+fs2 两只，同样一左一右排开。 */
+.rf2-vidwrap:has(.rf2-vid.is-collapsed) .rf2-floats,
+.rf2-vidwrap:not(:has(.rf2-vid)) .rf2-floats{
+  display:flex;align-items:center;gap:12px;
+  padding:0 12px 0 64px;box-sizing:border-box;
+}
+.rf2-vidwrap:has(.rf2-vid.is-collapsed) .rf2-float,
+.rf2-vidwrap:not(:has(.rf2-vid)) .rf2-float{
+  position:relative;top:auto;right:auto;bottom:auto;left:auto;
+  margin:0;flex:none;
+}
+.rf2-vidwrap:has(.rf2-vid.is-collapsed) .rf2-float.fs2,
+.rf2-vidwrap:not(:has(.rf2-vid)) .rf2-float.fs2{margin-left:auto}
+@media(max-width:760px){
+  .rf2-vidwrap:has(.rf2-vid.is-collapsed) .rf2-floats,
+  .rf2-vidwrap:not(:has(.rf2-vid)) .rf2-floats{padding-left:12px}
+}
+
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ic-control-knobs" viewBox="0 0 32 32"><path d="M26.27 2H5.75C3.68 2 2 3.68 2 5.75V26.23C2 28.3 3.68 29.98 5.75 29.98H26.27C28.34 29.98 30.02 28.3 30.02 26.23V5.75C30.02 3.68 28.34 2 26.27 2Z" fill="#BEBEBE"/>
@@ -4474,7 +4506,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.4-20261214200016';
+window.swVer = 'v101.5-20261214202810';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33756,11 +33788,16 @@ function ensureAudio(){
     paintAudio();
   }).catch(function(){audioState='error';paintAudio();});
 }
+window.__z4PlayIcon=function(st){
+  if(st==='pause')return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>';
+  if(st==='loading')return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+};
 function audioHtml(){
   var seg=z4Seg()||{label:'',dur:0,wait:''};
   function f(x){x=Math.floor(x||0);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0');}
   return '<div class="z4audio"><div class="z4audio-row">'
-  +'<button class="z4play" id="z4PlayBtn" onclick="__z4Play()">▶</button>'
+  +'<button class="z4play" id="z4PlayBtn" aria-label="播放" onclick="__z4Play()">'+__z4PlayIcon('play')+'</button>'
   +'<input class="z4seek" id="z4Seek" type="range" min="0" max="1000" value="0" oninput="__z4Seek(this.value)">'
   +'<span class="z4muted" id="z4ATime">0:00 / '+f(seg.dur)+'</span></div>'
   +'<div class="z4row"><span class="z4tag">'+Z4_YEAR+' 真题音频 · '+esc(seg.label)+'</span><span class="z4muted" id="z4AState">签名加载中…</span><span class="sp"></span>'
@@ -33771,7 +33808,7 @@ function paintAudio(){
   var st=document.getElementById('z4AState'),au=document.getElementById('z4Audio');
   if(st)st.textContent=audioState==='ready'?(window.__Z4_PREVIEW_AUDIO?'本地预览音频（正式版走登录签名）':'已签名 · 6 小时有效'):audioState==='guest'?'登录后可听':audioState==='error'?'签名失败，点播放重试':'签名加载中…';
   if(au&&audioUrl&&au.getAttribute('src')!==audioUrl)au.setAttribute('src',audioUrl);
-  if(au&&audioState==='ready'&&z4PendingAutoplay){z4PendingAutoplay=false;var p=au.play();if(p&&p.catch)p.catch(function(){});var b=document.getElementById('z4PlayBtn');if(b)b.textContent='⏸';}
+  if(au&&audioState==='ready'&&z4PendingAutoplay){z4PendingAutoplay=false;var p=au.play();if(p&&p.catch)p.catch(function(){});var b=document.getElementById('z4PlayBtn');if(b){b.innerHTML=__z4PlayIcon('pause');b.setAttribute('aria-label','暂停');}}
 }
 window.__z4Play=function(){
   ensureAudio();
@@ -33779,12 +33816,12 @@ window.__z4Play=function(){
   if(!au)return;
   if(audioState!=='ready'){
     if(audioState==='error'){audioState='idle';z4PendingAutoplay=true;ensureAudio();}
-    else if(audioState==='loading'){z4PendingAutoplay=true;btn.textContent='…';var st2=document.getElementById('z4AState');if(st2)st2.textContent='签名加载中，好了自动播放…';}
+    else if(audioState==='loading'){z4PendingAutoplay=true;btn.innerHTML=__z4PlayIcon('loading');btn.setAttribute('aria-label','加载中');var st2=document.getElementById('z4AState');if(st2)st2.textContent='签名加载中，好了自动播放…';}
     return;
   }
   paintAudio();
-  if(au.paused){var p=au.play();if(p&&p.catch)p.catch(function(){});btn.textContent='⏸';}
-  else{au.pause();btn.textContent='▶';}
+  if(au.paused){var p=au.play();if(p&&p.catch)p.catch(function(){});btn.innerHTML=__z4PlayIcon('pause');btn.setAttribute('aria-label','暂停');}
+  else{au.pause();btn.innerHTML=__z4PlayIcon('play');btn.setAttribute('aria-label','播放');}
 };
 window.__z4Seek=function(v){var au=document.getElementById('z4Audio');if(au&&au.duration)au.currentTime=au.duration*v/1000;};
 window.__z4Rate=function(r){var au=document.getElementById('z4Audio');if(au)au.playbackRate=r;};
@@ -33796,7 +33833,7 @@ function bindAudio(){
     if(sk&&au.duration)sk.value=Math.round(au.currentTime/au.duration*1000);
     if(tm)tm.textContent=f(au.currentTime)+' / '+f(au.duration||(z4Seg()||{}).dur||0);
   };
-  au.onended=function(){var b=document.getElementById('z4PlayBtn');if(b)b.textContent='▶';};
+  au.onended=function(){var b=document.getElementById('z4PlayBtn');if(b){b.innerHTML=__z4PlayIcon('play');b.setAttribute('aria-label','播放');}};
   if(z4PendingAutoplay&&audioState==='ready'){z4PendingAutoplay=false;setTimeout(function(){window.__z4Play();},60);}
 }
 /* ---------- 全屏渲染 ---------- */
