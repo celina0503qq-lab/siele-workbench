@@ -4837,7 +4837,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.7-20261215002535';
+window.swVer = 'v101.8-20261215003611';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33388,7 +33388,10 @@ if(typeof renderMain==='function' && !window.__pronHooked){
 
 <script>
 /* ===== 专四 2019 前端接线（基线 v100.4 壳块整块替换）=====
-   数据：云包 zhuan4_2019（登录 getDataBundle；游客 INVALID_KEY，前端不拉游客通道，直接出登录守卫）
+   数据：云包 zhuan4_2019/2025（登录 getDataBundle；游客整包 INVALID_KEY）
+   游客试看一套（2026-12-15 站长点选）：仅 2019 阅读 Texto I 试做子集包
+   zhuan4_trial_2019_reading1 走 getGuestBundle（白名单+限额计次）；整卷/其余年份/
+   听力音频仍登录专属、游客拒签。试做草稿/成绩只存本机，不云同步不记错题账。
    音频：三段分文件 oral/zhuan4/2019/{dictado,texto1,texto2}.mp3 经 __mediaSign 签名（登录 ttl21600，游客拒签）；等候静音保留段尾
    同步：ST.zhuan4 随 wbSnap() 整份上行；下行靠 mergeWbSnapshot 内 _mergeZhuan4 白名单合并（另两处小 patch，见报告）
    预览钩子（仅本地预览注入，正式版不带）：window.__Z4_PREVIEW_DATA / __Z4_PREVIEW_AUDIO / ?z4demo= */
@@ -33427,6 +33430,10 @@ function z4Mods(){return z4cfg().mods;}
 function z4FullSecs(){return z4cfg().fullSecs;}
 function z4ModKey(mod){return Z4_YEAR===2019?mod:(Z4_YEAR+':'+mod);} /* 模块记录按年份分键，2019旧键兼容 */
 var DATA=null, DATA_STATE='idle', DATA_ERR='';
+var Z4_TRIAL_KEY='zhuan4_trial_2019_reading1', Z4_TRIAL_SEC='lectura-IV-texto1', Z4_TRIAL_YEAR=2019;
+var TRIAL_DATA=null, TRIAL_STATE='idle', TRIAL_ERR='';
+function z4TrialStore(){try{return JSON.parse(localStorage.getItem('swa_z4_trial_v1')||'{}');}catch(e){return {};}}
+function z4TrialSave(patch){try{var t=z4TrialStore();Object.keys(patch).forEach(function(k){t[k]=patch[k];});localStorage.setItem('swa_z4_trial_v1',JSON.stringify(t));}catch(e){}}
 var SES=null; /* 当前作答会话 {mode:'full'|'module',mod,sec,answers:{},self:{},startedAt,deadline,submitted,result} */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function z4Session(){try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){return null;}}
@@ -33535,6 +33542,71 @@ window.__z4EnsureData=function(){
   });
   return window.__z4LoadP;
 };
+/* ---------- 游客试看一套：试做子集包加载 ---------- */
+function validateTrial(d){
+  try{
+    if(!d||!Array.isArray(d.sections)||d.sections.length!==1)return false;
+    var sec=d.sections[0];
+    if(sec.id!==Z4_TRIAL_SEC||!Array.isArray(sec.questions)||sec.questions.length!==15)return false;
+    if(!Array.isArray(sec.passages)||!sec.passages.length)return false;
+    var sum=sec.questions.reduce(function(a,q){return a+Number(q.score||0);},0);
+    return Math.abs(sum-10)<0.001&&sec.questions.every(function(q){return q.n>=61&&q.n<=75&&q.answer&&q.options;});
+  }catch(e){return false;}
+}
+function applyTrialData(d){
+  /* 内存补空桩供 secList 复用；包体本身不含听力/翻译/其余章节 */
+  TRIAL_DATA={meta:d.meta||{},sections:d.sections,
+    listening:{dictado:{title:'Dictado',score:0,instruction:'',reference_text:''},
+      texto1:{title:'',score:0,questions:[]},texto2:{title:'',score:0,questions:[]}},
+    translations:{es_zh:{score:0,source_es:'',reference_zh:''},zh_es:{score:0,source_zh:'',reference_es:''}}};
+  TRIAL_STATE='ready';TRIAL_ERR='';
+}
+window.__z4EnsureTrialData=function(){
+  if(TRIAL_DATA)return Promise.resolve(true);
+  if(window.__Z4_TRIAL_PREVIEW_DATA){var pd=window.__Z4_TRIAL_PREVIEW_DATA;
+    if(validateTrial(pd)){applyTrialData(pd);return Promise.resolve(true);}
+    TRIAL_STATE='error';TRIAL_ERR='预览试做包校验失败';return Promise.resolve(false);}
+  if(TRIAL_STATE==='loading')return window.__z4TrialLoadP;
+  TRIAL_STATE='loading';
+  window.__z4TrialLoadP=new Promise(function(resolve){
+    function done(ok){if(!ok&&TRIAL_STATE==='loading')TRIAL_STATE='error';resolve(ok);}
+    try{
+      var st=window.__bundleStore,known='';
+      if(st){var e=st.peekEntry('siele_bundle_v1_'+Z4_TRIAL_KEY);
+        if(e){known=e.updatedAt||'';var pp=e.data;if(typeof pp==='string'){try{pp=JSON.parse(pp);}catch(_){pp=null;}}
+          if(pp&&validateTrial(pp))applyTrialData(pp);}}
+      if(typeof window._deleCloudCall!=='function'){done(!!TRIAL_DATA);return;}
+      window._deleCloudCall('getGuestBundle',{key:Z4_TRIAL_KEY,knownUpdatedAt:known}).then(function(r){
+        try{
+          if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'){done(!!TRIAL_DATA);return;}
+          if(!r||!r.ok||typeof r.data!=='string'){TRIAL_ERR=(r&&r.code)||'LOAD_FAILED';done(!!TRIAL_DATA);return;}
+          var d=JSON.parse(r.data);
+          if(!validateTrial(d)){TRIAL_ERR='VALIDATE_FAILED';done(!!TRIAL_DATA);return;}
+          if(st)st.setEntry('siele_bundle_v1_'+Z4_TRIAL_KEY,{updatedAt:r.updatedAt||'',data:r.data});
+          applyTrialData(d);done(true);
+        }catch(err){TRIAL_ERR='PARSE_FAILED';done(!!TRIAL_DATA);}
+      }).catch(function(){TRIAL_ERR='NETWORK';done(!!TRIAL_DATA);});
+    }catch(err){TRIAL_ERR='EXCEPTION';done(!!TRIAL_DATA);}
+  });
+  return window.__z4TrialLoadP;
+};
+window.__z4TrialStart=function(){
+  window.__z4EnsureTrialData().then(function(ok){
+    if(!ok||!TRIAL_DATA){
+      if(typeof toast==='function')toast(TRIAL_ERR==='GUEST_BUNDLE_LIMIT'?'今日游客试看额度已满，登录后可做整卷':'试看包加载失败，请重试','err');
+      return;}
+    Z4_YEAR=Z4_TRIAL_YEAR;DATA=TRIAL_DATA;DATA_STATE='ready';
+    var t=z4TrialStore(),dr=t.draft||{};
+    SES={mode:'module',mod:'reading',trial:true,sec:Z4_TRIAL_SEC,answers:dr.answers||{},self:{},
+      startedAt:dr.startedAt||Date.now(),deadline:0,submitted:false,result:null,parseOn:false,vocabOn:true};
+    openFull();startTimer();
+    if(typeof window.__vocabEnsure==='function'){
+      Promise.all(['A1','A2','B1','B2'].map(function(l){try{return window.__vocabEnsure(l);}catch(e){return null;}})).then(function(){
+        if(SES&&SES.trial&&document.getElementById('z4full')&&!document.querySelector('#z4full .z4hw'))openFull(true);
+      });
+    }
+  });
+};
 /* ---------- 章节模型 ---------- */
 function secList(){
   if(!DATA)return [];
@@ -33556,7 +33628,7 @@ function secList(){
   return out;
 }
 function secById(id){var l=secList();for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
-function sesSecs(){return SES.mode==='full'?z4FullSecs():(z4Mods().filter(function(m){return m.id===SES.mod;})[0]||{secs:[]}).secs;}
+function sesSecs(){if(SES&&SES.trial)return [Z4_TRIAL_SEC];return SES.mode==='full'?z4FullSecs():(z4Mods().filter(function(m){return m.id===SES.mod;})[0]||{secs:[]}).secs;}
 function allQuestions(){var out=[];sesSecs().forEach(function(id){var s=secById(id);if(s)s.questions.forEach(function(q){out.push({sec:s,q:q});});});return out;}
 /* ---------- 判分 ---------- */
 function norm(s,stripAcc){
@@ -33967,7 +34039,9 @@ var Z4_CSS=''
 +'.z4dw.ok{background:#ECFDF5;color:#065F46}'
 +'.z4dw.warn{background:#FFFBEB;color:#92400E;border:1px solid rgba(245,158,11,.45)}'
 +'.z4dw.bad{background:#FEF2F2;color:#991B1B;border:1px solid rgba(220,38,38,.35)}'
-+'.z4derr{margin:6px 0;padding-left:20px;line-height:1.8;font-size:14px}';
++'.z4derr{margin:6px 0;padding-left:20px;line-height:1.8;font-size:14px}'
++'.z4fill{display:none}'
++'@media(min-width:900px){.z4fill{display:block}.z4fill-steps{display:flex;flex-direction:column;gap:8px;margin-top:10px}.z4fill-step{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:15px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.85)}.z4fill-step b{font-size:14px}.z4fill-step small{display:block;color:#78716C;font-size:13px;line-height:1.55;margin-top:2px}.z4fill-num{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#F59E0B,#E11D63);color:#fff;font-size:13px;font-weight:800}.z4fill-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.z4fill-entry{text-align:left;cursor:pointer;padding:13px 14px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.85);color:#292524}.z4fill-entry:hover{background:rgba(255,255,255,.94)}.z4fill-entry b{font-size:15px}.z4fill-entry small{display:block;color:#78716C;font-size:13px;line-height:1.55;margin-top:4px}.z4grid .z4col>.z4card:last-child{flex:1}.z4history{display:flex;flex-direction:column}.z4history .z4paper{flex:1}}';
 function z4Css(){if(!document.getElementById('z4css')){var s=document.createElement('style');s.id='z4css';s.textContent=Z4_CSS;document.head.appendChild(s);}}
 function z4TabsHtml(){
   var tabs=[['papers','真题套卷（整卷计分）'],['modules','分模块训练'],['words','高频词 '+z4WordCount()],['essays','作文范文'],['book','生词本']];
@@ -33997,7 +34071,12 @@ function gateHtml(){
   if(previewData()||DATA)return '';
   if(!logged()){
     if(z4Expired())return '<div class="z4card"><h3><span class="z4ico">🔒</span>登录已过期</h3><p class="z4muted">重新登录后即可做 '+Z4_YEAR+' 真题，之前的草稿与成绩都在。</p><button class="z4btn" onclick="__z4GoLogin()">去登录</button></div>';
-    return '<div class="z4card"><h3><span class="z4ico">🔒</span>真题登录后可做</h3><p class="z4muted">'+Z4_YEAR+' 真题与听力音频为登录专属（游客通道不下发，暂无游客试做）。登录后点「开始整卷」即可限时做题、交卷出分，进度与成绩随账号云同步。</p><button class="z4btn" onclick="__z4GoLogin()">去登录</button></div>';
+    var _tt=z4TrialStore(),_tl=_tt.lastAttempt;
+    return '<div class="z4card"><h3><span class="z4ico">👀</span>游客试看一套 <span class="z4tag grn">免登录</span></h3>'
+      +'<p class="z4muted">2019 阅读 Texto I 一套试做：61–75 共 15 题、满分 10 分，交卷出分＋逐题解析，生词可收本机。草稿与成绩只存这台设备、不云同步。'
+      +(_tl?'上次试看 <b>'+fmt(_tl.auto)+'/'+fmt(_tl.autoMax)+' 分</b>（'+new Date(_tl.ts).toLocaleDateString()+'）。':'')
+      +'</p><button class="z4btn" onclick="__z4TrialStart()">'+(_tt.draft?'继续试看':'开始试看一套')+'</button></div>'
+      +'<div class="z4card"><h3><span class="z4ico">🔒</span>整卷登录后可做</h3><p class="z4muted">整卷、其余年份与听力音频为登录专属。登录后点「开始整卷」即可限时做题、交卷出分，进度与成绩随账号云同步。</p><button class="z4btn" onclick="__z4GoLogin()">去登录</button></div>';
   }
   if(DATA_STATE==='error'){
     if(DATA_ERR==='UNAUTHORIZED')return '<div class="z4card"><h3><span class="z4ico">🔒</span>登录已过期</h3><p class="z4muted">登录状态已失效，重新登录后题库自动加载。</p><button class="z4btn" onclick="__z4GoLogin()">去登录</button></div>';
@@ -34036,6 +34115,24 @@ function z4ScoreCardHtml(){
     +'<p class="z4muted" style="margin-top:12px;line-height:1.7">同一词错误不重复计算，介词、冠词、连词等需重复计算；大小写由标点引起不重复记错。</p>'
     +'</div></div>';
 }
+function z4FillRightHtml(){
+  var guest=!logged();
+  var bookN=0;try{bookN=z4BookList().length;}catch(e){}
+  return '<div class="z4card z4fill"><h3><span class="z4ico">🧭</span>备考节奏</h3>'
+    +'<p class="z4muted">'+(guest?'先用游客试看摸清阅读手感，登录后再整卷摸底、按弱项分模块补。':'整卷摸底后按弱项分模块补，高频词与生词滚动复习。')+'</p>'
+    +'<div class="z4fill-steps">'
+    +'<div class="z4fill-step"><span class="z4fill-num">1</span><span><b>'+(guest?'试看阅读一套':'整卷摸底')+'</b><small>'+(guest?'2019 阅读 15 题免登录，交卷看逐题解析。':'限时 150 分钟，先看总分与各章完成度。')+'</small></span></div>'
+    +'<div class="z4fill-step"><span class="z4fill-num">2</span><span><b>分模块补弱项</b><small>听力 / 阅读 / 语法词汇 / 完形 / 写作分项练，错题进错题集。</small></span></div>'
+    +'<div class="z4fill-step"><span class="z4fill-num">3</span><span><b>高频词＋生词滚动复习</b><small>真题生词收进生词本，和专四高频词一起反复过。</small></span></div>'
+    +'</div></div>'
+    +'<div class="z4card z4fill"><h3><span class="z4ico">✨</span>快捷入口</h3>'
+    +'<div class="z4fill-grid">'
+    +'<button class="z4fill-entry" onclick="__z4Tab(\'words\')"><b>🃏 高频词 '+z4WordCount()+'</b><small>'+(guest?'游客可用，每日限额 50，进度存本机。':'同一份掌握进度，跨设备云同步。')+'</small></button>'
+    +'<button class="z4fill-entry" onclick="__z4Tab(\'book\')"><b>📒 生词本'+(bookN?' · '+bookN:'')+'</b><small>'+(guest?'试看生词可收本机，登录后云同步。':'真题生词收词、翻卡复习。')+'</small></button>'
+    +'<button class="z4fill-entry" onclick="__z4Tab(\'essays\')"><b>✍️ 作文范文</b><small>议论文 / 应用文范文与模板，整理中待上架。</small></button>'
+    +'<button class="z4fill-entry" onclick="__z4Tab(\'modules\')"><b>🎯 分模块训练</b><small>'+(guest?'阅读可试看一套，其余登录后可做。':'不限时分项练，交卷即出分＋解析。')+'</small></button>'
+    +'</div></div>';
+}
 function z4PapersHtml(){
   var at=attempts(),last=at[at.length-1],dr=draftOf('full');
   var years=['2024','2023','2021','2018'];
@@ -34044,7 +34141,7 @@ function z4PapersHtml(){
   var main='<div class="z4card"><div class="z4row" style="margin-bottom:10px">'+ybtns+'</div><h3><span class="z4ico">🧾</span>'+Z4_YEAR+' 年卷 · 整卷计分 '+(ready?'<span class="z4tag grn">已上架</span>':'<span class="z4tag amb">登录可见</span>')+'</h3>'
     +'<p class="z4muted">'+z4cfg().desc+'</p>'
     +(dr?'<p class="z4muted">📌 有未交草稿：已答 '+answeredCount(dr)+' 题，'+new Date(dr.updatedAt||dr.startedAt).toLocaleString()+' 更新。'+(ready?'':'登录后可继续，草稿本机保留不会丢。')+'</p>':'')
-    +'<button class="z4btn" '+(ready?'onclick="__z4Start(\'full\')"':'disabled title="登录后可做"')+'>'+(dr?'继续整卷':(last?'再做整卷':'开始整卷'))+'</button>'
+    +'<button class="z4btn" '+(ready?'onclick="__z4Start(\'full\')"':'onclick="__z4GoLogin()" title="登录后可做"')+'>'+(ready?(dr?'继续整卷':(last?'再做整卷':'开始整卷')):'登录后做整卷')+'</button>'
     +((dr||last)?' <button class="z4btn ghost" '+(ready?'onclick="__z4Redo(\'full\')"':'disabled title="登录后可做"')+'>重做整卷（清草稿）</button>':'')
     +'</div>';
   var best=at.length?Math.max.apply(null,at.map(function(a){return a.total||0;})):0;
@@ -34056,12 +34153,12 @@ function z4PapersHtml(){
     +'<p class="z4muted">整卷可反复重做，每次成绩与各章完成度都留记录并随账号云同步；错题已进错题集。'+(ready?'':'当前未登录：以上为本机记录，登录后可继续/重做并云同步。')+'</p></div>'
     :'<div class="z4card"><h3><span class="z4ico">📈</span>最近成绩</h3><p class="z4muted">做完第一套整卷后，这里显示总分与各模块得分。成绩随账号云同步。</p></div>';
   return '<div class="z4grid"><div class="z4col">'+main+gateHtml()
-    +'<div class="z4card"><h3><span class="z4ico">🗂️</span>历年套卷</h3>'
+    +'<div class="z4card z4history"><h3><span class="z4ico">🗂️</span>历年套卷</h3>'
     +[2025,2019].map(function(y){return '<div class="z4paper"><b>'+y+' 年卷</b>'+(Z4_YEAR===y?(ready?'<span class="z4tag grn">可做</span>':'<span class="z4tag amb">登录可见</span>'):'<button class="z4secbtn" onclick="__z4Year('+y+')">切换</button>')+'<span class="sp"></span><span class="z4muted">'+Z4_YEARS[String(y)].qcount+' 题＋翻译＋听写</span></div>';}).join('')
     +years.map(function(y){return '<div class="z4paper"><b>'+y+' 年卷</b><span class="z4tag grey">整理中</span><span class="sp"></span><span class="z4muted">待上架</span></div>';}).join('')
     +'</div></div><div class="z4col">'+hist
     +'<div class="z4card"><h3><span class="z4ico">🎯</span>分模块训练</h3><p class="z4muted">听力 / 阅读 / 语法词汇 / 完形 / 写作（翻译）分项练，错题进错题集。</p><button class="z4btn" onclick="__z4Tab(\'modules\')">去分模块训练</button></div>'
-    +z4ScoreCardHtml()
+    +z4ScoreCardHtml()+z4FillRightHtml()
     +'</div></div>';
 }
 function z4ModulesHtml(){
@@ -34076,7 +34173,7 @@ function z4ModulesHtml(){
         +(last?histTags(last,false):'<small>还没做过，做完这里留上次成绩与完成度。</small>')
         +(best?'<small>最佳 '+fmt(best.got)+'/'+fmt(best.max)+' · '+new Date(best.ts).toLocaleDateString()+'</small>':'')
         +'</span><span style="display:flex;gap:8px;flex-wrap:wrap">'
-        +'<button class="z4btn" style="margin-top:0" '+(ready?'onclick="__z4Start(\'module\',\''+m.id+'\')"':'disabled title="登录后可做"')+'>'+(dr?'继续专项':(last?'再做专项':'开始专项'))+'</button>'
+        +'<button class="z4btn" style="margin-top:0" '+(ready?'onclick="__z4Start(\'module\',\''+m.id+'\')"':(!logged()&&m.id==='reading'?'onclick="__z4TrialStart()"':'onclick="__z4GoLogin()" title="登录后可做"'))+'>'+(ready?(dr?'继续专项':(last?'再做专项':'开始专项')):(!logged()&&m.id==='reading'?'试看一套（2019阅读）':'登录后可做'))+'</button>'
         +((dr||last)?'<button class="z4btn ghost" style="margin-top:0" '+(ready?'onclick="__z4Redo(\'module\',\''+m.id+'\')"':'disabled title="登录后可做"')+'>重做专项</button>':'')
         +'</span></div>';
     }).join('')+'</div>';
@@ -34163,6 +34260,7 @@ function startTimer(){
 function stopTimer(){if(timerInt){clearInterval(timerInt);timerInt=null;}}
 function saveDraft(){
   if(!SES||SES.submitted)return;
+  if(SES.trial){z4TrialSave({draft:{answers:SES.answers,sec:SES.sec,startedAt:SES.startedAt,updatedAt:Date.now()}});return;}
   var z=z4st(),d={answers:SES.answers,self:SES.self,sec:SES.sec,startedAt:SES.startedAt,deadline:SES.deadline,updatedAt:Date.now()};
   if(SES.mode==='full'){var p=z.papers[String(Z4_YEAR)]=z.papers[String(Z4_YEAR)]||{attempts:[]};p.draft=d;}
   else{var mk=z4ModKey(SES.mod);var m=z.modules[mk]=z.modules[mk]||{};m.draft=d;}
@@ -34672,7 +34770,7 @@ function resultHeadHtml(){
     +(r.transMax?' · 翻译 '+fmt(r.transFinal)+' / '+fmt(r.transMax)+'（自动 '+fmt(r.transAuto)+'＋自评 '+fmt(r.transSelf)+' 取均值）':'')
     +' · 错 '+r.wrong+' 题'+(r.blank?' · 未答 '+r.blank+' 题':'')+' · 完成 '+r.answered+'/'+r.totalQ+' 题'
     +(r.accentN?' · 重音容错 '+r.accentN+' 题':'')
-    +(prev?' · 上次 '+(SES.mode==='full'?fmt(prevTotal)+' 分':fmt(prevTotal)+'/'+fmt(prev.autoMax))+'，本次 '+(curTotal>=prevTotal?'↑ +':'↓ ')+fmt(curTotal-prevTotal)+' · 已做 '+at.length+' 次':' · 首次完成，成绩已记录，可重做刷分');
+    +(SES.trial?' · 试看成绩只存本机，登录后可做整卷并云同步':prev?' · 上次 '+(SES.mode==='full'?fmt(prevTotal)+' 分':fmt(prevTotal)+'/'+fmt(prev.autoMax))+'，本次 '+(curTotal>=prevTotal?'↑ +':'↓ ')+fmt(curTotal-prevTotal)+' · 已做 '+at.length+' 次':' · 首次完成，成绩已记录，可重做刷分');
   return '<div class="z4card" id="z4ScoreHead">'
     +'<div class="z4m-score"><span class="z4score">'+fmt(r.total)+'</span><span class="z4muted">/ '+fmt(r.autoMax+(r.dictMax||0)+(r.transMax||0))+' 分</span></div>'
     +'<div class="z4m-summary">'+summary+'</div>'
@@ -34683,7 +34781,7 @@ function resultHeadHtml(){
       +'<p class="z4m-weaklist'+(Z4M_WEAK?' open':'')+'" id="z4mWeakList">'+weak.map(function(w){return '<span class="z4tag red">'+esc(w.title.replace(/^PRUEBA \d+ /,''))+' '+w.pct+'%</span>';}).join(' ')+'</p>'
       :'<p class="z4m-weakline">各章均 ≥60%，没有红色弱项。</p>')
     +'<div class="z4m-grid">'+bars+'</div>'
-    +'<p class="z4m-note">进度条 &lt;60% 红色、≥60% 绿色；错题解析默认展开、答对默认收起，点标题可折叠。听写已按细则计分、翻译取自动与自评均值；本次成绩、各章得分与完成度已存记录并云同步。</p>'
+    +'<p class="z4m-note">进度条 &lt;60% 红色、≥60% 绿色；错题解析默认展开、答对默认收起，点标题可折叠。'+(SES.trial?'本次为游客试看，成绩只存本机、不云同步。':'听写已按细则计分、翻译取自动与自评均值；本次成绩、各章得分与完成度已存记录并云同步。')+'</p>'
     +'</div></div>';
 }
 window.__z4WeakToggle=function(){
@@ -34717,7 +34815,7 @@ function openFull(keepScroll){
   document.body.classList.toggle('z4-vocab-on',!!(SES&&SES.mode==='module'&&SES.vocabOn!==false));
   var s=secById(SES.sec)||secById(sesSecs()[0]);
   SES.sec=s.id;
-  var title=SES.mode==='full'?'🧾 '+Z4_YEAR+' 整卷':(z4Mods().filter(function(m){return m.id===SES.mod;})[0]||{}).name+' · '+Z4_YEAR;
+  var title=SES.trial?'👀 游客试看 · 2019 阅读 Texto I':SES.mode==='full'?'🧾 '+Z4_YEAR+' 整卷':(z4Mods().filter(function(m){return m.id===SES.mod;})[0]||{}).name+' · '+Z4_YEAR;
   var nav=sesSecs().map(function(id){
     var x=secById(id);if(!x)return '';
     var done=x.questions.filter(function(q){return String(SES.answers[q.key]||'').trim();}).length;
@@ -34749,10 +34847,12 @@ window.__z4FullClose=function(){
   saveDraft();stopTimer();
   var au=document.getElementById('z4Audio');if(au)au.pause();
   var d=document.getElementById('z4full');if(d)d.remove();
+  if(SES&&SES.trial&&!logged()){DATA=null;DATA_STATE='guest';}
   SES=null;
   if(typeof renderMain==='function')renderMain();
 };
 window.__z4Again=function(){
+  if(SES&&SES.trial){z4TrialSave({draft:null});SES=null;window.__z4TrialStart();return;}
   var mode=SES.mode,mod=SES.mod;
   var z=z4st();
   if(mode==='full'){if(z.papers[String(Z4_YEAR)])delete z.papers[String(Z4_YEAR)].draft;}
@@ -34765,6 +34865,10 @@ window.__z4Submit=function(auto){
   if(!auto&&!confirm('交卷？'+(blank?'还有 '+blank+' 道客观题未答。':'客观题已答完。')+'交卷后出分并显示逐题解析与听写扣分明细，翻译再自评取均值。'))return;
   SES.submitted=true;SES.parseOn=false;SES.result=gradeAll();stopTimer();
   var z=z4st(),r=SES.result,now=Date.now();
+  if(SES.trial){
+    z4TrialSave({draft:null,lastAttempt:{ts:now,auto:r.auto,autoMax:r.autoMax,answered:r.answered,totalQ:r.totalQ,wrong:r.wrong,durSec:Math.round((now-SES.startedAt)/1000)}});
+    openFull();return;
+  }
   /* 错题：zhuan4.errors 逐键记账＋全站错题集 autoLogQuizError */
   r.rows.forEach(function(row){
     if(row.blank)return; /* 空白不记错题账、不进全站错题集 */
