@@ -5133,7 +5133,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.20-20261216005957';
+window.swVer = 'v101.21-20261216011349';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -27970,7 +27970,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.20-20261216005957" defer></script>
+<script src="./refine_data.js?v=v101.21-20261216011349" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -38346,7 +38346,10 @@ function apply(idx,seekT,autoplay){
  var item=LIST[cur]; window.FCV_CHAPTERS=item.chapters; FCV_CHAPTERS=item.chapters;
  document.querySelectorAll('[data-fcv]').forEach(function(box){
   var v=box.querySelector('.fcv-video'); if(!v)return;
-  var wasPlaying=!v.paused&&!v.ended;
+  var _sec0=box.closest('.fc-video-slot');
+  var _vis=!_sec0||(getComputedStyle(_sec0).display!=='none'&&box.getClientRects().length>0);
+  var wasPlaying=_vis&&!v.paused&&!v.ended;
+  if(!_vis){v.muted=true;v.pause();}else{v.muted=false;}
   v.pause(); v.poster=item.poster; v.dataset.src=item.src; v.removeAttribute('src'); v.load();
   var cover=box.querySelector('.fcv-cover'); if(cover)cover.hidden=true;
   var fr=box.querySelector('.fcv-frame'); if(fr&&window.__mediaWmAttach)window.__mediaWmAttach(fr);
@@ -38374,17 +38377,17 @@ function apply(idx,seekT,autoplay){
    if(list)list.innerHTML='<div class="fc-video-list-h">讲解目录（'+(cur+1)+'/'+LIST.length+'）</div>'+item.chapters.map(function(c,i){return '<button type="button" class="fc-video-item" data-chapter="'+i+'"><span class="w">'+c.w+'</span><span class="z">'+c.z+'</span><span class="d">'+fmt(c.t)+'</span></button>'}).join('');
   }
   if(seekT!=null){
-   var doSeek=function(){try{v.currentTime=seekT}catch(e){} if(autoplay){if(cover)cover.hidden=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}};
+   var doSeek=function(){try{v.currentTime=seekT}catch(e){} if(autoplay&&_vis){if(cover)cover.hidden=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}};
    if(v.readyState>=1)doSeek(); else v.addEventListener('loadedmetadata',function h(){v.removeEventListener('loadedmetadata',h);doSeek()});
    v.src=item.src; v.load();
-  }else if(autoplay||wasPlaying){
+  }else if((autoplay||wasPlaying)&&_vis){
    v.src=item.src; if(cover)cover.hidden=true; var pr2=v.play(); if(pr2&&pr2.catch)pr2.catch(function(){});
   }
  });
 }
 apply(0);
 setInterval(function(){var f=document.querySelector('[data-fcv] .fcv-frame');if(f&&!f.querySelector('.fcv-side'))apply(cur)},800);
-function anyPlaying(){var r=false;document.querySelectorAll('.fcv-video').forEach(function(v){if(!v.paused&&!v.ended)r=true});return r}
+function anyPlaying(){var r=false;document.querySelectorAll('.fcv-video').forEach(function(v){var sc=v.closest('.fc-video-slot');var vis=!sc||getComputedStyle(sc).display!=='none';if(!vis){if(!v.paused)v.pause();v.muted=true;return}if(!v.paused&&!v.ended)r=true});return r}
 setInterval(function(){
  if(lockWord||anyPlaying()||document.hidden||Date.now()<manualUntil)return;
  if(!document.querySelector('[data-fcv]'))return;
