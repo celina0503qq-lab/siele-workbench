@@ -5129,7 +5129,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.15-20261215161207';
+window.swVer = 'v101.16-20261215163606';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20399,10 +20399,10 @@ function renderRefine(){
     levels.map(l => `<button type="button" class="rd-lvl ${currentRefineLevel===l?'on':''}" data-lvl="${l}" onclick="selectRefineLevel('${l}')">${l}</button>`).join('') +
     '</div>';
 
-  /* v99.9：Word/html 下载入口仅登录可见可点；游客（含已解锁期）只见登录提示，无直链进 DOM */
+  /* Word/html 走云桶 refine-docs/ 签名取链（登录才可签）；游客只见登录提示，无直链进 DOM */
   const actions = _rfHasSession() ? `<div class="refine-actions">
-    <a class="btn ol" href="articles/${currentRefineDate}.docx" download="外刊精炼-${currentRefineDate}.docx" target="_blank" rel="noopener noreferrer">📥 下载今日 Word</a>
-    <a class="btn ol" href="articles/${currentRefineDate}.html" target="_blank" rel="noopener noreferrer">🗂️ 打开独立页（备用）</a>
+    <button type="button" class="btn ol" onclick="_refineDocOpen('${currentRefineDate}','docx',this)">📥 下载今日 Word</button>
+    <button type="button" class="btn ol" onclick="_refineDocOpen('${currentRefineDate}','html',this)">🗂️ 打开独立页（备用）</button>
   </div>` : `<div class="refine-actions"><button type="button" class="btn ol" onclick="window._guestGoLogin&&window._guestGoLogin()">🔒 登录后可下载 Word / 打开独立页</button></div>`;
 
   if(guestCatalogOnly){
@@ -23978,6 +23978,76 @@ window.__qbankApplyBundle = function(b, low){
     return true;
   }catch(e){ return false; }
 };
+
+/* 外刊 Word/独立页签名取链：refine-docs/<date>.docx|html，登录才可签；
+   签名失败只提示重试，绝不回落仓内直链（媒体防护令）。 */
+window._refineDocOpen = function(date, ext, btn){
+  if(!window.__mediaSign || window.__mediaSign.isDisabled()){
+    if(typeof showToast === 'function') showToast('下载通道暂不可用，请稍后重试');
+    return;
+  }
+  var fid = window.__mediaSign.fileHead + 'refine-docs/' + date + '.' + ext;
+  var oldText = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '取链中…'; }
+  window.__mediaSign.sign([fid]).then(function(urls){
+    var url = urls && urls[fid];
+    if(!url) throw new Error('SIGN_EMPTY');
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    if(ext === 'docx') a.download = '外刊精炼-' + date + '.docx';
+    document.body.appendChild(a); a.click(); a.remove();
+  }).catch(function(){
+    if(typeof showToast === 'function') showToast('取链失败，请重试');
+  }).then(function(){
+    if(btn){ btn.disabled = false; btn.textContent = oldText; }
+  });
+};
+/* ===== 云包第二批（2026-12-15）：清单问询 + CDN 直下 =====
+   开页先 getBundleManifest 一次问询（全部包 updatedAt/大小/签名URL/五数计数），
+   只拉变更包；有签名 URL 走 fetch CDN 直下（享 HTTP 缓存+gzip），无 URL 回落云函数内联；
+   清单失败（函数未部署/弱网）整批回落旧 10 路问询，行为与现行版一致。 */
+window.__bundleManifest = null;
+window._wbBundleManifestFetch = function(){
+  if(window.__bundleManifestPromise) return window.__bundleManifestPromise;
+  if(typeof window._deleCloudCall !== 'function') return Promise.resolve(null);
+  window.__bundleManifestPromise = window._deleCloudCall('getBundleManifest', {__bg:1}).then(function(resp){
+    if(!resp || !resp.ok || !resp.manifest) return null;
+    window.__bundleManifest = resp.manifest;
+    try{
+      var c = resp.manifest.counts;
+      if(c && window._wbLandingStatsApply) window._wbLandingStatsApply(c);
+    }catch(e){}
+    return resp.manifest;
+  }).catch(function(){ return null; });
+  return window.__bundleManifestPromise;
+};
+/* 单包取数：清单给了签名 URL 先 CDN 直下，失败/无 URL 回落云函数内联通道 */
+window._wbBundleFetchOne = function(action, key, cur, entry){
+  var viaCloud = function(){
+    return window._deleCloudCall(action, {key:key, __bg:1, knownUpdatedAt:(cur && cur.updatedAt) || ''});
+  };
+  if(entry && entry.url && typeof fetch === 'function'){
+    return fetch(entry.url, {credentials:'omit'}).then(function(r){
+      if(!r.ok) throw new Error('cdn '+r.status);
+      return r.text();
+    }).then(function(txt){
+      if(!txt) throw new Error('cdn empty');
+      return {ok:true, data:txt, updatedAt:entry.updatedAt || '', via:'cdn'};
+    }).catch(function(){ return viaCloud(); });
+  }
+  return viaCloud();
+};
+/* 清单过滤：清单在手时只留变更/无缓存的包，未变更零调用 */
+window._wbBundleChangedKeys = function(keys, prefix, manifest){
+  if(!manifest || !manifest.bundles) return keys;
+  return keys.filter(function(key){
+    var e = manifest.bundles[key];
+    if(!e) return true;
+    var cur = null;
+    try{ cur = window.__bundleStore.peekEntry(prefix + key); }catch(err){}
+    return !(cur && cur.updatedAt && e.updatedAt && String(cur.updatedAt) === String(e.updatedAt));
+  });
+};
 window._wbBundleRefresh = function(){
   try{
     if(typeof window._deleCloudCall !== 'function') return;
@@ -23985,11 +24055,12 @@ window._wbBundleRefresh = function(){
       /* 游客分支（2026-11-22 函数批配套）：无会话且游客模式激活时走 getGuestBundle 公开读，
          带 knownUpdatedAt 让服务端未变更校验（不计次）；游客缓存独立 key，不与登录缓存混存。 */
       if(!window.__guestActive) return;
-      (window.__bundleBgKeys ? window.__bundleBgKeys(['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']) : ['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']).forEach(function(key){
+      window._wbBundleManifestFetch().then(function(manifest){
+      window._wbBundleChangedKeys((window.__bundleBgKeys ? window.__bundleBgKeys(['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']) : ['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']), 'siele_guest_bundle_v1_', manifest).forEach(function(key){
         var lsKey = 'siele_guest_bundle_v1_' + key;
         var cur = null;
         try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
-        window._deleCloudCall('getGuestBundle', {key: key, __bg: 1, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+        window._wbBundleFetchOne('getGuestBundle', key, cur, manifest && manifest.bundles && manifest.bundles[key]).then(function(resp){
           try{
             if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
             if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
@@ -24019,13 +24090,15 @@ window._wbBundleRefresh = function(){
           }catch(e){}
         }).catch(function(){});
       });
+      });
       return;
     }
-    (window.__bundleBgKeys ? window.__bundleBgKeys(['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']) : ['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']).forEach(function(key){
+    window._wbBundleManifestFetch().then(function(manifest){
+    window._wbBundleChangedKeys((window.__bundleBgKeys ? window.__bundleBgKeys(['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']) : ['grammar','grammar_quiz_map','vocab_a1','vocab_a2','vocab_b1','vocab_b2','qbank_a1','qbank_a2','qbank_b1','qbank_b2']), 'siele_bundle_v1_', manifest).forEach(function(key){
       var lsKey = 'siele_bundle_v1_' + key;
       var cur = null;
       try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
-      window._deleCloudCall('getDataBundle', {key: key, __bg: 1, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+      window._wbBundleFetchOne('getDataBundle', key, cur, manifest && manifest.bundles && manifest.bundles[key]).then(function(resp){
         try{
           if(!resp || !resp.ok || typeof resp.data !== 'string' || !resp.data) return;
           if(cur && cur.updatedAt && resp.updatedAt && String(cur.updatedAt) === String(resp.updatedAt)) return;
@@ -24054,6 +24127,7 @@ window._wbBundleRefresh = function(){
           }
         }catch(e){}
       }).catch(function(){});
+    });
     });
   }catch(e){}
 };
@@ -27854,7 +27928,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.15-20261215161207" defer></script>
+<script src="./refine_data.js?v=v101.16-20261215163606" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -28367,11 +28441,11 @@ window._wbInsertLanding = function(){
     '</div>'+
   '</div></div>'+
   '<div class="stats"><div class="in">'+
-    '<div class="stat"><b data-ln-count="5523">5,523</b><span>分级词汇</span></div>'+
-    '<div class="stat"><b data-ln-count="6000">6,000</b><span>分级题库</span></div>'+
-    '<div class="stat"><b data-ln-count="316">316</b><span>口语练习题</span></div>'+
-    '<div class="stat"><b data-ln-count="111">111</b><span>语法点</span></div>'+
-    '<div class="stat"><b data-ln-count="32" data-ln-suffix=" 期">32 期</b><span>外刊已更新</span></div>'+
+    '<div class="stat"><b data-ln-key="vocab" data-ln-count="5523">5,523</b><span>分级词汇</span></div>'+
+    '<div class="stat"><b data-ln-key="qbank" data-ln-count="6000">6,000</b><span>分级题库</span></div>'+
+    '<div class="stat"><b data-ln-key="oral" data-ln-count="316">316</b><span>口语练习题</span></div>'+
+    '<div class="stat"><b data-ln-key="grammar" data-ln-count="111">111</b><span>语法点</span></div>'+
+    '<div class="stat"><b data-ln-key="refine" data-ln-count="32" data-ln-suffix=" 期">32 期</b><span>外刊已更新</span></div>'+
     '<div class="stat"><b>∞</b><span>云同步</span></div>'+
   '</div></div>'+
   '<div class="sec" id="ln-feats"><div class="ln-wrap">'+
@@ -28521,6 +28595,7 @@ window._wbInsertLanding = function(){
     show(0);
   })();
   /* UI 预览一：数据条滚动计数初始化 */
+  try{ if(window._wbLandingStatsLive) window._wbLandingStatsLive(); }catch(e){}
   try{ if(window._wbLandingStatsInit) window._wbLandingStatsInit(); }catch(e){}
   /* 六幕轮播初始化（借鉴预览二改 2026-12-05） */
   try{ if(window._wbLandingActsInit) window._wbLandingActsInit(); }catch(e){}
@@ -28553,6 +28628,60 @@ window._wbLandingPronTry = function(){
   try{ _wbLandingToLogin(); }catch(e){}
 };
 /* UI 预览一：数据条滚动计数——进入视口触发、只跑一次、尊重 prefers-reduced-motion */
+
+/* 未登录五数实时填充：模板数字只作回落值，不再是唯一真相。
+   现有游客可读源：外刊=refine_index 云包（refine_data.js 游客通道已在拉，
+   先读本地缓存秒填、索引到货再校正）；词汇=__VOCAB_COUNTS 单一出处求和。
+   题库/口语/语法全量计数无游客清单接口（云包第二批 getBundleManifest），
+   接口到货后调 _wbLandingStatsApply({qbank,oral,grammar,...}) 一次填齐；
+   任一源失败静默保留回落值，不出错误提示、不阻塞落地页。 */
+window._wbLandingStatsApply = function(vals){
+  try{
+    if(!vals) return;
+    Object.keys(vals).forEach(function(k){
+      var v = parseInt(vals[k], 10);
+      if(!(v > 0)) return;
+      document.querySelectorAll('b[data-ln-key="' + k + '"]').forEach(function(b){
+        b.setAttribute('data-ln-count', String(v));
+        if(window._wbLandingStatsDone || !b.hasAttribute('data-ln-count') || b.closest('.wb-brand-stats')){
+          var suf = b.getAttribute('data-ln-suffix') || '';
+          b.textContent = (v >= 1000 ? v.toLocaleString('en-US') : String(v)) + suf;
+        }
+      });
+    });
+  }catch(e){}
+};
+window._wbLandingStatsLive = function(){
+  try{
+    var vc = window.__VOCAB_COUNTS;
+    if(vc) window._wbLandingStatsApply({vocab: (vc.A1||0)+(vc.A2||0)+(vc.B1||0)+(vc.B2||0)});
+  }catch(e){}
+  try{
+    var c = JSON.parse(localStorage.getItem('swa_refine_bundle_cache_v2') || '{}');
+    if(c.refine_index && c.refine_index.data){
+      var idx = JSON.parse(c.refine_index.data);
+      if(idx && Array.isArray(idx.issues) && idx.issues.length)
+        window._wbLandingStatsApply({refine: idx.issues.length});
+    }
+  }catch(e){}
+  var tries = 0;
+  (function waitIndex(){
+    try{
+      if(window.__REFINE_INDEX_READY__ && typeof window.__REFINE_INDEX_READY__.then === 'function'){
+        window.__REFINE_INDEX_READY__.then(function(packs){
+          var n = packs ? Object.keys(packs).length : 0;
+          if(n > 0) window._wbLandingStatsApply({refine: n});
+        }).catch(function(){});
+        return;
+      }
+    }catch(e){}
+    if(++tries < 40) setTimeout(waitIndex, 250);
+  })();
+  try{
+    if(window.__LANDING_MANIFEST) window._wbLandingStatsApply(window.__LANDING_MANIFEST);
+    try{ if(window._wbBundleManifestFetch) window._wbBundleManifestFetch(); }catch(e){}
+  }catch(e){}
+};
 window._wbLandingStatsDone = false;
 window._wbLandingStatsInit = function(){
   try{
@@ -28850,7 +28979,7 @@ function showLoginOverlay(){
   ov.className='wb-login-overlay';
   ov.innerHTML='<div class="wb-login-card">'+
     '<button type="button" class="wb-login-close" id="wbLoginClose" aria-label="关闭，返回落地页">&times;</button>'+
-    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>5,523</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>32 期</b><span>外刊已更新</span></div></div></div>'+
+    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b data-ln-key="vocab">5,523</b><span>分级词汇</span></div><div><b data-ln-key="qbank">6,000</b><span>分级题库</span></div><div><b data-ln-key="refine" data-ln-suffix=" 期">32 期</b><span>外刊已更新</span></div></div></div>'+
     '<div class="wb-login-main">'+
     '<div style="width:56px;height:56px;border-radius:50%;background:#c0392b;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:28px;margin:0 auto 12px">&Ntilde;</div>'+
     '<h1>Ánimo · Academia de Español</h1><div class="wb-brand-cn">西班牙语学苑</div>'+
