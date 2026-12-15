@@ -1,4 +1,4 @@
-/* refine_data.js — 云端版（v99.9，替代仓内索引直载版；旧索引改名 refine_data.legacy.js 仅作过渡回落）
+/* refine_data.js — 云端版（v101.14 外刊音频 manifest v5 接入：缓存键升 v2 强制重拉清单与单期包；原 v99.9，替代仓内索引直载版；旧索引改名 refine_data.legacy.js 仅作过渡回落）
  * 期目索引与单期数据改走 content_bundles 云包：
  *   refine_index（期目）/ refine_YYYY_MM_DD（单期）/ refine_tts_manifest（音频清单）
  * 登录 getDataBundle、游客 getGuestBundle，均带 knownUpdatedAt：
@@ -11,7 +11,7 @@
  */
 (function(){
   'use strict';
-  var LS='swa_refine_bundle_cache_v1';
+  var LS='swa_refine_bundle_cache_v2';
   window.__REFINE_CLOUD_FALLBACK = true;
   function cache(){ try{return JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){return {};} }
   function saveCache(c){ try{localStorage.setItem(LS,JSON.stringify(c));}catch(e){} }
