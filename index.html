@@ -4837,7 +4837,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.9-20261215082754';
+window.swVer = 'v101.10-20261215082959';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -34126,6 +34126,185 @@ function z4QuickHtml(){
     +'<button class="z4fill-entry" onclick="__z4Tab(\'essays\')"><b>📝 作文范文</b><small>议论文 / 应用文范文与模板，待上架。</small></button>'
     +'</div></div>';
 }
+
+/* ---------- 备考节奏 + 成绩记录（真数据版 v101.10）----------
+   数据源：ST.zhuan4 papers/modules/book/errors + 本机试看 swa_z4_trial_v1。
+   节奏只给「下一步」判断与依据，不复述快捷入口；无任何真实记录时游客不占位。 */
+function z4Num(x){var n=Number(x);return isFinite(n)?n:0;}
+function z4SecName(id){
+  if(id==='dictado')return '听写';
+  if(/^escucha/.test(id))return '听力';
+  if(/^gramatica/.test(id))return '语法';
+  if(/^lexico/.test(id))return '完形';
+  if(/^lectura/.test(id))return '阅读';
+  if(/^tr-/.test(id))return '翻译';
+  return id;
+}
+function z4ModName(year,mod){
+  var c=Z4_YEARS[String(year)],m=c&&(c.mods||[]).filter(function(x){return x.id===mod;})[0];
+  return m?m.name:mod;
+}
+function z4Records(){
+  var z=z4st(),rows=[],fulls=[],mods={},drafts=[];
+  Object.keys(z.papers||{}).forEach(function(y){
+    var p=z.papers[y]||{},cfg=Z4_YEARS[y]||{};
+    (p.attempts||[]).forEach(function(a){
+      if(!a||!a.ts)return;
+      var max=z4Num(cfg.totalMax)||100;
+      var r={kind:'full',year:y,label:y+' 整卷',ts:a.ts,got:z4Num(a.total),max:max,
+        pct:pct(z4Num(a.total),max),answered:a.answered,totalQ:a.totalQ,wrong:a.wrong,secs:a.secs};
+      rows.push(r);fulls.push(r);
+    });
+    if(p.draft&&answeredCount(p.draft))drafts.push({label:y+' 整卷',n:answeredCount(p.draft),
+      ts:p.draft.updatedAt||p.draft.startedAt||0});
+  });
+  Object.keys(z.modules||{}).forEach(function(k){
+    var m=z.modules[k]||{},mm=/^(\d{4}):(.+)$/.exec(k);
+    var year=mm?mm[1]:'2019',mod=mm?mm[2]:k,cfg=Z4_YEARS[year]||{};
+    var at=(m.attempts||[]).filter(function(a){return a&&a.ts;});
+    if(at.length){
+      var last=at[at.length-1];
+      var got=z4Num(last.autoMax)>0?z4Num(last.auto):z4Num(last.total);
+      var max=z4Num(last.autoMax)>0?z4Num(last.autoMax):(z4Num(cfg.selfMax)||z4Num(last.total));
+      mods[k]={year:year,mod:mod,name:z4ModName(year,mod),count:at.length,last:last,
+        got:got,max:max,pct:pct(got,max)};
+    }
+    at.forEach(function(a){
+      var g=z4Num(a.autoMax)>0?z4Num(a.auto):z4Num(a.total);
+      var mx=z4Num(a.autoMax)>0?z4Num(a.autoMax):(z4Num(cfg.selfMax)||g);
+      rows.push({kind:'module',year:year,label:year+' '+z4ModName(year,mod),ts:a.ts,got:g,max:mx,
+        pct:pct(g,mx),answered:a.answered,totalQ:a.totalQ,wrong:a.wrong,
+        dict:z4Num(a.dictScore),self:z4Num(a.selfScore)});
+    });
+    if(m.draft&&answeredCount(m.draft))drafts.push({label:year+' '+z4ModName(year,mod),
+      n:answeredCount(m.draft),ts:m.draft.updatedAt||m.draft.startedAt||0});
+  });
+  var trial=null;try{trial=z4TrialStore();}catch(e){}
+  if(trial&&trial.lastAttempt&&trial.lastAttempt.ts){
+    var ta=trial.lastAttempt;
+    rows.push({kind:'trial',year:'2019',label:'2019 试看阅读',ts:ta.ts,got:z4Num(ta.auto),
+      max:z4Num(ta.autoMax)||10,pct:pct(z4Num(ta.auto),z4Num(ta.autoMax)||10),
+      answered:ta.answered,totalQ:ta.totalQ,wrong:ta.wrong});
+  }
+  if(trial&&trial.draft&&answeredCount(trial.draft))
+    drafts.push({label:'2019 试看阅读',n:answeredCount(trial.draft),
+      ts:trial.draft.updatedAt||trial.draft.startedAt||0});
+  rows.sort(function(a,b){return b.ts-a.ts;});
+  fulls.sort(function(a,b){return a.ts-b.ts;});
+  drafts.sort(function(a,b){return b.ts-a.ts;});
+  var bookN=0;try{bookN=z4BookList().length;}catch(e){}
+  var errN=Object.keys(z.errors||{}).filter(function(k){
+    var e=z.errors[k]||{};return z4Num(e.wrong)>z4Num(e.right);}).length;
+  return {rows:rows,fulls:fulls,mods:mods,drafts:drafts,bookN:bookN,errN:errN,
+    trial:(trial&&trial.lastAttempt&&trial.lastAttempt.ts)?trial.lastAttempt:null};
+}
+function z4DaysAgo(ts){return Math.floor((Date.now()-ts)/86400000);}
+function z4RhythmHtml(rec){
+  var guest=!logged();
+  var has=rec.rows.length||rec.drafts.length||rec.bookN||rec.errN;
+  if(!has){
+    if(guest)return '';
+    return '<div class="z4card"><h3><span class="z4ico">🧭</span>备考节奏</h3>'
+      +'<p class="z4muted">还没有专四记录。先做一套整卷摸底，之后这里会按你的成绩、草稿和生词给出下一步。</p></div>';
+  }
+  var next='',why='';
+  var modList=Object.keys(rec.mods).map(function(k){return rec.mods[k];})
+    .sort(function(a,b){return a.pct-b.pct;});
+  var lastFull=rec.fulls[rec.fulls.length-1],prevFull=rec.fulls[rec.fulls.length-2];
+  var lastRow=rec.rows[0];
+  if(rec.drafts.length){
+    var d=rec.drafts[0];
+    next='先续上「'+esc(d.label)+'」草稿（已答 '+d.n+' 题），交卷出分再定下一步。';
+    why='草稿停在 '+(d.ts?new Date(d.ts).toLocaleDateString():'本机')+'，先收尾比新开一套更划算。';
+  }else if(guest&&rec.trial&&!rec.fulls.length&&!modList.length){
+    var tp=pct(z4Num(rec.trial.auto),z4Num(rec.trial.autoMax)||10);
+    next=tp>=60?'试看阅读已过六成，下一步值得整卷摸底看全科短板。'
+      :'试看阅读还没到六成，先把这次错题解析看透、生词收好，再做整卷。';
+    why='依据：试看 '+fmt(z4Num(rec.trial.auto))+'/'+fmt(z4Num(rec.trial.autoMax)||10)
+      +' 分（'+tp+'%）'+(rec.bookN?'，生词本已收 '+rec.bookN+' 词':'')+'。';
+  }else if(lastRow&&z4DaysAgo(lastRow.ts)>=7){
+    next='隔了 '+z4DaysAgo(lastRow.ts)+' 天没练，先做一个分模块热身找回手感，再排整卷。';
+    why='上次记录是 '+new Date(lastRow.ts).toLocaleDateString()+' 的「'+esc(lastRow.label)
+      +'」'+fmt(lastRow.got)+'/'+fmt(lastRow.max)+' 分。';
+  }else if(modList.length&&modList[0].pct<60){
+    var w=modList[0];
+    next='先补「'+esc(w.name)+'」：上次只有 '+w.pct+'%，重做该模块并看错题解析，别急着连刷整卷。';
+    why='依据：'+esc(w.year)+' '+esc(w.name)+' 上次 '+fmt(w.got)+'/'+fmt(w.max)
+      +' 分（已做 '+w.count+' 次），是各模块里最低的。';
+  }else if(lastFull&&z4DaysAgo(lastFull.ts)>=14&&modList.length){
+    next='分模块已练过，距上次整卷 '+z4DaysAgo(lastFull.ts)+' 天，该再做一套整卷检验补弱效果。';
+    why='上次整卷 '+fmt(lastFull.got)+'/'+fmt(lastFull.max)+' 分（'
+      +new Date(lastFull.ts).toLocaleDateString()+'）。';
+  }else if(lastFull&&prevFull){
+    var diff=Math.round((lastFull.got-prevFull.got)*10)/10;
+    next=diff>=0?'整卷在往上走，保持这个节奏：分模块补弱项，隔几天再整卷验证。'
+      :'整卷比上次回落，先定位回落的章节补一轮，再做整卷。';
+    why='最近两次整卷 '+fmt(prevFull.got)+' → '+fmt(lastFull.got)+' 分（'
+      +(diff>=0?'+':'')+fmt(diff)+'）。';
+  }else if(lastFull){
+    var weak=Object.keys(lastFull.secs||{}).map(function(id){
+        var v=lastFull.secs[id]||[];return {name:z4SecName(id),pct:pct(z4Num(v[0]),z4Num(v[1]))};})
+      .filter(function(x){return x.pct>=0;}).sort(function(a,b){return a.pct-b.pct;})[0];
+    next=weak&&weak.pct<60?'整卷摸底已完成，先补最弱的「'+esc(weak.name)+'」（'+weak.pct+'%）。'
+      :'整卷摸底已完成，各章较均衡，接下来分模块轮练保持手感。';
+    why='依据：'+esc(lastFull.year)+' 整卷 '+fmt(lastFull.got)+'/'+fmt(lastFull.max)+' 分'
+      +(weak?'，最弱章 '+esc(weak.name)+' '+weak.pct+'%':'')+'。';
+  }else if(modList.length){
+    var doneNames=modList.map(function(m){return m.name;});
+    var todo=z4Mods().filter(function(m){return doneNames.indexOf(m.name)<0;});
+    next=todo.length?'已练 '+modList.length+' 个模块，还没碰「'+esc(todo[0].name)+'」，下一步补上它。'
+      :'五个模块都练过了，下一步做整卷看综合分。';
+    why='模块最佳一档：'+esc(modList[modList.length-1].name)+' '
+      +modList[modList.length-1].pct+'%。';
+  }else{
+    next='生词已收 '+rec.bookN+' 词，先翻卡复习一轮，再做题检验。';
+    why='目前只有生词记录，还没有交卷成绩。';
+  }
+  var chips=[];
+  if(rec.fulls.length)chips.push('整卷 '+rec.fulls.length+' 次 · 最佳 '
+    +fmt(Math.max.apply(null,rec.fulls.map(function(f){return f.got;})))+' 分');
+  if(modList.length)chips.push('模块已练 '+modList.length+' 个');
+  if(rec.trial)chips.push('试看 '+fmt(z4Num(rec.trial.auto))+'/'
+    +fmt(z4Num(rec.trial.autoMax)||10)+' 分');
+  if(rec.bookN)chips.push('生词 '+rec.bookN+' 词');
+  if(rec.errN)chips.push('待攻错题 '+rec.errN+' 道');
+  return '<div class="z4card"><h3><span class="z4ico">🧭</span>备考节奏</h3>'
+    +'<p class="z4muted"><b>下一步：</b>'+next+'</p>'
+    +(why?'<p class="z4muted">'+why+'</p>':'')
+    +(chips.length?'<p class="z4muted">'+chips.map(function(c){
+        return '<span class="z4tag grey">'+esc(c)+'</span>';}).join(' ')+'</p>':'')
+    +'</div>';
+}
+function z4RecordsHtml(rec){
+  var guest=!logged();
+  if(!rec.rows.length){
+    if(guest)return '';
+    return '<div class="z4card"><h3><span class="z4ico">📈</span>成绩记录</h3>'
+      +'<p class="z4muted">暂无成绩。整卷、分模块交卷后，这里按时间列出每次得分。</p></div>';
+  }
+  var nF=rec.rows.filter(function(r){return r.kind==='full';}).length;
+  var nM=rec.rows.filter(function(r){return r.kind==='module';}).length;
+  var nT=rec.rows.filter(function(r){return r.kind==='trial';}).length;
+  var parts=[];
+  if(nF)parts.push('整卷 '+nF+' 次');
+  if(nM)parts.push('模块 '+nM+' 次');
+  if(nT)parts.push('试看 '+nT+' 次');
+  var list=rec.rows.slice(0,12).map(function(r){
+    return '<div class="z4paper"><b>'+esc(r.label)+'</b>'
+      +'<span class="z4tag'+(r.pct>=60?' grn':'')+'">'+fmt(r.got)+' / '+fmt(r.max)+' 分 · '+r.pct+'%</span>'
+      +(r.dict?'<span class="z4tag grey">含听写 '+fmt(r.dict)+'</span>':'')
+      +(r.self?'<span class="z4tag grey">含翻译 '+fmt(r.self)+'</span>':'')
+      +(r.answered!=null&&r.totalQ?'<span class="z4tag grey">完成 '+r.answered+'/'+r.totalQ+'</span>':'')
+      +(r.wrong?'<span class="z4tag grey">错 '+r.wrong+'</span>':'')
+      +'<span class="sp"></span><span class="z4muted">'
+      +new Date(r.ts).toLocaleDateString()+'</span></div>';
+  }).join('');
+  return '<div class="z4card z4history"><h3><span class="z4ico">📈</span>成绩记录 '
+    +'<span class="z4tag grey">'+parts.join(' · ')+'</span></h3>'
+    +'<div class="z4history-list" tabindex="0" aria-label="成绩记录列表，可上下滑动">'+list+'</div>'
+    +(rec.rows.length>12?'<p class="z4muted">只列最近 12 条，共 '+rec.rows.length+' 条。</p>':'')
+    +'</div>';
+}
 function z4PapersHtml(){
   var at=attempts(),last=at[at.length-1],dr=draftOf('full');
   var years=['2024','2023','2021','2018'];
@@ -34137,16 +34316,9 @@ function z4PapersHtml(){
     +'<button class="z4btn" '+(ready?'onclick="__z4Start(\'full\')"':'onclick="__z4GoLogin()"')+'>'+(ready?(dr?'继续整卷':(last?'再做整卷':'开始整卷')):'登录后做整卷')+'</button>'
     +((dr||last)?' <button class="z4btn ghost" '+(ready?'onclick="__z4Redo(\'full\')"':'disabled')+'>重做整卷（清草稿）</button>':'')
     +'</div>';
-  var best=at.length?Math.max.apply(null,at.map(function(a){return a.total||0;})):0;
-  var weak=last?weakSecs(last.secs).slice(0,3):[];
-  var hist=last?'<div class="z4card"><h3><span class="z4ico">📈</span>成绩记录 <span class="z4tag grey">已做 '+at.length+' 次</span></h3>'
-    +'<p class="z4muted">上次 <b>'+fmt(last.total)+' / '+z4cfg().totalMax+' 分</b> · 最佳 <b>'+fmt(best)+' / '+z4cfg().totalMax+' 分</b>'+(last.answered!=null?' · 完成 '+last.answered+'/'+last.totalQ+' 题':'')+'</p>'
-    +(weak.length?'<p class="z4muted"><b>上次弱项：</b>'+weak.map(function(w){return esc(w.title.replace(/^PRUEBA \d+ /,''))+' '+w.pct+'%';}).join(' · ')+'</p>':'')
-    +at.slice(-5).reverse().map(function(a){return '<div class="z4paper"><b>'+fmt(a.total)+' / '+z4cfg().totalMax+' 分</b><span class="z4tag">自动 '+fmt(a.auto)+'/'+fmt(a.autoMax)+'</span><span class="z4tag grey">自评 '+fmt(a.selfScore)+'/'+z4cfg().selfMax+'</span>'+(a.answered!=null?'<span class="z4tag grey">完成 '+a.answered+'/'+a.totalQ+'</span>':'')+'<span class="sp"></span><span class="z4muted">'+new Date(a.ts).toLocaleDateString()+'</span></div>';}).join('')
-    +'<p class="z4muted">整卷可反复重做，每次成绩与各章完成度都留记录；错题已进错题集。</p></div>'
-    :(logged()?'<div class="z4card"><h3><span class="z4ico">📈</span>最近成绩</h3><p class="z4muted">做完第一套整卷后，这里显示总分与各模块得分。</p></div>':'');
-  return '<div class="z4grid"><div class="z4col z4col-left">'+main+gateHtml()+z4QuickHtml()+'</div>'
-    +'<div class="z4col z4col-right">'+hist+z4ScoreCardHtml()
+  var rec=z4Records();
+  return '<div class="z4grid"><div class="z4col z4col-left">'+main+gateHtml()+z4RhythmHtml(rec)+z4QuickHtml()+'</div>'
+    +'<div class="z4col z4col-right">'+z4RecordsHtml(rec)+z4ScoreCardHtml()
     +'<div class="z4card z4history"><h3><span class="z4ico">🗂️</span>历年套卷 <span class="z4tag grey">上下滑动看更多</span></h3><div class="z4history-list" tabindex="0" aria-label="历年套卷列表，可上下滑动">'
     +[2025,2019].map(function(y){return '<div class="z4paper"><b>'+y+' 年卷</b>'+(Z4_YEAR===y?'':'<button class="z4secbtn" onclick="__z4Year('+y+')">切换</button>')+'<span class="sp"></span><span class="z4muted">'+Z4_YEARS[String(y)].qcount+' 题＋翻译＋听写</span></div>';}).join('')
     +years.map(function(y){return '<div class="z4paper"><b>'+y+' 年卷</b><span class="sp"></span><span class="z4muted">待上架</span></div>';}).join('')
