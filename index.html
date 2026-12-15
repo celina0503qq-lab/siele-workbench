@@ -38122,5 +38122,87 @@ body[data-page="vocab"] #main .vocab-legend{margin-top:7px!important;padding-top
 /* v101.17 专四粉晕清：背景回暖橙体系 */
 body[data-page="zhuan4"]{--accent2:#C2410C!important;--tint:#FFF1E4!important;background-image:radial-gradient(900px 480px at 85% -10%,rgba(194,65,12,.14),transparent 60%),radial-gradient(820px 520px at -10% 8%,rgba(248,113,72,.12),transparent 60%),linear-gradient(160deg,#FFFBF5,#FFF7ED)!important}
 </style>
+
+<script>
+/* v101.17 单词视频轮播：自动切换+触摸滑动+词联动停靠+点目录跳片段+重头按钮 */
+(function(){
+var HOST='https://7369-siele-prod-d2g15w3ug65796f47-1462979427.tcb.qcloud.la/vocab-videos/';
+var LIST=[
+ {title:'西班牙人的一天',src:HOST+'pilot-01.mp4',poster:HOST+'pilot-01-poster.jpg',dur:58,chapters:[{t:3.96,w:'madrugar',z:'起早 · 清晨场景造句'},{t:15.52,w:'merendar',z:'吃下午点心 · 咖啡馆场景'},{t:38.08,w:'la sobremesa',z:'饭后围桌闲谈 · 文化词'}]},
+ {title:'清晨日常',src:HOST+'theme01-qingchen-v4.mp4',poster:HOST+'theme01-qingchen-v4-poster.jpg',dur:32,chapters:[{t:0,w:'madrugar',z:'早起'},{t:8.2,w:'despertarse',z:'醒来'},{t:15.3,w:'bostezar',z:'打哈欠'},{t:22.9,w:'desayunar',z:'吃早餐'}]}
+];
+var cur=0, lockWord='';
+function fmt(x){x=Math.max(0,Math.floor(x||0));return Math.floor(x/60)+':'+('0'+(x%60)).slice(-2)}
+function apply(idx,seekT,autoplay){
+ cur=((idx%LIST.length)+LIST.length)%LIST.length;
+ var item=LIST[cur]; window.FCV_CHAPTERS=item.chapters; FCV_CHAPTERS=item.chapters;
+ document.querySelectorAll('[data-fcv]').forEach(function(box){
+  var v=box.querySelector('.fcv-video'); if(!v)return;
+  var wasPlaying=!v.paused&&!v.ended;
+  v.pause(); v.poster=item.poster; v.dataset.src=item.src; v.removeAttribute('src'); v.load();
+  var cover=box.querySelector('.fcv-cover'); if(cover)cover.hidden=true;
+  var replay=box.querySelector('.fcv-replay'); if(replay)replay.hidden=true;
+  var time=box.querySelector('.fcv-time'); if(time)time.textContent='0:00 / '+fmt(item.dur);
+  var sec=box.closest('.fc-video-slot');
+  if(sec){
+   var h=sec.querySelector('.fc-video-h'); if(h)h.firstChild.textContent='单词讲解 · '+item.title+' ';
+   var list=sec.querySelector('.fc-video-list');
+   if(list)list.innerHTML='<div class="fc-video-list-h">讲解目录（'+(cur+1)+'/'+LIST.length+' · 可滑动切换）</div>'+item.chapters.map(function(c,i){return '<button type="button" class="fc-video-item" data-chapter="'+i+'"><span class="w">'+c.w+'</span><span class="z">'+c.z+'</span><span class="d">'+fmt(c.t)+'</span></button>'}).join('');
+  }
+  if(seekT!=null){
+   var doSeek=function(){try{v.currentTime=seekT}catch(e){} if(autoplay){if(cover)cover.hidden=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}};
+   if(v.readyState>=1)doSeek(); else v.addEventListener('loadedmetadata',function h(){v.removeEventListener('loadedmetadata',h);doSeek()});
+   v.src=item.src; v.load();
+  }else if(autoplay||wasPlaying){
+   v.src=item.src; if(cover)cover.hidden=true; var pr2=v.play(); if(pr2&&pr2.catch)pr2.catch(function(){});
+  }
+ });
+}
+function anyPlaying(){var r=false;document.querySelectorAll('.fcv-video').forEach(function(v){if(!v.paused&&!v.ended)r=true});return r}
+setInterval(function(){
+ if(lockWord||anyPlaying()||document.hidden)return;
+ if(!document.querySelector('[data-fcv]'))return;
+ apply(cur+1);
+},6000);
+document.addEventListener('ended',function(e){
+ if(e.target&&e.target.classList&&e.target.classList.contains('fcv-video')&&!lockWord)apply(cur+1,0,true);
+},true);
+/* 触摸滑动切换 + 重头按钮 */
+var tx=null,ty=null;
+document.addEventListener('touchstart',function(e){
+ var f=e.target.closest&&e.target.closest('.fcv-frame'); if(!f){tx=null;return}
+ tx=e.touches[0].clientX; ty=e.touches[0].clientY;
+},{passive:true});
+document.addEventListener('touchend',function(e){
+ if(tx==null)return;
+ var dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty; tx=null;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){lockWord='';apply(cur+(dx<0?1:-1),0,anyPlaying())}
+},{passive:true});
+setInterval(function(){
+ document.querySelectorAll('[data-fcv]').forEach(function(box){
+  if(box._fcvRestart)return; box._fcvRestart=true;
+  var bar=box.querySelector('.fcv-bar'); if(!bar)return;
+  var b=document.createElement('button'); b.type='button'; b.className='fcv-btn'; b.textContent='↺'; b.title='重头开始'; b.setAttribute('aria-label','重头开始');
+  b.addEventListener('click',function(){var v=box.querySelector('.fcv-video');if(!v)return;if(!v.getAttribute('src'))v.src=v.dataset.src;try{v.currentTime=0}catch(e){}var c=box.querySelector('.fcv-cover');if(c)c.hidden=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})});
+  bar.insertBefore(b,bar.firstChild);
+ });
+},800);
+/* 词联动：当前页（视频区外）出现章节词 -> 停靠该视频并定位片段，暂停轮播 */
+setInterval(function(){
+ var main=document.getElementById('main'); if(!main||!document.querySelector('[data-fcv]'))return;
+ var clone=main.cloneNode(true);
+ clone.querySelectorAll('.fc-video-slot').forEach(function(n){n.remove()});
+ var text=' '+(clone.textContent||'').toLowerCase()+' ';
+ for(var i=0;i<LIST.length;i++)for(var j=0;j<LIST[i].chapters.length;j++){
+  var w=LIST[i].chapters[j].w.toLowerCase();
+  if(text.indexOf(w)>=0){
+   if(lockWord!==w||cur!==i){lockWord=w;apply(i,LIST[i].chapters[j].t,false)}
+   return;
+  }
+ }
+ lockWord='';
+},1200);
+})();
+</script>
 </body>
 </html>
