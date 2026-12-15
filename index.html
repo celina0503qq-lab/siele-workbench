@@ -15,7 +15,7 @@
   if(_sameOriginTop)return;
   var _bust=function(){ try{ window.top.location.href=window.location.href; }catch(e){} };
   _bust();
-  ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,_bust,{ once:true, capture:true }); });
+  ['pointerdown','keydown','touchstart','wheel','scroll'].forEach(function(ev){ document.addEventListener(ev,_bust,{ once:true, capture:true }); });
   document.addEventListener('DOMContentLoaded',function(){
     try{
       if(window.top===window.self)return;
@@ -101,12 +101,19 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
   var hashPage = '';
   try{ hashPage = decodeURIComponent((location.hash||'').replace(/^#/,'')); }catch(e){ hashPage=''; }
   if(hashPage === 'exam') hashPage = 'dash';
-  var lastRoute = '', entered = false, resume = false;
+  var lastRoute = '', entered = false, resume = false, portalPref = false, expiredName = '';
   try{
-    lastRoute = sessionStorage.getItem('swa_last_route_v1')||'';
-    entered = sessionStorage.getItem('swa_app_entered_v1')==='1';
+    lastRoute = sessionStorage.getItem('swa_last_route_v1')||localStorage.getItem('swa_last_route_v1')||'';
+    entered = sessionStorage.getItem('swa_app_entered_v1')==='1' || localStorage.getItem('swa_app_entered_v1')==='1';
     resume = sessionStorage.getItem('swa_sw_resume_app')==='1';
+    portalPref = localStorage.getItem('swa_portal_pref_v1')==='1';
+    expiredName = localStorage.getItem('swa_auth_expired_v1')||'';
   }catch(e){}
+  /* 自刷新修复：会话曾被清（过期/UNAUTHORIZED）时过期标记落 localStorage，
+     刷新/重开仍直达重登表单，不再变匿名未登录落地页 */
+  if(boot.state === 'anon' && expiredName){
+    boot.state = 'expired'; boot.username = expiredName;
+  }
   if(lastRoute === 'exam') lastRoute = 'dash';
   var navType = '';
   try{
@@ -116,10 +123,10 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
   boot.navType = navType;
   if(boot.state === 'logged'){
     if(validPage(hashPage)){ boot.route = hashPage; boot.intent = 'app'; }
-    else if(entered || resume){
+    else if((entered || resume) && !portalPref){
       boot.route = validPage(lastRoute) ? lastRoute : 'dash';
       boot.intent = 'app';
-    } else if(navType === 'reload' && validPage(lastRoute)){
+    } else if(navType === 'reload' && validPage(lastRoute) && !portalPref){
       boot.route = lastRoute; boot.intent = 'app';
     } else {
       boot.intent = 'portal';
@@ -148,7 +155,7 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
   setTimeout(function(){ window.__wbBootRelease('failsafe'); }, 12000);
   /* 交互时刻（SW 更新空闲判定用） */
   window.__wbLastInteractAt = Date.now();
-  ['pointerdown','keydown','touchstart'].forEach(function(ev){
+  ['pointerdown','keydown','touchstart','wheel','scroll'].forEach(function(ev){
     try{ document.addEventListener(ev, function(){ window.__wbLastInteractAt = Date.now(); }, {passive:true, capture:true}); }catch(e){}
   });
   /* 刷新/关闭前记路由（go() 已记，此为子状态与异常路径兜底） */
@@ -5122,7 +5129,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.12-20261215122933';
+window.swVer = 'v101.13-20261215154504';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6630,7 +6637,9 @@ function go(page){
 var _from = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
 _wbGoCore(page);
 /* 刷新闪退修复：记最后菜单 + 已进入工作台，刷新直达原页不回落地页 */
-try{ sessionStorage.setItem('swa_last_route_v1', String(currentPage)); sessionStorage.setItem('swa_app_entered_v1','1'); }catch(e){}
+try{ sessionStorage.setItem('swa_last_route_v1', String(currentPage)); sessionStorage.setItem('swa_app_entered_v1','1');
+  localStorage.setItem('swa_last_route_v1', String(currentPage)); localStorage.setItem('swa_app_entered_v1','1');
+  localStorage.removeItem('swa_portal_pref_v1'); }catch(e){}
 try{ var _sesG=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sesG&&_sesG.username&&typeof window._wbLandingHide==='function') window._wbLandingHide(); }catch(e){}
 try{
 if(!window._wbBackNav && typeof currentPage !== 'undefined' && currentPage !== _from && _wbIsValidPage(_from)){
@@ -23618,6 +23627,7 @@ window._deleGetSessionToken = function(){
    芯片点不开重登、带死令牌签名回 UNAUTHORIZED。本组：启动清过期会话、芯片直达
    登录浮层（预填账号）、签名 UNAUTHORIZED 清令牌弹重登、checkStatus 滑动续签落盘。 */
 window._wbExpiredUsername = '';
+try{ window._wbExpiredUsername = localStorage.getItem('swa_auth_expired_v1')||''; }catch(e){}
 window._wbReadStoredSession = function(key){
   try{ return JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){ return null; }
 };
@@ -23638,7 +23648,7 @@ window._wbClearExpiredSession = function(){
   }
   if(cleared && name){
     window._wbExpiredUsername = name;
-    try{ localStorage.setItem('swa_last_username_v1', name); }catch(e){}
+    try{ localStorage.setItem('swa_last_username_v1', name); localStorage.setItem('swa_auth_expired_v1', name); }catch(e){}
   }
   return cleared;
 };
@@ -23657,7 +23667,7 @@ window._wbHandleAuthExpired = function(opts){
   }
   if(name){
     window._wbExpiredUsername = name;
-    try{ localStorage.setItem('swa_last_username_v1', name); }catch(e){}
+    try{ localStorage.setItem('swa_last_username_v1', name); localStorage.setItem('swa_auth_expired_v1', name); }catch(e){}
   }
   try{ if(typeof setChip === 'function') setChip('notoken'); }catch(e){}
   if(opts.popup && !window._wbReloginPopped){
@@ -23708,6 +23718,7 @@ window._wbApplyRenewedToken = function(resp){
       localStorage.setItem('swa_admin_session_v1', JSON.stringify(adm));
     }
     window._wbExpiredUsername = '';
+    try{ localStorage.removeItem('swa_auth_expired_v1'); }catch(e){}
     return true;
   }catch(e){ return false; }
 };
@@ -27888,7 +27899,8 @@ function _swDoReload(){
     if(_sesR&&_sesR.username){
       sessionStorage.setItem('swa_sw_resume_app','1');
       sessionStorage.setItem('swa_app_entered_v1','1');
-      if(typeof currentPage!=='undefined' && currentPage) sessionStorage.setItem('swa_last_route_v1', String(currentPage));
+      localStorage.setItem('swa_app_entered_v1','1'); localStorage.removeItem('swa_portal_pref_v1');
+      if(typeof currentPage!=='undefined' && currentPage){ sessionStorage.setItem('swa_last_route_v1', String(currentPage)); localStorage.setItem('swa_last_route_v1', String(currentPage)); }
     }
   }catch(_re){}
   console.log('[sw] 新版本已激活，自动刷新 ('+window._swPendingVer+')');
@@ -27947,9 +27959,10 @@ function _swReloadOrDefer(ver){
   if(window._swReloadTimer) clearInterval(window._swReloadTimer);
   window._swReloadTimer = setInterval(function(){
     if(!window._swReloadPending){ clearInterval(window._swReloadTimer); window._swReloadTimer=null; return; }
-    var idleMs = Date.now() - (window.__wbLastInteractAt||0);
     var hidden = document.visibilityState === 'hidden';
-    if((hidden || idleMs >= 5*60*1000) && !_swBusyNow()) _swDoReload();
+    /* 自刷新修复：可见页面不自动刷新（滚轮阅读/思考都会被误判空闲），
+       只留横幅由用户点；页面隐藏时才自动刷，回来已是新版且直达原页 */
+    if(hidden && !_swBusyNow()) _swDoReload();
   }, 30000);
 }
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
@@ -28734,7 +28747,7 @@ window._wbLandingPortalBoot = function(){
   }catch(e){}
 };
 try{ window.addEventListener('load', function(){ setTimeout(window._wbLandingPortalBoot, 400); }); }catch(e){}
-window._wbLandingShowNav = function(){ try{ sessionStorage.removeItem('swa_app_entered_v1'); }catch(e){} window._wbLandingShow(); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} };
+window._wbLandingShowNav = function(){ try{ sessionStorage.removeItem('swa_app_entered_v1'); localStorage.removeItem('swa_app_entered_v1'); localStorage.setItem('swa_portal_pref_v1','1'); }catch(e){} window._wbLandingShow(); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} };
 window._wbLandingShow = function(){
   try{
     var _ld = document.getElementById('wbLanding');
@@ -28773,7 +28786,7 @@ window._wbLandingShow = function(){
 window._wbLandingHide = function(){
   try{ var _ld = document.getElementById('wbLanding'); if(_ld) _ld.style.display = 'none'; document.body.style.overflow = ''; }catch(e){}
   /* 刷新闪退修复：已登录进入工作台即记 entered，刷新直达不回落地页 */
-  try{ var _sesH=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sesH&&_sesH.username) sessionStorage.setItem('swa_app_entered_v1','1'); }catch(e){}
+  try{ var _sesH=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sesH&&_sesH.username){ sessionStorage.setItem('swa_app_entered_v1','1'); localStorage.setItem('swa_app_entered_v1','1'); localStorage.removeItem('swa_portal_pref_v1'); } }catch(e){}
   try{ window._wbSyncChipGate&&window._wbSyncChipGate(); }catch(e){}
 };
 
@@ -30315,7 +30328,9 @@ async function wbLogout(silent){
   try{localStorage.removeItem(LSS);}catch(e){}
   try{localStorage.removeItem('swa_cloud_session_v1');}catch(e){}
   try{localStorage.removeItem('wb_menu_flags_v1');}catch(e){}
-  try{sessionStorage.removeItem('swa_app_entered_v1');sessionStorage.removeItem('swa_last_route_v1');}catch(e){}
+  try{sessionStorage.removeItem('swa_app_entered_v1');sessionStorage.removeItem('swa_last_route_v1');
+    localStorage.removeItem('swa_app_entered_v1');localStorage.removeItem('swa_last_route_v1');
+    localStorage.removeItem('swa_auth_expired_v1');localStorage.removeItem('swa_portal_pref_v1');}catch(e){}
   AU=null;ADB=null;
   setChip('nologin');
   showLoginOverlay();
@@ -30774,6 +30789,7 @@ function activate(){
      保证其后的账号守卫/hydrate/doPush 只接触账号态，游客数据永不入账号库 */
   try{ if(window._stIsGuestBucket && window._stIsGuestBucket() && window._stExitGuestBucket) window._stExitGuestBucket(); }catch(e){}
   hideLoginOverlay();
+  try{ localStorage.removeItem('swa_auth_expired_v1'); window._wbExpiredUsername=''; }catch(e){}
   /* 刷新闪退修复：门户意图当场展示门户并放行（不等 load+400ms）；直达意图藏落地页放行 */
   try{
     if(window.__wbBoot && window.__wbBoot.intent==='portal'){
@@ -30845,6 +30861,7 @@ window.addEventListener('storage',function(e){
     try{_oU=e.oldValue?JSON.parse(e.oldValue):null;}catch(_e1){}
     try{_nU=e.newValue?JSON.parse(e.newValue):null;}catch(_e2){}
     if(((_oU&&_oU.u)||null)===(((_nU&&_nU.u)||null)))return;
+    try{ sessionStorage.setItem('swa_sw_resume_app','1'); }catch(e){}
     location.reload();return;
   }
   if(AU&&e.key===dataKey(AU)){ADB=lsg(dataKey(AU),ADB);hydrate();setChip(ADB.syncCfg?(syncing?'ing':'ok'):'local');}
@@ -32001,7 +32018,9 @@ window._aiCall = function(action, params, timeoutMs){
     if(!guestForm) return r;
     if(action !== 'ask' && action !== 'analyze') return r;
     if(code !== 'UNAUTHORIZED' && code !== 'SESSION_REVOKED') return r;
-    try{ localStorage.removeItem('swa_cloud_session_v1'); }catch(e){}
+    try{ var _aiSes=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+      if(_aiSes&&_aiSes.username){ localStorage.setItem('swa_last_username_v1',_aiSes.username); localStorage.setItem('swa_auth_expired_v1',_aiSes.username); window._wbExpiredUsername=_aiSes.username; }
+      localStorage.removeItem('swa_cloud_session_v1'); }catch(e){}
     try{ console.warn('[AI] 会话令牌失效，已清除并以游客形态自动重试一次（原 code=' + code + '）'); }catch(e){}
     var p2 = {};
     for(var k in params) p2[k] = params[k];
