@@ -1392,6 +1392,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}*{box-sizing:border-box
 .fcv-track{flex:1;height:18px;display:flex;align-items:center;cursor:pointer;touch-action:none;padding:0 1px}
 .fcv-track .rail{position:relative;flex:1;height:4px;border-radius:2px;background:#E9DFCC}
 .fcv-track .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--tr)}
+.fcv-rate{flex:0 0 auto;height:28px;padding:0 9px;border:1px solid #E9DFCC;border-radius:999px;background:#FFFDF8;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
+.fcv-rate.on{font-weight:800}
 .fcv-time{flex:0 0 auto;font-size:11px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
 .fc-video-item.on .w{color:var(--tr)}
 .fc-video-item.on .d{color:var(--tr)}
@@ -5129,7 +5131,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.16-20261215163606';
+window.swVer = 'v101.17-20261215220551';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8852,6 +8854,7 @@ function _fcVideoSlotHTML(cls,withList){
     + '<button type="button" class="fcv-btn" data-act="next" aria-label="下一节">›</button>'
     + '<div class="fcv-track" data-act="track" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="rail"><i class="fill"></i></span></div>'
     + '<span class="fcv-time">0:00 / 0:58</span>'
+    + '<button type="button" class="fcv-rate" data-act="rate" aria-label="播放倍速">1x</button>'
     + '<button type="button" class="fcv-btn" data-act="pip" aria-label="画中画" hidden><svg class="ln" viewBox="0 0 14 12" aria-hidden="true"><path d="M2 1.2h10a.8.8 0 0 1 .8.8v8a.8.8 0 0 1-.8.8H2a.8.8 0 0 1-.8-.8V2a.8.8 0 0 1 .8-.8z"/><path d="M7.2 6.6h4.2v3H7.2z" fill="currentColor" stroke="none"/></svg></button>'
     + '<button type="button" class="fcv-btn" data-act="fs" aria-label="全屏或退出全屏"><svg class="ic-fs ln" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.6 1.6H1.6v3M9.4 1.6h3v3M4.6 12.4h-3v-3M9.4 12.4h3v-3"/></svg><svg class="ic-fsx ln" viewBox="0 0 14 14" aria-hidden="true" hidden><path d="M1.6 4.6h3v-3M12.4 4.6h-3v-3M1.6 9.4h3v3M12.4 9.4h-3v3"/></svg></button>'
     + '</div></div>';
@@ -8962,6 +8965,14 @@ function _fcvInit(box){
   v.addEventListener('pause',function(){ _fcvSaveState(v,box); });
   v.addEventListener('ended',function(){ window._fcvSavedState=null; });
   v.addEventListener('ended',function(){ if(replay) replay.hidden=false; updToggle(); updTime(); });
+  var rateBtn=box.querySelector('[data-act="rate"]');
+  var FCV_RATES=[0.75,1,1.25,1.5], rateIdx=1;
+  if(rateBtn) rateBtn.addEventListener('click',function(){
+    rateIdx=(rateIdx+1)%FCV_RATES.length;
+    try{ v.playbackRate=FCV_RATES[rateIdx]; }catch(e){}
+    rateBtn.textContent=FCV_RATES[rateIdx]+'x';
+    rateBtn.classList.toggle('on', FCV_RATES[rateIdx]!==1);
+  });
   box.querySelector('[data-act="prev"]').addEventListener('click',function(){
     load(); var c=v.currentTime||0, idx=_fcvChapterIdx(c);
     var target=(c-FCV_CHAPTERS[idx].t>2)?idx:Math.max(0,idx-1);
@@ -27928,7 +27939,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.16-20261215163606" defer></script>
+<script src="./refine_data.js?v=v101.17-20261215220551" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37577,5 +37588,539 @@ window.__v11Tag = function () {
  article();
 })();
 </script>
+<!-- BBATCH-V4 2026-12-15 整页改版预览：大平台结构 × Ánimo 已有基础，未推送 -->
+<style>
+/* ===== v3 设计语言：Preply 的克制筛选层级 + ProfeDeELE 等级→主题→活动
+   + don Quijote FAQ 分组；守 Ánimo 未登录页多段底色（奶油/纯亮白/砂色分段）、
+   陶土橙红主操作、Ñ 品牌、仪表盘不动、悬浮小A不撤 ===== */
+html body{font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+html body #main *,html body #wbLanding *{letter-spacing:normal!important;word-spacing:normal!important}
+#wbLanding .kicker,#wbLanding .ln-act-k{letter-spacing:.14em!important}
+/* 内页整页底色分段：内容纯亮白，不再一整页奶油 */
+html body #main{background:#fff!important}
+html body #main .tb{padding:22px 4px 6px!important;margin:0!important;display:block!important}
+#main .tb h2{font-size:32px!important;line-height:1.15!important;font-weight:850!important;color:#1C1917!important;margin:6px 0 8px!important;white-space:normal!important;overflow:visible!important}
+#main .tb .d{font-size:14px!important;line-height:1.65!important;color:#78716C!important;text-align:left!important}
+.v3-kicker{font-size:11px;font-weight:800;letter-spacing:.16em!important;color:#C2410C;text-transform:uppercase}
+.v3-stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;padding:14px 0;border-top:1px solid #EDE3D6;border-bottom:1px solid #EDE3D6}
+.v3-stats div b{display:block;font-size:20px;font-weight:850;color:#1C1917;line-height:1.1}
+.v3-stats div span{font-size:12px;color:#A08B74}
+.v3-sec{margin:26px 0 8px}
+.v3-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.v3-sec-head h3{font-size:19px;font-weight:850;color:#1C1917;margin:0}
+.v3-sec-head p{font-size:13px;color:#78716C;margin:3px 0 0;line-height:1.55}
+.v3-skin{flex:none;border:1px solid #E7DCCB;background:#fff;color:#7C4A21;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+/* 等级分段（ProfeDeELE 第一层） */
+.v3-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.v3-seg button{border:1px solid #E7DCCB;background:#FFFBF4;border-radius:14px;padding:12px 6px;cursor:pointer;text-align:left;color:#1C1917}
+.v3-seg button b{display:block;font-size:17px;font-weight:850}
+.v3-seg button span{font-size:12px;color:#78716C}
+.v3-seg button.on{background:#1C1917;border-color:#1C1917;color:#fff}
+.v3-seg button.on span{color:#D6C7B2}
+.v3-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:2px}
+/* 主题 chips（第二层） */
+.v3-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.v3-chip{border:1px solid #E7DCCB;background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:650;color:#44403C;cursor:pointer}
+.v3-chip.on{background:#C2410C;border-color:#C2410C;color:#fff}
+/* 活动三列（第三层）：无框、细线分隔，不套娃 */
+.v3-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:18px;border-top:1px solid #EDE3D6}
+.v3-act{padding:16px 14px 4px 0}
+.v3-act+.v3-act{padding-left:16px}
+.v3-act .no{font-size:12px;font-weight:800;color:#C2410C}
+.v3-act b{display:block;font-size:16px;color:#1C1917;margin:5px 0 4px}
+.v3-act p{font-size:13px;line-height:1.6;color:#78716C;margin:0}
+/* 搜索与原有列表：白卡细边，粉紫/彩虹整块收回 */
+#main .search-wrap .sb{background:#fff!important;border:1px solid #E7DCCB!important;border-radius:999px!important;box-shadow:none!important}
+#main .search-wrap input{font-size:14px!important}
+#main .acc{background:#fff!important;border:1px solid #EDE3D6!important;border-radius:16px!important;margin:10px 0!important;overflow:hidden;box-shadow:none!important}
+#main .acc .ah{background:#fff!important;padding:16px 18px!important}
+#main .acc .ah h4{font-size:16px!important;color:#1C1917!important;margin:0!important}
+#main .acc .cnt{font-size:12.5px!important;color:#A08B74!important;white-space:nowrap}
+#main .acc .ab{background:#fff!important}
+#main .gi{background:#fff!important;border-top:1px solid #F3EADD!important;border-radius:0!important;padding:14px 18px!important}
+#main .gt{font-size:16px!important;font-weight:750!important;color:#1C1917!important}
+#main .gd{font-size:13.5px!important;line-height:1.65!important;color:#57534E!important}
+#main .ge{font-size:13.5px!important;color:#78716C!important}
+#main [style*="#7c3aed"],#main [style*="#8b5cf6"],#main [style*="#a855f7"],#main [style*="purple"],#main [style*="violet"]{background:#FFF3E4!important;color:#7C4A21!important;border-color:#F0D9BE!important}
+/* 题库：Preply 式筛选工具栏 + 结果数 + 白卡题目 */
+.v3-filter{background:#FFFBF4;border:1px solid #EDE3D6;border-radius:18px;padding:18px;margin:18px 0}
+.v3-filter .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.v3-result{margin-left:auto;text-align:right}
+.v3-result b{font-size:24px;font-weight:850;color:#1C1917}
+.v3-result span{display:block;font-size:12px;color:#A08B74}
+#main .quiz-fbar{background:#fff!important;border:1px solid #EDE3D6!important;border-radius:16px!important;padding:14px!important;box-shadow:none!important}
+#main .quiz-fbar select{border:1px solid #E7DCCB!important;background:#FFFBF4!important;border-radius:999px!important;padding:8px 12px!important;font-size:13.5px!important;color:#292524!important}
+#main .qb{background:#fff!important;border:1px solid #EDE3D6!important;border-radius:18px!important;box-shadow:none!important;padding:20px!important}
+#main .qq{font-size:19px!important;line-height:1.55!important;color:#1C1917!important}
+#main .qopt{background:#FFFBF4!important;border:1px solid #EDE3D6!important;border-radius:14px!important;padding:14px 16px!important;font-size:15.5px!important}
+#main .qopt:hover{border-color:#C2410C!important;background:#FFF7ED!important}
+/* FAQ 砂色分段（don Quijote 分组折叠） */
+.v3-faq{background:#FAF6EF;border-radius:18px;padding:20px;margin:28px 0}
+.v3-faq details{border-top:1px solid #EDE3D6;padding:14px 2px}
+.v3-faq details:first-of-type{border-top:none}
+.v3-faq summary{font-size:15.5px;font-weight:750;color:#1C1917;cursor:pointer;list-style:none}
+.v3-faq summary::-webkit-details-marker{display:none}
+.v3-faq p{font-size:13.5px;line-height:1.7;color:#57534E;margin:8px 0 0}
+.v3-faq a{color:#C2410C;font-weight:700;text-decoration:none}
+/* 动效：堂吉诃德只学轻动效 */
+@keyframes v3Up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.v3-sec,.v3-filter,#main .acc,#main .qb{animation:v3Up .21s ease-out both}
+@media(prefers-reduced-motion:reduce){.v3-sec,.v3-filter,#main .acc,#main .qb{animation:none}}
+@media(max-width:640px){
+ #main .quiz-fbar .qf-row1{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+ #main .quiz-fbar select{width:100%!important;min-width:0}
+ #main .tb h2{font-size:27px!important}
+ .v3-seg{grid-template-columns:repeat(2,1fr)}
+ .v3-acts{grid-template-columns:1fr}
+ .v3-act+.v3-act{padding-left:0;border-top:1px solid #EDE3D6}
+ .v3-result{margin-left:0;text-align:left}
+}
+
+/* v4: no nested bubbles, no side color lines, landing untouched */
+#main .v3-filter,#main .v3-faq{background:transparent!important;border:none!important;border-radius:0!important;padding:18px 0!important}
+#main .acc,#main .qb,#main .quiz-fbar{background:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+#main .acc{border-top:1px solid #EDE3D6!important}
+#main .qopt{background:transparent!important;border:none!important;border-top:1px solid #F3EADD!important;border-radius:0!important}
+#main .v3-seg button{background:transparent!important;border:none!important;border-top:2px solid #E7DCCB!important;border-radius:0!important}
+#main .v3-seg button.on{background:transparent!important;color:#1C1917!important;border-top-color:#C2410C!important}
+#main .v3-seg button.on span{color:#78716C!important}
+#main .v3-chip{background:transparent!important;border:none!important;border-radius:0!important;padding:7px 4px!important}
+#main .v3-chip.on{background:transparent!important;color:#C2410C!important;text-decoration:underline;text-underline-offset:5px}
+#main .quiz-fbar select{background:transparent!important;border:1px solid #E7DCCB!important}
+#main *{border-left:none!important;border-right:none!important}
+</style>
+<script>
+(function(){
+var LINKS=[['RAE','https://dle.rae.es/'],['Instituto Cervantes','https://www.cervantes.es/'],['SIELE 官方','https://siele.org/'],['DELE 官方','https://examenes.cervantes.es/'],['ProfeDeELE','https://www.profedeele.es/'],['don Quijote','https://www.donquijote.org/zh/']];
+function el(html){var d=document.createElement('div');d.innerHTML=html;return d.firstElementChild}
+function skinBtn(){return ''}
+function header(main,kicker,stats){
+ var tb=main.querySelector('.tb'); if(!tb||tb.dataset.v3)return; tb.dataset.v3='1';
+ tb.insertAdjacentHTML('afterbegin','<div class="v3-kicker">'+kicker+'</div>');
+ tb.insertAdjacentHTML('beforeend','<div class="v3-stats">'+stats.map(function(s){return '<div><b>'+s[0]+'</b><span>'+s[1]+'</span></div>'}).join('')+'</div>');
+}
+function faqHTML(){
+ return '<section class="v3-faq" id="v3Faq"><div class="v3-sec-head"><div><h3>常见问题</h3><p>按阶段看，不用从头翻。</p></div></div>'
+ +[['入门阶段 · 先学什么？','先 A1 核心词与 ser / estar，再进题库小练确认。','词汇库、语法库'],['备考阶段 · 怎么安排模考？','先分模块补弱项，再整卷限时，错题隔天重做。','专四套卷、SIELE 专项'],['冲刺阶段 · 错题怎么复盘？','按等级筛错题，只重做错的，解析看出处。','错题集']]
+ .map(function(r){return '<details><summary>'+r[0]+'</summary><p>'+r[1]+' 相关入口：<a href="javascript:void(0)">'+r[2]+'</a></p></details>'}).join('')+'</section>';
+}
+function grammar(main){
+ if(document.getElementById('v3Grammar')||!main.querySelector('#acc_A1'))return;
+ header(main,'Gramática · A1–B2',[['111','条语法点'],['4','个等级'],['例句 + 练习','每条可练']]);
+ var lv=[['A1','21 条','#D97706'],['A2','28 条','#0F766E'],['B1','24 条','#2563EB'],['B2','38 条','#7C4A21']];
+ var sec=el('<section class="v3-sec" id="v3Grammar"><div class="v3-sec-head"><div><h3>先选等级，再挑主题</h3><p>等级 → 主题 → 活动形式，一步只做一个决定。</p></div>'+skinBtn()+'</div>'
+  +'<div class="v3-seg">'+lv.map(function(r,i){return '<button data-lv="'+r[0]+'" class="'+(i===0?'on':'')+'"><b><span class="v3-dot" style="background:'+r[2]+'"></span>'+r[0]+'</b><span>'+r[1]+'语法</span></button>'}).join('')+'</div>'
+  +'<div class="v3-chips">'+['时态','虚拟式','ser / estar','代词','介词','条件句'].map(function(t,i){return '<button class="v3-chip'+(i===2?' on':'')+'" data-q="'+t+'">'+t+'</button>'}).join('')+'</div>'
+  +'<div class="v3-acts"><div class="v3-act"><span class="no">01 学规则</span><b>看懂一条</b><p>中文讲清，西语例句对照。</p></div><div class="v3-act"><span class="no">02 做练习</span><b>马上练</b><p>每条带练习题，即时反馈。</p></div><div class="v3-act"><span class="no">03 查权威</span><b>核出处</b><p>RAE 等权威参考直达。</p></div></div></section>');
+ var search=main.querySelector('.search-wrap');
+ if(search)main.insertBefore(sec,search); else main.appendChild(sec);
+ sec.querySelectorAll('.v3-seg button').forEach(function(b){b.onclick=function(){
+   sec.querySelectorAll('.v3-seg button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+   var acc=document.getElementById('acc_'+b.dataset.lv); if(acc){acc.classList.add('open');acc.scrollIntoView({behavior:'smooth',block:'start'})}}});
+ sec.querySelectorAll('.v3-chip').forEach(function(c){c.onclick=function(){
+   sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');
+   var inp=document.getElementById('grammarSearch'); if(inp){inp.value=c.dataset.q;inp.dispatchEvent(new Event('input',{bubbles:true}))}}});
+ if(!document.getElementById('v3Faq')){var f=el(faqHTML());var split=main.querySelector('.gr-split');
+   if(split&&split.nextSibling)main.insertBefore(f,split.nextSibling); else main.appendChild(f);}
+}
+function quiz(main){
+ if(document.getElementById('v3Quiz')||!main.querySelector('.quiz-fbar'))return;
+ header(main,'Práctica · DELE & SIELE',[['6,000','道题'],['A1–B2','四级'],['即时反馈','做完就知']]);
+ var rows=[['全部','全部等级（6000 题）',6000],['A1 入门','A1（1500 题）',1500],['A2 基础','A2（1500 题）',1500],['B1 进阶','B1（1500 题）',1500],['B2 冲刺','B2（1500 题）',1500]];
+ var sec=el('<section class="v3-filter" id="v3Quiz"><div class="v3-sec-head"><div><h3>先选目标 / 等级</h3><p>选完立刻看结果数，下方题目同步切换。</p></div>'+skinBtn()+'</div>'
+  +'<div class="row"><div class="v3-chips" style="margin:0">'+rows.map(function(r,i){return '<button class="v3-chip'+(i===0?' on':'')+'" data-i="'+i+'">'+r[0]+'</button>'}).join('')+'</div>'
+  +'<div class="v3-result"><b id="v3Count">6,000</b><span>道题可练 · 一键清除筛选</span></div></div></section>');
+ var bar=main.querySelector('.quiz-fbar'); main.insertBefore(sec,bar);
+ sec.querySelectorAll('.v3-chip').forEach(function(c){c.onclick=function(){
+   sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');
+   var r=rows[+c.dataset.i]; document.getElementById('v3Count').textContent=r[2].toLocaleString();
+   var sels=main.querySelectorAll('.quiz-fbar select'); var lv=sels[1];
+   if(lv){for(var i=0;i<lv.options.length;i++){if(lv.options[i].text===r[1]){lv.selectedIndex=i;lv.dispatchEvent(new Event('change',{bubbles:true}));break}}}}});
+}
+setInterval(function(){var m=document.getElementById('main');if(!m)return;
+ var pg='';try{pg=String(currentPage||'')}catch(e){}
+ if(pg==='grammar')grammar(m); else if(pg==='quiz')quiz(m);},700);
+})();
+</script>
+
+<!-- BBATCH-V5 2026-12-15 B批注入：真基线 v101.16。承 v4 结构，精修盘面并扩页 -->
+<style>
+/* 底色守未登录页淡暖奶油，不纯白、不加深、不加纹 */
+html body #main{background:#FFFBF4!important}
+#main .tb h2{letter-spacing:normal!important}
+#wbBackBtn{left:14px!important}
+@media(max-width:640px){#main .tb{padding-left:52px!important}}
+/* 圆润气泡、无黑线、不套娃：卡片单层气泡，内行只细线 */
+#main .card,#main .z4card{background:#FFFDF8!important;border:1px solid #EFE3D2!important;border-radius:22px!important;box-shadow:0 6px 22px rgba(124,74,33,.06)!important}
+#main .err-tab{border-radius:999px!important;border:1px solid #EFE3D2!important;background:#FFFDF8!important;color:#57534E!important;padding:8px 14px!important}
+#main .err-tab.on{background:linear-gradient(135deg,#EA580C,#C2410C)!important;color:#fff!important;border-color:transparent!important}
+#main .chip{border-radius:999px!important}
+#main .chip.on{background:linear-gradient(135deg,#EA580C,#C2410C)!important;color:#fff!important;border-color:transparent!important}
+.v5-scope{margin:14px 0 4px;padding:14px 18px;background:#FFF7ED;border:1px solid #F3E2CB;border-radius:18px;color:#7C4A21;font-size:13.5px;line-height:1.7}
+.v5-scope b{color:#C2410C}
+.v5-auth{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 6px;padding:16px 2px 4px;border-top:1px solid #EFE3D2;font-size:13px;color:#78716C}
+.v5-auth b{color:#44403C}
+.v5-auth a{color:#C2410C;font-weight:700;text-decoration:none}
+#main [style*="#7c3aed"],#main [style*="#8b5cf6"],#main [style*="#a855f7"],#main [style*="purple"],#main [style*="violet"],#main [style*="#ec4899"],#main [style*="#db2777"]{background:#FFF3E4!important;color:#7C4A21!important;border-color:#F0D9BE!important}
+@keyframes v5Up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+#main .card,#main .z4card,.v5-scope{animation:v5Up .21s ease-out both}
+@media(prefers-reduced-motion:reduce){#main .card,#main .z4card,.v5-scope{animation:none}}
+</style>
+<script>
+(function(){
+/* 注册修复：邀请码→注册页签竞态。原 openAdminPanel('reg') 只 postMessage 一次，
+   admin 初始化/桥接时序下消息丢失或被覆盖，实测 regForm 仍 hide。
+   预览修复：同源直调 frame.authTab('reg') + 重发消息 + 短时守卫，任一通道生效。 */
+var _origOpen = window.openAdminPanel;
+window.openAdminPanel = function(target){
+  if(_origOpen) _origOpen(target);
+  if(target !== 'reg') return;
+  var tries = 0;
+  var iv = setInterval(function(){
+    tries++;
+    try{
+      var f = document.getElementById('wbAdminFrame');
+      if(f && f.contentWindow){
+        f.contentWindow.postMessage({type:'siele-open-reg'}, location.origin);
+        if(typeof f.contentWindow.authTab === 'function') f.contentWindow.authTab('reg');
+        var d = f.contentDocument;
+        if(d){
+          var reg = d.getElementById('regForm'), tab = d.getElementById('tabReg');
+          if(reg && !reg.classList.contains('hide') && tab && tab.classList.contains('on')){ clearInterval(iv); return; }
+        }
+      }
+    }catch(e){}
+    if(tries > 25) clearInterval(iv);
+  }, 200);
+};
+function scope(main, html){
+  if(main.querySelector('.v5-scope')) return;
+  var tb = main.querySelector('.tb') || main.querySelector('.card');
+  if(tb) tb.insertAdjacentHTML('afterend', '<div class="v5-scope">'+html+'</div>');
+}
+setInterval(function(){
+  var m = document.getElementById('main'); if(!m) return;
+  var pg = ''; try{ pg = String(currentPage||''); }catch(e){}
+  if(pg === 'speaking') scope(m, '<b>游客可体验范围：</b>跟读训练可限量试；口语话题登录后开放。下一步：先去跟读练一句，再回来选题。');
+  if(pg === 'zhuan4') scope(m, '<b>游客可体验范围：</b>2019 阅读 Texto I 试看（15 题）与高频词 1075 可用；整卷与听力登录后开放。');
+  if(pg === 'vocab' && !m.querySelector('.v5-auth') && m.innerText.indexOf('数据加载中') < 0){
+    m.insertAdjacentHTML('beforeend', '<div class="v5-auth"><b>权威参考与考纲对齐</b><a href="https://dle.rae.es/" target="_blank" rel="noopener">RAE</a><a href="https://www.cervantes.es/" target="_blank" rel="noopener">Instituto Cervantes</a><a href="https://siele.org/" target="_blank" rel="noopener">SIELE 官方</a><a href="https://examenes.cervantes.es/" target="_blank" rel="noopener">DELE 官方</a></div>');
+  }
+}, 700);
+})();
+</script>
+<style>
+/* 专四粉紫收回暖橙体系（观感三病之三） */
+#main .z4h,#main .z4head h2{background:none!important;-webkit-text-fill-color:#1C1917!important;color:#1C1917!important}
+#main .z4wrap{background:transparent!important}
+</style>
+<script>
+(function(){
+setInterval(function(){
+  var m=document.getElementById('main'); if(!m) return;
+  var pg=''; try{pg=String(currentPage||'');}catch(e){}
+  if(pg==='zhuan4' && !m.querySelector('.v5-scope')){
+    var head=m.querySelector('.z4head')||m.querySelector('.z4wrap');
+    if(head) head.insertAdjacentHTML('afterend','<div class="v5-scope"><b>游客可体验范围：</b>2019 阅读 Texto I 试看（15 题）与高频词 1075 可用；整卷与听力登录后开放。</div>');
+  }
+},700);
+})();
+</script>
+
+<!-- BBATCH-V6 2026-12-15 语法库页修订：用户反馈「先选等级，再挑主题感觉太空了」。
+     只改语法库页预览：默认展开 A1 主题区，主题做成圆润气泡卡网格填满内容区，
+     计数/代表语法点/例句全部取真数据包 grammar（GDATA），不编数字。未推送。 -->
+<style>
+#v3Grammar{margin:18px 0 4px}
+#v3Grammar .v3-sec-head{margin-bottom:10px}
+#v3Grammar .v6-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#v3Grammar .v6-seg button{border:1px solid #EFE3D2;background:#FFFDF8;border-radius:999px;padding:9px 6px;cursor:pointer;color:#44403C;font-size:14px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px}
+#v3Grammar .v6-seg button span{font-size:12px;font-weight:600;color:#A08B74}
+#v3Grammar .v6-seg button.on{background:linear-gradient(135deg,#EA580C,#C2410C);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(194,65,12,.22)}
+#v3Grammar .v6-seg button.on span{color:#FFE4D1}
+#v3Grammar .v6-grid{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+#v3Grammar .v6-card{position:relative;flex:1 1 420px;text-align:left;border:1px solid #EFE3D2;background:#FFFDF8;border-radius:22px;padding:18px 20px 16px;cursor:pointer;box-shadow:0 6px 22px rgba(124,74,33,.06);color:#1C1917;font-family:inherit}
+#v3Grammar .v6-card:hover{border-color:#F0D9BE;background:#FFF9F0}
+#v3Grammar .v6-card .top{display:block}
+#v3Grammar .v6-card .theme{display:block;padding-right:68px;font-size:17px;font-weight:850;line-height:1.35}
+#v3Grammar .v6-card .n{position:absolute;top:18px;right:20px;white-space:nowrap;background:#FFF3E4;color:#C2410C;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:800}
+#v3Grammar .v6-card .rep{margin-top:9px;font-size:14.5px;font-weight:700;color:#44403C}
+#v3Grammar .v6-card .ex{margin-top:5px;font-size:13.5px;line-height:1.6;color:#78716C}
+#v3Grammar .v6-card .go{margin-top:11px;font-size:12.5px;font-weight:750;color:#C2410C}
+#v3Grammar .v6-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+#v3Grammar .v6-act{background:#FFF7ED;border:1px solid #F3E2CB;border-radius:18px;padding:13px 16px}
+#v3Grammar .v6-act .no{font-size:12px;font-weight:800;color:#C2410C}
+#v3Grammar .v6-act b{font-size:15px;color:#1C1917;margin-left:6px}
+#v3Grammar .v6-act p{font-size:12.5px;line-height:1.55;color:#78716C;margin:4px 0 0}
+@media(max-width:640px){
+ #v3Grammar .v6-seg{gap:6px}
+ #v3Grammar .v6-seg button{padding:8px 2px;font-size:13.5px;gap:4px}
+ #v3Grammar .v6-seg button span{display:none}
+ #v3Grammar .v6-grid{gap:10px}
+ #v3Grammar .v6-card{flex:1 1 148px;padding:15px 16px 13px;border-radius:20px}
+ #v3Grammar .v6-card .n{top:15px;right:16px}
+ #v3Grammar .v6-card .theme{font-size:15.5px}
+ #v3Grammar .v6-card .rep{font-size:13.5px}
+ #v3Grammar .v6-card .ex{font-size:12.5px}
+ #v3Grammar .v6-acts{gap:8px}
+ #v3Grammar .v6-act{padding:11px 12px}
+ #v3Grammar .v6-act b{display:block;margin:2px 0 0;font-size:14px}
+}
+</style>
+<script>
+(function(){
+/* 主题分组：按真数据包 grammar 的 GDATA 标题归类，计数与代表例句都取实数/原文 */
+var CATS=[
+ ['关系从句',/relativ|cuyo|que vs|lo que|lo cual/],
+ ['条件 · 让步 · 因果',/condicionales|concesiv|causales|finales|consecutiv|adversativ|aunque|como si|temporales/],
+ ['连接与转述',/conectores|conjunciones|estilo indirecto|oraciones/],
+ ['虚拟式',/subjuntivo/],
+ ['ser / estar 与 se',/ser vs|hay vs|pronombre se|pasiva|se accidental|usos de se|todos los usos|voz pasiva|con y sin se|pronominales|reflexivos|verbos de cambio|gustar/],
+ ['时态与动词',/pretérito|indefinido vs|imperfecto|presente|futuro|condicional|imperativo|gerundio|verbos|perífrasis|ir a|acabar de|volver a|estar a punto|hace \+|concordancia de tiempos|correlación|tener:/],
+ ['介词',/preposiciones|por vs|por qué/],
+ ['代词与指示',/pronombre|posesivos|demostrativos|^indefinidos|lo neutro|suyo/],
+ ['冠词 · 名词 · 比较',/artículos|concordancia género|género|comparativos|superlativos|muy vs|adverbios/],
+ ['疑问 · 否定 · 数字时间',/negación|preguntas|interrogativos|cuál|números|la hora|también/]
+];
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function themesOf(items){
+  var map={},order=[];
+  items.forEach(function(it){
+    var t=String(it.t||'').toLowerCase(),hit='其他表达';
+    for(var i=0;i<CATS.length;i++){if(CATS[i][1].test(t)){hit=CATS[i][0];break}}
+    if(!map[hit]){map[hit]={name:hit,n:0,rep:it,titles:[]};order.push(hit)}
+    map[hit].n++; map[hit].titles.push(it.t);
+  });
+  return order.map(function(k){return map[k]});
+}
+function render(sec,gdata,lv){
+  var grp=null;
+  gdata.forEach(function(g){if(g.lvl===lv)grp=g});
+  if(!grp)return;
+  var themes=themesOf(grp.items);
+  var head=sec.querySelector('.v6-head-note');
+  if(head)head.textContent=lv+' 共 '+grp.items.length+' 条 · '+themes.length+' 个主题，点卡片直达这组语法。';
+  var grid=sec.querySelector('.v6-grid');
+  grid.innerHTML=themes.map(function(th){
+    var ex=String(th.rep.ex||'').split(';')[0].split('。')[0];
+    if(ex.length>64)ex=ex.slice(0,64)+'…';
+    return '<button class="v6-card" data-q="'+esc(th.rep.t)+'">'
+      +'<span class="top"><span class="theme">'+esc(th.name)+'</span><span class="n">'+th.n+' 条</span></span>'
+      +'<span class="rep" style="display:block">'+esc(th.rep.t)+'</span>'
+      +'<span class="ex" style="display:block">'+esc(ex)+'</span>'
+      +'<span class="ex" style="display:block;margin-top:7px;color:#A08B74">'+esc(th.titles.slice(0,3).join(' · ')+(th.n>3?' 等 '+th.n+' 条':''))+'</span>'
+      +'<span class="go" style="display:block">学这组 →</span></button>';
+  }).join('');
+  grid.querySelectorAll('.v6-card').forEach(function(c){c.onclick=function(){
+    var acc=document.getElementById('acc_'+lv); if(acc)acc.classList.add('open');
+    var inp=document.getElementById('grammarSearch');
+    if(inp){inp.value=c.dataset.q;inp.dispatchEvent(new Event('input',{bubbles:true}))}
+    if(acc)acc.scrollIntoView({behavior:'smooth',block:'start'});
+  }});
+}
+function upgrade(){
+  var sec=document.getElementById('v3Grammar');
+  if(!sec||sec.dataset.v6)return;
+  var gdata=(typeof GDATA!=='undefined')?GDATA:null;
+  if(!gdata||!gdata.length)return; /* 数据包未灌入时等下一轮，不编数字 */
+  sec.dataset.v6='1';
+  var lvBtns=[['A1'],['A2'],['B1'],['B2']].map(function(r){
+    var g=gdata.filter(function(x){return x.lvl===r[0]})[0];
+    return '<button data-lv="'+r[0]+'" class="'+(r[0]==='A1'?'on':'')+'">'+r[0]+'<span>'+(g?g.items.length:0)+' 条</span></button>';
+  }).join('');
+  sec.innerHTML='<div class="v3-sec-head"><div><h3>先选等级，再挑主题</h3>'
+    +'<p class="v6-head-note"></p></div></div>'
+    +'<div class="v6-seg">'+lvBtns+'</div>'
+    +'<div class="v6-grid"></div>'
+    +'<div class="v6-acts">'
+    +'<div class="v6-act"><span class="no">01</span><b>学规则</b><p>中文讲清，西语例句对照。</p></div>'
+    +'<div class="v6-act"><span class="no">02</span><b>做练习</b><p>每条带练习题，即时反馈。</p></div>'
+    +'<div class="v6-act"><span class="no">03</span><b>查权威</b><p>RAE 等权威参考直达。</p></div>'
+    +'</div>';
+  render(sec,gdata,'A1'); /* 默认展开 A1 主题区，不留白 */
+  sec.querySelectorAll('.v6-seg button').forEach(function(b){b.onclick=function(){
+    sec.querySelectorAll('.v6-seg button').forEach(function(x){x.classList.remove('on')});
+    b.classList.add('on'); render(sec,gdata,b.dataset.lv);
+  }});
+}
+setInterval(function(){
+  var pg=''; try{pg=String(currentPage||'')}catch(e){}
+  if(pg==='grammar')upgrade();
+},500);
+})();
+</script>
+
+<!-- BBATCH-V7-FONT 2026-12-15 字体粗细修订：用户看词汇库横屏改后图反馈
+     「这黑色字体是不是要加粗一点不然太淡了」。
+     实测改前（probe-font.py，1440 横屏 computed style）：
+       词汇库释义/例句 td 400 #8A7A68、词性 .pcell 400、表头 th 500 #9A6A4A、
+       单词 td.ec 700 #2E2620、副题 .d 400 #8A7B6B；
+       语法卡例句 .ex 400 #A08B74、代表点 .rep 700 #44403C；
+       题库选项 400 #2B2118、题干 .qes 600、进度 .qprog 400 #6B5D4F；
+       口语正文 p 400 #6B5D4F；错题空态 .empty 400 #5A5A63；
+       专四 .z4muted 400 #78716C、small 700 #78716C；各内页副题 .d 400 #78716C。
+     修订：正文/词条/释义加粗一档（400→600/650）并加深至墨色系，
+     标题/单词再上一档保持层级；只作用六个内页，未登录首页与仪表盘不动。未推送。 -->
+<style>
+/* 各内页副题行 */
+body[data-page="vocab"] #main .d,
+body[data-page="grammar"] #main .d,
+body[data-page="quiz"] #main .d,
+body[data-page="speaking"] #main .d,
+body[data-page="errors"] #main .d,
+body[data-page="zhuan4"] #main .d{font-weight:600!important;color:#57534E!important}
+/* 词汇库：释义/例句正文加粗加深，单词再上一档，词性/表头次级但清晰 */
+body[data-page="vocab"] #main .vt td{font-weight:600!important;color:#3F3833!important}
+body[data-page="vocab"] #main .vt td.ec{font-weight:800!important;color:#1C1917!important}
+body[data-page="vocab"] #main .vt td.pcell{font-weight:650!important;color:#57534E!important}
+body[data-page="vocab"] #main .vt th{font-weight:800!important;color:#7C4A21!important}
+body[data-page="vocab"] #main .tm{font-weight:800!important;color:#6B5D4F!important}
+/* 语法库：卡片例句/代表点 */
+body[data-page="grammar"] #main .v6-card .ex{font-weight:600!important;color:#57534E!important}
+body[data-page="grammar"] #main .v6-card .rep{font-weight:800!important;color:#292524!important}
+body[data-page="grammar"] #main .v6-head-note{font-weight:600!important;color:#57534E!important}
+/* 题库：题干/选项/进度 */
+body[data-page="quiz"] #main .qes{font-weight:800!important;color:#1C1917!important}
+body[data-page="quiz"] #main .qopt,body[data-page="quiz"] #main .qopts span,
+body[data-page="quiz"] #main label span{font-weight:650!important;color:#1C1917!important}
+body[data-page="quiz"] #main .qprog{font-weight:600!important;color:#57534E!important}
+/* 口语：正文与范围条（页脚 .sf2 深底浅字不在此列） */
+body[data-page="speaking"] #main p:not(.sf2-intro):not(.sf2-decl){font-weight:600!important;color:#44403C!important}
+body[data-page="speaking"] #main .v5-scope,
+body[data-page="zhuan4"] #main .v5-scope{font-weight:650!important}
+/* 错题集：空态 */
+body[data-page="errors"] #main .empty{font-weight:600!important;color:#44403C!important}
+/* 专四：说明文字 */
+body[data-page="zhuan4"] #main .z4muted{font-weight:600!important;color:#57534E!important}
+body[data-page="zhuan4"] #main small{font-weight:750!important;color:#57534E!important}
+body[data-page="zhuan4"] #main .z4sub{font-weight:600!important;color:#57534E!important}
+/* 特异性补强：现行 nth-child/运行时样式同为 !important，须压过 */
+html body[data-page="vocab"] #main table.vt td:nth-child(3),
+html body[data-page="vocab"] #main table.vt td:nth-child(6){font-weight:600!important;color:#3F3833!important}
+html body[data-page="vocab"] #main table.vt td.ec{font-weight:800!important;color:#1C1917!important}
+html body[data-page="vocab"] #main table.vt th{font-weight:800!important;color:#7C4A21!important}
+html body[data-page="vocab"] #main table.vt .tm{font-weight:800!important;color:#6B5D4F!important}
+html body[data-page="vocab"] #main div.d,
+html body[data-page="grammar"] #main div.d,
+html body[data-page="quiz"] #main div.d,
+html body[data-page="errors"] #main div.d{font-weight:600!important;color:#57534E!important}
+html body[data-page="vocab"] #main>.tb div.d{font-weight:600!important;color:#57534E!important}
+</style>
+
+<!-- BBATCH-V7-GRADIENT 2026-12-15 ins/iOS 渐变加回：用户看语法库 v6 反馈
+     「感觉是干净，所以一点ins，ios渐变都没了吗」。
+     实测 v6 现状：注入层（inject.html+inject-v6.html）只有 3 处渐变，
+     全是选中态橙红 linear-gradient(135deg,#EA580C,#C2410C)
+     （错题页签/题库 chip/语法等级胶囊）；其余气泡/卡片/顶栏全被压成纯色，
+     基线原有 ins 渐变 linear-gradient(90deg,#EA580C,#DB2777 55%,#7C3AED)
+     （before/index.html 实查 4 处）在内页基本看不见。
+     修订：干净保留，渐变按基线定版色带克制加回。用户后定：上方横幅栏
+     现行配色挺好、不许乱动，横幅头图保持 v6 原样；渐变只加在内页元素
+     （胶囊/徽标/按钮/顶栏下拉）。无竖线、无粉线、不套娃；
+     只作用六个内页，未登录首页与仪表盘不动。未推送。 -->
+<style>
+/* ===== 渐变令牌（基线定版色带，克制版） ===== */
+body[data-page="vocab"],body[data-page="grammar"],body[data-page="quiz"],
+body[data-page="speaking"],body[data-page="errors"],body[data-page="zhuan4"]{
+  --ins90:linear-gradient(90deg,#EA580C,#DB2777 55%,#7C3AED);
+  --ins135:linear-gradient(135deg,#F97316,#DB2777 58%,#7C3AED);
+  --ins-soft:linear-gradient(90deg,rgba(234,88,12,.13),rgba(219,39,119,.11) 55%,rgba(124,58,237,.11));
+  --glass:linear-gradient(160deg,rgba(255,255,255,.94),rgba(255,247,237,.82) 58%,rgba(255,241,242,.78));
+  --glass-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 24px rgba(194,65,12,.07);
+}
+
+body[data-page="vocab"] .nav-drop,body[data-page="grammar"] .nav-drop,body[data-page="quiz"] .nav-drop,
+body[data-page="speaking"] .nav-drop,body[data-page="errors"] .nav-drop,body[data-page="zhuan4"] .nav-drop{
+  background:var(--glass)!important;border:1px solid rgba(255,255,255,.75)!important;
+  border-radius:18px!important;padding:8px!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 44px rgba(124,58,237,.14),0 4px 14px rgba(194,65,12,.08)!important}
+body[data-page="vocab"] .nav-drop .ic,body[data-page="grammar"] .nav-drop .ic,body[data-page="quiz"] .nav-drop .ic,
+body[data-page="speaking"] .nav-drop .ic,body[data-page="errors"] .nav-drop .ic,body[data-page="zhuan4"] .nav-drop .ic{
+  background:var(--ins135)!important;color:#fff!important;border-radius:9px!important;
+  box-shadow:0 3px 9px rgba(219,39,119,.26)}
+body[data-page="vocab"] .nav-drop button:hover,body[data-page="grammar"] .nav-drop button:hover,
+body[data-page="quiz"] .nav-drop button:hover,body[data-page="speaking"] .nav-drop button:hover,
+body[data-page="errors"] .nav-drop button:hover,body[data-page="zhuan4"] .nav-drop button:hover{
+  background:var(--ins-soft)!important;border-radius:12px!important}
+body[data-page="vocab"] .nav-drop button.on,body[data-page="grammar"] .nav-drop button.on,
+body[data-page="quiz"] .nav-drop button.on,body[data-page="speaking"] .nav-drop button.on,
+body[data-page="errors"] .nav-drop button.on,body[data-page="zhuan4"] .nav-drop button.on{
+  background:var(--ins-soft)!important;border-radius:12px!important}
+/* ===== 选中态：橙红升级 ins 渐变 ===== */
+body[data-page="vocab"] #main .chip.on,body[data-page="grammar"] #main .chip.on,
+body[data-page="quiz"] #main .chip.on,body[data-page="speaking"] #main .chip.on,
+body[data-page="errors"] #main .chip.on,body[data-page="zhuan4"] #main .chip.on,
+body[data-page="errors"] #main .err-tab.on,
+#v3Grammar .v6-seg button.on{
+  background:var(--ins135)!important;color:#fff!important;border-color:transparent!important;
+  box-shadow:0 7px 18px rgba(219,39,119,.30)!important}
+#v3Grammar .v6-seg button.on span{color:#FFE4EC!important}
+#main .v3-chip.on{background:var(--ins135)!important;color:#fff!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  padding:7px 14px!important;text-decoration:none!important;
+  box-shadow:0 7px 18px rgba(219,39,119,.28)!important}
+
+#v3Grammar .v6-card .n{background:var(--ins135)!important;color:#fff!important;
+  box-shadow:0 4px 11px rgba(219,39,119,.28)}
+body[data-page="vocab"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="grammar"] #main .btnbody[data-page="vocab"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="quiz"] #main .btnbody[data-page="vocab"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="speaking"] #main .btnbody[data-page="vocab"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="errors"] #main .btnbody[data-page="vocab"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="zhuan4"] #main .btn:not(.ol):not(.hbtn2){
+  background:var(--ins135)!important;color:#fff!important;border:none!important;
+  box-shadow:0 7px 18px rgba(219,39,119,.28)!important}
+body[data-page="quiz"] #main #nextBtn{background:var(--ins135)!important;color:#fff!important;
+  border:none!important;box-shadow:0 7px 18px rgba(219,39,119,.28)!important}
+</style>
+
+<!-- BBATCH-V8-GRADIENT 2026-12-15 渐变降饱和：用户看题库 v7 反馈
+     「全部那个气泡高亮没有必要这么五彩可以淡一点」。
+     v7 选中态 ins 渐变 #F97316→#DB2777→#7C3AED 饱和过高；
+     v8 保留橙→粉→紫方向，降饱和变淡：浅桃 #FBD9B8→浅粉 #F6C6D9→浅紫 #D9CDF2，
+     文字改深棕 #572B18（与三色段对比度 7.9–8.9:1，白字仅 1.3–1.5:1 不达标故弃白字），
+     投影同步变柔。横幅栏原样不乱动，顶栏下拉玻璃保持 v7，
+     未登录首页/仪表盘不动。只改预览，未推送。 -->
+<style>
+body[data-page="vocab"],body[data-page="grammar"],body[data-page="quiz"],
+body[data-page="speaking"],body[data-page="errors"],body[data-page="zhuan4"]{
+  --ins135:linear-gradient(135deg,#FBD9B8,#F6C6D9 58%,#D9CDF2);
+  --ins90:linear-gradient(90deg,#FBD9B8,#F6C6D9 55%,#D9CDF2);
+}
+/* 选中胶囊/页签：淡渐变＋深棕字＋柔影 */
+body[data-page="vocab"] #main .chip.on,body[data-page="grammar"] #main .chip.on,
+body[data-page="quiz"] #main .chip.on,body[data-page="speaking"] #main .chip.on,
+body[data-page="errors"] #main .chip.on,body[data-page="zhuan4"] #main .chip.on,
+body[data-page="errors"] #main .err-tab.on,
+#v3Grammar .v6-seg button.on,
+#main .v3-chip.on{
+  color:#572B18!important;
+  box-shadow:0 5px 14px rgba(199,120,140,.20)!important}
+#v3Grammar .v6-seg button.on span{color:#8A5638!important}
+/* 主题卡条数徽标 */
+#v3Grammar .v6-card .n{color:#572B18!important;
+  box-shadow:0 3px 9px rgba(199,120,140,.20)}
+/* 主按钮 */
+body[data-page="vocab"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="zhuan4"] #main .btn:not(.ol):not(.hbtn2),
+body[data-page="quiz"] #main #nextBtn{
+  color:#572B18!important;
+  box-shadow:0 5px 14px rgba(199,120,140,.20)!important}
+/* 下拉图标随令牌变淡，玻璃面板保持 v7 不动 */
+body[data-page="vocab"] .nav-drop .ic,body[data-page="grammar"] .nav-drop .ic,body[data-page="quiz"] .nav-drop .ic,
+body[data-page="speaking"] .nav-drop .ic,body[data-page="errors"] .nav-drop .ic,body[data-page="zhuan4"] .nav-drop .ic{
+  color:#572B18!important;box-shadow:0 3px 9px rgba(199,120,140,.20)}
+</style>
+
+<!-- BBATCH-V9 2026-12-15 词汇库副标题与熟练度图例间距减半（50px→25px）：tb 下内边距/下外边距、图例上外边距/上内边距各减半 -->
+<style>
+body[data-page="vocab"] #main>.tb{padding-bottom:9px!important;margin-bottom:7px!important}
+body[data-page="vocab"] #main .vocab-legend{margin-top:7px!important;padding-top:9px!important}
+</style>
+<style>
+/* v101.17 专四粉晕清：背景回暖橙体系 */
+body[data-page="zhuan4"]{--accent2:#C2410C!important;--tint:#FFF1E4!important;background-image:radial-gradient(900px 480px at 85% -10%,rgba(194,65,12,.14),transparent 60%),radial-gradient(820px 520px at -10% 8%,rgba(248,113,72,.12),transparent 60%),linear-gradient(160deg,#FFFBF5,#FFF7ED)!important}
+</style>
 </body>
 </html>
