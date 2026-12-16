@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.47-20261217014937';
+window.swVer = 'v101.48-20261217020230';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40082,14 +40082,23 @@ css.textContent=[
 "#mpDrop .mpd-member .mi{width:auto!important;height:auto!important;flex:none;border-radius:0!important;display:flex;align-items:center;justify-content:center;font-size:22px!important;font-weight:900!important;background:linear-gradient(120deg,#C47A8C,#8E7BB5)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;border:none!important;box-shadow:none!important}",
 "#mpDrop .mpd-member .mt{font-weight:850!important;display:block}#mpDrop .mpd-member .ms{display:block;font-size:11px;color:#8A7A96!important;font-weight:650!important}#mpDrop .mpd-member .mc{margin-left:auto;color:#B9A6D6!important;font-weight:850!important}",
 /* mock audio-only v101.47 */
-".mk-q{border:1px solid rgba(185,166,214,.45);border-radius:2px;padding:18px 20px;background:linear-gradient(135deg,rgba(252,250,254,.9),rgba(242,237,248,.65))}",
+".mk-q{border:none;background:none;padding:8px 2px 2px}",
 ".mk-audio{margin:20px 0 4px;text-align:center;padding:26px 12px;border:1px dashed rgba(90,78,102,.4);border-radius:2px;background:rgba(255,255,255,.55)}",
 ".mk-audio .big{font-size:34px}.mk-audio p{color:#6B5546;margin:8px 0 0}",
 ".mk-passage{margin-top:14px;background:linear-gradient(180deg,#f8fbff,#eef4fb);border:1px solid #dbe4ee;border-radius:2px;padding:16px 18px;line-height:1.85;font-size:15px}",
 ".mk-passage b{color:#0f4c81}",
 ".mk-opt{display:block;width:100%;text-align:left;margin-top:12px;padding:15px 17px;background:#fff;border:1px solid rgba(58,36,24,.2);border-radius:2px;cursor:pointer;font-size:16px;line-height:1.6;font-family:inherit}",
 ".mk-opt.sel{border-color:#CFC2E2;background:linear-gradient(135deg,#FCFAFE,#F2EDF8);font-weight:700}",
-".mk-tab.done{color:#5A4636}.mk-ghost:disabled{opacity:.45;cursor:default}.mk-plays{color:#9A8878;font-size:12px}"
+".mk-tab.done{color:#5A4636}.mk-ghost:disabled{opacity:.45;cursor:default}.mk-plays{color:#9A8878;font-size:12px}",
+/* mock pair choice stays on independent page; one plain layer, no nested bubbles */
+".mk-q.mk-q-pair{border:none;background:none;padding:8px 2px 2px}.mk-pair-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.mk-pair-left{margin-left:auto;color:#8A5F6E;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}",
+".mk-pair{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:18px;border-top:1px solid rgba(185,166,214,.45)}",
+".mk-pair-opt{padding:18px 22px 4px 0;min-width:0}.mk-pair-opt+.mk-pair-opt{border-left:1px solid rgba(185,166,214,.45);padding-left:22px;padding-right:0}",
+".mk-pair-opt h4{margin:0 0 12px;color:#5A4E66;font-size:15px}.mk-pair-media{aspect-ratio:4/3;overflow:hidden;background:#EFE9F6;border:1px solid rgba(58,36,24,.16);border-radius:2px}",
+".mk-pair-media img{width:100%;height:100%;object-fit:cover;display:block}.mk-pair-media.sprite{position:relative}.mk-pair-media.sprite img{position:absolute;width:200%;height:200%;max-width:none}.mk-pair-media.sprite.p0 img{left:0;top:0}.mk-pair-media.sprite.p1 img{left:-100%;top:0}.mk-pair-media.sprite.p2 img{left:0;top:-100%}.mk-pair-media.sprite.p3 img{left:-100%;top:-100%}",
+".mk-pair-text{font-size:16px;line-height:1.75;color:#2B2118;white-space:pre-line}.mk-pair-topic{font-size:18px;font-weight:800;line-height:1.5;color:#2B2118}.mk-pair-passage{margin-top:12px;color:#5A4636;font-size:14px;line-height:1.75}",
+".mk-pair-pick{margin-top:18px;border:none;border-bottom:2px solid #CFC2E2;background:none;color:#4E4260;padding:7px 2px;font:inherit;font-weight:850;cursor:pointer}.mk-pair-pick:hover{border-bottom-color:#8E7BB5}",
+"@media(max-width:700px){.mk-pair{grid-template-columns:1fr}.mk-pair-opt{padding:16px 0 18px}.mk-pair-opt+.mk-pair-opt{border-left:none;border-top:1px solid rgba(185,166,214,.45);padding-left:0}}"
 
 ].join('\n');
 document.head.appendChild(css);
@@ -40226,14 +40235,57 @@ function mockStep(){
   }catch(e){}
   return {flat:[],pos:0,step:null};
 }
+function mockPairPending(step){
+  return !!(step&&step.pair&&step.pair.length>=2&&window._sieleT2Pair&&!window._sieleT2Pair.chosen);
+}
+function mockPairItem(t,id){
+  try{
+    var bank=(typeof getSieleOralBank==='function'&&getSieleOralBank()[t])||[];
+    for(var i=0;i<bank.length;i++)if(bank[i]&&bank[i].id===id)return bank[i];
+  }catch(e){}
+  return null;
+}
+function mockPairHtml(t,step){
+  var left=(typeof window._sieleT2PairLeft==='number')?window._sieleT2PairLeft:30;
+  var intro=t===2?'Elige una fotografía.':(t===3?'Elige una situación.':'Elige un tema.');
+  var zh=t===2?'选择一张照片。':(t===3?'选择一个情境。':'选择一个话题。');
+  var opts=step.pair.slice(0,2).map(function(id,i){
+    var item=mockPairItem(t,id),body='';
+    if(t===2){
+      if(item&&typeof item.photo==='number'){
+        body='<div class="mk-pair-media sprite p'+item.photo+'"><img src="assets/images/siele-tarea2-scenes.png" alt="Opción '+(i+1)+'"></div>';
+      }else if(item&&typeof item.photo==='string'&&item.photo){
+        body='<div class="mk-pair-media"><img src="'+escH(item.photo)+'" alt="Opción '+(i+1)+'"></div>';
+      }else{
+        body='<div class="mk-pair-text">'+escH((item&&(item.overview||item.object))||'Fotografía '+(i+1))+'</div>';
+      }
+    }else if(t===3){
+      body='<div class="mk-pair-text">'+escH((item&&(item.q||item.esTitle))||('Situación '+(i+1)))+'</div>';
+    }else{
+      var passage=item&&item.passage?String(item.passage).trim():'';
+      body='<div class="mk-pair-topic">'+escH((item&&(item.topic||item.esTitle))||('Tema '+(i+1)))+'</div>'
+        +(passage?'<div class="mk-pair-passage">'+escH(passage.slice(0,420))+(passage.length>420?'…':'')+'</div>':'');
+    }
+    return '<section class="mk-pair-opt"><h4>Opción '+(i+1)+'</h4>'+body
+      +'<button type="button" class="mk-pair-pick" data-pair-pick="'+i+'">Elegir opción '+(i+1)+'<span class="mk-zh"> 选择此项</span></button></section>';
+  }).join('');
+  return {intro:intro,zh:zh,left:left,html:'<div class="mk-pair">'+opts+'</div>'};
+}
+if(typeof toast==='function'&&!window.__mockToastWrapped){
+  window.__mockToastWrapped=true;
+  var _mockToast0=toast;
+  window.toast=function(msg,type,ms){
+    var mp=document.getElementById('mockPage');
+    if(mp&&mp.style.display!=='none'&&mp.classList.contains('zh-off')&&/[\u4e00-\u9fff]/.test(String(msg||'')))return;
+    return _mockToast0(msg,type,ms);
+  };
+}
 function mockRefresh(){
   var mp=document.getElementById('mockPage');if(!mp)return;
   var active=mockActive(),x=mockItem();
   var info=mockStep(),step=info.step,pos=info.pos,total=info.flat.length||11;
-  /* 二选一步骤（T2 照片/T3 情境/T4 话题）：模考页让开，底层官方选择界面可操作；
-     选定推进后自动回来。中文关口径管模考页本身，选择页为官方可见材料。 */
-  if(active&&step&&step.pair){mp.style.display='none';return;}
-  if(active&&mp.style.display==='none'&&mp.dataset.mockClosed!=='1')mp.style.display='block';
+  /* 二选一步骤（T2 照片/T3 情境/T4 话题）也在独立模考页完成，绝不回落专项就地页。 */
+  if(active&&mp.style.display!=='block'&&mp.dataset.mockClosed!=='1')mp.style.display='block';
   if(mp.style.display==='none')return;
   var t=1;try{t=Number(_sieleOralTarea)||1;}catch(e){}
   if(step&&step.t)t=step.t;
@@ -40245,8 +40297,31 @@ function mockRefresh(){
   mp.querySelector('.mk-bar').style.width=(active?((pos+1)/total*100):0)+'%';
   var q=mp.querySelector('.mk-qtext'),zh=mp.querySelector('.mk-qzh'),
       bar=mp.querySelector('.mk-q .bar'),extra=mp.querySelector('.mk-extra');
-  var audioOnly=active&&(t===1||t===4);
-  if(active&&x){
+  var pairPending=active&&mockPairPending(step);
+  var audioOnly=active&&!pairPending&&(t===1||t===4);
+  mp.querySelector('.mk-q').classList.toggle('mk-q-pair',pairPending);
+  mp.querySelector('.mk-mode').style.display=active?'none':'';
+  mp.querySelector('.mk-note').style.display=active?'none':'';
+  mp.querySelector('.mk-boxes').style.display=pairPending?'none':'';
+  mp.querySelector('.mk-rec').style.display=pairPending?'none':'';
+  if(pairPending){
+    var pair=mockPairHtml(t,step);
+    bar.innerHTML='<span class="mk-pair-head"><span>Tarea '+t+' · Elige una opción</span><span class="mk-pair-left">'+pair.left+' s</span></span>';
+    q.textContent=pair.intro;
+    zh.textContent=pair.zh+'30 秒内选择，超时自动选 Opción 1。';
+    var pairKey=pos+':'+t+':'+step.pair.join('|');
+    if(extra.dataset.pairKey!==pairKey){
+      extra.dataset.pairKey=pairKey;
+      extra.innerHTML=pair.html;
+    }
+    extra.querySelectorAll('[data-pair-pick]').forEach(function(b){
+      b.onclick=function(){
+        if(typeof window._sieleT2PairPick==='function')window._sieleT2PairPick(Number(b.dataset.pairPick));
+        setTimeout(mockRefresh,80);setTimeout(mockRefresh,350);
+      };
+    });
+  }else if(active&&x){
+    delete extra.dataset.pairKey;
     if(t===1){
       /* T1 四问纯音频：题面/标题/中文解释一律不进 DOM */
       bar.textContent='Tarea 1 · Pregunta '+(Math.min(pos,3)+1)+' de 4';
@@ -40274,13 +40349,18 @@ function mockRefresh(){
         b.onclick=function(){if(typeof _sieleT5PickStance==='function')_sieleT5PickStance(b.dataset.stance);setTimeout(mockRefresh,250);};
       });
     }else{
-      /* T2 照片指令 / T3 情境文字官方可见 */
+      /* T2 照片指令 / T3 情境文字官方可见；选图后照片继续留在独立模考页 */
       bar.textContent='Tarea '+t;
       q.textContent=x.q||'';
       zh.textContent=x.zhExplain||'';
-      extra.innerHTML='';
+      if(t===2&&typeof x.photo==='number'){
+        extra.innerHTML='<div class="mk-pair-media sprite p'+x.photo+'" style="margin-top:16px"><img src="assets/images/siele-tarea2-scenes.png" alt="Fotografía elegida"></div>';
+      }else if(t===2&&typeof x.photo==='string'&&x.photo){
+        extra.innerHTML='<div class="mk-pair-media" style="margin-top:16px"><img src="'+escH(x.photo)+'" alt="Fotografía elegida"></div>';
+      }else extra.innerHTML='';
     }
   }else{
+    delete extra.dataset.pairKey;
     bar.textContent='Simulacro';
     q.textContent='Elige cómo componer tu examen y empieza cuando estés listo.';
     zh.textContent='选随机组卷或自主组卷，准备好就开始。进入下一题后不可返回。';
@@ -40306,7 +40386,7 @@ function mockRefresh(){
   }
   if(plays)plays.textContent=audioOnly?('Reproducciones: '+mockPlayN+' / 2'):'';
   mp.querySelector('.mk-start').style.display=active?'none':'';
-  mp.querySelector('.mk-next').disabled=!active;
+  mp.querySelector('.mk-next').disabled=!active||pairPending;
 }
 window.openMockPage=function(){
   var mp=document.getElementById('mockPage');
