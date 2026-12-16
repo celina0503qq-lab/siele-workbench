@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.40-20261217000401';
+window.swVer = 'v101.41-20261217000731';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -10008,18 +10008,27 @@ function _grxBuildCards(el, gi, title){
     var wrap=document.createElement('div'); wrap.className='grx-cards'; wrap.innerHTML=cards;
     el.appendChild(wrap);
     if(qs.length){
-      var pc=wrap.querySelector('.grx-practice'), qi=0;
+      var pc=wrap.querySelector('.grx-practice');
+      if(!ST.grammarCardPos) ST.grammarCardPos={};
+      var _cpos=ST.grammarCardPos[title]||(ST.grammarCardPos[title]={idx:0,answers:{}});
+      if(!_cpos.answers) _cpos.answers={};
+      var qi=Math.max(0,Math.min(_cpos.idx||0,qs.length-1));
       var renderQ=function(){
-        var q=qs[qi]; var _grFirst=true;
+        var q=qs[qi]; var _grFirst=!Object.prototype.hasOwnProperty.call(_cpos.answers,qi);
         pc.querySelector('.grx-q').textContent=q.q;
         var oe=pc.querySelector('.grx-opts');
         oe.innerHTML=q.opts.map(function(o,i){return '<button type="button" class="grx-opt" data-i="'+i+'">'+esc(o)+'</button>';}).join('');
         pc.querySelector('.grx-fb').textContent='';
+        if(!_grFirst){ var _my=_cpos.answers[qi];
+          oe.querySelectorAll('.grx-opt').forEach(function(o){ if(+o.dataset.i===q.ans)o.classList.add('right'); else if(+o.dataset.i===_my)o.classList.add('wrong'); });
+          pc.querySelector('.grx-fb').textContent=(_my===q.ans?'✓ 对了。':'✗ 不对，正确答案：'+(q.opts[q.ans]||'')+'。')+((q.exp||q.fb)?(' '+(q.exp||q.fb)):'');
+        }
         oe.querySelectorAll('.grx-opt').forEach(function(b){ b.addEventListener('click',function(){
           oe.querySelectorAll('.grx-opt').forEach(function(o){o.classList.remove('right','wrong');});
           var ok=(+b.dataset.i===q.ans); b.classList.add(ok?'right':'wrong');
           var logged=false;
-          if(_grFirst){ _grFirst=false; if(!ok && typeof _grLogWrong==='function') logged=_grLogWrong(title, q, +b.dataset.i); }
+          if(_grFirst){ _grFirst=false; _cpos.answers[qi]=+b.dataset.i; _cpos.idx=qi; _cpos.ts=Date.now(); try{save();}catch(e){}
+            if(!ok && typeof _grLogWrong==='function') logged=_grLogWrong(title, q, +b.dataset.i); }
           pc.querySelector('.grx-fb').textContent=(ok?'✓ 对了。':'✗ 不对，正确答案：'+(q.opts[q.ans]||'')+'。')+((q.exp||q.fb)?(' '+(q.exp||q.fb)):'')+(logged?' 已入错题集。':'');
         }); });
         var idx=pc.querySelector('.grx-idx');
@@ -10031,8 +10040,8 @@ function _grxBuildCards(el, gi, title){
         }
       };
       var pvb=pc.querySelector('.grx-prev'), nxb=pc.querySelector('.grx-next');
-      if(pvb) pvb.addEventListener('click',function(){ if(qi>0){ qi--; renderQ(); } });
-      if(nxb) nxb.addEventListener('click',function(){ if(qi<qs.length-1){ qi++; renderQ(); } });
+      if(pvb) pvb.addEventListener('click',function(){ if(qi>0){ qi--; _cpos.idx=qi; try{save();}catch(e){} renderQ(); } });
+      if(nxb) nxb.addEventListener('click',function(){ if(qi<qs.length-1){ qi++; _cpos.idx=qi; try{save();}catch(e){} renderQ(); } });
       renderQ();
     }
     var go=wrap.querySelector('.grx-go');
@@ -12000,6 +12009,9 @@ function answerQuiz(optIdx, isCorrect){
       myAnswer: myAns,
       correctAnswer: correctOpt ? correctOpt.text : '',
       explanation: q.fb || '',
+      options: _quizOpts.map(function(o){return o.text;}), myIdx: optIdx,
+      correctIdx: _quizOpts.findIndex(function(o){return o.correct;}),
+      level: q.lvl || '',
       type: 'quiz',
       menu: '题库测验·' + (String(q.ex||'').toUpperCase() || '综合'), /* v95.40: 与 DELE 专项错题区分 */
       sourceKey: [q.ex||'',q.lvl||'',q.type||'',q.q||'',(q.opts||[]).join('|')].join('::')
@@ -20191,6 +20203,19 @@ function renderErrors(){
           <span class="err-date">${e.date||''}</span>
         </div>
         <div class="err-q"><b>${esc(e.title||e.question||'')}</b></div>
+        ${(e.title && e.question && e.title!==e.question) ? `<div class="err-stem" style="font-size:13.5px;line-height:1.65;margin:4px 0">${esc(e.question)}</div>` : ''}
+        ${(()=>{ var _opts=(Array.isArray(e.options)&&e.options.length)?e.options:null;
+          if(!_opts && e.sourceKey){ var _parts=String(e.sourceKey).split('::'); var _last=_parts[_parts.length-1]||'';
+            if(_last.indexOf('|')>=0){ var _cand=_last.split('|'); if(_cand.length>=2 && _cand.indexOf(e.correctAnswer)>=0) _opts=_cand; } }
+          if(!_opts) return '';
+          var _L=['A','B','C','D','E','F'];
+          return '<div class="err-opts" style="margin:6px 0;display:grid;gap:4px">'+_opts.map(function(o,i){
+            var _isOk=(typeof e.correctIdx==='number'&&e.correctIdx>=0)?i===e.correctIdx:o===e.correctAnswer;
+            var _isMy=(typeof e.myIdx==='number'&&e.myIdx>=0)?i===e.myIdx:(o===e.myAnswer&&!_isOk);
+            return '<div style="font-size:12.5px;line-height:1.55;padding:5px 9px;border-radius:8px;'
+              +(_isOk?'background:#e7f6ec;color:#166534;font-weight:700':_isMy?'background:#fdecec;color:#b91c1c;font-weight:700':'background:#faf7f0;color:var(--ink)')
+              +'">'+(_L[i]||(i+1))+'. '+esc(o)+(_isOk?' ✓':_isMy?' ✗ 你的答案':'')+'</div>';
+          }).join('')+'</div>'; })()}
         ${e.fullQuestion ? `<details style="margin:5px 0"><summary style="cursor:pointer;font-size:11.5px;color:var(--tr);font-weight:700">题目要求全文</summary><div style="font-size:12px;line-height:1.65;margin-top:5px;padding:8px 10px;background:#f8fafc;border-radius:7px;white-space:pre-wrap">${esc(e.fullQuestion)}</div></details>` : ''}
         ${_reqs.length ? `<details style="margin:5px 0"><summary style="cursor:pointer;font-size:11.5px;color:#b45309;font-weight:700">要求要点（${_reqs.length} 条）</summary><ol style="margin:6px 0 0 18px;padding:0;font-size:12px;line-height:1.7">${_reqs.map(function(r){return '<li>'+esc(r)+'</li>';}).join('')}</ol></details>` : ''}
         ${e.passage ? `<details style="margin:5px 0"><summary style="cursor:pointer;font-size:11.5px;color:var(--teal);font-weight:700">阅读材料（${String(e.passage).split(/\s+/).length} 词）</summary><div style="font-size:12px;line-height:1.7;margin-top:5px;padding:8px 10px;background:#f0f7ff;border-radius:7px;font-family:var(--serif);white-space:pre-wrap;max-height:260px;overflow:auto">${esc(e.passage)}</div></details>` : ''}
@@ -20460,7 +20485,11 @@ function mergeErrorsFromRemote(remote){
     remote.errors.forEach(function(e){
       if(!e || !e.question) return;
       var k = _errKeyE(e);
-      if(seen[k]){ if(e.reviewed) seen[k].reviewed = true; }   // reviewed 取或
+      if(seen[k]){ if(e.reviewed) seen[k].reviewed = true;
+        if(!seen[k].options && e.options) seen[k].options = e.options;
+        if(typeof seen[k].myIdx!=='number' && typeof e.myIdx==='number') seen[k].myIdx = e.myIdx;
+        if(typeof seen[k].correctIdx!=='number' && typeof e.correctIdx==='number') seen[k].correctIdx = e.correctIdx;
+      }   // reviewed 取或,完整题面补齐
       else { seen[k] = e; ST.errors.push(e); }
     });
     _errTrim();
@@ -20519,19 +20548,29 @@ function autoLogQuizError(errData){
   if(!ST.errors) ST.errors = [];
   // 同题干但不同题目的情况可正确区分；同一轮重复点击由 answerQuiz 的状态锁阻止。
   const sourceKey = errData.sourceKey || [errData.question||'',errData.correctAnswer||''].join('::');
-  const duplicate = ST.errors.some(function(e){return e.type==='quiz' && e.sourceKey===sourceKey && e.myAnswer===errData.myAnswer && e.date===todayStr() && !e.reviewed;});
-  if(duplicate) return;
+  const _dup = ST.errors.find(function(e){return e.type==='quiz' && e.sourceKey===sourceKey && e.myAnswer===errData.myAnswer && e.date===todayStr() && !e.reviewed;});
+  if(_dup){ /* 旧条目补完整题面:选项/序号/题干缺啥补啥,不重复入集 */
+    if(!_dup.options && Array.isArray(errData.options)) _dup.options=errData.options.slice();
+    if(typeof _dup.myIdx!=='number' && typeof errData.myIdx==='number') _dup.myIdx=errData.myIdx;
+    if(typeof _dup.correctIdx!=='number' && typeof errData.correctIdx==='number') _dup.correctIdx=errData.correctIdx;
+    if(!_dup.question && errData.question) _dup.question=errData.question;
+    if(!_dup.note && errData.explanation) _dup.note=errData.explanation;
+    save(); return;
+  }
   // 从 sourceKey 解析所属菜单/专项/等级（sourceKey 格式: ex::lvl::type::q::opts）
   var _skParts = String(sourceKey).split('::');
   var _ex = _skParts[0]||'';
   var _lvl = _skParts[1]||'';
   var _qtype = _skParts[2]||'';
   var menu = errData.menu || {dele:'DELE专项', siele:'SIELE专项'}[_ex] || (_ex || '题库'); /* v95.40: 题库测验来源透传前缀 */
-  var section = {reading:'阅读', grammar:'语法', listening:'听力', word:'词汇', writing:'写作', speaking:'口语', oral:'口语', mock:'全真模拟'}[_qtype] || _qtype || ''; /* v95.34: 补全 DELE 板块映射 */
+  var section = errData.section || {reading:'阅读', grammar:'语法', listening:'听力', word:'词汇', writing:'写作', speaking:'口语', oral:'口语', mock:'全真模拟'}[_qtype] || _qtype || ''; /* v95.34: 补全 DELE 板块映射 */
   ST.errors.unshift({
     id:'qe'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
     type: 'quiz', sourceKey: sourceKey,
-    menu: menu, section: section, level: _lvl,
+    menu: menu, section: section, level: errData.level || _lvl,
+    options: Array.isArray(errData.options) ? errData.options.slice() : [],
+    myIdx: typeof errData.myIdx==='number' ? errData.myIdx : -1,
+    correctIdx: typeof errData.correctIdx==='number' ? errData.correctIdx : -1,
     /* v95.61: 错题集详细化——客观题补 path 面包屑（无需范文） */
     path: errData.path || [menu, section, _lvl].filter(Boolean).join(' › '),
     title: errData.title || '',
@@ -25689,7 +25728,11 @@ window._deleLogTaskError = function(stateKey, userKey){
       question: (q.prompt ? ('题 '+q.q+': '+q.prompt) : ('DELE '+lvl+' '+(secMap[task]||task)+' T'+q.tarea+' 题 '+q.q)),
       myAnswer: optText(userK) || String(userKey||'—'),
       correctAnswer: optText(correctKey),
-      explanation: q.explanation || ''
+      explanation: q.explanation || '',
+      options: (q.options||[]).map(function(o){return o.key+') '+o.text;}),
+      myIdx: (q.options||[]).findIndex(function(o){return String(o.key).toUpperCase()===userK;}),
+      correctIdx: (q.options||[]).findIndex(function(o){return String(o.key).toUpperCase()===correctKey;}),
+      level: lvl, section: secMap[task]||task
     });
   }catch(e){}
 };
@@ -27720,12 +27763,32 @@ let _grammarPracticeAnswered = false;
 let _grammarPracticeCorrect = 0; /* WP3：本组答对数（组完成事件原料） */
 function _seGrammarLevel(t){ try{ if(typeof GDATA!=='undefined'){ for(var _gi=0;_gi<GDATA.length;_gi++){ var _gr=GDATA[_gi]; for(var _gj=0;_gj<_gr.items.length;_gj++){ if(_gr.items[_gj].t===t) return _gr.lvl; } } } }catch(e){} return ''; }
 
+/* 语法练习游标:按语法点存 ST.grammarPracticePos{idx,answers{题号:选项},correct,total,ts},save() 落盘+云同步;
+   离开去错题集/刷新回来恢复题号与每题作答态,不再死按钮。做完一组再进从头。 */
+function _gpPos(topic){
+  if(!ST.grammarPracticePos) ST.grammarPracticePos={};
+  var pos=ST.grammarPracticePos[topic];
+  if(!pos || typeof pos!=='object'){ pos={idx:0,answers:{},correct:0,total:0,ts:Date.now()}; ST.grammarPracticePos[topic]=pos; }
+  if(!pos.answers) pos.answers={};
+  return pos;
+}
+function _gpSync(topic){
+  var qs=GRAMMAR_PRACTICE[topic]||[]; var pos=_gpPos(topic);
+  pos.idx=_grammarPracticeIdx; pos.total=qs.length; pos.ts=Date.now();
+  pos.correct=Object.keys(pos.answers).filter(function(k){ var q=qs[+k]; return q && pos.answers[k]===q.ans; }).length;
+  _grammarPracticeCorrect=pos.correct;
+  _grammarPracticeAnswered=Object.prototype.hasOwnProperty.call(pos.answers,_grammarPracticeIdx);
+  try{ save(); }catch(e){}
+}
 function startGrammarPractice(topic){
   _grammarPracticeTopic = topic;
-  _grammarPracticeIdx = 0;
-  _grammarPracticeAnswered = false;
-  _grammarPracticeCorrect = 0;
+  var qs = GRAMMAR_PRACTICE[topic] || [];
+  var pos = _gpPos(topic);
+  if(!qs.length || pos.idx >= qs.length){ pos.idx=0; pos.answers={}; }
+  _grammarPracticeIdx = Math.max(0, Math.min(pos.idx||0, Math.max(0,qs.length-1)));
+  _gpSync(topic);
   renderMain();
+  try{ var box=document.getElementById('grammarPracticeBox'); if(box) box.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
 }
 
 /* 语法答错统一入错题集(练一练卡+去练习区块共用):
@@ -27741,6 +27804,8 @@ function _grLogWrong(title, q, optIdx){
       myAnswer: (q.opts||[])[optIdx] || '',
       correctAnswer: (q.opts||[])[q.ans] || '',
       explanation: q.exp || q.fb || '',
+      options: (q.opts||[]).slice(), myIdx: optIdx, correctIdx: q.ans,
+      level: lvl || '', section: '语法',
       type: 'quiz',
       menu: '语法库',
       path: '语法库 › ' + (title || ''),
@@ -27754,7 +27819,9 @@ function _grLogWrong(title, q, optIdx){
 }
 
 function answerGrammarPractice(optIdx){
-  if(_grammarPracticeAnswered) return;
+  var _pos=_gpPos(_grammarPracticeTopic);
+  if(Object.prototype.hasOwnProperty.call(_pos.answers,_grammarPracticeIdx)) return;
+  _pos.answers[_grammarPracticeIdx]=optIdx;
   _grammarPracticeAnswered = true;
   const qs = GRAMMAR_PRACTICE[_grammarPracticeTopic];
   if(!qs) return;
@@ -27772,7 +27839,7 @@ function answerGrammarPractice(optIdx){
       ST.quizHistory[quizQuestionKey(q)] = {correct: correct, answerText: (q.opts||[])[optIdx]||'', date: todayStr(), ts: Date.now()};
     }
     if(!correct) _grLogWrong(_grammarPracticeTopic, q, optIdx);
-    save();
+    _gpSync(_grammarPracticeTopic);
   }catch(_gpe){}
   // Mark options
   q.opts.forEach((o,i) => {
@@ -27787,25 +27854,32 @@ function answerGrammarPractice(optIdx){
     fb.className = 'qfb show ' + (correct ? 'ok' : 'no');
     fb.innerHTML = (correct ? '✓ 正确！' : '✗ 不正确。') + ' <b>' + (q.exp ? '详解' : '解析') + '：</b>' + esc(q.exp || q.fb);
   }
-  document.getElementById('gp_next').style.display = 'inline-flex';
+  var _nx=document.getElementById('gp_next'); if(_nx){ _nx.style.display='inline-flex'; _nx.disabled=false; _nx.style.opacity='1'; }
 }
 
+function prevGrammarPractice(){
+  if(_grammarPracticeIdx<=0) return;
+  _grammarPracticeIdx--;
+  _gpSync(_grammarPracticeTopic);
+  var c=document.getElementById('grammarPracticeBox');
+  if(c) c.innerHTML=renderGrammarPracticeHTML(); else renderMain();
+}
 function nextGrammarPractice(){
   const qs = GRAMMAR_PRACTICE[_grammarPracticeTopic];
   if(!qs) return;
   _grammarPracticeIdx++;
-  _grammarPracticeAnswered = false;
   if(_grammarPracticeIdx >= qs.length){
+    var _pos=_gpPos(_grammarPracticeTopic); _pos.idx=qs.length; _pos.ts=Date.now(); try{save();}catch(e){}
     try{ if(window._seReport) _seReport('grammar_practice_set',{itemId:String(_grammarPracticeTopic||''), level:_seGrammarLevel(_grammarPracticeTopic), result:{total:qs.length, correctCount:_grammarPracticeCorrect, pct:qs.length?Math.round(_grammarPracticeCorrect/qs.length*100):0}}); }catch(e){}
     _grammarPracticeTopic = null;
     renderMain();
     return;
   }
-  // Update the quiz content in place
+  _gpSync(_grammarPracticeTopic);
   const container = document.getElementById('grammarPracticeBox');
   if(container){
     container.innerHTML = renderGrammarPracticeHTML();
-  }
+  } else renderMain();
 }
 
 function renderGrammarPracticeHTML(){
@@ -27818,8 +27892,19 @@ function renderGrammarPracticeHTML(){
   q.opts.forEach((o,i) => {
     h += `<div class="qopt" id="gp_opt_${i}" onclick="answerGrammarPractice(${i})"><span class="L">${letters[i]}</span><span>${esc(o)}</span></div>`;
   });
-  h += `</div><div class="qfb" id="gp_fb"></div>`;
-  h += `<div class="qnav"><button class="btn sm" id="gp_next" onclick="nextGrammarPractice()" style="display:none">下一题 →</button></div>`;
+  var _pos=_gpPos(_grammarPracticeTopic);
+  var _done=Object.prototype.hasOwnProperty.call(_pos.answers,_grammarPracticeIdx);
+  var _my=_done?_pos.answers[_grammarPracticeIdx]:-1;
+  if(_done){
+    h=h.replace('class="qopt" id="gp_opt_'+q.ans+'"','class="qopt cor" id="gp_opt_'+q.ans+'" style="pointer-events:none"');
+    if(_my!==q.ans) h=h.replace('class="qopt" id="gp_opt_'+_my+'"','class="qopt wrg" id="gp_opt_'+_my+'" style="pointer-events:none"');
+  }
+  var _fb=_done?((_my===q.ans?'✓ 正确！':'✗ 不正确。')+' <b>'+(q.exp?'详解':'解析')+'：</b>'+esc(q.exp||q.fb||'')):'';
+  h += `</div><div class="qfb${_done?(' show '+(_my===q.ans?'ok':'no')):''}" id="gp_fb">${_fb}</div>`;
+  h += `<div class="qnav" style="display:flex;gap:8px;align-items:center;justify-content:space-between">`
+    + `<button class="btn sm" id="gp_prev" onclick="prevGrammarPractice()" ${_grammarPracticeIdx===0?'disabled style="opacity:.35"':''}>‹ 上一题</button>`
+    + `<span style="font-size:12px;color:var(--soft)">${_grammarPracticeIdx+1} / ${qs.length}</span>`
+    + `<button class="btn sm" id="gp_next" onclick="nextGrammarPractice()" ${_done?'':'disabled style="opacity:.35"'}>${_grammarPracticeIdx>=qs.length-1?'完成 ✓':'下一题 →'}</button></div>`;
   return h;
 }
 
@@ -28282,7 +28367,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.40-20261217000401" defer></script>
+<script src="./refine_data.js?v=v101.41-20261217000731" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
