@@ -5196,7 +5196,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.24-20261216145420';
+window.swVer = 'v101.25-20261216151159';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -10585,7 +10585,23 @@ function buildQuizSession(){
     } else {
       ST.quizIdx = (_opos && typeof _opos.next === 'number') ? Math.min(_opos.next, ST.quizSession.length) : _orderResumeIdx(ST.quizSession);
     }
-    ST.quizScore = 0; ST.quizAnswered = 0; ST.quizQuestionState = {};
+    if(_quizBackMode()){
+      ST.quizScore = 0; ST.quizAnswered = 0; ST.quizQuestionState = {};
+    } else if(_opos && typeof _opos.answered === 'number'){
+      /* v101.25：切回顺序模式恢复整场得分/已答/每题状态，不再清零 */
+      ST.quizScore = _opos.score || 0;
+      ST.quizAnswered = _opos.answered || 0;
+      ST.quizQuestionState = _opos.questionState || {};
+    } else {
+      /* 旧游标无得分字段（v101.25 前存量）：按 quizHistory 重算游标之前已答题的得分，
+         存量进度切回也不清零；每题状态无从恢复、留空（回看旧题可重答，与旧行为一致） */
+      var _dAns = 0, _dScore = 0;
+      for(var _di = 0; _di < ST.quizIdx && _di < ST.quizSession.length; _di++){
+        var _dh = ST.quizHistory ? ST.quizHistory[quizQuestionKey(ST.quizSession[_di])] : null;
+        if(_dh){ _dAns++; if(_dh.correct) _dScore++; }
+      }
+      ST.quizScore = _dScore; ST.quizAnswered = _dAns; ST.quizQuestionState = {};
+    }
     // 不写 quizResume（位置靠游标+quizHistory，换设备也能续）
   } else {
     // ===== 随机模式：per-combo 本地快照 =====
@@ -10662,8 +10678,11 @@ function buildQuizSession(){
 
 let _quizSkipSnapshot = false; // 模式切换时置位：旧会话不写入快照
 function resetQuiz(){
-  // 筛选切换：随机模式把当前会话存入快照（切回来可原位继续）；顺序模式不存（位置靠 quizHistory）
-  if(!_quizSkipSnapshot && ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent();
+  // 筛选切换：随机模式把当前会话存入快照（切回来可原位继续）；顺序模式存得分入游标桶（v101.25）。
+  // 切模式（_quizSkipSnapshot）时不存：toggle 已先翻 order，此时会话仍属旧模式，
+  // 存了会把旧会话得分写进新模式桶覆盖（探针实测）；顺序得分作答/翻题时已即时存桶。
+  if(!_quizSkipSnapshot && ST.quizFilter && ST.quizFilter.order === 'order') _saveOrderCurrent();
+  else if(!_quizSkipSnapshot && ST.quizFilter) _saveResumeCurrent();
   _quizSkipSnapshot = false;
   /* v98.72 方案 A 复看降级：筛选组合被人为改离返回点（下拉切换/模式切换经本函数）→ 返回点失效：
      清记录＋toast 一次，返回钮随之隐藏。跨池跳题走 _quizJumpTo 直调 buildQuizSession、不经本函数，返回点不受影响；
@@ -11694,6 +11713,26 @@ function _saveResumeCurrent(){
     questionState: ST.quizQuestionState
   };
 }
+/* v101.25 她定：顺序模式也保留整场得分（此前只存位置游标、切回得分清零）。
+   得分/已答/已答题状态存入同一游标桶 quizOrderPos[key]，next 位置原样保留不挪；
+   复看/跳题离轨作答同样更新得分（与随机快照口径一致），游标推进仍归 answerQuiz 正轨守卫。 */
+function _saveOrderCurrent(){
+  if(!ST.quizSession || !ST.quizSession.length) return;
+  if(window._quizTopic) return;
+  if(!ST.quizFilter || ST.quizFilter.order !== 'order') return;
+  if(typeof _quizBackMode === 'function' && _quizBackMode()) return;
+  if(!ST.quizOrderPos) ST.quizOrderPos = {};
+  var _k = _quizFilterKey();
+  var _prev = ST.quizOrderPos[_k] || {};
+  var _state = {};
+  var _qs = ST.quizQuestionState || {};
+  Object.keys(_qs).forEach(function(i){ if(_qs[i] && _qs[i].answered) _state[i] = _qs[i]; });
+  ST.quizOrderPos[_k] = {
+    next: (typeof _prev.next === 'number') ? _prev.next : ST.quizIdx,
+    score: ST.quizScore || 0, answered: ST.quizAnswered || 0,
+    questionState: _state, ts: Date.now()
+  };
+}
 // 按 key 数组从内存 QDATA 还原题目对象
 function _restoreFromKeys(orderKeys){
   var byKey = {};
@@ -11886,7 +11925,8 @@ function answerQuiz(optIdx, isCorrect){
       for(var _ti = 0; _ti < ST.quizIdx; _ti++){ if(!isQuizDone(ST.quizSession[_ti])){ _onTrack = false; break; } }
     }
     if(_onTrack){
-      ST.quizOrderPos[_ok] = { next: ST.quizIdx + 1, ts: Date.now() };
+      var _keep = _prev || {};
+      ST.quizOrderPos[_ok] = { next: ST.quizIdx + 1, score: _keep.score, answered: _keep.answered, questionState: _keep.questionState, ts: Date.now() };
     }
   }
   if(isCorrect){
@@ -11929,7 +11969,7 @@ function answerQuiz(optIdx, isCorrect){
   });
   // Keep log manageable
   if(ST.quizAnsweredLog.length > 200) ST.quizAnsweredLog = ST.quizAnsweredLog.slice(-100);
-  if(ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent();
+  if(ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent(); else _saveOrderCurrent();
   save(); updateStreak();
 
   // Sync to admin dashboard immediately
@@ -11953,7 +11993,7 @@ function answerQuiz(optIdx, isCorrect){
 function nextQuiz(){
   ST.quizIdx++;
   _quizAnswered = !!(ST.quizQuestionState && ST.quizQuestionState[ST.quizIdx] && ST.quizQuestionState[ST.quizIdx].answered);
-  if(ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent();
+  if(ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent(); else _saveOrderCurrent();
   save();
   renderQuizQuestion();
 }
@@ -11961,7 +12001,7 @@ function prevQuiz(){
   if(ST.quizIdx <= 0) return;
   ST.quizIdx--;
   _quizAnswered = !!(ST.quizQuestionState && ST.quizQuestionState[ST.quizIdx] && ST.quizQuestionState[ST.quizIdx].answered);
-  if(ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent();
+  if(ST.quizFilter && ST.quizFilter.order !== 'order') _saveResumeCurrent(); else _saveOrderCurrent();
   save();
   renderQuizQuestion();
 }
@@ -28136,7 +28176,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.24-20261216145420" defer></script>
+<script src="./refine_data.js?v=v101.25-20261216151159" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -34690,8 +34730,8 @@ var Z4_CSS=''
 +'.z4back{border:1px solid rgba(225,29,99,.35);background:rgba(255,255,255,.85);color:#BE123C;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer;font-size:15px}'
 +'.z4full-title{font-size:17px;font-weight:800;flex:1;min-width:140px}'
 +'.z4timer{font-weight:800;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.85);border:1px solid rgba(225,29,99,.25);color:#BE123C;border-radius:999px;padding:6px 14px}'
-+'.z4secnav{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 2px}'
-+'.z4secbtn{border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.62);border-radius:999px;padding:6px 13px;font-weight:700;cursor:pointer;font-size:13px;color:#44403C}'
++'.z4secnav{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:10px 16px 8px;scrollbar-width:none}.z4secnav::-webkit-scrollbar{display:none}'
++'.z4secbtn{flex:none;white-space:nowrap;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.62);border-radius:999px;padding:6px 13px;font-weight:700;cursor:pointer;font-size:13px;color:#44403C}'
 +'.z4secbtn.on{background:linear-gradient(135deg,#C2410C,#E11D63);color:#fff;border-color:transparent}'
 +'.z4split{flex:1;display:flex;min-height:0;overflow:hidden}'
 +'.z4pane{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-gutter:stable;padding:20px 22px;min-height:0;min-width:0}'
