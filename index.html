@@ -5238,7 +5238,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.32-20261216202438';
+window.swVer = 'v101.33-20261216215345';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28250,7 +28250,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.32-20261216202438" defer></script>
+<script src="./refine_data.js?v=v101.33-20261216215345" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37923,7 +37923,7 @@ window.__v11Tag = function () {
  if(document.getElementById('fsDrag'))return;
  var old=document.getElementById('fsBar'); if(old)old.remove();
  function page(){return document.body.dataset.page||(typeof currentPage!=='undefined'?currentPage:'')||'dash';}
- function valid(z){return [1,1.12,1.25].indexOf(+z)>=0?+z:1;}
+ function valid(z){return [0.75,1,1.12,1.25,1.5,1.75,2].indexOf(+z)>=0?+z:1;}
  function globalScale(){try{return valid(parseFloat(localStorage.getItem('swa_font_scale'))||1)}catch(e){return 1}}
  function pageScale(){try{var v=localStorage.getItem('swa_fs_page_'+page());return v?valid(parseFloat(v)):null}catch(e){return null}}
  var btn=document.createElement('button');btn.id='fsDrag';btn.textContent='A';btn.title='当页字号（可拖动）';
@@ -38983,5 +38983,444 @@ setInterval(function(){
  #main.gr-page .grx-cards{column-count:2;column-gap:14px}
 }
 </style>
+
+<script>
+/* v101.33 「我的」整页（v9定版）：纯奶油白#FFFDF8/两侧留边/去套娃/六宫格/子菜单融入/无横幅/字号滑杆75-200 */
+(function(){
+ var INJECT=() => {
+  const S=(p)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const IC={
+    star:S('<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>'),
+    chart:S('<path d="M4 20V10M10 20V4M16 20v-8M22 20H2" transform="translate(-1 0)"/>'),
+    medal:S('<circle cx="12" cy="14" r="5.5"/><path d="M8.5 9.5L6 3h4l2 4 2-4h4l-2.5 6.5"/><path d="M12 11.8l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z" fill="currentColor" stroke="none"/>'),
+    bookx:S('<path d="M5 4h13a1 1 0 011 1v15H6a2 2 0 01-2-2z"/><path d="M4 18a2 2 0 012-2h13"/><path d="M9.5 8.5l5 5M14.5 8.5l-5 5"/>'),
+    notebook:S('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h4M12.5 12h4"/>'),
+    gear:S('<path d="M10.6 4.2a1.6 1.6 0 013 0l.4 1.7 1.6-.7a1.6 1.6 0 012.4 1.9l-1 1.5 1.5 1a1.6 1.6 0 01-.6 3l-1.7.2.2 1.7a1.6 1.6 0 01-2.7 1.3l-1.2-1.2-1.2 1.2a1.6 1.6 0 01-2.7-1.3l.2-1.7-1.7-.2a1.6 1.6 0 01-.6-3l1.5-1-1-1.5a1.6 1.6 0 012.4-1.9l1.6.7z"/><circle cx="12" cy="12" r="3"/>'),
+    sound:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>'),
+    user:S('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0115 0"/>'),
+    trophy:S('<path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 5H4a3 3 0 003 4M17 5h3a3 3 0 01-3 4M12 14v3M8.5 20h7M10 17h4l.5 3h-5z"/>'),
+    mail:S('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>'),
+    cloud:S('<path d="M7 18h10a4 4 0 000-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z"/><path d="M12 12v6M9.8 15.8L12 13.6l2.2 2.2"/>'),
+    shield:S('<path d="M12 3l7 2.5V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.5z"/><path d="M9 11.5l2.2 2.2L15.5 9.5"/>'),
+    users:S('<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0112.4 0"/><path d="M16 5.6a3.5 3.5 0 010 5.8M17.8 14.2A6.2 6.2 0 0121.2 20"/>'),
+    vocab:S('<path d="M4 19.5A2.5 2.5 0 016.5 17H20V4H6.5A2.5 2.5 0 004 6.5z"/><path d="M8 8h8M8 12h5"/>'),
+    info:S('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>'),
+    broom:S('<path d="M14 3l7 7M12.5 6.5l5 5-2.8 2.8a5.5 5.5 0 01-7.8 0l-2.4-2.4a5.5 5.5 0 010-7.8z"/><path d="M5 16l-1.5 4.5L8 19"/>'),
+    refresh:S('<path d="M20 12a8 8 0 11-2.3-5.6M20 3v4.5h-4.5"/>'),
+    headset:S('<path d="M4 13a8 8 0 0116 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 01-3 2h-2"/>'),
+    logout:S('<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 8l-4 4 4 4M6 12h10"/>'),
+    type:S('<path d="M4 6V4h16v2M12 4v16M9 20h6"/>'),
+    mode:S('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h6M7 14h10"/>')
+  };
+  const st=document.createElement('style'); st.textContent=`
+  body.mp-open #navBSub,body.mp-open #fsDrag,body.mp-open #fsPop{display:none!important}
+  body.mp-open #main{background:radial-gradient(560px 320px at 8% -4%,rgba(245,158,11,.13),transparent 65%),radial-gradient(640px 360px at 92% 0%,rgba(236,72,153,.115),transparent 65%),radial-gradient(720px 460px at 55% 108%,rgba(139,92,246,.10),transparent 65%),linear-gradient(160deg,#FFFCF9,#FEFAFC 52%,#FCFAFF)!important}
+  .mp{max-width:1280px;margin:0 auto;padding:14px 16px 96px;color:#43322c;font-family:inherit}
+  .mp-card{border-radius:22px;padding:16px;margin:0 0 14px;border:1.5px solid transparent;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,250,252,.58) 55%,rgba(252,250,255,.45)) padding-box,linear-gradient(140deg,rgba(242,184,198,.55),rgba(247,207,218,.50) 52%,rgba(239,217,232,.55)) border-box;box-shadow:0 10px 28px rgba(214,150,168,.14),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(6px) saturate(1.1)}
+  .mp-head{display:flex;align-items:center;gap:14px;padding:6px 2px 16px}
+  .mp-ava{width:64px;height:64px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:28px;font-weight:800;color:#fff;background:linear-gradient(135deg,#f6c9a8,#f3a8b8 60%,#d9bee8);color:#5b2a1a}
+  .mp-name{font-size:21px;font-weight:800}
+  .mp-id{font-size:12.5px;color:#a08b84;margin-top:3px}
+  .mp-id b{background:#f7ece4;border-radius:999px;padding:2px 9px;font-weight:600;color:#a5714f}
+  .mp-chev{margin-left:auto;color:#c9b3ab;font-size:20px}
+  .mp-banner{display:flex;align-items:center;gap:12px;border-radius:20px;padding:16px 18px;margin:0 0 14px;
+    background:linear-gradient(120deg,rgba(246,201,168,.55),rgba(243,168,184,.48) 55%,rgba(217,190,232,.45));border:1.5px solid rgba(255,255,255,.75);box-shadow:0 10px 28px rgba(214,150,168,.16),inset 0 1px 0 rgba(255,255,255,.85)}
+  .mp-banner .t{font-size:16.5px;font-weight:800}
+  .mp-banner .s{font-size:12.5px;color:#a08b84;margin-top:2px}
+  .mp-banner .go{margin-left:auto;flex:none;border:0;border-radius:999px;padding:8px 18px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#f6c9a8,#f3a8b8);color:#5b2a1a;font-size:14px}
+  .mp-stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:18px 8px 12px}
+  .mp-stats .n{font-size:24px;font-weight:800;color:#b06a4e}
+  .mp-stats .l{font-size:12.5px;color:#a08b84;margin-top:4px}
+  .mp-week{border-top:1px solid #f5e9e0;margin-top:12px;padding-top:12px;text-align:center;color:#a5714f;font-size:14px;font-weight:600}
+  .mp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;text-align:center;padding:16px 6px 12px}
+  .mp-grid .tile{width:50px;height:50px;margin:0 auto;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff;
+    box-shadow:0 4px 10px rgba(180,130,100,.16),inset 0 1px 0 rgba(255,255,255,.45)}
+  .mp-grid .tile svg{width:26px;height:26px}
+  .mp-grid .lb{font-size:13px;font-weight:600;margin-top:6px}
+  .mp-sec{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;margin:2px 0 12px}
+  .mp-sec .sic{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:#f6e8de;color:#b06a4e}
+  .mp-sec .sic svg{width:17px;height:17px}
+  .mp-mode{border:1.5px solid #f0ded2;border-radius:16px;padding:4px 14px}
+  .mp-mode .row{display:flex;align-items:center;gap:10px;padding:13px 0}
+  .mp-mode .row+.row{border-top:1px solid #f5e9e0}
+  .mp-mode .nm{font-size:15px;font-weight:700}
+  .mp-mode .ds{margin-left:auto;font-size:12.5px;color:#a08b84}
+  .mp-radio{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    border:2px solid #e2d0c4;color:#fff;font-size:13px;font-weight:800}
+  .mp-radio.on{background:linear-gradient(135deg,#f6c9a8,#f3a8b8);border-color:transparent;color:#5b2a1a}
+  .mp-list .row{display:flex;align-items:center;gap:12px;padding:11px 2px;font-size:15px;font-weight:600}
+  .mp-list .row+.row{border-top:1px solid #f5e9e0}
+  .mp-list .e{width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center}
+  .mp-list .e svg{width:19px;height:19px}
+  .mp-list .v{margin-left:auto;color:#a08b84;font-size:13px;font-weight:500}
+  .mp-list .c{color:#c9b3ab}
+  .mp-list .danger{color:#b4554d}
+  .mp-fs{display:flex;gap:6px;margin-left:auto}
+  .mp-slider{padding:14px 2px 6px}
+  .mp-slider .hd{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600}
+  .mp-slider .pct{margin-left:auto;font-size:15px;font-weight:800;color:#b06a4e}
+  .mp-track{position:relative;height:8px;border-radius:999px;margin:18px 6px 8px;background:linear-gradient(90deg,#f6c9a8,#f3a8b8 55%,#d9bee8)}
+  .mp-thumb{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #f3a8b8;box-shadow:0 3px 10px rgba(214,150,168,.35)}
+  .mp-ticks{display:flex;justify-content:space-between;font-size:12px;color:#a08b84;font-weight:600;padding:0 2px}
+  .mp-ticks b{color:#b06a4e}
+  .mp-fs span{border:1.5px solid #ecd9cc;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;color:#a5714f}
+  .mp-fs span.on{background:linear-gradient(135deg,#f6c9a8,#f3a8b8);color:#5b2a1a;border-color:transparent}
+  @media(min-width:900px){.mp-grid{grid-template-columns:repeat(8,1fr)}}
+  `; document.head.appendChild(st);
+  const grads=['linear-gradient(135deg,#f6c9a8,#f3a8b8)','linear-gradient(135deg,#b7d8c2,#a8cdb8)','linear-gradient(135deg,#f3a8b8,#d9bee8)','linear-gradient(135deg,#eeb4a4,#f3c4b4)',
+               'linear-gradient(135deg,#aecfe0,#c4dcea)','linear-gradient(135deg,#d9bee8,#c9b3e2)','linear-gradient(135deg,#a8d8d0,#bfe2da)','linear-gradient(135deg,#f0b8c4,#e8c4dc)'];
+  const grid=[['star','收藏'],['chart','学习详情'],['medal','勋章'],['bookx','错题集'],['notebook','生词本'],['gear','学习设置'],['sound','声音设置'],['user','账号设置']]
+    .map((x,i)=>`<div><div class="tile" style="background:${grads[i]}">${IC[x[0]]}</div><div class="lb">${x[1]}</div></div>`).join('');
+  const tints=[['#f6e8de','#b06a4e'],['#e9efe4','#6d8a5f'],['#f6e7ec','#a96a80'],['#f3e9e4','#9a6a55'],['#e7edf1','#5f7d8f'],['#efe9f4','#7d6a96'],['#e4f0ed','#4f857b']];
+  const row=(ic,bg,fg,name,val='',cls='')=>`<div class="row ${cls}"><span class="e" style="background:${bg};color:${fg}">${IC[ic]}</span>${name}<span class="v">${val}</span><span class="c">›</span></div>`;
+  const list1=
+    `<div class="mp-slider"><div class="hd"><span class="e" style="background:#f6e8de;color:#b06a4e;width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center">${IC.type}</span>全站字号<span class="pct">112%</span></div>
+      <div class="mp-track"><span class="mp-thumb"></span></div>
+      <div class="mp-ticks"><span>100% 小</span><b>112% 标准</b><span>125% 大</span></div></div>`
+    +row('trophy',...tints[0],'排行榜')
+    +row('cloud',...tints[4],'云同步','已开启')
+    +row('vocab',...tints[1],'我的词汇量');
+  const list2=
+    row('gear',...tints[5],'后台管理')
+    +row('users',...tints[6],'用户管理')
+    +row('shield',...tints[2],'隐私设置')
+    +row('info',...tints[4],'关于我们')
+    +row('broom',...tints[3],'清理缓存','0K')
+    +row('refresh',...tints[1],'检查更新','v101.30')
+    +row('mail',...tints[2],'意见与建议')
+    +row('headset',...tints[6],'联系客服')
+    +row('logout','#f7e6e2','#b4554d','退出登录','','danger');
+  const main=document.getElementById('main');
+  main.innerHTML=`<div class="mp">
+    <div class="mp-head"><div class="mp-ava">S</div><div>
+      <div class="mp-name">Serena</div>
+      <div class="mp-id">ID: serena <b>站长</b></div></div><div class="mp-chev">›</div></div>
+    <div class="mp-banner"><div><div class="t">SIELE 备考计划</div>
+      <div class="s">距 2027-02-13 首考还有 59 天 · 今日待办 3 项</div></div>
+      <button class="go">GO ›</button></div>
+    <div class="mp-card"><div class="mp-stats">
+      <div><div class="n">12</div><div class="l">连续学习</div></div>
+      <div><div class="n">486</div><div class="l">累计词汇</div></div>
+      <div><div class="n">320</div><div class="l">学习分钟</div></div>
+      <div><div class="n">28</div><div class="l">坚持天数</div></div></div>
+      <div class="mp-week">上一周周报已生成 ›</div></div>
+    <div class="mp-card"><div class="mp-grid">${grid}</div></div>
+    <div class="mp-card"><div class="mp-sec"><span class="sic">${IC.mode}</span>学习模式</div><div class="mp-mode">
+      <div class="row"><span class="nm">通用模式</span><span class="ds">反馈及时、适合应试</span><span class="mp-radio on">✓</span></div>
+      <div class="row"><span class="nm">听辨模式</span><span class="ds">助力听力、打牢基础</span><span class="mp-radio"></span></div>
+    </div></div>
+    <div class="mp-card mp-list">${list1}</div>
+    <div class="mp-card mp-list">${list2}</div>
+  </div>`;
+  document.querySelectorAll('#navBTab button').forEach(b=>b.classList.toggle('on',b.dataset.sec==='me'));
+  window.scrollTo(0,0);
+  return {h:document.documentElement.scrollHeight, overflow:document.documentElement.scrollWidth-innerWidth};
+};
+ var ENHANCE=(cfg) => {
+  const st=document.createElement('style'); st.textContent=cfg.css+cfg.colorCss; document.head.appendChild(st);
+  const sess=(()=>{try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null')}catch(e){return null}})();
+  const role=!sess?'guest':((sess.role==='owner'||sess.role==='admin')?'admin':'user');
+  const mp=document.querySelector('.mp'); if(!mp) return {error:'no mp'};
+  // 头像/身份真值
+  const name=sess?sess.username:'游客';
+  mp.querySelector('.mp-name').textContent=name;
+  mp.querySelector('.mp-ava').textContent=name.charAt(0).toUpperCase();
+  mp.querySelector('.mp-id').innerHTML='ID: '+(sess?sess.username.toLowerCase():'guest')+' <b>'+(role==='admin'?'站长':role==='user'?'学习者':'游客模式')+'</b>';
+  // 横幅真值:倒计时+今日待办
+  const days=Math.max(0,Math.ceil((new Date(ST.examDate)-new Date(new Date().toDateString()))/86400000));
+  const todos=(ST.dailyTodos[new Date().toISOString().slice(0,10)]||[]);
+  const left=todos.filter(t=>!t.done).length;
+  mp.querySelector('.mp-banner .s').textContent='距 '+ST.examDate+' 首考还有 '+days+' 天 · 今日待办 '+left+' 项';
+  // 四格真数据
+  const stats=[ST.streak,Object.keys(ST.vocabMastery||{}).length,ST.totalStudy,(ST.checkIns||[]).length];
+  const dots=['#E7A8B8','#A8CDB8','#F0C49A','#C4B3E2'];
+  mp.querySelectorAll('.mp-stats .n').forEach((e,i)=>{e.textContent=stats[i]; e.style.setProperty('--dot',dots[i]); e.style.color=['#B06A7E','#5F8A6D','#B07A4E','#7D6A96'][i];});
+  // 八宫格淡彩渐变每格不同+重排+真实动作
+  const grads=['linear-gradient(135deg,#F6C9A8,#F3A8B8)','linear-gradient(135deg,#B7D8C2,#A8CDB8)','linear-gradient(135deg,#F3A8B8,#D9BEE8)','linear-gradient(135deg,#F0C49A,#F6D8B8)','linear-gradient(135deg,#AECFE0,#C4DCEA)','linear-gradient(135deg,#D9BEE8,#C9B3E2)','linear-gradient(135deg,#A8D8D0,#BFE2DA)','linear-gradient(135deg,#F0B8C4,#E8C4DC)'];
+  const gridAct={'错题集':'errors','生词本':'book','学习详情':'detail','收藏':'fav','勋章':'medal','声音设置':'sound','学习设置':'settings','账号设置':'account'};
+  const grid=mp.querySelector('.mp-grid'); const tiles=[...grid.children];
+  cfg.grid.forEach((lb,i)=>{const t=tiles.find(x=>x.querySelector('.lb').textContent===lb); if(!t)return; grid.appendChild(t);
+    t.dataset.act=gridAct[lb]; t.setAttribute('role','button'); t.querySelector('.tile').style.setProperty('background',grads[i],'important');});
+  // 卡片重排
+  const cards=[...mp.querySelectorAll(':scope > .mp-card')]; cfg.cards.forEach(i=>mp.appendChild(cards[i]));
+  // 列表行真实动作+可见性
+  const rowAct={'排行榜':'leaderboard','云同步':'sync','我的词汇量':'vocab','后台管理':'admin','用户管理':'users','隐私设置':'privacy','关于我们':'about','清理缓存':'cache','检查更新':'update','意见与建议':'feedback','联系客服':'service','退出登录':'logout'};
+  mp.querySelectorAll('.mp-list .row').forEach(r=>{
+    const label=[...r.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join('');
+    if(rowAct[label]){r.dataset.act=rowAct[label]; r.setAttribute('role','button');}
+    if(label==='云同步'){const v=r.querySelector('.v'); if(v)v.textContent=sess?'已开启':'登录后开启';}
+    if(label==='检查更新'){const v=r.querySelector('.v'); if(v)v.textContent=window.swVer||'';}
+    if(label==='清理缓存'){const v=r.querySelector('.v'); let bytes=0; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); bytes+=(k.length+(localStorage.getItem(k)||'').length)*2;}
+      if(v)v.textContent=Math.round(bytes/1024)+'K'; r.dataset.bytes=bytes;}
+    if(label==='后台管理'&&role==='guest')r.style.display='none';
+    if(label==='用户管理'&&role!=='admin')r.style.display='none';
+    if(label==='退出登录'&&role==='guest')r.style.display='none';
+  });
+  mp.querySelector('.mp-banner').dataset.act='banner';
+  const week=mp.querySelector('.mp-week'); if(week)week.dataset.act='week';
+  mp.querySelector('.mp-head').dataset.act='account';
+  // 学习模式真切换持久化
+  const mode=localStorage.getItem('mp_learn_mode')||'general';
+  mp.querySelectorAll('.mp-mode .row').forEach((r,i)=>{r.dataset.act='mode'; r.dataset.mode=i===0?'general':'listen';
+    const on=(i===0)===(mode==='general'); const radio=r.querySelector('.mp-radio'); radio.classList.toggle('on',on); radio.textContent=on?'✓':'';});
+  // 字号滑杆真实input range 75-200 step25
+  const slider=mp.querySelector('.mp-slider');
+  if(slider){
+    const cur=Math.round((parseFloat(localStorage.getItem('swa_font_scale'))||1)*100);
+    const val=[75,100,125,150,175,200].includes(cur)?cur:100;
+    slider.innerHTML='<div class="hd"><span class="e" style="background:#f6e8de;color:#b06a4e;width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800">A</span>全站字号<span class="pct">'+val+'%</span></div>'
+      +'<input type="range" min="75" max="200" step="25" value="'+val+'" aria-label="全站字号">'
+      +'<div class="mp-ticks"><span>75%</span><span>100%</span><span>125%</span><span>150%</span><span>175%</span><span>200%</span></div>';
+    const input=slider.querySelector('input');
+    const apply=v=>{localStorage.setItem('swa_font_scale',String(v/100));
+      Object.keys(localStorage).filter(k=>k.indexOf('swa_fs_page_')===0).forEach(k=>localStorage.removeItem(k));
+      const m=document.getElementById('main'); if(m){m.style.zoom=v/100; m.style.setProperty('--wb-fs',v/100);}
+      slider.querySelector('.pct').textContent=v+'%';};
+    input.addEventListener('input',()=>apply(+input.value));
+    if(val!==100)apply(val);
+  }
+  // 子页(隐私/关于)与反馈面板
+  window.__mpPanel=(title,body)=>{
+    const main=document.getElementById('main');
+    main.innerHTML='<div class="mp-sub"><button class="mp-back" data-act="back">‹ 返回我的</button><h2>'+title+'</h2><div class="sub">Ánimo 西班牙语学苑 · '+(window.swVer||'')+'</div>'+body+'</div>';
+    window.scrollTo(0,0);
+  };
+  window.__mpRender=()=>{ window.__mpInject(); window.__mpEnhance(cfg); };
+  // 全局点击委托(只绑一次,动作实时查)
+  if(!window.__mpBound){ window.__mpBound=true;
+    document.addEventListener('click',async e=>{
+      const el=e.target.closest&&e.target.closest('[data-act]'); if(!el||!document.querySelector('.mp,.mp-sub'))return;
+      const act=el.dataset.act; window.__mpLastAct=act;
+      const go=p=>{if(typeof window.go==='function')window.go(p);};
+      if(act==='banner'||act==='week')go('planner');
+      else if(act==='errors')go('errors');
+      else if(act==='book'){go('zhuan4'); setTimeout(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('生词本')); if(b)b.click();},900);}
+      else if(act==='detail'){go('dash'); setTimeout(()=>{const h=[...document.querySelectorAll('#main h3,#main h2')].find(x=>x.textContent.includes('学习进度')); if(h)h.scrollIntoView();},900);}
+      else if(act==='vocab')go('vocab');
+      else if(act==='fav'){const favs=JSON.parse(localStorage.getItem('mp_favorites')||'[]');
+        window.__mpPanel('我的收藏','<div class="mp-card"><p style="line-height:1.8;margin:0">'+(favs.length?favs.join('、'):'还没有收藏。')+'</p></div>'
+        +'<div class="mp-card mp-list"><div class="row" data-act="vocab"><span class="e" style="background:#E9EFE4;color:#6D8A5F">▦</span>去词汇库找词<span class="c">›</span></div>'
+        +'<div class="row" data-act="refine"><span class="e" style="background:#F6E7EC;color:#A96A80">▤</span>去外刊精炼<span class="c">›</span></div></div>');}
+      else if(act==='refine')go('refine');
+      else if(act==='leaderboard'){if(typeof window.__lbOpen==='function')window.__lbOpen();}
+      else if(act==='medal'){const medals=[['连续学习7天',ST.streak>=7,ST.streak+'/7'],['累计词汇100词',Object.keys(ST.vocabMastery||{}).length>=100,Object.keys(ST.vocabMastery||{}).length+'/100'],['学习300分钟',ST.totalStudy>=300,ST.totalStudy+'/300'],['坚持28天',(ST.checkIns||[]).length>=28,(ST.checkIns||[]).length+'/28'],['连续学习30天',ST.streak>=30,ST.streak+'/30'],['累计词汇1000词',Object.keys(ST.vocabMastery||{}).length>=1000,Object.keys(ST.vocabMastery||{}).length+'/1000']];
+        window.__mpPanel('勋章馆','<div class="mp-card"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;text-align:center">'
+        +medals.map(m=>'<div><div style="width:58px;height:58px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;'+(m[1]?'background:linear-gradient(135deg,#F6C9A8,#F3A8B8);color:#fff;box-shadow:0 6px 16px rgba(214,150,168,.3)':'background:#F3ECE6;color:#C9B3AB')+'">★</div><div style="font-weight:700;font-size:13px;margin-top:7px">'+m[0]+'</div><div style="color:#A08B84;font-size:12px">'+(m[1]?'已解锁':m[2])+'</div></div>').join('')
+        +'</div><p style="line-height:1.7;color:#A08B84;margin:16px 0 0">现行站无勋章功能，此为新子页设计：按真实学习数据解锁。</p></div>'
+        +'<div class="mp-card mp-list"><div class="row" data-act="leaderboard"><span class="e" style="background:#F6E8DE;color:#B06A4E">♛</span>查看排行榜<span class="c">›</span></div></div>');}
+      else if(act==='sound'){const acc=ST.globalAccent||'la';
+        window.__mpPanel('声音设置','<div class="mp-card"><div class="mp-sec">发音口音</div><div class="mp-mode">'
+        +'<div class="row" data-act="accent" data-acc="la"><span class="nm">拉美口音</span><span class="ds">es-MX · SIELE 主线</span><span class="mp-radio '+(acc==='la'?'on':'')+'">'+(acc==='la'?'✓':'')+'</span></div>'
+        +'<div class="row" data-act="accent" data-acc="es"><span class="nm">西班牙口音</span><span class="ds">es-ES</span><span class="mp-radio '+(acc==='es'?'on':'')+'">'+(acc==='es'?'✓':'')+'</span></div></div>'
+        +'<button class="mp-back" data-act="tts-test" style="margin-top:14px">▶ 试听 Hola</button></div>'
+        +'<div class="mp-card mp-list"><div class="row" data-act="pron"><span class="e" style="background:#E7EDF1;color:#5F7D8F">♪</span>发音训练<span class="c">›</span></div></div>');}
+      else if(act==='pron')go('pron');
+      else if(act==='accent'){ST.globalAccent=el.dataset.acc; if(typeof save==='function')save();
+        document.querySelectorAll('[data-act=accent] .mp-radio').forEach(r=>{const on=r.closest('[data-act]').dataset.acc===el.dataset.acc; r.classList.toggle('on',on); r.textContent=on?'✓':'';});
+        if(window.toast)toast(el.dataset.acc==='la'?'已切换拉美口音':'已切换西班牙口音','ok');}
+      else if(act==='tts-test'){try{const u=new SpeechSynthesisUtterance('Hola, bienvenido a Ánimo'); u.lang=(ST.globalAccent==='es')?'es-ES':'es-MX'; speechSynthesis.speak(u);}catch(e){}
+        if(window.toast)toast('试听播放中','ok');}
+      else if(act==='settings'){go('dash'); setTimeout(()=>{const b=document.querySelector('.home-setbtn'); if(b&&document.getElementById('homeSetPanel')?.hidden)b.click(); const p=document.getElementById('homeSetPanel'); if(p)p.scrollIntoView();},900);}
+      else if(act==='account'){const s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+        if(!s){if(typeof window.showLoginOverlay==='function')window.showLoginOverlay();}
+        else window.__mpPanel('账号设置','<div class="mp-card mp-list">'
+          +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>'+s.username+'<span class="v">'+(s.role==='owner'?'站长':s.role==='admin'?'管理员':'学习者')+'</span></div>'
+          +'<div class="row" data-act="admin"><span class="e" style="background:#EFE9F4;color:#7D6A96">⚙</span>后台管理<span class="c">›</span></div>'
+          +((s.role==='owner'||s.role==='admin')?'<div class="row" data-act="users"><span class="e" style="background:#E4F0ED;color:#4F857B">♟</span>用户管理<span class="c">›</span></div>':'')
+          +'<div class="row danger" data-act="logout"><span class="e" style="background:#F7E6E2;color:#B4554D">↩</span>退出登录<span class="c">›</span></div></div>');}
+      else if(act==='admin')go('admin');
+      else if(act==='users')go('admin-users');
+      else if(act==='sync'){ if(typeof window.cloudSync==='function')window.cloudSync(false);
+        else if(window.toast)toast('云同步不可用，请稍后再试','err'); }
+      else if(act==='feedback'||act==='service'){ if(typeof window._fbxOpen==='function')window._fbxOpen();
+        else window.__mpPanel('意见与建议','<div class="mp-card"><p style="line-height:1.7">意见先存本机草稿，联网后经站内意见入口提交。</p><textarea id="mpFbText" rows="5" style="width:100%;border:1.5px solid #EFE0D6;border-radius:14px;padding:12px" placeholder="写下你的意见…"></textarea><button class="mp-back" data-act="fb-save" style="margin-top:12px">保存草稿</button></div>'); }
+      else if(act==='fb-save'){const t=document.getElementById('mpFbText'); localStorage.setItem('mp_feedback_draft',t?t.value:''); if(window.toast)toast('草稿已存本机','ok');}
+      else if(act==='privacy'){const keys=Object.keys(localStorage);
+        window.__mpPanel('隐私设置','<div class="mp-card mp-list">'
+        +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">☁</span>云同步<span class="v">'+(JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null')?'已开启':'登录后开启')+'</span></div>'
+        +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">▦</span>本机数据<span class="v">'+keys.length+' 项</span></div>'
+        +'<div class="row" data-act="export"><span class="e" style="background:#F6E7EC;color:#A96A80">⇩</span>导出我的数据<span class="v">JSON</span><span class="c">›</span></div>'
+        +'<div class="row danger" data-act="wipe"><span class="e" style="background:#F7E6E2;color:#B4554D">⌫</span>删除本机学习数据<span class="c">›</span></div></div>'
+        +'<div class="mp-card"><p style="line-height:1.8;margin:0">学习数据仅存自有后端与本机浏览器；云同步开启后跨设备同步进度。导出为本机 ST 数据 JSON；删除只清本机学习数据，不删账号与云端。</p></div>');}
+      else if(act==='export'){const blob=new Blob([JSON.stringify(ST,null,2)],{type:'application/json'}); const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob); a.download='animo-my-data.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+        if(window.toast)toast('已导出我的数据 JSON','ok');}
+      else if(act==='wipe'){const ok=typeof window._wbConfirm==='function'?await window._wbConfirm('删除本机学习数据？账号与云端数据不受影响。'):confirm('删除本机学习数据？');
+        if(ok){Object.keys(localStorage).filter(k=>/siele|swa_|dele/.test(k)&&k!=='swa_cloud_session_v1').forEach(k=>localStorage.removeItem(k));
+          if(window.toast)toast('本机学习数据已删除','ok');}}
+      else if(act==='about'){window.__mpPanel('关于我们','<div class="mp-card"><p style="line-height:1.8;margin:0"><b>Ánimo 西班牙语学苑</b> · Academia de Español<br>为 SIELE 与 DELE 备考而建，按 A1–B2 分级，陪你练到走进考场。¡Ánimo, que tú puedes!</p></div>'
+        +'<div class="mp-card mp-list"><div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">i</span>版本<span class="v">'+(window.swVer||'')+'</span></div>'
+        +'<div class="row" data-act="license"><span class="e" style="background:#EFE9F4;color:#7D6A96">§</span>许可与署名<span class="c">›</span></div>'
+        +'<div class="row" data-act="feedback"><span class="e" style="background:#F6E7EC;color:#A96A80">✉</span>意见与建议<span class="c">›</span></div></div>'
+        +'<div class="mp-card" id="mpLicense" style="display:none"><p style="line-height:1.8;margin:0">本站自有代码以 MIT License 开源；第三方素材按其各自许可证使用，站内学习内容仅供本站学员学习。完整署名见页脚「许可与署名」。</p></div>');}
+      else if(act==='license'){const p=document.getElementById('mpLicense'); if(p)p.style.display=p.style.display==='none'?'':'none';}
+      else if(act==='cache'){let n=0; if(window.caches){const ks=await caches.keys(); n=ks.length; await Promise.all(ks.map(k=>caches.delete(k)));}
+        const v=el.querySelector('.v'); if(v)v.textContent='0K'; if(window.toast)toast('缓存已清理（'+n+' 个缓存区），学习数据保留','ok');}
+      else if(act==='update'){try{const t=await (await fetch('index.html?check='+Date.now())).text();
+          const m=t.match(/window\.swVer = '([^']+)'/); const latest=m?m[1]:'未知';
+          if(window.toast)toast(latest===window.swVer?'已是最新版 '+latest:'发现新版本 '+latest,'ok');
+          const v=el.querySelector('.v'); if(v)v.textContent=latest;
+        }catch(err){if(window.toast)toast('检查更新失败：网络不可达','err');}}
+      else if(act==='mode'){localStorage.setItem('mp_learn_mode',el.dataset.mode);
+        document.querySelectorAll('.mp-mode .row').forEach(r=>{const on=r===el; const radio=r.querySelector('.mp-radio'); radio.classList.toggle('on',on); radio.textContent=on?'✓':'';});
+        if(window.toast)toast(el.dataset.mode==='listen'?'已切换听辨模式':'已切换通用模式','ok');}
+      else if(act==='logout'){const ok=typeof window._wbConfirm==='function'?await window._wbConfirm('退出登录？本机学习数据保留。'):confirm('退出登录？');
+        if(ok&&typeof window.wbLogout==='function')window.wbLogout();}
+      else if(act==='back'){if(window.__mpRender)window.__mpRender();}
+    });
+  }
+  window.scrollTo(0,0);
+  return {role, h:document.documentElement.scrollHeight, overflow:document.documentElement.scrollWidth-innerWidth,
+    acts:[...document.querySelectorAll('.mp [data-act]')].map(e=>e.dataset.act),
+    stats, days, left, version:window.swVer};
+};
+ var CFG={"css": "\n  body.mp-open #main{background:#FBF7F4!important}\n  .mp{color:#4a3f38}\n  .mp-card{background:#fff;border:1px solid #EFE6DE;border-radius:20px;box-shadow:none;backdrop-filter:none}\n  .mp-banner{background:#F7F1EC;border:1px solid #EFE6DE;box-shadow:none;border-radius:16px;padding:13px 16px}\n  .mp-banner .go{background:#E7B8A6;color:#5b3a2a}\n  .mp-ava{background:#EFE6DE;color:#A89387}\n  .mp-id b{background:#F7F1EC;color:#A89387}\n  .mp-stats .n{color:#8a7466}.mp-week{color:#A89387;border-top-color:#EFE6DE}\n  .mp-grid .tile{background:rgba(168,147,135,.10)!important;color:#A89387;box-shadow:none;border-radius:50%}\n  .mp-sec .sic{background:rgba(168,147,135,.10);color:#A89387}\n  .mp-mode{border-color:#EFE6DE}.mp-radio.on{background:#E7B8A6;color:#5b3a2a}\n  .mp-list .e{background:rgba(168,147,135,.10)!important;color:#A89387!important}\n  .mp-slider .pct{color:#8a7466}.mp-track{background:#EFE6DE}.mp-thumb{border-color:#E7B8A6;box-shadow:none}\n  .mp-ticks b{color:#8a7466}\n ", "grid": ["错题集", "生词本", "学习详情", "收藏", "勋章", "声音设置", "学习设置", "账号设置"], "cards": [0, 1, 2, 3, 4], "colorCss": "\n .mp-grid{gap:18px 6px!important;padding:18px 8px 14px!important}.mp-grid .tile{width:56px!important;height:56px!important;border-radius:18px!important;color:#fff!important;box-shadow:0 5px 14px rgba(160,120,110,.16),inset 0 1px 0 rgba(255,255,255,.55)!important}\n .mp-stats .n{position:relative}\n .mp-stats .n::after{content:'';display:block;width:18px;height:4px;border-radius:99px;margin:5px auto 0;background:var(--dot,#E7B8A6)}\n .mp-card{border:1.5px solid transparent!important;background-clip:padding-box,border-box!important}\n .mp-banner{position:relative;overflow:hidden}\n .mp-banner::before{content:'';position:absolute;inset:-40% -10% auto;height:130%;background:radial-gradient(220px 120px at 18% 0%,rgba(255,255,255,.65),transparent 70%),radial-gradient(240px 130px at 88% 10%,rgba(217,190,232,.35),transparent 70%);pointer-events:none}\n .mp-banner>*{position:relative;z-index:1}\n .mp-grid .tile svg{width:29px;height:29px;stroke-width:1.7}.mp-grid .lb{font-size:13.5px}.mp [data-act]{cursor:pointer}\n .mp input[type=range]{width:100%;accent-color:#E7A8B8;height:28px}\n .mp-sub{max-width:1280px;margin:0 auto;padding:14px 16px 96px;color:#4a3f38}\n .mp-back{border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:8px 16px;font-weight:800;color:#8a5a44;box-shadow:0 4px 14px rgba(160,120,110,.14);cursor:pointer}\n .mp-sub h2{font-size:23px;margin:16px 2px 4px}.mp-sub .sub{color:#a08b84;font-size:13px;margin:0 2px 16px}\n"};
+ var V5CSS="\nbody.mp-open{background:#FFF9F2!important}\nbody.mp-open #main{background-color:#FFF9F2!important;background-image:radial-gradient(560px 320px at 8% -4%,rgba(245,158,11,.13),transparent 65%),radial-gradient(640px 360px at 92% 0%,rgba(236,72,153,.115),transparent 65%),radial-gradient(720px 460px at 55% 108%,rgba(139,92,246,.10),transparent 65%),linear-gradient(160deg,#FFFCF9,#FEFAFC 52%,#FCFAFF)!important}\n.mp{padding:20px 20px 96px!important;color:#232A26!important}\n.mp-head{padding:8px 2px 22px!important;gap:16px!important}\n.mp-ava{width:58px!important;height:58px!important;font-size:24px!important;color:#fff!important;box-shadow:0 0 0 2.5px #FAF6F1,0 0 0 5px transparent!important;background-image:linear-gradient(135deg,#f6c9a8,#f3a8b8),linear-gradient(135deg,#C2410C,#E11D63)!important;background-origin:border-box!important;background-clip:padding-box,border-box!important;border:2.5px solid transparent!important}\n.mp-name{font-size:20px!important;font-weight:700!important;color:#232A26!important}\n.mp-id{color:#8A857D!important}.mp-id b{background:#F3EEE7!important;color:#9E3A54!important}\n.mp-banner{display:none!important}\n.mp-card{background:#fff!important;border:1px solid #ECE5DC!important;box-shadow:none!important;border-radius:20px!important;padding:20px!important;margin:0 0 16px!important;backdrop-filter:none!important}\n.mp-stats{padding:4px 0 0!important}\n.mp-stats .n{font-size:21px!important;font-weight:700!important;color:#9E3A54!important}\n.mp-stats .n::after{display:none!important}\n.mp-stats .l{font-size:12px!important;color:#8A857D!important;margin-top:5px!important}\n.mp-week{border-top:1px solid #ECE5DC!important;color:#9E3A54!important;font-size:13.5px!important;margin-top:16px!important;padding-top:14px!important}\n.mp-grid{grid-template-columns:repeat(3,1fr)!important;gap:22px 8px!important;padding:4px 0!important}\n.mp-grid .tile{width:48px!important;height:48px!important;border-radius:50%!important;background:#F3EEE7!important;color:#9E3A54!important;box-shadow:none!important}\n.mp-grid .tile svg{width:23px!important;height:23px!important;stroke-width:1.5!important}\n.mp-grid .lb{font-size:13px!important;font-weight:500!important;color:#232A26!important;margin-top:8px!important}\n.mp-sec{font-size:15px!important;font-weight:700!important;color:#232A26!important}\n.mp-sec .sic{background:#F3EEE7!important;color:#9E3A54!important}\n.mp-mode{border:1px solid #ECE5DC!important;border-radius:14px!important}\n.mp-mode .row+.row{border-top:1px solid #ECE5DC!important}\n.mp-radio{border-color:#D8D0C4!important}\n.mp-radio.on{background:linear-gradient(135deg,#C2410C,#E11D63)!important;color:#fff!important;border-color:transparent!important}\n.mp-list .row{padding:13px 2px!important;font-size:15px!important;font-weight:500!important}\n.mp-list .row+.row{border-top:1px solid #ECE5DC!important}\n.mp-list .e{width:32px!important;height:32px!important;background:#F3EEE7!important;color:#9E3A54!important;border-radius:50%!important}\n.mp-list .e svg{width:18px!important;height:18px!important;stroke-width:1.5!important}\n.mp-list .v{color:#8A857D!important}.mp-list .c{color:#C9C2B8!important}\n.mp-list .danger{color:#B5604F!important}\n.mp-slider .pct{color:#9E3A54!important}\n.mp input[type=range]{accent-color:#C2410C!important}\n.mp-ticks{color:#8A857D!important}\n.mp-sub{color:#232A26!important}\n.mp-sub h2{font-size:19px!important;font-weight:700!important}\n#__ds_banner{display:none!important}\n.mp-back{background:#fff!important;border:1px solid #ECE5DC!important;box-shadow:none!important;color:#9E3A54!important}\n",V7CSS="\n/* v7\u53bb\u5957\u5a03:\u96f6\u767d\u5361\u6574\u9875\u4e00\u5c42,\u7559\u767d+\u53d1\u4e1d\u7ebf+\u5b57\u91cd\u5206\u8282 */\n.mp{padding:24px 20px 96px!important}\n.mp-card{background:transparent!important;border:none!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0 0 30px!important;backdrop-filter:none!important}\n.mp-head{padding:4px 0 26px!important}\n.mp-id b{background:transparent!important;padding:0!important;color:#9E3A54!important;font-weight:600!important}\n.mp-grid{gap:10px!important;padding:0!important}\n.mp-grid>*{border-radius:16px!important;padding:16px 4px 14px!important}\n.mp-grid .tile{width:auto!important;height:auto!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}\n.mp-grid .tile svg{width:24px!important;height:24px!important;stroke-width:1.75!important}\n.mp-grid .lb{font-size:13px!important;margin-top:7px!important}\n.mp-stats{padding:0!important}\n.mp-stats>*+*{border-left:1px solid #ECE5DC!important}\n.mp-stats .n{font-size:24px!important}\n.mp-stats .l{font-size:11px!important}\n.mp-week{margin-top:14px!important;padding-top:13px!important}\n.mp-sec{margin-bottom:12px!important}\n.mp-sec .sic{background:transparent!important;width:auto!important;height:auto!important}\n.mp-mode{border:none!important;border-radius:0!important;display:flex!important;gap:28px!important}\n.mp-mode .row{border:none!important;padding:4px 0 8px!important;position:relative!important;flex:1!important;min-width:0!important;align-items:flex-start!important}\n.mp-mode .row>span:first-child{white-space:nowrap!important}\n.mp-mode .ds{font-size:12px!important;line-height:1.5!important}\n.mp-slider .hd>span:first-child{background:transparent!important;width:auto!important;height:auto!important}\n.mp-mode .row+.row{border-top:none!important}\n.mp-radio{display:none!important}\n.mp-mode .row:has(.mp-radio.on){font-weight:700!important;color:#C2410C!important}\n.mp-mode .row:has(.mp-radio.on)::after{content:'';position:absolute;left:0;bottom:0;width:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,#C2410C,#E11D63)}\n.mp-list .row{padding:15px 0!important}\n.mp-list .row+.row{border-top:1px solid #ECE5DC!important}\n.mp-list .e{width:20px!important;height:20px!important;background:transparent!important;border-radius:0!important}\n.mp-list .e svg{width:20px!important;height:20px!important;stroke-width:1.6!important}\n.mp-back{background:transparent!important;border:none!important;box-shadow:none!important;padding-left:0!important}\n.mp-sub .mp-card{margin-bottom:24px!important}\n",V8CSS="\n/* v9:\u7eaf\u5976\u6cb9\u767d\u5355\u8272#FFFDF8,\u53bb\u6e10\u53d8\u53bb\u5149\u6655;\u4e24\u4fa728px\u547c\u5438\u8fb9,\u5176\u4f59v7/v8\u4e0d\u53d8 */\nbody.mp-open{background:#FFFDF8!important;background-image:none!important}\nbody.mp-open #main{background:#FFFDF8!important;background-color:#FFFDF8!important;background-image:none!important}\n.mp{padding:24px 28px 96px!important;background:#FFFDF8!important;background-image:none!important}\n.mp-stats{padding:0 6px!important}\n.mp-week{margin-left:6px!important;margin-right:6px!important}\n.mp-list .row{padding-left:2px!important;padding-right:2px!important}\n.mp-sub{padding-left:0!important;padding-right:0!important}\n";
+ var V5JS=() => {
+  const st=document.createElement('style'); st.textContent=V5CSS; document.head.appendChild(st);
+  const mp=document.querySelector('.mp'); if(!mp) return {error:'no mp'};
+  // 去横幅(她20:59令):备考计划入口融入列表行
+  const banner=mp.querySelector('.mp-banner'); if(banner)banner.remove();
+  // 六宫格:错题/收藏/生词/勋章/详情/学习设置;声音+账号进列表行
+  const keep=['错题集','收藏','生词本','勋章','学习详情','学习设置'];
+  const grid=mp.querySelector('.mp-grid');
+  const tiles=[...grid.children];
+  tiles.forEach(t=>{const lb=t.querySelector('.lb').textContent;
+    t.querySelector('.tile').style.removeProperty('background');
+    if(!keep.includes(lb))t.style.display='none';});
+  keep.forEach(lb=>{const t=tiles.find(x=>x.querySelector('.lb').textContent===lb); if(t)grid.appendChild(t);});
+  // 四格数字统一墨绿(去彩色)
+  mp.querySelectorAll('.mp-stats .n').forEach(e=>{e.style.color='#2B2118';});
+  // 列表行重排+补行:学习计划/声音/账号/信箱融入子菜单,排行榜/退出沉列表
+  const listCards=[...mp.querySelectorAll(':scope > .mp-card')].filter(c=>c.classList.contains('mp-list')||c.querySelector('.mp-list'));
+  const listCard=listCards[listCards.length-1];
+  const list=listCard.classList.contains('mp-list')?listCard:listCard.querySelector('.mp-list');
+  const sliderEl=mp.querySelector('.mp-slider');
+  // 合并全部列表卡为一张(简约减卡)
+  listCards.slice(0,-1).forEach(c=>{const l=c.classList.contains('mp-list')?c:c.querySelector('.mp-list');
+    [...l.querySelectorAll('.row')].forEach(r=>list.appendChild(r)); c.remove();});
+  const mkRow=(label,act,icon)=>{const r=document.createElement('div');r.className='row';r.dataset.act=act;r.setAttribute('role','button');
+    r.innerHTML='<span class="e">'+icon+'</span>'+label+'<span class="c">›</span>';return r;};
+  const IC2={plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    sound:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg>',
+    user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0115 0"/></svg>'};
+  if(sliderEl && !listCard.contains(sliderEl)){const sc=document.createElement('div');sc.className='mp-card';sc.appendChild(sliderEl);mp.insertBefore(sc,listCard);}
+  list.prepend(mkRow('学习计划','banner',IC2.plan));
+  const rows=[...list.querySelectorAll('.row')];
+  const byLabel={}; rows.forEach(r=>{const lb=[...r.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(''); byLabel[lb]=r;});
+  // 信箱=意见与建议改名融入;联系客服并入信箱行保留动作入口在子页
+  if(byLabel['意见与建议']){[...byLabel['意见与建议'].childNodes].find(n=>n.nodeType===3).textContent='信箱 · 意见与建议';}
+  if(byLabel['联系客服'])byLabel['联系客服'].style.display='none';
+  const order=['学习计划','排行榜','信箱 · 意见与建议','云同步','我的词汇量','后台管理','用户管理','隐私设置','关于我们','清理缓存','检查更新','退出登录'];
+  // 声音/账号行插到隐私前
+  const soundRow=mkRow('声音设置','sound',IC2.sound), accRow=mkRow('账号设置','account',IC2.user);
+  order.splice(order.indexOf('隐私设置'),0,'声音设置','账号设置');
+  byLabel['声音设置']=soundRow; byLabel['账号设置']=accRow; byLabel['信箱 · 意见与建议']=byLabel['意见与建议'];
+  order.forEach(lb=>{if(byLabel[lb])list.appendChild(byLabel[lb]);});
+  // 区块重排:身份→六宫格→数据→模式+滑杆→列表
+  const cards=[...mp.querySelectorAll(':scope > .mp-card')];
+  const gridCard=cards.find(c=>c.querySelector('.mp-grid'));
+  const statCard=cards.find(c=>c.querySelector('.mp-stats'));
+  const modeCard=cards.find(c=>c.querySelector('.mp-mode'));
+  const sliderCard=cards.find(c=>c.querySelector('.mp-slider'));
+  [gridCard,statCard,modeCard,sliderCard,listCard].forEach(c=>{if(c)mp.appendChild(c);});
+  window.scrollTo(0,0);
+  return {overflow:document.documentElement.scrollWidth-innerWidth,
+    banner:!!mp.querySelector('.mp-banner'),
+    gridVisible:[...grid.children].filter(t=>t.style.display!=='none').map(t=>t.querySelector('.lb').textContent),
+    rows:[...list.querySelectorAll('.row')].filter(r=>r.style.display!=='none').map(r=>[...r.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join('')),
+    acts:[...mp.querySelectorAll('[data-act]')].map(e=>e.dataset.act)};
+};
+ var V6JS=() => {
+  // 去上方横幅:站顶栏(.top)+离线精简条,只留身份行
+  document.querySelectorAll('.top,header,#__ds_banner').forEach(e=>e.style.display='none');
+  const mp=document.querySelector('.mp'); if(!mp) return {};
+  // 宫格真值色:语法A1粉/B2淡紫/A2砂+仪表盘蜜桃,2-2-1-1不平均
+  const tile={ '错题集':['#F4E9EC','#9E3A54'],'收藏':['#F4E9EC','#9E3A54'],
+    '生词本':['#E8E9F2','#494D9C'],'学习详情':['#E8E9F2','#494D9C'],
+    '勋章':['#EEE9DC','#8F5E0C'],'学习设置':['#FFF7ED','#C2410C'] };
+  mp.querySelectorAll('.mp-grid > *').forEach(t=>{const lb=t.querySelector('.lb')?.textContent;
+    if(tile[lb]){const el=t.querySelector('.tile');el.style.setProperty('background',tile[lb][0],'important');el.style.setProperty('color',tile[lb][1],'important');}});
+  // 数字一色点缀:连续学习仪表盘强调色,其余墨色
+  const ns=mp.querySelectorAll('.mp-stats .n'); ns.forEach((e,i)=>e.style.setProperty('color',i===0?'#C2410C':'#2B2118','important'));
+  // 列表图标小色点:按组淡彩底
+  const rowTint=[['#E8E9F2','#494D9C'],['#EEE9DC','#8F5E0C'],['#F4E9EC','#9E3A54'],['#FFF7ED','#C2410C']];
+  mp.querySelectorAll('.mp-list .row .e').forEach((e,i)=>{const c=rowTint[i%4];e.style.setProperty('background',c[0],'important');e.style.setProperty('color',c[1],'important');});
+  const wk=mp.querySelector('.mp-week'); if(wk)wk.style.color='#9E3A54';
+  window.scrollTo(0,0);
+  return {topHidden:(()=>{const e=document.querySelector('.top,header');return e?getComputedStyle(e).display:'absent';})(),
+    banner:!!document.querySelector('#__ds_banner')&&getComputedStyle(document.querySelector('#__ds_banner')).display!=='none',
+    greenLeft:(mp.innerHTML.match(/2F4A3C/gi)||[]).length};
+};
+ var V7JS=() => {
+  const st=document.createElement('style'); st.textContent=V7CSS; document.head.appendChild(st);
+  const mp=document.querySelector('.mp'); if(!mp) return {};
+  // 宫格整格单层淡彩面(真值2-2-1-1),图标无圆底托
+  const face={'错题集':['#F4E9EC','#9E3A54'],'收藏':['#F4E9EC','#9E3A54'],
+    '生词本':['#E8E9F2','#494D9C'],'学习详情':['#E8E9F2','#494D9C'],
+    '勋章':['#EEE9DC','#8F5E0C'],'学习设置':['#FFF7ED','#C2410C']};
+  mp.querySelectorAll('.mp-grid > *').forEach(t=>{const lb=t.querySelector('.lb')?.textContent;
+    if(face[lb]){t.style.setProperty('background',face[lb][0],'important');
+      const el=t.querySelector('.tile');el.style.setProperty('background','transparent','important');el.style.setProperty('color',face[lb][1],'important');}});
+  // 列表图标无底托,墨色线标;退出砖红
+  mp.querySelectorAll('.mp-list .row').forEach(r=>{const e=r.querySelector('.e'); if(!e)return;
+    e.style.setProperty('background','transparent','important');
+    e.style.setProperty('color',r.classList.contains('danger')?'#B5604F':'rgba(43,33,24,.72)','important');});
+  window.scrollTo(0,0);
+  const cards=[...mp.querySelectorAll('.mp-card')];
+  return {whiteCards:cards.filter(c=>getComputedStyle(c).backgroundColor==='rgb(255, 255, 255)').length,
+    tileCircles:[...mp.querySelectorAll('.mp-grid .tile')].filter(e=>e.offsetParent&&getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)').length,
+    listBacking:[...mp.querySelectorAll('.mp-list .e')].filter(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)').length,
+    greenLeft:(mp.innerHTML.match(/2F4A3C/gi)||[]).length};
+};
+ var V8JS=() => {
+  const st=document.createElement('style'); st.textContent=V8CSS; document.head.appendChild(st);
+  const halo='none';
+  [document.documentElement,document.body,document.getElementById('main')].forEach(e=>{if(e){e.style.setProperty('background-color','#FFFDF8','important');e.style.setProperty('background-image','none','important');}});
+  const mn=document.getElementById('main'); if(mn)mn.style.setProperty('background-image','none','important');mn.style.setProperty('background-color','#FFFDF8','important');
+  window.scrollTo(0,0);
+  const r=e=>{if(!e)return null;const b=e.getBoundingClientRect();return {left:Math.round(b.left),right:Math.round(innerWidth-b.right),width:Math.round(b.width)}};
+  const mp=document.querySelector('.mp');
+  return {grid:r(document.querySelector('.mp-grid')),stats:r(document.querySelector('.mp-stats')),
+    list:r(document.querySelector('.mp-list')),head:r(document.querySelector('.mp-head')),
+    mpPadding:getComputedStyle(mp).paddingLeft+'/'+getComputedStyle(mp).paddingRight,
+    mainBg:getComputedStyle(document.getElementById('main')).backgroundColor+'|'+getComputedStyle(document.body).backgroundColor+'|'+getComputedStyle(document.getElementById('main')).backgroundImage,
+    overflow:document.documentElement.scrollWidth-innerWidth};
+};
+ window.__mpInject=INJECT; window.__mpEnhance=ENHANCE;
+ function transforms(){ V5JS(); V6JS(); V7JS(); V8JS(); }
+ function render(){
+   document.body.classList.add('mp-open');
+   var sheet=document.getElementById('navBMe'); if(sheet){sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');}
+   try{currentPage='me';}catch(e){}
+   document.body.dataset.page='me';
+   INJECT(); ENHANCE(CFG); transforms();
+   var old=window.__mpRender;
+   window.__mpRender=function(){ document.body.classList.add('mp-open'); old(); transforms(); };
+   document.querySelectorAll('#navBTab button').forEach(function(b){b.classList.toggle('on',b.dataset.sec==='me');});
+   window.scrollTo(0,0);
+ }
+ function cleanup(){
+   if(!document.body.classList.contains('mp-open'))return;
+   document.body.classList.remove('mp-open');
+   document.querySelectorAll('.top,header,#__ds_banner').forEach(function(e){e.style.display='';});
+   [document.documentElement,document.body,document.getElementById('main')].forEach(function(e){if(e){e.style.removeProperty('background-color');e.style.removeProperty('background-image');}});
+ }
+ window.__mpOpen=render; window.__mpCleanup=cleanup;
+ var origMe=window.__navBMe;
+ window.__navBMe=function(open){ if(open)render(); };
+ function wrapGo(){
+   if(typeof window.go!=='function'||window.go.__mpWrapped)return;
+   var og=window.go;
+   window.go=function(p){ cleanup(); return og.apply(this,arguments); };
+   window.go.__mpWrapped=true;
+ }
+ wrapGo(); document.addEventListener('DOMContentLoaded',wrapGo);
+ var iv=setInterval(function(){wrapGo(); if(window.go&&window.go.__mpWrapped)clearInterval(iv);},500);
+ setTimeout(function(){clearInterval(iv);},15000);
+})();
+</script>
 </body>
 </html>
