@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.36-20261216220942';
+window.swVer = 'v101.37-20261216142209';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28270,7 +28270,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.36-20261216220942" defer></script>
+<script src="./refine_data.js?v=v101.37-20261216142209" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -39555,6 +39555,111 @@ setInterval(function(){
    var act=el.dataset.act;
    if(handlers[act]){ e.stopPropagation(); e.preventDefault(); window.__mpLastAct=act; handlers[act](); }
  },true);
+})();
+</script>
+
+<script>
+/* v101.37 横屏我的下拉v2 toggle+点外关闭+信箱图标放大 */
+(function(){
+ var st=document.createElement('style');
+ st.textContent='#mpDrop{position:fixed;z-index:10001;width:272px;max-height:calc(100vh - 84px);overflow:auto;'
+ +'background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(255,247,237,.82) 58%,rgba(255,241,242,.78));'
+ +'border:1px solid rgba(255,255,255,.75);border-radius:18px;padding:8px;'
+ +'-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);'
+ +'box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 18px 44px rgba(124,58,237,.10),0 14px 34px rgba(120,60,40,.14);'
+ +'font-family:inherit;color:#2B2118}'
+ +'#mpDrop .mpd-row{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 12px;border:0;background:none;border-radius:12px;cursor:pointer;text-align:left;font-family:inherit;font-size:13px;font-weight:600;color:#2B2118}'
+ +'#mpDrop .mpd-row:hover{background:linear-gradient(90deg,rgba(234,88,12,.13),rgba(219,39,119,.11) 55%,rgba(124,58,237,.11))}'
+ +'#mpDrop .mpd-chev{font-size:12px;color:#C9BBA6}'
+ +'#mpDrop .mpd-sep{height:1px;background:rgba(226,190,168,.45);margin:6px 12px}'
+ +'#mpDrop .mpd-head{padding:8px 12px 4px}#mpDrop .mpd-name{font-size:14px;font-weight:800}'
+ +'#mpDrop .mpd-sub{font-size:11.5px;color:#9A8B7A;margin-top:2px}'
+ +'#mpDrop .mpd-font{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;font-weight:600}'
+ +'#mpDrop .mpd-font input{flex:1;accent-color:#C2410C}'
+ +'#mpDrop .mpd-fontv{font-size:12px;color:#9A8B7A;min-width:36px;text-align:right}'
+ +'#mpDrop .mpd-danger{color:#B42318;font-weight:700}'
+ +'@media(max-width:899px){#mpDrop{display:none}}'
+ +'#fbxTopBtn{font-size:20px!important;line-height:1;display:inline-flex;align-items:center;justify-content:center}';
+ document.head.appendChild(st);
+ function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+ function sess(){try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){return null;}}
+ function close(){var d=document.getElementById('mpDrop'); if(d)d.remove();
+   var b=document.getElementById('mpTopBtn'); if(b)b.setAttribute('aria-expanded','false');}
+ window.__mpDropClose=close;
+ function open(){
+   close();
+   var btn=document.getElementById('mpTopBtn'); if(!btn)return;
+   var s=sess(), isAdmin=!!(s&&(s.role==='admin'||s.role==='owner')), isUser=!!(s&&s.username);
+   var learned=0,mastered=0;
+   try{learned=Object.keys(ST.vocabMastery||{}).length;
+     mastered=Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;}).length;}catch(e){}
+   var name=isUser?s.username:'游客', role=isAdmin?'站长':(isUser?'学员':'游客模式');
+   var cur=Math.round((parseFloat(localStorage.getItem('swa_font_scale'))||1)*100);
+   var val=[75,100,125,150,175,200].indexOf(cur)>=0?cur:100;
+   function row(act,label){return '<button type="button" class="mpd-row" data-mpd="'+act+'"><span>'+label+'</span><span class="mpd-chev">›</span></button>';}
+   var sep='<div class="mpd-sep"></div>';
+   var d=document.createElement('div'); d.id='mpDrop'; d.setAttribute('role','menu');
+   d.innerHTML='<div class="mpd-head"><div class="mpd-name">'+esc(name)+' · '+role+'</div>'
+     +'<div class="mpd-sub">词汇量 '+learned+' 已学 · '+mastered+' 已掌握</div></div>'+sep
+     +row('errors','错题集')+row('fav','收藏')+row('book','生词本')+sep
+     +row('medal','勋章馆')+row('detail','学习详情')+sep
+     +row('settings','学习设置')+row('sound','声音设置')+row('account','账号设置')
+     +row('privacy','隐私设置')+row('about','关于我们')
+     +(isAdmin?row('admin','用户管理 / 后台'):'')+sep
+     +'<div class="mpd-font"><span>字号</span><input id="mpDropFont" type="range" min="75" max="200" step="25" value="'+val+'" aria-label="全站字号">'
+     +'<span class="mpd-fontv" id="mpDropFontV">'+val+'%</span></div>'
+     +(isUser?sep+'<button type="button" class="mpd-row mpd-danger" data-mpd="logout"><span>退出登录</span></button>':'');
+   document.body.appendChild(d);
+   var r=btn.getBoundingClientRect();
+   d.style.top=(r.bottom+8)+'px';
+   d.style.right=Math.max(12,innerWidth-r.right-40)+'px';
+   btn.setAttribute('aria-expanded','true');
+   d.querySelectorAll('[data-mpd]').forEach(function(b){
+     b.addEventListener('click',function(){var act=b.dataset.mpd; close(); dispatch(act);});
+   });
+   var f=d.querySelector('#mpDropFont');
+   f.addEventListener('input',function(){var v=+f.value;
+     d.querySelector('#mpDropFontV').textContent=v+'%';
+     try{localStorage.setItem('swa_font_scale',String(v/100));
+       Object.keys(localStorage).filter(function(k){return k.indexOf('swa_fs_page_')===0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}
+     var m=document.getElementById('main'); if(m){m.style.zoom=v/100; m.style.setProperty('--wb-fs',v/100);}});
+ }
+ function dispatch(act){
+   window.__mpLastAct=act;
+   if(act==='errors'){if(window.go)window.go('errors');return;}
+   if(act==='book'){if(typeof window.__z4GoBook==='function'){if(window.__mpCleanup)window.__mpCleanup();window.__z4GoBook();}
+     else if(window.go)window.go('zhuan4'); return;}
+   if(act==='admin'){if(window.go)window.go('admin');return;}
+   // panel acts: open 我的 then synthetic click so existing handlers run
+   if(typeof window.__mpOpen==='function')window.__mpOpen();
+   setTimeout(function(){
+     var host=document.querySelector('.mp')||document.getElementById('main');
+     if(!host)return;
+     var el=host.querySelector('[data-act="'+act+'"]');
+     if(!el){el=document.createElement('div');el.dataset.act=act;el.style.display='none';host.appendChild(el);}
+     el.click();
+   },350);
+ }
+ // toggle on 我的 button (landscape); capture before inline onclick
+ document.addEventListener('click',function(e){
+   var btn=e.target.closest&&e.target.closest('#mpTopBtn');
+   if(btn&&innerWidth>=900){
+     e.preventDefault(); e.stopPropagation();
+     if(document.getElementById('mpDrop'))close(); else open();
+     return;
+   }
+   var d=document.getElementById('mpDrop');
+   if(d&&!(e.target.closest&&e.target.closest('#mpDrop')))close();
+ },true);
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+ window.addEventListener('resize',function(){if(innerWidth<900)close();});
+ // Serena左侧圆点跟随云同步云朵状态色
+ var _dotMap={ok:['#15803D','云同步已同步（绿点）'],ing:['#EAB308','云同步同步中（黄点）'],
+   err:['#DC2626','云同步失败（红点）'],notoken:['#EA580C','登录已过期（橙点）'],
+   local:['#CBD5E1','云同步未开启，登录后开启（灰点）']};
+ setInterval(function(){var d=document.querySelector('#topUser .sync-dot'); if(!d)return;
+   var st=window._wbChipState||(sess()?'ok':'local'); var v=_dotMap[st]||_dotMap.local;
+   d.style.background=v[0]; d.title=v[1]; d.setAttribute('aria-label',v[1]);},800);
 })();
 </script>
 </body>
