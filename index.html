@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.39-20261216153032';
+window.swVer = 'v101.40-20261217000401';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -24336,9 +24336,21 @@ window.__bundleManifest = null;
 window._wbBundleManifestFetch = function(){
   if(window.__bundleManifestPromise) return window.__bundleManifestPromise;
   if(typeof window._deleCloudCall !== 'function') return Promise.resolve(null);
+  /* v101.42 降耗：清单 session 内 10 分钟复用（登录/游客分键） */
+  var _mfKey = 'wb_manifest_v1_' + ((window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')) ? 'u' : 'g');
+  try{
+    var _mf = JSON.parse(sessionStorage.getItem(_mfKey) || 'null');
+    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 600000){
+      window.__bundleManifest = _mf.manifest;
+      window.__bundleManifestPromise = Promise.resolve(_mf.manifest);
+      try{ if(_mf.manifest.counts && window._wbLandingStatsApply) window._wbLandingStatsApply(_mf.manifest.counts); }catch(e){}
+      return window.__bundleManifestPromise;
+    }
+  }catch(e){}
   window.__bundleManifestPromise = window._deleCloudCall('getBundleManifest', {__bg:1}).then(function(resp){
     if(!resp || !resp.ok || !resp.manifest) return null;
     window.__bundleManifest = resp.manifest;
+    try{ sessionStorage.setItem(_mfKey, JSON.stringify({at:Date.now(), manifest:resp.manifest})); }catch(e){}
     try{
       var c = resp.manifest.counts;
       if(c && window._wbLandingStatsApply) window._wbLandingStatsApply(c);
@@ -28270,7 +28282,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.39-20261216153032" defer></script>
+<script src="./refine_data.js?v=v101.40-20261217000401" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -31377,7 +31389,7 @@ window.addEventListener('storage',function(e){
 /* 周期 & 事件触发的云同步 */
 /* v30 live-follow：词卡页打开时 30s 跟随拉取（另一设备翻词本页 30s 内跟上）；其他页面维持 150s 节奏。busy 时由下一跳自愈，不再永久丢拍 */
 var _pollTick=0;
-setInterval(function(){if(!AU||!ADB||!ADB.syncCfg||syncing)return;_pollTick++;if((window._syncFailCnt||0)>=6&&_pollTick%20!==0)return;if((typeof currentPage!=='undefined'&&(currentPage==='flash'||currentPage==='quiz'||currentPage==='errors'))||_pollTick%5===0){_syncPollMark=true;cloudSync(true);}},30000); /* v31: 题库页也快跟随；v98.87: 轮询同步只落盘不重画当前页 */
+setInterval(function(){if(document.hidden)return;if(!AU||!ADB||!ADB.syncCfg||syncing)return;_pollTick++;if((window._syncFailCnt||0)>=6&&_pollTick%20!==0)return;if((typeof currentPage!=='undefined'&&(currentPage==='flash'||currentPage==='quiz'||currentPage==='errors'))||_pollTick%5===0){_syncPollMark=true;cloudSync(true);}},60000); /* v101.42 降耗：轮询 30s→60s/150s→300s，隐藏页跳过 */ /* v31: 题库页也快跟随；v98.87: 轮询同步只落盘不重画当前页 */
 /* 2026-09-26 词卡同步增强：save() 派发 wb-saved → 防抖2.5s doPush ⇒ 翻词后约3.5s上云。
    doPush 内部有 SIG 签名去重（无变化直接 return），重复调用无副作用。 */
 var _wbSavePushT;
