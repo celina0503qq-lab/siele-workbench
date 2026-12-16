@@ -3930,6 +3930,17 @@ html body[data-page="errors"] #main #navBSub .ic{background:transparent!importan
  #main.gr-page .grx-go{margin-top:8px;padding:7px 18px}
 }
 </style>
+<style id="ln-narrow">
+/* v101.30 横屏收宽:底色顶栏页脚全宽,只收内容区居中(乡集做法) */
+@media(min-width:900px){
+ #main.ln-1200#main>*:not(footer):not(.wb-dark){max-width:1200px !important;margin-left:auto !important;margin-right:auto !important}
+ #main.ln-1280#main>*:not(footer):not(.wb-dark){max-width:1280px !important;margin-left:auto !important;margin-right:auto !important}
+ #main.ln-1400#main>*:not(footer):not(.wb-dark){max-width:1400px !important;margin-left:auto !important;margin-right:auto !important}
+ body.lnw-1200 #wbJumpBtns,body.lnw-1200 .rf2-jumpbtns{right:max(8px,calc((100vw - 1200px)/2 - 48px)) !important}
+ body.lnw-1280 #wbJumpBtns,body.lnw-1280 .rf2-jumpbtns{right:max(8px,calc((100vw - 1280px)/2 - 48px)) !important}
+ body.lnw-1400 #wbJumpBtns,body.lnw-1400 .rf2-jumpbtns{right:max(8px,calc((100vw - 1400px)/2 - 48px)) !important}
+}
+</style>
 </head>
 <body>
 <script>
@@ -5220,7 +5231,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.29-20261216200418';
+window.swVer = 'v101.30-20261216201040';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6849,7 +6860,7 @@ function renderMain(){
   // 防止初始 DOM / 动态渲染被爬虫或访客读取（登录罩仅视觉遮挡，DOM 层面也要隔离）
   // 注：不能调 activeUser()（它在更后位置的其他 <script> 块 IIFE 内，跨块不可见），此处内联读取 localStorage
   var _cs=null; try{ _cs=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
-  if(!(_cs&&_cs.username) && !window.__guestActive){ main.classList.remove('gr-page'); main.classList.remove('ow-page'); main.classList.remove('plan-page'); main.innerHTML = '<div id="audioBanner" class="banner"></div>'; return; }
+  if(!(_cs&&_cs.username) && !window.__guestActive){ main.classList.remove('gr-page'); main.classList.remove('ow-page'); main.classList.remove('plan-page'); main.classList.remove('ln-1200','ln-1280','ln-1400'); document.body.classList.remove('lnw-1200','lnw-1280','lnw-1400'); main.innerHTML = '<div id="audioBanner" class="banner"></div>'; return; }
   let h = '<div id="audioBanner" class="banner"></div>';
   switch(currentPage){
     case 'dash': h += renderDash(); break;
@@ -6904,6 +6915,13 @@ function renderMain(){
   try{ document.body.dataset.page=currentPage; main.classList.toggle('gr-page', currentPage==='grammar'); }catch(e){} /* v98.64: 语法皮层类钩子（代 :has） */
   try{ main.classList.toggle('ow-page', currentPage==='writing'||currentPage==='speaking'||currentPage==='siele'); }catch(e){}
   try{ main.classList.toggle('plan-page', currentPage==='planner'); }catch(e){} /* 学习计划皮层类钩子 */ /* v98.100: 口语/写作/专项皮层类钩子（左条清零作用域） */
+  try{ /* v101.30 横屏收宽档位:1200阅读/1280半操作/1400轻收,未列页不收 */
+    var _ln1200={grammar:1,vocab:1,refine:1,reading:1,writing:1,errors:1,resources:1};
+    var _ln1280={dash:1,flash:1,pron:1,pronLesson:1,shadow:1,speaking:1,siele:1,planner:1,dele:1,deleA1:1,deleA2:1,deleB1:1,deleB2:1};
+    var _ln1400={quiz:1,zhuan4:1,exam:1};
+    var _ln=_ln1200[currentPage]?'1200':_ln1280[currentPage]?'1280':_ln1400[currentPage]?'1400':(/^dele(A[12]|B[12])_/.test(currentPage||'')?'1280':'');
+    ['1200','1280','1400'].forEach(function(w){ main.classList.toggle('ln-'+w,_ln===w); document.body.classList.toggle('lnw-'+w,_ln===w); });
+  }catch(e){}
   main.innerHTML = _dsBanner + _syncB + h + (currentPage==='dash' && typeof _wbDarkFoot==='function' ? _wbDarkFoot() : '') + _sf2Foot('app');
   try{ if(typeof _fcvInitAll==='function') _fcvInitAll(main); }catch(e){}
  try{ if(typeof window.__navBRefresh==='function') window.__navBRefresh();}catch(e){} /* v98.88 navB refresh */ try{ if(typeof window._wbBackSync==='function') window._wbBackSync();}catch(e){} /* v98.89 back-btn visibility sync */ /* 预览十：单词讲解播放器初始化（懒装载＋控制绑定） */
@@ -28225,7 +28243,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.29-20261216200418" defer></script>
+<script src="./refine_data.js?v=v101.30-20261216201040" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -38758,7 +38776,7 @@ function enhance(){
  c.style.left='0px';c.style.top='0px';c.style.setProperty('right','auto','important');c.style.setProperty('bottom','auto','important');
  measure();
  if(saved.left!=null){x=saved.left;y=saved.top}
- else{var r0=c.getBoundingClientRect();x=innerWidth-w-14;y=innerHeight-h-86}
+ else{var r0=c.getBoundingClientRect();x=innerWidth-w-14;var _lnw=document.body.classList.contains('lnw-1200')?1200:document.body.classList.contains('lnw-1280')?1280:document.body.classList.contains('lnw-1400')?1400:0;if(_lnw&&innerWidth>=900)x=Math.min(x,(innerWidth+_lnw)/2-w); /* v101.30 云朵默认右缘对齐内容右缘 */y=innerHeight-h-86}
  var btn=document.createElement('button');btn.type='button';btn.textContent='−';btn.title='折叠云同步';
  btn.style.cssText='position:fixed;left:0;top:0;z-index:100000;width:28px;height:28px;border-radius:50%;border:1px solid #E9DFCC;background:#FFFDF8;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);will-change:transform;touch-action:none';
  document.body.appendChild(btn);
