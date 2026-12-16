@@ -1326,8 +1326,38 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   </div>
 
   <div class="card" id="asrCfgCard">
-    <h3><span class="ic">⚙️</span>口语识别全局配置</h3>
+    <h3><span class="ic">⚙️</span>口语识别配置（引擎范围＋全局）</h3>
     <fieldset id="asrCfgFs" style="border:0;padding:0;margin:0;min-width:0">
+    <div style="background:#FFFDF8;border:1px solid #F2D2DB;border-radius:14px;padding:12px;margin-bottom:12px">
+      <div style="font-weight:800;margin-bottom:8px">🌋 语音识别引擎 · 范围设置（v3）</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="asrScopeTabs">
+        <button class="btn sm" type="button" data-scope="all" onclick="asrScopeTab('all')">全站所有人</button>
+        <button class="btn sm ol" type="button" data-scope="guest" onclick="asrScopeTab('guest')">单独游客</button>
+        <button class="btn sm ol" type="button" data-scope="registered" onclick="asrScopeTab('registered')">单独注册用户</button>
+        <button class="btn sm ol" type="button" data-scope="user" onclick="asrScopeTab('user')">特定用户</button>
+      </div>
+      <div id="asrScopeUserRow" style="display:none;margin-bottom:10px">
+        <select id="asrScopeUserPick" style="width:100%" onchange="asrScopeRender()"><option value="">先在上方选人列表加载后选择用户</option></select>
+      </div>
+      <div class="fld"><label>开放引擎（开几个用户在几个里自选，只开一个锁定默认）</label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:4px">
+          <label style="font-weight:400"><input type="checkbox" id="asrEngGoogle" style="width:auto"> 🎤 谷歌</label>
+          <label style="font-weight:400"><input type="checkbox" id="asrEngTencent" style="width:auto"> ☁️ 腾讯云</label>
+          <label style="font-weight:400"><input type="checkbox" id="asrEngVolcStream" style="width:auto"> 🌋 火山流式</label>
+          <label style="font-weight:400"><input type="checkbox" id="asrEngVolcFile" style="width:auto"> 🌋 火山录音</label>
+        </div>
+        <div id="asrEngWarn" style="color:#c62828;font-size:12px;margin-top:4px;display:none">⚠️ 一个引擎都没开，用户将无法识别</div>
+      </div>
+      <div class="fld"><label>火山用量上限 · 总（小时，空＝不限；全站初始 10）</label><input id="asrCapTotalH" type="number" min="0" step="0.5" placeholder="不限"></div>
+      <div class="fld"><label>火山用量上限 · 每日（小时，空＝不限）</label><input id="asrCapDailyH" type="number" min="0" step="0.5" placeholder="不限"></div>
+      <div class="fld"><label>火山用量上限 · 每月（小时，空＝不限）</label><input id="asrCapMonthlyH" type="number" min="0" step="0.5" placeholder="不限"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" type="button" onclick="asrScopeSave()">保存范围设置</button>
+        <button class="btn ol" type="button" onclick="asrVolcReset()">重置火山用量计数</button>
+      </div>
+      <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">优先级：特定用户 ＞ 游客/注册 ＞ 全站。火山达上限自动切谷歌/腾讯，不超额付费。游客/注册/特定未单独保存时继承全站。</div>
+    </div>
+
       <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrEnabled" type="checkbox" style="width:auto"> 启用口语识别（云识别）（关掉后所有人不可用）</label></div>
       <div class="fld"><label>注册用户默认每日上限·次（0＝不限）</label><input id="asrDefDaily" type="number" min="0" max="100000" step="1"></div>
       <div class="fld"><label>全站每日总封顶·次（空＝不封顶）</label><input id="asrDailyTotalCap" type="number" min="0" max="1000000" step="1" placeholder="不封顶"></div>
@@ -6217,6 +6247,65 @@ function asrRenderCfgForm(){
   /* 【v98.73·契约预告待对齐】全站封顶 dailyTotalCap／monthlyTotalCap（函数 r17 在加）：null＝不封顶，表单空值即 null */
   $('asrDailyTotalCap').value = _asrCfg.dailyTotalCap != null ? _asrCfg.dailyTotalCap : '';
   $('asrMonthlyTotalCap').value = _asrCfg.monthlyTotalCap != null ? _asrCfg.monthlyTotalCap : '';
+  if(typeof asrScopeRender === 'function') asrScopeRender();
+}
+
+/* r39 ASR v3 范围设置 */
+var _asrScopeCur = 'all';
+function _asrScopes(){ var c = _asrCfg || {}; return c.scopes || { all:{engines:{google:true,tencent:true,volcStream:true,volcFile:true},capsSec:{total:36000,daily:null,monthly:null}}, guest:null, registered:null, users:{} }; }
+function _asrScopeObj(){
+  var sc = _asrScopes();
+  if(_asrScopeCur === 'user'){ var uid = $('asrScopeUserPick').value; return (uid && sc.users && sc.users[uid]) || sc.all; }
+  return sc[_asrScopeCur] || sc.all;
+}
+function asrScopeTab(k){
+  _asrScopeCur = k;
+  document.querySelectorAll('#asrScopeTabs button').forEach(function(b){ b.className = 'btn sm' + (b.dataset.scope === k ? '' : ' ol'); });
+  $('asrScopeUserRow').style.display = k === 'user' ? '' : 'none';
+  if(k === 'user'){ var src = $('asrUserPick'); if(src) $('asrScopeUserPick').innerHTML = src.innerHTML; }
+  asrScopeRender();
+}
+function asrScopeRender(){
+  var o = _asrScopeObj(); if(!o) return;
+  var e = o.engines || {};
+  $('asrEngGoogle').checked = !!e.google; $('asrEngTencent').checked = !!e.tencent;
+  $('asrEngVolcStream').checked = !!e.volcStream; $('asrEngVolcFile').checked = !!e.volcFile;
+  var c = o.capsSec || {};
+  var h = function(v){ return (v == null) ? '' : Math.round(v / 36) / 100; };
+  $('asrCapTotalH').value = h(c.total); $('asrCapDailyH').value = h(c.daily); $('asrCapMonthlyH').value = h(c.monthly);
+  asrEngWarnCheck();
+}
+function asrEngWarnCheck(){
+  var n = ['asrEngGoogle','asrEngTencent','asrEngVolcStream','asrEngVolcFile'].filter(function(id){ return $(id).checked; }).length;
+  $('asrEngWarn').style.display = n === 0 ? '' : 'none';
+}
+['asrEngGoogle','asrEngTencent','asrEngVolcStream','asrEngVolcFile'].forEach(function(id){
+  document.addEventListener('change', function(ev){ if(ev.target && ev.target.id === id) asrEngWarnCheck(); });
+});
+async function asrScopeSave(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
+  var sec = function(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.round(Number(v) * 3600); };
+  var obj = { engines: { google: $('asrEngGoogle').checked, tencent: $('asrEngTencent').checked, volcStream: $('asrEngVolcStream').checked, volcFile: $('asrEngVolcFile').checked },
+    capsSec: { total: sec('asrCapTotalH'), daily: sec('asrCapDailyH'), monthly: sec('asrCapMonthlyH') } };
+  var sc = JSON.parse(JSON.stringify(_asrScopes()));
+  if(_asrScopeCur === 'user'){
+    var uid = $('asrScopeUserPick').value;
+    if(!uid){ toast('先选择特定用户', 'err'); return; }
+    sc.users = sc.users || {}; sc.users[uid] = obj;
+  } else sc[_asrScopeCur] = obj;
+  try{
+    var r = await callSieleAuth({ action:'setAsrConfig', sessionToken: aiuToken(), config: { scopes: sc } });
+    if(r && r.ok){ _asrCfg = r.config; asrScopeRender(); toast('范围设置已保存'); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+async function asrVolcReset(){
+  if(!aiuIsOwner()){ toast('只有站长（owner）能重置', 'err'); return; }
+  if(!confirm('重置火山用量计数？重置后上限从现在重新累计。')) return;
+  try{
+    var r = await callSieleAuth({ action:'resetAsrVolcUsage', sessionToken: aiuToken() });
+    toast(r && r.ok ? '火山用量计数已重置' : '重置失败：' + ((r && r.code) || '未知'), r && r.ok ? 'ok' : 'err');
+  }catch(e){ toast('重置失败：' + (e.message || String(e)), 'err'); }
 }
 async function asrCfgSave(){
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
