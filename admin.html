@@ -5380,10 +5380,26 @@ function renderProviderForm(){
   const el=$('providerForm');
   if(!selProvider||!PROVIDERS[selProvider]){el.innerHTML='<div class="note">👆 云同步统一走腾讯云 CloudBase（与账号体系同源），点击上方卡片填写同步令牌即可。</div>';return;}
   const p=PROVIDERS[selProvider],cfg=DB.syncCfg&&DB.syncCfg.provider===selProvider?DB.syncCfg:{};
-  el.innerHTML=p.fields.map((f,i)=>'<div class="fld"><label>'+f[1]+(i===0?' <span class="req">*</span>':'')+'</label><input id="pf_'+f[0]+'" value="'+esc(cfg[f[0]]||'')+'" placeholder="'+(i===0?'必填':'留空则自动新建')+'" autocomplete="off"></div>').join('')+
+  el.innerHTML=p.fields.map((f,i)=>'<div class="fld"><label>'+f[1]+(i===0?' <span class="req">*</span>':'')+'</label>'+(f[0]==='token'
+    ?'<div style="display:flex;gap:8px;align-items:center"><input id="pf_token" type="password" value="'+esc(cfg[f[0]]||'')+'" placeholder="必填" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn sm gh" onclick="toggleSyncTokenView(this)">显示</button><button type="button" class="btn sm gh" onclick="copySyncToken()">复制</button></div><div style="font-size:11px;color:var(--soft);margin-top:5px">令牌默认掩码；点「显示」只露 5 秒自动回掩，点「复制」不用露明文即可复制。</div>'
+    :'<input id="pf_'+f[0]+'" value="'+esc(cfg[f[0]]||'')+'" placeholder="'+(i===0?'必填':'留空则自动新建')+'" autocomplete="off">')+'</div>').join('')+
   '<details class="help"><summary>如何获取令牌？（点击展开教程）</summary>'+p.help+'</details>'+
   '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:5px"><button class="btn t" onclick="saveProvider()">保存并测试同步</button></div>'+
   '<div class="note info" style="margin-top:10px">🔒 令牌只保存在你的浏览器与云端之间直连使用，不会经过任何第三方服务器。</div>';
+}
+/* 同步令牌默认掩码：点显示只露 5 秒自动回掩，复制不露明文 */
+var _syncTokenViewTimer=null;
+function toggleSyncTokenView(btn){
+  var inp=document.getElementById('pf_token');if(!inp)return;
+  clearTimeout(_syncTokenViewTimer);
+  if(inp.type==='text'){inp.type='password';btn.textContent='显示';return;}
+  inp.type='text';btn.textContent='隐藏';
+  _syncTokenViewTimer=setTimeout(function(){inp.type='password';btn.textContent='显示';},5000);
+}
+function copySyncToken(){
+  var inp=document.getElementById('pf_token');
+  if(!inp||!inp.value){toast('令牌为空','err');return;}
+  navigator.clipboard.writeText(inp.value).then(function(){toast('已复制同步令牌','ok');}).catch(function(){toast('复制失败，请点显示后手动复制','err');});
 }
 async function saveProvider(){
   const token=$('pf_token').value.trim(),gid=$('pf_gistId')?$('pf_gistId').value.trim():'';
