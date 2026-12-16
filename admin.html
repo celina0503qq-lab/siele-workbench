@@ -2893,7 +2893,10 @@ function enter(u,persist,profile){
 }
 function doLogout(opts){
   const silent=opts&&opts.silent;
-  if(!silent && !confirm('确定退出登录？本地学习数据仍会保留在此设备。'))return;
+  /* P0: 不走原生 confirm（部分浏览器/自动化会直接吞掉导致点了没反应），改两段式站内确认 */
+  if(!silent && !doLogout._armed){ doLogout._armed=true; try{toast('再点一次电源图标确认退出登录（本地学习数据保留）','ok');}catch(e){}
+    setTimeout(function(){doLogout._armed=false;},4000); return; }
+  doLogout._armed=false;
   localStorage.removeItem(LSS);localStorage.removeItem(CLOUD_SESSION_KEY);localStorage.removeItem(WORKBENCH_SESSION_KEY);CUR=null;DB=null;
   // 2026-09-27 v37 会话打通：后台退出 = 整站退出，通知学苑清会话并弹登录罩（学苑侧 wbLogout）。
   if(window.parent&&window.parent!==window){

@@ -4759,17 +4759,17 @@ window.__bundleStore=(function(){
           try{ if(typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){} /* v98.93：全级 settled 时即时定牌（仍缩水才亮、已达标自灭） */
         }
       };
-      var fetchOnce = function(low){
+      var fetchOnce = function(low, forceFull){
         var key = 'qbank_' + low;
         var call;
         try{
           if(logged){
             var _curU = null; try{ _curU = window.__bundleStore.peekEntry('siele_bundle_v1_' + key); }catch(e){}
-            call = window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (_curU && _curU.updatedAt) || ''});
+            call = window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (typeof forceFull!=='undefined'&&forceFull) ? '' : ((_curU && _curU.updatedAt) || '')});
           } else {
             var lsKey = 'siele_guest_bundle_v1_' + key;
             var cur = null; try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
-            call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+            call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (typeof forceFull!=='undefined'&&forceFull) ? '' : ((cur && cur.updatedAt) || '')}).then(function(resp){
               /* 游客通道归一：服务端未变更（ok 但不回数据）时本地游客缓存即现行包，包装成带 data 的回包走统一应用路径 */
               if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && cur && typeof cur.data === 'string' && cur.data){
                 return { ok: true, data: cur.data, updatedAt: cur.updatedAt || '', __fromGuestCache: true };
@@ -4778,7 +4778,7 @@ window.__bundleStore=(function(){
             });
           }
         }catch(e){ call = Promise.reject(e); }
-        return Promise.resolve(call).then(function(resp){
+        return Promise.race([Promise.resolve(call),new Promise(function(_rj){setTimeout(function(){_rj(new Error('qbank timeout'));},20000);})]).then(function(resp){
           try{
             if(!resp || !resp.ok) return false;
             var parsed = null;
@@ -4799,7 +4799,7 @@ window.__bundleStore=(function(){
         }).catch(function(){ return false; });
       };
       var fetchLevel = function(low, attempt){
-        return fetchOnce(low).then(function(ok){
+        return fetchOnce(low, attempt>0).then(function(ok){ /* P0: 重试全量拉，坏缓存不死循环 */
           if(ok){ window.__qbankLoadFailed[low] = false; return true; }
           if(attempt < RETRY_DELAYS.length){
             return new Promise(function(resolve){ setTimeout(function(){ fetchLevel(low, attempt + 1).then(resolve); }, RETRY_DELAYS[attempt]); });
@@ -4808,7 +4808,8 @@ window.__bundleStore=(function(){
           return false;
         });
       };
-      missing.forEach(function(low){ fetchLevel(low, 0).then(fin, fin); });
+      var _ff=!!window.__qbankForceFull; window.__qbankForceFull=false;
+      missing.forEach(function(low){ fetchLevel(low, _ff?1:0).then(fin, fin); });
     }catch(e){ window.__qbankFetching = 0; window.__qbankLoadInFlight = false; }
   };
   /* 手动重试（就绪门提示条按钮）：清失败与在途标记，重走一轮前置拉包；到货应用时自动重跑 tryReplace 注入 */
@@ -4816,6 +4817,7 @@ window.__bundleStore=(function(){
     try{
       window.__qbankLoadFailed = {};
       window.__qbankFetching = 0;
+      window.__qbankForceFull = true; /* P0: 手动重载强制全量 */
       window.__qbankFetchNow();
     }catch(e){}
   };
@@ -4934,13 +4936,13 @@ window.__grammarFetchNow = function(){
     var fin = function(){ if(--pending <= 0){ window.__grammarFetching = false; window.__grammarFetchingAt = 0; } };
     var RETRY_DELAYS = [1000+Math.random()*400,3000+Math.random()*1000,8000+Math.random()*2000];
     /* 单次拉取：成功应用返回 true；网络失败／回包不 ok／数据不可解析返回 false（不抛错） */
-    var fetchOnce = function(key){
+    var fetchOnce = function(key, forceFull){
       var call;
       try{
         if(logged){
           var _curU = null;
           try{ _curU = window.__bundleStore.peekEntry('siele_bundle_v1_' + key); }catch(e){}
-          call = window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (_curU && _curU.updatedAt) || ''}).then(function(resp){
+          call = window._deleCloudCall('getDataBundle', {key: key, knownUpdatedAt: (typeof forceFull!=='undefined'&&forceFull) ? '' : ((_curU && _curU.updatedAt) || '')}).then(function(resp){
             if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && _curU && typeof _curU.data === 'string' && _curU.data){
               return { ok: true, data: _curU.data, updatedAt: _curU.updatedAt || '', __fromGuestCache: true };
             }
@@ -4950,7 +4952,7 @@ window.__grammarFetchNow = function(){
           var lsKey = 'siele_guest_bundle_v1_' + key;
           var cur = null;
           try{ cur = window.__bundleStore.peekEntry(lsKey); }catch(e){}
-          call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (cur && cur.updatedAt) || ''}).then(function(resp){
+          call = window._deleCloudCall('getGuestBundle', {key: key, knownUpdatedAt: (typeof forceFull!=='undefined'&&forceFull) ? '' : ((cur && cur.updatedAt) || '')}).then(function(resp){
             /* 游客通道归一：服务端未变更（ok 但不回数据）时本地游客缓存即现行包，包装成带 data 的回包走统一应用路径 */
             if(resp && resp.ok && !(typeof resp.data === 'string' && resp.data) && cur && typeof cur.data === 'string' && cur.data){
               return { ok: true, data: cur.data, updatedAt: cur.updatedAt || '', __fromGuestCache: true };
@@ -4974,7 +4976,7 @@ window.__grammarFetchNow = function(){
     };
     /* 带重试的拉取：失败后按 RETRY_DELAYS 递增间隔重试；耗尽仍失败——grammar 主包置失败标记并重渲染出提示 */
     var fetchKey = function(key, attempt){
-      return fetchOnce(key).then(function(ok){
+      return fetchOnce(key, attempt>0).then(function(ok){ /* P0: 语法重试全量 */
         if(ok) return true;
         if(attempt < RETRY_DELAYS.length){
           if(key === 'grammar') window.__grammarRetryCount = attempt + 1;
@@ -5194,7 +5196,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.23-20261216140512';
+window.swVer = 'v101.24-20261216145420';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8023,6 +8025,7 @@ function _wbConfirmNext(){
   bOk.addEventListener('click',function(){ finish(true); });
   try{ bOk.focus(); }catch(e){}
 }
+window._wbConfirm=_wbConfirm; /* P0: 跨块（专四/排行榜）可用站内确认，不走原生 confirm */
 /* 同步设置里的「🗑️ 重置数据」：原为模板字符串内联 onclick+原生 confirm，抽成具名函数走 _wbConfirm（逻辑与原内联一致） */
 window._wbResetAllData=function(){
   _wbConfirm('⚠️ 确定清除所有本地学习数据？\n此操作不可恢复！\n建议先导出备份。').then(function(ok){
@@ -23285,9 +23288,9 @@ window.__deleFetchNow = function(low, force){
     };
     var attempt = function(n){
       var call;
-      try{ call = window._deleCloudCall('getDeleBundle', { key: 'dele_' + low, knownUpdatedAt: (cur && cur.updatedAt) || '' }); }
+      try{ call = window._deleCloudCall('getDeleBundle', { key: 'dele_' + low, knownUpdatedAt: (force||n>0) ? '' : ((cur && cur.updatedAt) || '') }); } /* P0: 手动重载/重试强制全量，坏缓存不再 NOT_MODIFIED 死循环 */
       catch(e){ call = Promise.reject(e); }
-      Promise.resolve(call).then(function(resp){
+      Promise.race([Promise.resolve(call),new Promise(function(_rj){setTimeout(function(){_rj(new Error('dele bundle timeout'));},20000);})]).then(function(resp){
         try{
           if(resp && resp.ok && resp.code === 'BUNDLE_NOT_MODIFIED' && cur && typeof cur.data === 'string'){
             var bc = null; try{ bc = JSON.parse(cur.data); }catch(e){}
@@ -28133,7 +28136,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.23-20261216140512" defer></script>
+<script src="./refine_data.js?v=v101.24-20261216145420" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -30672,6 +30675,7 @@ function handleCloudKick(message){
   try{localStorage.removeItem(LSS);}catch(e){}
   try{localStorage.removeItem('swa_cloud_session_v1');}catch(e){}
   AU=null;ADB=null;
+  try{ if(window._stEnterGuestBucket)window._stEnterGuestBucket(); }catch(e){}
   setChip('nologin');
   showLoginOverlay();
   var pField=document.getElementById('wbLfP');
@@ -30696,8 +30700,14 @@ async function wbLogout(silent){
     localStorage.removeItem('swa_app_entered_v1');localStorage.removeItem('swa_last_route_v1');
     localStorage.removeItem('swa_auth_expired_v1');localStorage.removeItem('swa_portal_pref_v1');}catch(e){}
   AU=null;ADB=null;
+  /* P0 退出残留: 账号 ST 落回账号桶后切游客桶，游客/未登录不再看到账号计划打卡与问候名 */
+  try{ if(window._stEnterGuestBucket)window._stEnterGuestBucket(); }catch(e){}
+  try{ document.querySelectorAll('[data-hi]').forEach(function(el){el.remove();});
+       var _wm=document.querySelector('.wm2'); if(_wm)_wm.textContent='¡Hola!';
+       if(typeof window._wbLandingRefresh==='function')window._wbLandingRefresh(); }catch(e){}
   setChip('nologin');
   showLoginOverlay();
+  try{ if(typeof renderMain==='function')renderMain(); }catch(e){}
 }
 window.wbLogout=wbLogout;
 
@@ -34614,14 +34624,14 @@ function gradeAll(){
   var dict=null,dictScore=0,dictMax=0;
   if(ids.indexOf('dictado')>=0){
     var ds=secById('dictado');dictMax=ds.score||z4cfg().dictMax;
-    dict=window.__z4Scoring.dictGrade(ds.reference,SES.answers.dictado||'',dictMax);
+    dict=(window.__z4Scoring&&window.__z4Scoring.dictGrade)?window.__z4Scoring.dictGrade(ds.reference,SES.answers.dictado||'',dictMax):{score:0};
     dictScore=dict.score;secs['dictado']=[dictScore,dictMax,String(SES.answers.dictado||'').trim()?1:0,1];
   }
   var trans={},transAuto=0,transSelf=0,transFinal=0,transMax=0;
   ['tr-es-zh','tr-zh-es'].forEach(function(k){
     if(ids.indexOf(k)<0)return;
     var ts=secById(k),mx=ts.score||10;
-    var au=window.__z4Scoring.transAuto(Z4_YEAR,k,ts.points,SES.answers[k]||'',mx,ts.pointsAuto);
+    var au=(window.__z4Scoring&&window.__z4Scoring.transAuto)?window.__z4Scoring.transAuto(Z4_YEAR,k,ts.points,SES.answers[k]||'',mx,ts.pointsAuto):{score:0};
     var sf=Number(self[k])||0,fin=Math.round((au.score+sf)/2*10)/10;
     trans[k]={auto:au,self:sf,final:fin,max:mx};
     transAuto+=au.score;transSelf+=sf;transFinal+=fin;transMax+=mx;
@@ -35777,10 +35787,19 @@ window.__z4Again=function(){
   z4save();SES=null;window.__z4Start(mode,mod);
 };
 window.__z4Submit=function(auto){
-  if(!SES||SES.submitted)return;
+  if(!SES)return;
+  if(SES.submitted&&SES.result)return;
+  if(SES.submitted&&!SES.result)SES.submitted=false; /* P0: 上次交卷中途抛错的锁死态可重试 */
   var p=progress(),blank=p.total-p.done;
-  if(!auto&&!confirm('交卷？'+(blank?'还有 '+blank+' 道客观题未答。':'客观题已答完。')+'交卷后出分并显示逐题解析与听写扣分明细，翻译再自评取均值。'))return;
-  SES.submitted=true;SES.parseOn=false;SES.result=gradeAll();stopTimer();
+  var _doSubmit=function(){
+  var _result;
+  try{ _result=gradeAll(); }catch(e){
+    SES.submitted=false;SES.result=null;
+    if(typeof toast==='function')toast('交卷判分失败，答案已保留，请再点一次「交卷出分」','err');
+    try{console.error('[z4 submit]',e);}catch(_e){}
+    return;
+  }
+  SES.submitted=true;SES.parseOn=false;SES.result=_result;stopTimer();
   var z=z4st(),r=SES.result,now=Date.now();
   if(SES.trial){
     z4TrialSave({draft:null,lastAttempt:{ts:now,auto:r.auto,autoMax:r.autoMax,answered:r.answered,totalQ:r.totalQ,wrong:r.wrong,durSec:Math.round((now-SES.startedAt)/1000)}});
@@ -35829,6 +35848,11 @@ window.__z4Submit=function(auto){
     }catch(e){}
     window.__z4FullClose=origClose;origClose();
   };
+  };
+  if(auto){_doSubmit();return;}
+  var _msg='交卷？'+(blank?'还有 '+blank+' 道客观题未答。':'客观题已答完。')+'交卷后出分并显示逐题解析与听写扣分明细，翻译再自评取均值。';
+  if(typeof window._wbConfirm==='function'){window._wbConfirm(_msg).then(function(ok){if(ok)_doSubmit();});}
+  else if(confirm(_msg))_doSubmit();
 };
 /* 兼容旧壳入口 */
 window.__z4Full=function(modId){window.__z4Start('module',modId);};
