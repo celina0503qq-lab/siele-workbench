@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.43-20261216161213';
+window.swVer = 'v101.44-20261216161613';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6677,7 +6677,7 @@ function renderNav(){
     visibleItems.forEach(it => {
       const on = navOnId === it.id ? ' on' : '';
       const locked = it.reqFlag && !(typeof window._wbFlagsAllowed === 'function' && window._wbFlagsAllowed(it.reqFlag));
-      h += '<button class="ni'+on+'" onclick="'+(it.act||('go(\''+it.id+'\')'))+'"><span class="ic">'+it.icon+'</span><span><span class="lbl">'+it.label+'</span>'+(locked?' <span class="dsc">'+icf('locked')+' 需管理员开启</span>':'')+'</span></button>';
+      h += '<button class="ni'+on+'" data-page="'+it.id+'" onclick="'+(it.act||('go(\''+it.id+'\')'))+'"><span class="ic">'+it.icon+'</span><span><span class="lbl">'+it.label+'</span>'+(locked?' <span class="dsc">'+icf('locked')+' 需管理员开启</span>':'')+'</span></button>';
     });
     h += '</div></div>';
   });
@@ -30675,6 +30675,7 @@ async function cloudSync(silent){
      window._wbSyncFailMsg='云端数据获取失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试 3 次）';
 }
 
+window.cloudSync=cloudSync; /* v101.44:我的页/底栏经 window.cloudSync 调用,此前未挂恒报不可用 */
 /* v98.65 P1-3：加载态兜底——首轮同步 8 秒未回则先按本地数据渲染，避免仪表盘永久停在加载态 */
 try{ setTimeout(function(){ if(!window._wbSyncReady){ window._wbSyncReady=true; try{ if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); }catch(e){} } }, 8000); }catch(e){}
 
@@ -35344,11 +35345,13 @@ window.renderZhuan4=function(){
   z4Css();
   if(!DATA&&(logged()||preview()))window.__z4EnsureData();
   var body=Z4_TAB==='words'?z4WordsHtml():Z4_TAB==='essays'?z4EssaysHtml():Z4_TAB==='book'?z4BookHtml():z4PapersHtml();
+  var _bookMe=(Z4_TAB==='book'&&window.__z4FromMe);
   return '<div id="z4page"><div class="z4wrap">'
-  +'<div class="z4head"><div><div class="z4h">西语专四</div><div class="z4sub">2025 / 2019 两套真题</div></div>'+z4SyncHtml()+'</div>'
-  +(Z4_TAB==='papers'||Z4_TAB==='modules'?'':'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__z4Tab(\'papers\')">← 返回专四主页</button></div>')+body+'</div></div>';
+  +'<div class="z4head"><div><div class="z4h">'+(_bookMe?'生词本':'西语专四')+'</div><div class="z4sub">'+(_bookMe?'真题生词收词 · 翻卡复习':'2025 / 2019 两套真题')+'</div></div>'+z4SyncHtml()+'</div>'
+  +(_bookMe?'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="window.__mpBackToMe&&window.__mpBackToMe()">← 返回我的</button></div>'
+    :(Z4_TAB==='papers'||Z4_TAB==='modules'?'':'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__z4Tab(\'papers\')">← 返回专四主页</button></div>'))+body+'</div></div>';
 };
-window.__z4Tab=function(t){Z4_TAB=(t==='modules'?'papers':t);if(typeof renderMain==='function')renderMain();};
+window.__z4Tab=function(t){if(t!=='book')window.__z4FromMe=false;Z4_TAB=(t==='modules'?'papers':t);if(typeof renderMain==='function')renderMain();};
 window.__z4Year=function(y){window.__z4ManualYear=y;if(Z4_YEAR===y)return;Z4_YEAR=y;DATA=null;DATA_STATE='idle';DATA_ERR='';audioUrl='';audioState='idle';audioSegId='';if(typeof renderMain==='function')renderMain();};
 window.__z4PickYear=function(y){
   window.__z4Year(y);
@@ -35708,6 +35711,7 @@ window.__z4BookAdd=function(k,btn){
   if(typeof toast==='function')toast('已加入生词本','ok');
 };
 window.__z4GoBook=function(){
+  window.__z4FromMe=true; window.__mpFromMe='zhuan4';
   Z4_TAB='book';
   if(typeof currentPage!=='undefined'&&currentPage==='zhuan4'){if(typeof renderMain==='function')renderMain();}
   else if(typeof go==='function')go('zhuan4');
@@ -39816,6 +39820,104 @@ setInterval(function(){
  var mo=new MutationObserver(function(){setTimeout(check,60);});
  function watch(){var m=document.getElementById('main'); if(m)mo.observe(m,{childList:true,subtree:true});}
  if(document.body)watch(); else document.addEventListener('DOMContentLoaded',watch);
+})();
+</script>
+
+
+<script>
+/* v101.44 横屏全站复测不一致修复:周报真页/DELE组标签直达/清理缓存确认/返回统一回我的/同步浮标不遮挡 */
+(function(){
+ var st=document.createElement('style');
+ /* 浮标走 transform 拖动定位,CSS bottom 无效;我的页内云同步行已显状态,页内隐藏浮标防遮挡行内容 */
+ st.textContent='body.mp-open #wbSyncChip{display:none!important}'
+  +'.mp-week{cursor:pointer}';
+ document.head.appendChild(st);
+ function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+ /* 8 返回统一:从我的进入的页面,通用返回恒回我的;页内再跳转则交还原返回栈 */
+ window.__mpBackToMe=function(){
+   window.__mpFromMe=''; window.__z4FromMe=false;
+   if(typeof window.__mpOpen==='function')window.__mpOpen();
+   if(typeof window._wbBackSync==='function')window._wbBackSync();
+ };
+ function wrapGo(){
+   if(typeof window.go!=='function'||window.go.__mp44)return;
+   var og=window.go;
+   window.go=function(p){
+     try{
+       var fromMe=document.body.classList.contains('mp-open')||!!document.querySelector('.mp,.mp-sub');
+       if(fromMe&&p&&p!=='me')window.__mpFromMe=String(p);
+       else if(window.__mpFromMe&&String(p)!==window.__mpFromMe)window.__mpFromMe='';
+     }catch(e){}
+     return og.apply(this,arguments);
+   };
+   window.go.__mp44=true;
+ }
+ function wrapBack(){
+   if(typeof window._wbGoBack!=='function'||window._wbGoBack.__mp44)return;
+   var ob=window._wbGoBack;
+   window._wbGoBack=function(){
+     var cp=(typeof currentPage!=='undefined')?currentPage:'';
+     if(!document.querySelector('.mp-sub')&&window.__mpFromMe&&cp===window.__mpFromMe){
+       window.__mpBackToMe(); return;
+     }
+     return ob.apply(this,arguments);
+   };
+   window._wbGoBack.__mp44=true;
+ }
+ wrapGo(); wrapBack();
+ var iv=setInterval(function(){wrapGo();wrapBack();
+   if(window.go&&window.go.__mp44&&window._wbGoBack&&window._wbGoBack.__mp44)clearInterval(iv);},500);
+ setTimeout(function(){clearInterval(iv);},20000);
+ /* 5 顶栏组标签点击直达组内首项:DELE组→dele,专四组→zhuan4,不靠下拉hover定位 */
+ document.addEventListener('click',function(e){
+   var lab=e.target.closest&&e.target.closest('.nav-group>.ng-label');
+   if(!lab)return;
+   var btn=lab.parentElement.querySelector('.nav-drop button[data-page]');
+   if(btn&&typeof window.go==='function'){e.preventDefault();window.go(btn.getAttribute('data-page'));}
+ },true);
+ /* 2 上一周周报真页:近7天/前7天打卡+累计真数据,不再跳学习计划 */
+ function weekPanel(){
+   var cis=(typeof ST!=='undefined'&&ST.checkIns)||[];
+   function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+   function count(from,to){var n=0,days=[];for(var i=from;i<to;i++){var d=new Date();d.setDate(d.getDate()-i);
+     var k=ds(d),on=cis.indexOf(k)>=0;if(on)n++;days.push({k:k.slice(5),on:on});}return{n:n,days:days.reverse()};}
+   var cur=count(0,7),prev=count(7,14);
+   var learned=0,mastered=0,bk=0;
+   try{learned=Object.keys(ST.vocabMastery||{}).length;
+     mastered=Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;}).length;
+     bk=Object.keys((ST.zhuan4&&ST.zhuan4.book)||{}).length;}catch(e){}
+   var dots=prev.days.map(function(d){return '<div style="text-align:center"><div style="width:34px;height:34px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;'
+     +(d.on?'background:linear-gradient(135deg,#F6C9A8,#F3A8B8);color:#fff':'background:#F3ECE6;color:#C9B3AB')+'">'+(d.on?'✓':'·')+'</div>'
+     +'<div style="font-size:11px;color:#A08B84;margin-top:4px">'+d.k+'</div></div>';}).join('');
+   var body='<div class="mp-card"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">'+dots+'</div>'
+     +'<p style="line-height:1.8;color:#A08B84;margin:14px 0 0">上一周打卡 <b>'+prev.n+'</b> 天 · 最近 7 天打卡 <b>'+cur.n+'</b> 天'
+     +(cur.n>prev.n?'，比上一周多 '+(cur.n-prev.n)+' 天，保持住。':cur.n===prev.n?'，与上一周持平。':'，比上一周少 '+(prev.n-cur.n)+' 天，今天补上。')+'</p></div>'
+     +'<div class="mp-card"><div class="mp-kv">'
+     +'<div class="cell"><div class="n">'+((typeof ST!=='undefined'&&ST.streak)||0)+'</div><div class="l">连续学习（天）</div></div>'
+     +'<div class="cell"><div class="n">'+cis.length+'</div><div class="l">坚持天数</div></div>'
+     +'<div class="cell"><div class="n">'+learned+'</div><div class="l">已学单词</div></div>'
+     +'<div class="cell"><div class="n">'+mastered+'</div><div class="l">已掌握（三颗星）</div></div>'
+     +'<div class="cell"><div class="n">'+((typeof ST!=='undefined'&&ST.totalStudy)||0)+'</div><div class="l">学习分钟</div></div>'
+     +'<div class="cell"><div class="n">'+(((typeof ST!=='undefined'&&ST.errors)||[]).length)+'</div><div class="l">错题集（题）</div></div>'
+     +'<div class="cell"><div class="n">'+bk+'</div><div class="l">生词本（词）</div></div>'
+     +'<div class="cell"><div class="n">'+(((typeof ST!=='undefined'&&ST.quizResults)||[]).length)+'</div><div class="l">测验完成（次）</div></div>'
+     +'</div></div>'
+     +'<div class="mp-card mp-list"><div class="row" data-act="banner"><span class="e" style="background:#F6E8DE;color:#B06A4E">▣</span>去学习计划<span class="c">›</span></div></div>';
+   if(typeof window.__mpPanel==='function')window.__mpPanel('上一周周报',body);
+ }
+ /* 7 清理缓存先确认;2 周报拦截旧planner跳转。capture 先于旧委托 */
+ document.addEventListener('click',function(e){
+   var el=e.target.closest&&e.target.closest('[data-act]');
+   if(!el||!document.querySelector('.mp,.mp-sub'))return;
+   if(el.dataset.act==='week'){e.stopPropagation();e.preventDefault();weekPanel();return;}
+   if(el.dataset.act==='cache'&&!el.__mp44ok){
+     e.stopPropagation();e.preventDefault();
+     var ask=(typeof window._wbConfirm==='function')
+       ?window._wbConfirm('清理缓存？只清浏览器缓存文件，学习数据与登录状态保留。')
+       :Promise.resolve(confirm('清理缓存？学习数据保留。'));
+     ask.then(function(ok){if(ok){el.__mp44ok=true;el.click();el.__mp44ok=false;}});
+   }
+ },true);
 })();
 </script>
 
