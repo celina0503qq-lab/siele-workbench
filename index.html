@@ -3906,6 +3906,30 @@ html body[data-page="errors"] #main #navBSub .ic{background:transparent!importan
 .me-fs-btns button{border:0;background:transparent;box-shadow:none;border-radius:999px;padding:6px 13px;font-weight:800;color:#8a6a52;cursor:pointer;font-size:14px}
 .me-fs-btns button.on{background:linear-gradient(135deg,#f6c9a8,#f3a8b8);color:#5b2a1a}
 </style>
+<style id="gr-vertical-plain">
+/* v101.29 语法详解竖屏:例句/易错/考点撤气泡落淡粉底,只留练一练白气泡;行距收窄 */
+@media(max-width:899px){
+ #main.gr-page .gi{padding:8px 10px !important}
+ #main.gr-page .gi .gt{line-height:1.35}
+ #main.gr-page .gi .gd{margin-top:0;line-height:1.4}
+ #main.gr-page .gi .ge{margin-top:1px;line-height:1.4}
+ #main.gr-page .gi .gr-detail,#main.gr-page #acc_A1 .gi .gr-detail,#main.gr-page #acc_A2 .gi .gr-detail,#main.gr-page #acc_B1 .gi .gr-detail,#main.gr-page #acc_B2 .gi .gr-detail{line-height:1.55 !important;padding:12px 14px !important;margin-top:6px !important}
+ #main.gr-page .grx-cards{margin-top:2px !important}
+ #main.gr-page .grx-card:not(.grx-practice){background:transparent !important;background-image:none !important;border:none !important;border-radius:0 !important;box-shadow:none !important;padding:0 !important;margin:12px 0 0 !important}
+ #main.gr-page .grx-card:not(.grx-practice) h5{margin:0 0 3px !important;line-height:1.4}
+ #main.gr-page .grx-ex{line-height:1.5}
+ #main.gr-page .grx-ex div{padding:1px 0}
+ #main.gr-page .grx-err{line-height:1.55}
+ #main.gr-page .grx-table{line-height:1.45}
+ #main.gr-page .grx-card.grx-practice{margin:14px 0 0 !important;padding:11px 14px !important}
+ #main.gr-page .grx-card.grx-practice h5{margin:0 0 6px !important;line-height:1.4}
+ #main.gr-page .grx-q{line-height:1.5;margin-bottom:7px}
+ #main.gr-page .grx-opt{padding:6px 16px}
+ #main.gr-page .grx-fb{margin-top:7px;line-height:1.5}
+ #main.gr-page .grx-nav{margin-top:8px}
+ #main.gr-page .grx-go{margin-top:8px;padding:7px 18px}
+}
+</style>
 </head>
 <body>
 <script>
@@ -5196,7 +5220,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.28-20261216152543';
+window.swVer = 'v101.29-20261216200418';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9798,7 +9822,7 @@ function renderGrammar(){
   // Grammar practice box (if active)
   if(_grammarPracticeTopic && GRAMMAR_PRACTICE[_grammarPracticeTopic]){
     h += `<div class="card" style="margin-bottom:14px" id="grammarPracticeBox">${renderGrammarPracticeHTML()}</div>`;
-    h += '<div class="note" style="margin-bottom:10px">完成后点击"下一题"继续。答错的题目建议记录到错题集。</div>';
+    h += '<div class="note" style="margin-bottom:10px">完成后点击"下一题"继续。答错自动记录到错题集。</div>';
   }
 
   // （布局收一层）独立等级统计条已撤除：条数/已学数/百分比并入下方各手风琴头（百分比按头自身 done/total 同公式计算）
@@ -9960,7 +9984,7 @@ function _grxBuildCards(el, gi, title){
     if(qs.length){
       var pc=wrap.querySelector('.grx-practice'), qi=0;
       var renderQ=function(){
-        var q=qs[qi];
+        var q=qs[qi]; var _grFirst=true;
         pc.querySelector('.grx-q').textContent=q.q;
         var oe=pc.querySelector('.grx-opts');
         oe.innerHTML=q.opts.map(function(o,i){return '<button type="button" class="grx-opt" data-i="'+i+'">'+esc(o)+'</button>';}).join('');
@@ -9968,7 +9992,9 @@ function _grxBuildCards(el, gi, title){
         oe.querySelectorAll('.grx-opt').forEach(function(b){ b.addEventListener('click',function(){
           oe.querySelectorAll('.grx-opt').forEach(function(o){o.classList.remove('right','wrong');});
           var ok=(+b.dataset.i===q.ans); b.classList.add(ok?'right':'wrong');
-          pc.querySelector('.grx-fb').textContent=(ok?'✓ 对了。':'✗ 不对，正确答案：'+(q.opts[q.ans]||'')+'。')+((q.exp||q.fb)?(' '+(q.exp||q.fb)):'');
+          var logged=false;
+          if(_grFirst){ _grFirst=false; if(!ok && typeof _grLogWrong==='function') logged=_grLogWrong(title, q, +b.dataset.i); }
+          pc.querySelector('.grx-fb').textContent=(ok?'✓ 对了。':'✗ 不对，正确答案：'+(q.opts[q.ans]||'')+'。')+((q.exp||q.fb)?(' '+(q.exp||q.fb)):'')+(logged?' 已入错题集。':'');
         }); });
         var idx=pc.querySelector('.grx-idx');
         if(idx){
@@ -27645,6 +27671,31 @@ function startGrammarPractice(topic){
   renderMain();
 }
 
+/* 语法答错统一入错题集(练一练卡+去练习区块共用):
+   联动题(带 ex)沿用题库 sourceKey 规则,与题库测验同题去重互通;
+   手写题(无 ex)用 grammar 前缀 sourceKey,此前被 if(q.ex) 门拦在集外。 */
+function _grLogWrong(title, q, optIdx){
+  try{
+    if(!q || optIdx === q.ans) return false;
+    if(typeof autoLogQuizError !== 'function') return false;
+    var lvl = q.lv || (typeof _seGrammarLevel === 'function' ? _seGrammarLevel(title) : '');
+    autoLogQuizError({
+      question: q.q || '',
+      myAnswer: (q.opts||[])[optIdx] || '',
+      correctAnswer: (q.opts||[])[q.ans] || '',
+      explanation: q.exp || q.fb || '',
+      type: 'quiz',
+      menu: '语法库',
+      path: '语法库 › ' + (title || ''),
+      title: title || '',
+      sourceKey: q.ex
+        ? [q.ex||'', q.lv||'', q.tp||'', q.q||'', (q.opts||[]).join('|')].join('::')
+        : ['grammar', lvl||'', 'grammar', q.id || q.q || '', (q.opts||[]).join('|')].join('::')
+    });
+    return true;
+  }catch(e){ return false; }
+}
+
 function answerGrammarPractice(optIdx){
   if(_grammarPracticeAnswered) return;
   _grammarPracticeAnswered = true;
@@ -27658,23 +27709,14 @@ function answerGrammarPractice(optIdx){
      ①写 quizHistory → 题库测验自动标「✅ 已做过」并保留本次答案（游标 quizOrderPos 不动，不强推游标）；
      ②答错 → autoLogQuizError 自动进错题集（与题库测验同 sourceKey 规则，两处同题去重互通）。
      手写练习题（无 ex 字段）保持原行为不联动。 */
-  if(q.ex){
-    try{
+  try{
+    if(q.ex){
       if(!ST.quizHistory) ST.quizHistory = {};
       ST.quizHistory[quizQuestionKey(q)] = {correct: correct, answerText: (q.opts||[])[optIdx]||'', date: todayStr(), ts: Date.now()};
-      if(!correct){
-        autoLogQuizError({
-          question: q.q || '',
-          myAnswer: (q.opts||[])[optIdx]||'',
-          correctAnswer: (q.opts||[])[q.ans]||'',
-          explanation: q.fb || '',
-          type: 'quiz',
-          sourceKey: [q.ex||'',q.lv||'',q.tp||'',q.q||'',(q.opts||[]).join('|')].join('::')
-        });
-      }
-      save();
-    }catch(_gpe){}
-  }
+    }
+    if(!correct) _grLogWrong(_grammarPracticeTopic, q, optIdx);
+    save();
+  }catch(_gpe){}
   // Mark options
   q.opts.forEach((o,i) => {
     const el = document.getElementById('gp_opt_'+i);
@@ -28183,7 +28225,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.28-20261216152543" defer></script>
+<script src="./refine_data.js?v=v101.29-20261216200418" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
