@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.37-20261216142209';
+window.swVer = 'v101.38-20261216145136';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28270,7 +28270,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.37-20261216142209" defer></script>
+<script src="./refine_data.js?v=v101.38-20261216145136" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -39662,5 +39662,60 @@ setInterval(function(){
    d.style.background=v[0]; d.title=v[1]; d.setAttribute('aria-label',v[1]);},800);
 })();
 </script>
+
+<script>
+/* v101.38 「我的」统一一套:六宫格版为准,头像/子页返回恒回同一页
+   病根:ENHANCE 每次执行都把 __mpRender 重置为未变换版(INJECT+ENHANCE=八宫格),
+   第一次返回走包装版(六宫格)同时被重置,第二次返回即露出八宫格。 */
+(function(){
+ var origOpen=window.__mpOpen;
+ if(typeof origOpen!=='function')return;
+ var busy=false;
+ function unified(){
+   if(busy)return; busy=true;
+   try{ origOpen(); }finally{ busy=false; }
+   // origOpen 内部会重包 __mpRender;每次渲染后重新钉回统一入口
+   window.__mpRender=unified;
+   window.__mpOpen=unified;
+ }
+ window.__mpOpen=unified;
+ window.__mpRender=unified;
+ // 底栏「我的」原走闭包 render,改走统一入口
+ window.__navBMe=function(open){ if(open)unified(); };
+ // 通用返回:子页时恒回统一「我的」,不依赖已被重置的 __mpRender
+ function wrapBack(){
+   if(typeof window._wbGoBack!=='function'||window._wbGoBack.__mp38)return;
+   var ob=window._wbGoBack;
+   window._wbGoBack=function(){
+     if(document.querySelector('.mp-sub')){
+       unified();
+       if(typeof window._wbBackSync==='function')window._wbBackSync();
+       return;
+     }
+     return ob.apply(this,arguments);
+   };
+   window._wbGoBack.__mp38=true;
+ }
+ wrapBack();
+ var iv=setInterval(function(){wrapBack(); if(window._wbGoBack&&window._wbGoBack.__mp38)clearInterval(iv);},500);
+ setTimeout(function(){clearInterval(iv);},15000);
+ // 兜底巡检:任何路径渲染出八宫格(声音/账号仍在宫格)即重渲染统一版
+ var cool=0;
+ function check(){
+   if(busy||Date.now()-cool<400)return;
+   var grid=document.querySelector('.mp .mp-grid');
+   if(!grid)return;
+   var labels=[...grid.children].filter(function(t){return t.style.display!=='none';})
+     .map(function(t){var lb=t.querySelector('.lb');return lb?lb.textContent:'';});
+   if(labels.indexOf('声音设置')>=0||labels.indexOf('账号设置')>=0||labels.length>6){
+     cool=Date.now(); unified();
+   }
+ }
+ var mo=new MutationObserver(function(){setTimeout(check,60);});
+ function watch(){var m=document.getElementById('main'); if(m)mo.observe(m,{childList:true,subtree:true});}
+ if(document.body)watch(); else document.addEventListener('DOMContentLoaded',watch);
+})();
+</script>
+
 </body>
 </html>
