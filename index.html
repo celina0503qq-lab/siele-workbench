@@ -93,7 +93,7 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
   }
   var valid = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,writing:1,speaking:1,
     planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
-    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1};
+    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1,me:1};
   function validPage(p){
     p = String(p||'');
     return !!valid[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
@@ -4109,6 +4109,7 @@ function ic3(n){return '<img class="icn" src="'+(window.IC3D[n]||'')+'" alt="">'
 <div class="brand"><div class="logo" role="button" tabindex="0" title="Ánimo首页 Inicio" aria-label="Ánimo首页" style="cursor:pointer" onclick="window._wbLandingShowNav&&_wbLandingShowNav()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window._wbLandingShowNav&&_wbLandingShowNav()}">Ñ</div><h1>Ánimo<small style="font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.5px;margin-left:2px;vertical-align:baseline">西班牙语学苑</small></h1></div>
 <nav class="nav" id="nav"></nav>
 <div class="spacer"></div>
+<button type="button" id="mpTopBtn" title="我的" aria-label="我的" onclick="window.__mpOpen&&window.__mpOpen()">我的</button>
 <button type="button" class="fbx-top-btn" id="fbxTopBtn" title="意见与建议 · Tu opinión" aria-label="意见与建议">✉<span class="fbx-badge" id="fbxTopBadge" style="display:none"></span></button>
 <div class="userbox" id="topUser"></div>
 <button type="button" id="navBLogout" title="退出登录" onclick="window.wbLogout&&wbLogout()">退出</button>
@@ -5238,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.35-20261216220424';
+window.swVer = 'v101.36-20261216220942';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28269,7 +28270,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.35-20261216220424" defer></script>
+<script src="./refine_data.js?v=v101.36-20261216220942" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -39455,6 +39456,105 @@ setInterval(function(){
  wrapGo(); document.addEventListener('DOMContentLoaded',wrapGo);
  var iv=setInterval(function(){wrapGo(); if(window.go&&window.go.__mpWrapped)clearInterval(iv);},500);
  setTimeout(function(){clearInterval(iv);},15000);
+})();
+</script>
+
+<script>
+/* v101.36 我的横屏入口+#me+六宫格跳转贴合 */
+(function(){
+ var st=document.createElement('style');
+ st.textContent='#mpTopBtn{display:none;border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--c-ink2,#475569);cursor:pointer;padding:8px 10px;white-space:nowrap}'
+ +'@media(min-width:900px){#mpTopBtn{display:inline-flex;align-items:center}}'
+ +'body.mp-open #mpTopBtn{color:var(--c-accent,#C2410C)}'
+ +'.mp-sub .mp-kv{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}'
+ +'@media(min-width:900px){.mp-sub .mp-kv{grid-template-columns:repeat(4,1fr)}}'
+ +'.mp-sub .mp-kv .cell{background:#FFF9F2;border:1px solid #F3E2D8;border-radius:16px;padding:14px;text-align:center}'
+ +'.mp-sub .mp-kv .n{font-size:22px;font-weight:800;color:#9E3A54}.mp-sub .mp-kv .l{font-size:12.5px;color:#A08B84;margin-top:4px}'
+ +'.mp-sub select.mp-sel,.mp-sub input.mp-date{font:inherit;font-weight:700;border:1.5px solid #EFE0D6;border-radius:12px;padding:8px 12px;background:#fff;color:#43322c}';
+ document.head.appendChild(st);
+ function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+ function inApp(){try{var ses=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return !!((ses&&ses.username)||window.__guestActive);}catch(e){return false;}}
+ function openMe(){ if(typeof window.__mpOpen==='function'){window.__mpOpen();
+   try{history.replaceState(null,'','#me');sessionStorage.setItem('swa_last_route_v1','me');localStorage.setItem('swa_last_route_v1','me');}catch(e){}
+   return true;} return false;}
+ window.__mpOpenHash=openMe;
+ // hash #me: load poll + hashchange
+ var tries=0,iv=setInterval(function(){tries++;
+   if(location.hash==='#me'&&inApp()&&!document.body.classList.contains('mp-open'))openMe();
+   if(tries>40||document.body.classList.contains('mp-open'))clearInterval(iv);},500);
+ window.addEventListener('hashchange',function(){ if(location.hash==='#me'&&inApp())openMe(); });
+ // go('me') intercept (wrap after mp wrapGo settles)
+ function wrapGo(){ if(typeof window.go!=='function'||window.go.__mp36)return;
+   var og=window.go; window.go=function(p){ if(p==='me'){openMe();return;} return og.apply(this,arguments); };
+   window.go.__mp36=true; }
+ wrapGo(); document.addEventListener('DOMContentLoaded',wrapGo);
+ var iv2=setInterval(function(){wrapGo(); if(window.go&&window.go.__mp36)clearInterval(iv2);},500);
+ setTimeout(function(){clearInterval(iv2);},15000);
+
+ function panel(title,body){ if(typeof window.__mpPanel==='function')window.__mpPanel(title,body); }
+ function row(act,icon,label,val){return '<div class="row" data-act="'+act+'"><span class="e" style="background:#F6E8DE;color:#B06A4E">'+icon+'</span>'+label+(val?'<span class="v">'+esc(val)+'</span>':'')+'<span class="c">›</span></div>';}
+ function bookList(){try{return Object.values((ST.zhuan4&&ST.zhuan4.book)||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});}catch(e){return[];}}
+ function mastered(){try{return Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;});}catch(e){return[];}}
+ function learned(){try{return Object.keys(ST.vocabMastery||{}).length;}catch(e){return 0;}}
+
+ var handlers={
+  book:function(){ if(typeof window.__z4GoBook==='function'){ if(typeof window.__mpCleanup==='function')window.__mpCleanup(); window.__z4GoBook(); }
+    else if(typeof window.go==='function')window.go('zhuan4'); },
+  detail:function(){
+    var errs=(ST.errors||[]).length, gd=Object.keys(ST.grammarDone||{}).length,
+        qz=(ST.quizResults||[]).length, bk=bookList().length;
+    panel('学习详情',
+     '<div class="mp-card"><div class="mp-kv">'
+     +'<div class="cell"><div class="n">'+(ST.streak||0)+'</div><div class="l">连续学习（天）</div></div>'
+     +'<div class="cell"><div class="n">'+learned()+'</div><div class="l">已学单词</div></div>'
+     +'<div class="cell"><div class="n">'+mastered().length+'</div><div class="l">已掌握（三颗星）</div></div>'
+     +'<div class="cell"><div class="n">'+(ST.totalStudy||0)+'</div><div class="l">学习分钟</div></div>'
+     +'<div class="cell"><div class="n">'+gd+'</div><div class="l">语法已学（条）</div></div>'
+     +'<div class="cell"><div class="n">'+qz+'</div><div class="l">测验完成（次）</div></div>'
+     +'<div class="cell"><div class="n">'+errs+'</div><div class="l">错题集（题）</div></div>'
+     +'<div class="cell"><div class="n">'+bk+'</div><div class="l">生词本（词）</div></div>'
+     +'</div><p style="line-height:1.7;color:#A08B84;margin:14px 0 0">目标 '+(ST.examType||'').toUpperCase()+' '+esc(ST.targetLevel||'')+(ST.examDate?' · 考试日期 '+esc(ST.examDate):' · 考试日期未设置')+' · 坚持 '+(ST.checkIns||[]).length+' 天</p></div>'
+     +'<div class="mp-card mp-list">'+row('errors','▦','去错题集复盘',errs+' 题')+row('book','▤','去生词本复习',bk+' 词')+row('banner','▣','学习计划','')+'</div>');},
+  settings:function(){
+    panel('学习设置',
+     '<div class="mp-card mp-list">'
+     +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◎</span>考试类型<span class="v"><select class="mp-sel" id="mpSetExam"><option value="siele"'+(ST.examType==='siele'?' selected':'')+'>SIELE</option><option value="dele"'+(ST.examType==='dele'?' selected':'')+'>DELE</option></select></span></div>'
+     +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">◎</span>目标等级<span class="v"><select class="mp-sel" id="mpSetLevel">'+['A1','A2','B1','B2'].map(function(l){return '<option'+(ST.targetLevel===l?' selected':'')+'>'+l+'</option>';}).join('')+'</select></span></div>'
+     +'<div class="row"><span class="e" style="background:#F6E7EC;color:#A96A80">▣</span>考试日期<span class="v"><input class="mp-date" type="date" id="mpSetDate" value="'+esc(ST.examDate||'')+'"></span></div>'
+     +row('sound','♪','声音设置','口音与试听')
+     +row('account','◉','账号设置','')
+     +'</div><div class="mp-card"><p style="line-height:1.7;color:#A08B84;margin:0">改动即时保存并同步到仪表盘倒计时与目标。字号在「我的」页滑杆调整。</p></div>');
+    var ex=document.getElementById('mpSetExam'),lv=document.getElementById('mpSetLevel'),dt=document.getElementById('mpSetDate');
+    if(ex)ex.onchange=function(){if(typeof setExamType==='function')setExamType(ex.value);else{ST.examType=ex.value;if(typeof save==='function')save();} if(window.toast)toast('考试类型已保存','ok');};
+    if(lv)lv.onchange=function(){if(typeof setTargetLevel==='function')setTargetLevel(lv.value);else{ST.targetLevel=lv.value;if(typeof save==='function')save();} if(window.toast)toast('目标等级已保存','ok');};
+    if(dt)dt.onchange=function(){if(typeof setExamDate==='function')setExamDate(dt.value);else{ST.examDate=dt.value;if(typeof save==='function')save();} if(window.toast)toast('考试日期已保存','ok');};},
+  fav:function(){
+    var bk=bookList(), ms=mastered();
+    var items=bk.slice(0,30).map(function(b){return '<div class="row"><span class="e" style="background:#F6E7EC;color:#A96A80">★</span>'+esc(b.w||'')+(b.m?'<span class="v">'+esc(b.m)+'</span>':'')+'</div>';}).join('');
+    panel('我的收藏',
+     '<div class="mp-card"><div class="mp-kv">'
+     +'<div class="cell"><div class="n">'+bk.length+'</div><div class="l">收藏生词</div></div>'
+     +'<div class="cell"><div class="n">'+ms.length+'</div><div class="l">已掌握词</div></div>'
+     +'<div class="cell"><div class="n">'+learned()+'</div><div class="l">已学单词</div></div>'
+     +'<div class="cell"><div class="n">'+(ST.errors||[]).length+'</div><div class="l">待复盘错题</div></div></div>'
+     +(bk.length?'<div class="mp-list" style="margin-top:8px">'+items+'</div>':'<p style="line-height:1.8;margin:14px 0 0">还没有收藏生词。专四练习生词模式点词卡「＋加入生词本」即可收藏。</p>')+'</div>'
+     +'<div class="mp-card mp-list">'+row('book','▤','去生词本复习',bk.length+' 词')+row('vocab-go','▦','去词汇库找词','')+row('refine','▥','去外刊精炼','')+'</div>');},
+  vocab:function(){
+    panel('我的词汇量',
+     '<div class="mp-card"><div class="mp-kv">'
+     +'<div class="cell"><div class="n">'+learned()+'</div><div class="l">已学单词</div></div>'
+     +'<div class="cell"><div class="n">'+mastered().length+'</div><div class="l">已掌握（三颗星）</div></div>'
+     +'<div class="cell"><div class="n">'+bookList().length+'</div><div class="l">生词本</div></div>'
+     +'<div class="cell"><div class="n">5523</div><div class="l">全库词数</div></div></div></div>'
+     +'<div class="mp-card mp-list">'+row('vocab-go','▦','去词汇库','')+row('book','▤','去生词本复习','')+'</div>');},
+  'vocab-go':function(){ if(typeof window.go==='function')window.go('vocab'); }
+ };
+ document.addEventListener('click',function(e){
+   var el=e.target.closest&&e.target.closest('[data-act]');
+   if(!el||!document.querySelector('.mp,.mp-sub'))return;
+   var act=el.dataset.act;
+   if(handlers[act]){ e.stopPropagation(); e.preventDefault(); window.__mpLastAct=act; handlers[act](); }
+ },true);
 })();
 </script>
 </body>
