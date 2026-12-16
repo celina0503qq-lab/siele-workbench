@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.44-20261216161613';
+window.swVer = 'v101.45-20261217012100';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -18159,6 +18159,19 @@ function _sieleMustDo(x, norm){
 }
 
 function finishSieleOral(){if(window._sieleOralCloudMode){clearInterval(_sieleOralTimer);window._sieleOralCloudStop&&window._sieleOralCloudStop();window._wbAsrCloudStop&&window._wbAsrCloudStop();return;}if(!_sieleOralRecording&&document.getElementById('soScoreBox')?.dataset.done==='1')return;_sieleOralRecording=false;clearInterval(_sieleOralTimer);var btn=document.getElementById('soRecBtn');if(btn){btn.className='rb idle';btn.textContent='重新录音';}scoreSieleOral(_sieleOralTranscript);}
+function _sieleOralLogLow(x,score,text,note){
+  try{
+    if(score>=60||typeof autoLogLowScore!=='function')return;
+    var t=1; try{t=Number(_sieleOralTarea)||1;}catch(e){}
+    autoLogLowScore('speaking',['sieleOral',t,x.id].join('::'),{
+      path:'SIELE专项 › 口语 Tarea '+t,menu:'SIELE专项',section:'口语 Tarea '+t,
+      title:x.title||('口语 Tarea '+t),fullQuestion:String(x.q||x.title||''),
+      requirements:(x.keys||[]).slice(0,8),essay:String(x.model||''),
+      words:String(text||'').trim().split(/\s+/).filter(Boolean).length,
+      question:x.title||('口语 Tarea '+t),myAnswer:String(text||'').slice(0,300),
+      correctAnswer:'对照范例补齐必答项后重录',note:note||('SIELE口语评分 '+score+' 分'),score:score});
+  }catch(e){}
+}
 function scoreSieleOral(text){
   var x=getSieleOralItem();if(!x)return;
   var norm=normalizeOral(text);
@@ -18180,33 +18193,46 @@ function scoreSieleOral(text){
     if(typeof p0.bestScore==='number') best0=Math.max(best0,p0.bestScore);
     if(p0.score&&!p0.history) best0=Math.max(best0,p0.score);
     ST.sieleOralScores[x.id]=Object.assign({},p0,{bestScore:best0,count:(p0.count||0)+1,lastDate:zero.date,history:h0,score:0,content:0,fluency:0,vocab:0,grammar:0,task:0,words:wc,text:text,date:zero.date,must:[],mustRatio:0,invalid:true,reason:zero.reason,ts:zero.ts});
+    _sieleOralLogLow(x,0,text,'SIELE口语回答过短 0 分');
     save();
     var box0=document.getElementById('soScoreBox');
     if(box0){box0.dataset.done='1';box0.innerHTML=renderSieleScore(zero,x);}
     updateStreak();
     return;
   }
-  /* ===== 维度分（从 0 起算）===== */
+  /* ===== 维度分（2026-12-17 评分修复预览：纯本地规则，不接 AI）=====
+     完成度 40%→25%；流利看语速/停顿痕迹/重复填充；词汇看多样度+长词占比；
+     语法看连接词种类与类别覆盖+句式痕迹，三者都不再轻易满分。 */
   var keys=x.keys||[];
   var hit=keys.filter(function(k){return norm.includes(normalizeOral(k));}).length;
-  var content=Math.round(100*hit/Math.max(1,keys.length));
-  var fluency=Math.round(100*Math.min(1,wc/expected));
-  var _suff=Math.min(1,wc/20);                     /* v92.1: 需约20词，词汇/语法才给满分（防短答虚高）*/
-  var vocab=Math.round(100*Math.min(1,(unique/Math.max(1,wc))/0.72)*_suff);
-  var _oConn=_wbConnDict(),_oAll=[];Object.keys(_oConn).forEach(function(c){_oAll=_oAll.concat(_oConn[c]);});
-  var links=_wbDetect(_oAll,norm).length;
-  var grammar=Math.round(100*Math.min(1,links/Math.max(1,wc/20))*_suff);
+  var content=keys.length?Math.round(100*hit/keys.length):50;
+  var _elapsed=0; try{ _elapsed=Math.max(0,(x.sec||60)-Math.max(0,_sieleOralLeft||0)); }catch(e){}
+  var _lenRatio=Math.min(1,wc/expected);
+  var _wpm=_elapsed>=8?wc/(_elapsed/60):0;
+  var _pace=_wpm?(_wpm<55?_wpm/55*70:_wpm<=165?70+30*Math.min(1,(_wpm-55)/55):Math.max(55,100-(_wpm-165)*0.35)):Math.round(100*_lenRatio);
+  var _fillers=(norm.match(/\b(eh|este|pues|bueno|o sea)\b/g)||[]).length;
+  var _repeats=0; for(var _ri=1;_ri<words.length;_ri++){ if(words[_ri]===words[_ri-1]&&words[_ri].length>2)_repeats++; }
+  var _pausePenalty=Math.min(28,Math.round((_fillers+_repeats*2)/Math.max(1,wc)*220));
+  var fluency=Math.max(0,Math.min(100,Math.round(_pace*0.62+100*_lenRatio*0.38)-_pausePenalty));
+  var _suff=Math.min(1,wc/Math.max(30,expected*0.55));
+  var _longRatio=words.filter(function(w){return w.length>=8;}).length/Math.max(1,wc);
+  var vocab=Math.round(100*(0.58*Math.min(1,(unique/Math.max(1,wc))/0.82)+0.42*Math.min(1,_longRatio/0.20))*_suff);
+  var _oConn=_wbConnDict(),_linkCats=0,_linkKinds=0;
+  Object.keys(_oConn).forEach(function(c){var f=_wbDetect(_oConn[c],norm);if(f.length){_linkCats++;_linkKinds+=f.length;}});
+  var _verbTraces=(norm.match(/\b(es|son|esta|estan|tiene|tienen|hay|puede|pueden|quiero|creo|pienso|fue|era|sera|habia|hace|hacen|va|van|gusta|parece)\b/g)||[]).length;
+  var grammar=Math.round(100*(0.45*Math.min(1,_linkKinds/Math.max(2,wc/22))+0.30*Math.min(1,_linkCats/4)+0.25*Math.min(1,_verbTraces/Math.max(3,wc/14)))*_suff);
   /* ===== 官方必答项逐项核对 ===== */
   var must=(typeof _sieleMustDo==='function')?_sieleMustDo(x,norm):{items:[],covered:0,total:0,ratio:0};
-  var task=Math.round(100*must.ratio);
-  var total=Math.round(content*0.26+fluency*0.14+vocab*0.10+grammar*0.10+task*0.40);
-  var attempt={score:total,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,ts:Date.now()};
+  var task=must.total?Math.round(100*must.ratio):content;
+  var total=Math.round(content*0.22+fluency*0.20+vocab*0.16+grammar*0.17+task*0.25);
+  var attempt={score:total,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,ts:Date.now()};
   if(!ST.sieleOralScores)ST.sieleOralScores={};
   var prev=ST.sieleOralScores[x.id];var history=prev&&prev.history?prev.history.slice():[];
   if(prev&&!prev.history&&prev.score){history=[{score:prev.score,content:prev.content,fluency:prev.fluency,vocab:prev.vocab,grammar:prev.grammar,task:prev.task,words:prev.words,text:prev.text,date:prev.date}];}
   history.push(attempt);if(history.length>20)history=history.slice(-20);
   var bestScore=history.reduce(function(m,a){return Math.max(m,a.score);},0);
   ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,ts:attempt.ts};
+  _sieleOralLogLow(x,total,text,'SIELE口语评分 '+total+' 分 · 必答覆盖 '+must.covered+'/'+must.total+' · '+wc+'词');
   save();
   var box=document.getElementById('soScoreBox');if(box){box.dataset.done='1';box.innerHTML=renderSieleScore(attempt,x);_v65GrowBars(box);}
   updateStreak();showEncouragement('siele_oral', total);try{_sieleT4AfterScore(x);}catch(_e4s){}
@@ -29998,7 +30024,8 @@ function calcSig(){
   // v99: 发音训练进度（独立 localStorage，需纳入签名才能触发 push）
   var pronSig='';
   try{ pronSig=JSON.stringify([JSON.parse(localStorage.getItem('pron_done_v1')||'{}'),JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')]); }catch(e){}
-  return JSON.stringify([ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,(ST.wexamLast&&ST.wexamLast.at)||0,(ST.zhuan4&&ST.zhuan4._ts)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
+  var memoSig=''; try{ memoSig=localStorage.getItem('siele_oral_notes_v1')||''; }catch(e){}
+  return JSON.stringify([memoSig,ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,(ST.wexamLast&&ST.wexamLast.at)||0,(ST.zhuan4&&ST.zhuan4._ts)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
 }
 function wbSnap(){
   try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
@@ -30074,6 +30101,7 @@ function wbSnap(){
   try{ c.pronDone = { done: JSON.parse(localStorage.getItem('pron_done_v1')||'{}')||{}, ts: JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')||{} }; }catch(e){ c.pronDone = {done:{},ts:{}}; }
   // 外刊精炼笔记 + 做题答案历史（存独立 localStorage swa_quiz_v1，随 wb 快照跨设备同步）
   try{ c.refineQuizData = (typeof RefineQuizDB!=='undefined') ? RefineQuizDB.load() : {}; }catch(e){ c.refineQuizData = {}; }
+  try{ c.oralMemo = JSON.parse(localStorage.getItem('siele_oral_notes_v1')||'{}'); }catch(e){ c.oralMemo = {}; }
   return c;
 }
 // grammarDone 时间戳 LWW 合并（支持取消勾选；旧的"并集"逻辑只加 true 不加 false，导致取消勾选被云端旧值覆盖）
@@ -30424,6 +30452,11 @@ function mergeWbSnapshot(remote, wbTs){
   try{ if(typeof _mergePraIdx==='function') _mergePraIdx(remote); }catch(e){ try{console.warn('[pra] snapshot 合并入口异常',e);}catch(_e){} }
   // v95.71：写作上次考试结果跨设备合并
   try{ if(typeof _mergeWexamLast==='function') _mergeWexamLast(remote); }catch(e){ try{console.warn('[wexam] snapshot 合并入口异常',e);}catch(_e){} }
+  try{ if(remote.oralMemo&&typeof remote.oralMemo==='object'){ var _lm={}; try{_lm=JSON.parse(localStorage.getItem('siele_oral_notes_v1')||'{}');}catch(e){}
+    if((Number(remote.oralMemo.__ts)||0)>(Number(_lm.__ts)||0)){ localStorage.setItem('siele_oral_notes_v1',JSON.stringify(remote.oralMemo));
+      var _ta=document.getElementById('wbMemoTa'),_box=document.getElementById('wbMemoBox');
+      if(_ta&&_box&&document.activeElement!==_ta){ var _md=remote.oralMemo.__mode||'per';
+        _ta.value=(_md==='per'?(remote.oralMemo[_box.getAttribute('data-qid')]||''):(remote.oralMemo.__global||'')); } } } }catch(e){}
   // 默写练习统计（小树进度数据源）：correct/wrong/bestStreak 逐项取 max（2026-09-26 修复：原先不合并 ⇒ 各设备树进度不一致）
   if(remote.flashPraStats&&typeof remote.flashPraStats==='object'){
     /* v95.31: ts-LWW（同上） */
@@ -39921,5 +39954,287 @@ setInterval(function(){
 })();
 </script>
 
+<script>
+/* v101.45 SIELE专项A版+严格模拟模考页+会员付费窗口+备忘录云同步 (2026-12-17 她点选全部落码) */
+(function(){
+'use strict';
+function escH(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var css=document.createElement('style');css.id='v10145Css';
+css.textContent=[
+"body[data-page=siele]{background-image:radial-gradient(820px 460px at 92% -10%,rgba(207,194,226,.55),transparent 62%),radial-gradient(720px 520px at -10% 18%,rgba(233,226,242,.75),transparent 60%),radial-gradient(640px 420px at 55% 112%,rgba(216,203,234,.42),transparent 62%),linear-gradient(160deg,#FFFBF5,#FFF7ED)!important;background-attachment:fixed!important}",
+".v2-admin{font-size:11px;color:#a08b74;cursor:pointer;margin:2px 0 6px;background:none;border:none;padding:0}",
+".sp-seg{display:inline-flex;gap:26px;margin:10px 2px 6px;border-bottom:1px solid rgba(58,36,24,.14);padding:0 2px}",
+".sp-seg button{border:none;background:none;padding:6px 2px 9px;font-size:14px;font-weight:600;color:#9A8878;cursor:pointer;position:relative;letter-spacing:.02em}",
+".sp-seg button.on{color:#3A2418;font-weight:800}",
+".sp-seg button.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:linear-gradient(90deg,#E9E2F2,#CFC2E2)}",
+"body[data-page=siele] .so-tab{border-radius:14px!important;background:rgba(255,255,255,.72)!important}",
+"body[data-page=siele] .so-tab.on{background:linear-gradient(135deg,#FCFAFE,#F2EDF8)!important;color:#5A4E66!important;border-color:#DED4EC!important;box-shadow:0 2px 8px rgba(170,155,195,.12)}",
+"body[data-page=siele] .so-tab.on span{color:#9A8CAE!important}",
+"body[data-page=siele] #main{font-weight:600}body[data-page=siele] .so-console{background:linear-gradient(150deg,#3a2418,#20130d)!important;color:#fff;border-radius:20px;border:1px solid rgba(240,190,115,.16);box-shadow:0 12px 32px rgba(32,19,13,.28);min-height:0!important;padding:16px 18px 14px!important}",
+"body[data-page=siele] .so-kicker{color:#E8D9C8}body[data-page=siele] .so-meta{color:#CFC4B8}",
+"body[data-page=siele] .so-prompt{border:none!important;background:none!important;border-radius:0;padding-left:2px!important;margin:10px 0!important}",
+"body[data-page=siele] .so-hidden{color:#E6DCD2}body[data-page=siele] .so-recognized{background:rgba(255,255,255,.07)!important;color:#F3ECE4;border-radius:14px;border:none!important}",
+"body[data-page=siele] .so-actions{gap:9px!important;align-items:center}",
+"body[data-page=siele] .so-actions .btn{background:none!important;color:#EFE3D6!important;border:1px solid rgba(239,227,214,.34)!important;border-radius:999px!important;padding:8px 15px!important;font-weight:600;box-shadow:none!important}",
+"body[data-page=siele] #soPrepBtn{border-style:dashed!important;border-color:rgba(240,190,115,.55)!important;color:#F0BE73!important}",
+"body[data-page=siele] #soReveal,body[data-page=siele] #soModelBtn,body[data-page=siele] #soZhBtn{border:none!important;border-bottom:1px solid rgba(237,230,245,.45)!important;border-radius:0!important;padding:8px 3px!important;color:#EDE6F5!important}",
+"body[data-page=siele] #soAudioSrcBtn{font-size:11px!important;opacity:.82;padding:7px 11px!important}",
+"body[data-page=siele] #soRecBtn{background:linear-gradient(135deg,#FDFBFE,#F0EAF6)!important;color:#5A4E66!important;border:none!important;border-radius:999px!important;padding:12px 26px!important;font-size:15px!important;font-weight:800;box-shadow:0 0 0 3px rgba(237,230,245,.14),0 4px 14px rgba(0,0,0,.30);letter-spacing:.03em}",
+"body[data-page=siele] .so-timer{color:#F0BE73!important}",
+"body[data-page=siele] .wb-memo textarea{height:52px!important;min-height:52px!important}",
+"body[data-page=siele] .so-stage{gap:14px!important;align-items:stretch!important}body[data-page=siele] .so-side{gap:10px!important}",
+"@media(max-width:700px){body[data-page=siele] .so-tabs{flex-wrap:nowrap!important;overflow-x:auto!important}body[data-page=siele] .so-tab{flex:0 0 auto!important;min-width:118px!important;padding:7px 10px!important}.sp-seg{margin-top:4px}body[data-page=siele] .wb-memo textarea{height:40px!important;min-height:40px!important}body[data-page=siele] #main{font-weight:600}body[data-page=siele] .so-console{padding:13px 14px 11px!important}body[data-page=siele] .so-prompt{margin:6px 0!important}}",
+/* mock page */
+"#mockPage{position:fixed;inset:0;z-index:100000;overflow:auto;background-image:radial-gradient(820px 460px at 92% -10%,rgba(207,194,226,.55),transparent 62%),radial-gradient(720px 520px at -10% 18%,rgba(233,226,242,.75),transparent 60%),linear-gradient(160deg,#FFFBF5,#FFF7ED)}",
+".mk-card{max-width:1120px;margin:18px auto;background:rgba(255,253,248,.92);border:1px solid rgba(58,36,24,.18);border-radius:2px;overflow:hidden;box-shadow:0 2px 8px rgba(58,36,24,.08);display:flex;flex-direction:column;min-height:calc(100vh - 36px)}",
+".mk-title{background:linear-gradient(150deg,#3a2418,#20130d);color:#fff;padding:14px 26px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}",
+".mk-title small{font-weight:400;font-size:13px;color:#EDE6F5;margin-left:10px}",
+".mk-strip{height:6px;background:linear-gradient(90deg,#F2EDF6,#E6DEF0 55%,#E2E6F0)}",
+".mk-body{padding:16px 44px 12px;color:#2B2118;font-weight:600;flex:1;display:flex;flex-direction:column}",
+".mk-tabs{display:flex;gap:7px;flex-wrap:wrap;align-items:center}",
+".mk-tab{border:1px solid rgba(58,36,24,.16);background:rgba(255,255,255,.75);padding:7px 15px;font-size:13px;border-radius:2px;color:#5A4636}",
+".mk-tab.on{background:linear-gradient(135deg,#FCFAFE,#F2EDF8);border-color:#DED4EC;color:#5A4E66;font-weight:800}",
+".mk-clock{margin-left:auto;color:#8A5F6E;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}",
+".mk-mode{display:inline-flex;gap:24px;margin:14px 2px 2px;border-bottom:1px solid rgba(58,36,24,.14)}",
+".mk-mode button{border:none;background:none;padding:5px 2px 8px;font-weight:600;color:#9A8878;cursor:pointer;position:relative;font-size:14px}",
+".mk-mode button.on{color:#3A2418;font-weight:800}.mk-mode button.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,#E9E2F2,#CFC2E2)}",
+".mk-note{margin:12px 0 0;line-height:1.65;color:#6B5546;font-size:13.5px}",
+".mk-q{margin:14px 0 0;padding:6px 2px;line-height:1.85;flex:1;display:flex;flex-direction:column}",
+".mk-q .bar{font-weight:800;color:#5A4E66;margin-bottom:10px}.mk-qtext{font-size:17px;line-height:1.65;white-space:pre-line}",
+".mk-boxes{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}",
+".mk-box{background:rgba(255,255,255,.65);border:1px solid rgba(58,36,24,.18);border-radius:2px;padding:13px 14px;color:#9A8878;font-size:13px}",
+".mk-box b{color:#5A4E66}.mk-box .mk-tr{margin-top:8px;white-space:pre-wrap;word-break:break-word;color:#4A3828}",
+".mk-rec{margin-top:auto;padding-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}",
+".mk-recbtn{background:linear-gradient(135deg,#FDFBFE,#EFE9F6);color:#5A4E66;border:1px solid #CFC2E2;border-radius:2px;padding:12px 28px;font-weight:800;cursor:pointer}",
+".mk-ghost{background:none;border:1px solid rgba(58,36,24,.28);color:#5A4636;border-radius:2px;padding:9px 17px;cursor:pointer;font-weight:600}",
+".mk-foot{border-top:1px solid rgba(58,36,24,.12);padding:13px 26px;display:flex;align-items:center;gap:16px;color:#6B5546;background:rgba(255,251,245,.85)}",
+".mk-next{margin-left:auto;background:linear-gradient(135deg,#F7F3FB,#E9E1F2);color:#5A4E66;border:1px solid #CFC2E2;padding:11px 34px;font-weight:800;cursor:pointer;border-radius:2px}",
+".mk-zhtoggle,.mk-close{white-space:nowrap;background:none;border:1px solid rgba(239,227,214,.4);color:#EFE3D6;padding:6px 14px;cursor:pointer;border-radius:2px;font-weight:600}",
+".mk-zhtoggle .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8a7a68;margin-right:7px;vertical-align:1px}",
+"#mockPage:not(.zh-off) .mk-zhtoggle .dot{background:#CFC2E2}#mockPage.zh-off .mk-zh{display:none!important}",
+"@media(max-width:700px){.mk-body{padding:10px 12px 8px}.mk-card{margin:0;border-radius:0;min-height:100vh}.mk-title{padding:10px 14px;font-size:16px}.mk-boxes{grid-template-columns:1fr}.mk-foot{padding:9px 14px}.mk-tab{padding:5px 10px}}",
+/* pay window v4 glass clear */
+"#payWin{position:fixed;inset:0;z-index:100001;overflow:auto;background-image:radial-gradient(820px 460px at 92% -10%,rgba(207,194,226,.55),transparent 62%),radial-gradient(720px 520px at -10% 18%,rgba(233,226,242,.75),transparent 60%),radial-gradient(640px 420px at 55% 112%,rgba(216,203,234,.42),transparent 62%),linear-gradient(160deg,#FFFBF5,#FFF7ED)}",
+".pw-sheet{max-width:1120px;margin:0 auto;padding:36px 42px 30px;color:#2B2118;font-weight:600}",
+".pw-head{display:flex;align-items:flex-start;gap:16px}.pw-title{font-size:26px;font-weight:800}.pw-title small{display:block;font-size:13px;font-weight:500;color:#8A7460;margin-top:5px}",
+".pw-close{margin-left:auto;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:16px;color:#5A4E66;background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(242,237,248,.18));border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px rgba(120,100,150,.18),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(16px) saturate(1.35)}",
+".pw-toggle{display:inline-flex;gap:4px;margin:20px 0 8px;padding:5px;border-radius:999px;background:linear-gradient(145deg,rgba(255,255,255,.36),rgba(242,237,248,.16));border:1px solid rgba(255,255,255,.85);box-shadow:0 12px 32px rgba(120,100,150,.16),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(18px) saturate(1.4)}",
+".pw-toggle button{border:none;background:transparent;padding:8px 20px;border-radius:999px;font-size:14.5px;font-weight:600;color:#8A7A96;cursor:pointer}",
+".pw-toggle button.on{color:#4E4260;font-weight:800;background:linear-gradient(135deg,rgba(253,251,254,.62),rgba(233,226,242,.45));box-shadow:0 6px 18px rgba(140,120,175,.22),inset 0 1px 0 #fff}",
+".pw-toggle .save{color:#8A5F6E;font-size:12px;font-weight:700}",
+".pw-cards{display:grid;grid-template-columns:1fr 1fr 1.08fr;gap:22px;margin-top:26px;align-items:stretch}",
+".pw-card{position:relative;padding:26px 28px 24px;display:flex;flex-direction:column;cursor:pointer;border-radius:30px;background:linear-gradient(150deg,rgba(255,255,255,.38),rgba(252,250,254,.16) 46%,rgba(233,226,242,.24));border:1px solid rgba(255,255,255,.88);box-shadow:0 24px 55px rgba(125,105,160,.18),0 4px 14px rgba(125,105,160,.10),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -18px 34px rgba(207,194,226,.16);backdrop-filter:blur(26px) saturate(1.5);transition:transform .25s,box-shadow .25s}",
+".pw-card::after{content:'';position:absolute;inset:1px;border-radius:29px;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.38),transparent 38%)}",
+".pw-card:hover{transform:translateY(-4px)}.pw-card.rec{transform:translateY(-10px);background:linear-gradient(150deg,rgba(255,255,255,.46),rgba(242,237,248,.26) 45%,rgba(216,203,234,.32));box-shadow:0 34px 70px rgba(125,105,160,.26),0 6px 18px rgba(125,105,160,.13),inset 0 1px 0 #fff,inset 0 -20px 38px rgba(185,166,214,.20)}",
+".pw-card.sel{border-color:rgba(207,194,226,.95);box-shadow:0 30px 64px rgba(125,105,160,.24),0 0 0 1px rgba(207,194,226,.55),inset 0 1px 0 #fff}",
+".pw-badge{color:#8A7AA5;font-size:11.5px;font-weight:800;letter-spacing:.08em;margin-bottom:7px}.pw-name{font-size:16px;font-weight:800}.pw-name span{font-size:12px;color:#9A8878;font-weight:500;margin-left:6px}",
+".pw-price{margin:12px 0 2px;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}.pw-price small{font-size:13px;font-weight:500;color:#8A7460}",
+".pw-per{font-size:12px;color:#9A8878;min-height:16px}.pw-feats{list-style:none;margin:14px 0 18px;padding:13px 0 0;border-top:1px solid rgba(255,255,255,.75);font-size:14px;line-height:1.95;color:#4A3828;font-weight:600}",
+".pw-feats li::before{content:'✓ ';color:#9A8CAE;font-weight:800}.pw-feats li.no{color:#B4A48F}.pw-feats li.no::before{content:'— ';color:#C9BBA6}",
+".pw-cta{margin-top:auto;width:100%;padding:13px;border-radius:999px;font-size:14.5px;font-weight:800;cursor:pointer;color:#5A4E66;background:linear-gradient(135deg,rgba(253,251,254,.58),rgba(240,234,246,.42));border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 26px rgba(125,105,160,.18),inset 0 1px 0 #fff}",
+".pw-card.rec .pw-cta{background:linear-gradient(135deg,rgba(253,251,254,.66),rgba(233,225,242,.50));border-color:#D8CBEA;color:#4E4260}",
+".pw-addon{display:flex;align-items:center;gap:14px;margin-top:26px;padding:6px 4px 2px;font-size:13.5px;color:#4A3828;flex-wrap:wrap}.pw-addon button{margin-left:auto;border:none;border-bottom:1px solid rgba(154,140,174,.65);background:none;color:#5A4E66;padding:6px 2px;font-weight:700;cursor:pointer}",
+".pw-addon button.on{border-bottom:2px solid #B9A6D6}.pw-foot{margin-top:14px;font-size:12px;line-height:1.7;color:#9A8878}.pw-toast{display:none;margin-top:12px;font-size:13px;color:#5A4E66;font-weight:700}",
+"@media(max-width:700px){.pw-sheet{padding:22px 18px}.pw-title{font-size:21px}.pw-cards{grid-template-columns:1fr;gap:18px;margin-top:20px}.pw-card{padding:22px 24px 20px;border-radius:26px}.pw-card.rec{transform:none}.pw-price{font-size:26px}}",
+/* member entries */
+".mpd-member{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:none;border:none;cursor:pointer;text-align:left;font:inherit}",
+".mpd-member .mi{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#5A4E66;background:linear-gradient(135deg,rgba(253,251,254,.9),rgba(233,226,242,.7));border:1px solid #DED4EC}",
+".mpd-member .mt{display:block;font-weight:800;font-size:13.5px;color:#3A2418}.mpd-member .ms{display:block;font-size:11px;color:#9A8B7A;margin-top:1px}.mpd-member .mc{margin-left:auto;color:#C9BBA6}",
+".mp-member-row{display:flex;align-items:center;gap:12px;width:100%;padding:15px 2px;background:none;border:none;border-top:1px solid #ECE5DC;cursor:pointer;text-align:left;font:inherit;color:inherit}",
+".mp-member-row .mi{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#5A4E66;background:linear-gradient(135deg,#FDFBFE,#EDE6F5);border:1px solid #DED4EC}",
+".mp-member-row .mt{display:block;font-weight:700}.mp-member-row .ms{display:block;font-size:12px;color:#9A8B7A;margin-top:2px}.mp-member-row .mc{margin-left:auto;color:#C9BBA6}"
+].join('\n');
+document.head.appendChild(css);
+
+/* ---------- 备忘录云同步:随 wb 快照上行 oralMemo,下行 ts-LWW 合并 ---------- */
+function memoLoad(){try{return JSON.parse(localStorage.getItem('siele_oral_notes_v1')||'{}');}catch(e){return {};}}
+function memoStore(all){try{localStorage.setItem('siele_oral_notes_v1',JSON.stringify(all));}catch(e){}}
+var _memoSaveTimer=null;
+function memoTouch(all){all.__ts=Date.now();memoStore(all);
+  clearTimeout(_memoSaveTimer);_memoSaveTimer=setTimeout(function(){try{if(typeof save==='function')save();}catch(e){}},600);}
+if(typeof window._wbMemoSave==='function'){
+  window._wbMemoSave=function(v){try{var all=memoLoad();var box=document.getElementById('wbMemoBox');
+    var qid=box?box.getAttribute('data-qid'):'global';var mode=all.__mode||'per';
+    if(mode==='per')all[qid]=v;else all.__global=v;memoTouch(all);
+    var st=document.getElementById('wbMemoStat');
+    if(st)st.textContent='☁️ 已保存 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · 云同步开启';}catch(e){}};
+}
+if(typeof window._wbMemoMode==='function'){var _om=window._wbMemoMode;window._wbMemoMode=function(m){var all=memoLoad();all.__mode=m;memoTouch(all);try{renderMain();}catch(e){}};}
+if(typeof window._wbMemoFold==='function'){window._wbMemoFold=function(){var all=memoLoad();all.__folded=!all.__folded;memoTouch(all);try{renderMain();}catch(e){}};}
+if(typeof wbSnap==='function'){var _wbSnap0=wbSnap;wbSnap=function(){var c=_wbSnap0();try{c.oralMemo=memoLoad();}catch(e){}return c;};}
+if(typeof calcSig==='function'){var _calcSig0=calcSig;calcSig=function(){return _calcSig0()+'|memo:'+JSON.stringify(memoLoad());};}
+if(typeof mergeWbSnapshot==='function'){var _merge0=mergeWbSnapshot;mergeWbSnapshot=function(remote,ts){
+  var r=_merge0.apply(this,arguments);
+  try{if(remote&&remote.oralMemo&&typeof remote.oralMemo==='object'){
+    var local=memoLoad(),rt=Number(remote.oralMemo.__ts)||0,lt=Number(local.__ts)||0;
+    if(rt>lt){memoStore(remote.oralMemo);
+      var ta=document.getElementById('wbMemoTa'),box=document.getElementById('wbMemoBox');
+      if(ta&&box&&document.activeElement!==ta){var mode=remote.oralMemo.__mode||'per';
+        ta.value=(mode==='per'?(remote.oralMemo[box.getAttribute('data-qid')]||''):(remote.oralMemo.__global||''));}}
+  }}catch(e){}
+  return r;};}
+
+/* ---------- 会员付费窗口 ---------- */
+window.openMemberPay=function(){
+  var w=document.getElementById('payWin');
+  if(w){w.style.display='block';return;}
+  w=document.createElement('div');w.id='payWin';
+  w.innerHTML='<div class="pw-sheet" role="dialog" aria-label="会员付费窗口">'
+  +'<div class="pw-head"><div class="pw-title">Ánimo 会员<small>Membresía · 按你的备考节奏选一档，随时可取消续费（预览，未开通收款）</small></div>'
+  +'<button class="pw-close" aria-label="关闭">✕</button></div>'
+  +'<div class="pw-toggle"><button class="on" data-bill="month">月付</button><button data-bill="year">年付 <span class="save">省约 17–30%</span></button></div>'
+  +'<div class="pw-cards">'
+  +'<div class="pw-card" data-tier="free"><div class="pw-name">免费<span>Gratis</span></div><div class="pw-price">¥0<small> / 永久</small></div><div class="pw-per">先体验，不用绑卡</div>'
+  +'<ul class="pw-feats"><li>单词卡每日 50 词 · 拉美发音</li><li>题库测验每日 10 题</li><li>语法库条目浏览 · 练一练</li><li>跟读每日 10 次（谷歌识别）</li><li>基础错题集 · 学习记录 · 排行榜</li><li class="no">火山 / 腾讯云识别（西语更准）</li><li class="no">严格模拟全真组卷 · 评分报告</li><li class="no">专四真题整卷 · 外刊精炼独立页</li></ul><button class="pw-cta">当前免费档</button></div>'
+  +'<div class="pw-card" data-tier="entry"><div class="pw-name">入门<span>Esencial</span></div>'
+  +'<div class="pw-price" data-m="¥9.9" data-y="¥99">¥9.9<small data-m=" / 月" data-y=" / 年"> / 月</small></div>'
+  +'<div class="pw-per" data-m="一杯奶茶钱，先把量练起来" data-y="折合 ¥8.25 / 月">一杯奶茶钱，先把量练起来</div>'
+  +'<ul class="pw-feats"><li>5523 词全量 · 例句 · 变位 56 动词</li><li>题库 6000 题 · 语法 103 条详解不限量</li><li>云识别每月 2 小时（火山/腾讯自选）</li><li>严格模拟每月 4 次 · 五维评分</li><li>错题集完整题面 · 备忘录云同步</li><li>单词视频 · 听辨小练全量</li><li class="no">外刊精炼全量独立页下载</li></ul><button class="pw-cta">选入门档</button></div>'
+  +'<div class="pw-card rec sel" data-tier="plus"><div class="pw-badge">推荐 · 备考主力</div><div class="pw-name">进阶<span>Avanzado</span></div>'
+  +'<div class="pw-price" data-m="¥19.9" data-y="¥168">¥19.9<small data-m=" / 月" data-y=" / 年"> / 月</small></div>'
+  +'<div class="pw-per" data-m="冲刺期口语 + 模考一起拉满" data-y="折合 ¥14 / 月 · 比月付省 ¥70.8">冲刺期口语 + 模考一起拉满</div>'
+  +'<ul class="pw-feats"><li>入门档全部权益</li><li>云识别每月 6 小时（四引擎自选）</li><li>严格模拟不限次 · 模考回忆库</li><li>口语五 Tarea 评分 · 低分自动入集</li><li>外刊精炼 32 期 + 独立页</li><li>专四 2019/2025 整卷限时计分</li><li>写作范文模板 · DELE 专项</li><li>新功能优先体验</li></ul><button class="pw-cta">选进阶档</button></div>'
+  +'</div>'
+  +'<div class="pw-addon"><span><b>云识别加量包</b> · ASR +3 小时 / 月，¥9.9，可叠加任意付费档（到限自动切免费引擎，不超额扣费）</span><button id="pwAddon">加购加量包</button></div>'
+  +'<div class="pw-toast" id="pwToast"></div>'
+  +'<div class="pw-foot">价格与额度为预览示例，定版待站长拍板；正式开通后支持微信 / 支付宝，续费前提醒、可随时取消，已付周期内权益保留。云识别额度按实际录音时长计，超额不自动扣费。</div></div>';
+  document.body.appendChild(w);
+  function toast(t){var e=w.querySelector('#pwToast');e.textContent=t;e.style.display='block';}
+  w.querySelectorAll('.pw-toggle button').forEach(function(b){b.onclick=function(){
+    w.querySelectorAll('.pw-toggle button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
+    var k=b.dataset.bill==='year'?'y':'m';
+    w.querySelectorAll('.pw-price[data-m]').forEach(function(e){e.firstChild.textContent=e.dataset[k];});
+    w.querySelectorAll('.pw-per[data-m]').forEach(function(e){e.textContent=e.dataset[k];});
+    w.querySelectorAll('.pw-price small[data-m]').forEach(function(e){e.textContent=e.dataset[k];});};});
+  w.querySelectorAll('.pw-card').forEach(function(c){c.onclick=function(){
+    w.querySelectorAll('.pw-card').forEach(function(x){x.classList.remove('sel');});c.classList.add('sel');
+    toast('已选「'+c.querySelector('.pw-name').firstChild.textContent+'」档 · 预览未开通收款，不会扣费');};});
+  w.querySelector('#pwAddon').onclick=function(e){e.target.classList.toggle('on');
+    e.target.textContent=e.target.classList.contains('on')?'已加购加量包 ✓':'加购加量包';};
+  w.querySelector('.pw-close').onclick=function(){w.style.display='none';};
+};
+function injectMemberEntries(){
+  var d=document.getElementById('mpDrop');
+  if(d&&!d.querySelector('.mpd-member')){
+    var b=document.createElement('button');b.type='button';b.className='mpd-member';
+    b.innerHTML='<span class="mi">Á</span><span><span class="mt">Ánimo 会员</span><span class="ms">免费体验 · 会员 ¥9.9 起</span></span><span class="mc">›</span>';
+    b.onclick=function(){if(window.__mpDropClose)window.__mpDropClose();window.openMemberPay();};
+    var head=d.querySelector('.mpd-head');
+    if(head&&head.nextSibling)d.insertBefore(b,head.nextSibling);else d.insertBefore(b,d.firstChild);
+  }
+  var mp=document.querySelector('.mp');
+  if(mp&&!mp.querySelector('.mp-member-row')){
+    var list=mp.querySelector('.mp-list')||mp;
+    var r=document.createElement('button');r.type='button';r.className='mp-member-row';
+    r.innerHTML='<span class="mi">Á</span><span><span class="mt">Ánimo 会员</span><span class="ms">免费体验 · 会员 ¥9.9 起 · 云识别额度</span></span><span class="mc">›</span>';
+    r.onclick=function(){window.openMemberPay();};
+    list.insertBefore(r,list.firstChild);
+  }
+}
+
+/* ---------- 严格模拟模考新页面(接真实组卷/录音/评分) ---------- */
+var mockMode='random',mockTimer=null,mockSeenCreated=0;
+function mockActive(){try{return typeof _sieleMockActive==='function'&&_sieleMockActive();}catch(e){return false;}}
+function mockItem(){try{return typeof getSieleOralItem==='function'?getSieleOralItem():null;}catch(e){return null;}}
+function mockRefresh(){
+  var mp=document.getElementById('mockPage');if(!mp||mp.style.display==='none')return;
+  var active=mockActive(),x=mockItem();
+  var t=1;try{t=Number(_sieleOralTarea)||1;}catch(e){}
+  mp.querySelectorAll('.mk-tab').forEach(function(el,i){el.classList.toggle('on',i===t-1);});
+  var pos=0,total=11;try{pos=(ST.sieleMock&&ST.sieleMock.pos)||0;}catch(e){}
+  mp.querySelector('.mk-prog').textContent=active?((pos+1)+' / '+total):'— / '+total;
+  mp.querySelector('.mk-bar').style.width=(active?((pos+1)/total*100):0)+'%';
+  var q=mp.querySelector('.mk-qtext'),zh=mp.querySelector('.mk-qzh'),bar=mp.querySelector('.mk-q .bar');
+  if(active&&x){bar.textContent='Tarea '+t+(x.title?' · '+x.title:'');
+    q.textContent=x.q||x.title||'';
+    zh.textContent=x.zhExplain||x.title||'';}
+  else{bar.textContent='Simulacro';q.textContent='Elige cómo componer tu examen y empieza cuando estés listo.';
+    zh.textContent='选随机组卷或自主组卷，准备好就开始。进入下一题后不可返回。';}
+  var timerEl=document.getElementById('soTimer');
+  mp.querySelector('.mk-clock').innerHTML='<span class="mk-zh">剩余 </span>'+escH(timerEl?timerEl.textContent:'--:--');
+  var rec=document.getElementById('soRecognized');
+  var tr=mp.querySelector('.mk-tr');
+  if(rec&&tr)tr.textContent=rec.textContent;
+  var rb=mp.querySelector('.mk-recbtn'),pageRb=document.getElementById('soRecBtn');
+  if(rb&&pageRb)rb.innerHTML='● '+escH(pageRb.textContent.trim())+'<span class="mk-zh"> 录音回答</span>';
+  mp.querySelector('.mk-start').style.display=active?'none':'';
+  mp.querySelector('.mk-next').disabled=!active;
+}
+window.openMockPage=function(){
+  var mp=document.getElementById('mockPage');
+  if(mp){mp.style.display='block';mockRefresh();return;}
+  mp=document.createElement('div');mp.id='mockPage';mp.className='zh-off';
+  mp.innerHTML='<div class="mk-card"><div class="mk-title"><span>Ánimo · Simulacro <span class="mk-zh">模考</span><small>Expresión oral<span class="mk-zh"> · 口语</span></small></span>'
+  +'<span style="display:flex;gap:8px"><button class="mk-zhtoggle" aria-pressed="false"><span class="dot"></span>中文 <span class="mk-zhstate">关</span></button>'
+  +'<button class="mk-close">Salir<span class="mk-zh"> 退出模考</span></button></span></div>'
+  +'<div class="mk-strip"></div><div class="mk-body">'
+  +'<div class="mk-tabs">'+[1,2,3,4,5].map(function(i){return '<button class="mk-tab'+(i===1?' on':'')+'">Tarea '+i+'</button>';}).join('')
+  +'<span class="mk-clock"><span class="mk-zh">剩余 </span>--:--</span></div>'
+  +'<div class="mk-mode"><button class="on" data-mode="random">Aleatorio <span class="mk-zh">随机组卷</span></button><button data-mode="custom">Personalizado <span class="mk-zh">自主组卷</span></button></div>'
+  +'<p class="mk-note mk-zh"><b>说明：</b>模考在独立页面作答，进入下一 Tarea 后不可返回；日常练习的讲解与范文在此隐藏。自主组卷先回专项页选题，组卷开始后自动回到本页。</p>'
+  +'<div class="mk-q"><div class="bar">Simulacro</div><div class="mk-qtext"></div><div class="mk-qzh mk-zh" style="color:#9A8878;font-size:13px;margin-top:6px"></div>'
+  +'<div class="mk-boxes"><div class="mk-box"><b>Preparación <span class="mk-zh">准备</span> · Respuesta <span class="mk-zh">作答</span></b><div style="margin-top:8px">La grabación empieza automáticamente.<span class="mk-zh"> 倒计时结束自动开始录音</span></div></div>'
+  +'<div class="mk-box"><b>Transcripción<span class="mk-zh"> · 识别文本</span></b><div class="mk-tr">Se muestra al grabar y se evalúa al terminar.<span class="mk-zh"> 录音时实时显示，结束后自动评分。</span></div></div></div>'
+  +'<div class="mk-rec"><button class="mk-ghost mk-play">Reproducir<span class="mk-zh"> 播放题目</span></button>'
+  +'<button class="mk-recbtn">● Grabar<span class="mk-zh"> 录音回答</span></button>'
+  +'<button class="mk-ghost mk-start">Empezar<span class="mk-zh"> 开始模考</span></button></div></div></div>'
+  +'<div class="mk-foot"><span class="mk-prog">— / 11</span><div style="flex:1;height:4px;background:#EADFD2"><div class="mk-bar" style="width:0;height:100%;background:linear-gradient(90deg,#E9E2F2,#C4B6DA)"></div></div>'
+  +'<button class="mk-next">Siguiente</button></div></div>';
+  document.body.appendChild(mp);
+  mp.querySelectorAll('.mk-mode button').forEach(function(b){b.onclick=function(){
+    mp.querySelectorAll('.mk-mode button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');mockMode=b.dataset.mode;};});
+  mp.querySelector('.mk-zhtoggle').onclick=function(){var off=mp.classList.toggle('zh-off');
+    this.setAttribute('aria-pressed',String(!off));mp.querySelector('.mk-zhstate').textContent=off?'关':'开';};
+  mp.querySelector('.mk-close').onclick=function(){mp.style.display='none';
+    if(mockActive()&&typeof _sieleMockExit==='function'){try{_sieleMockExit();}catch(e){}}};
+  mp.querySelector('.mk-play').onclick=function(){if(typeof playSielePrompt==='function')playSielePrompt();};
+  mp.querySelector('.mk-recbtn').onclick=function(){if(typeof toggleSieleOralRecord==='function')toggleSieleOralRecord();setTimeout(mockRefresh,300);};
+  mp.querySelector('.mk-next').onclick=function(){if(typeof _sieleMockNext==='function')_sieleMockNext();setTimeout(mockRefresh,300);};
+  mp.querySelector('.mk-start').onclick=function(){
+    if(mockMode==='custom'){mp.style.display='none';
+      try{if(typeof toggleSieleMockPanel==='function')toggleSieleMockPanel();}catch(e){}
+      try{toast('在专项页自主选题后点开始，模考页会自动打开','ok');}catch(e){}
+      return;}
+    if(typeof _sieleMockStartRandom==='function')_sieleMockStartRandom();
+    setTimeout(mockRefresh,600);setTimeout(mockRefresh,1800);};
+  clearInterval(mockTimer);mockTimer=setInterval(mockRefresh,1000);
+  mockRefresh();
+};
+
+/* ---------- 专项页:日常/严格分段 + 备忘录文案 + 管理员折叠 ---------- */
+function enhanceSiele(){
+  var tabs=document.querySelector('.so-tabs');if(!tabs)return;
+  if(!document.querySelector('.sp-seg')){
+    var seg=document.createElement('div');
+    seg.innerHTML='<div class="sp-seg"><button class="on" data-seg="daily">日常练习 <small>Práctica</small></button><button data-seg="strict">严格模拟 <small>Simulacro</small></button></div>';
+    tabs.parentNode.insertBefore(seg,tabs);
+    seg.querySelectorAll('button').forEach(function(b){b.onclick=function(){
+      seg.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
+      if(b.dataset.seg==='strict')window.openMockPage();};});
+  }
+  document.querySelectorAll('button').forEach(function(b){
+    if(/严谨模式|练习模式 ·/.test(b.textContent)&&b.closest('div'))b.closest('div').style.display='none';});
+  var memo=document.querySelector('.wb-memo');
+  if(memo){var ta=memo.querySelector('textarea');
+    if(ta)ta.placeholder='答题要点 / 关键词 / Palabras clave…（自动保存，云同步）';
+    var foot=memo.querySelector('.wm-foot');
+    if(foot&&!foot.dataset.v45){foot.dataset.v45='1';
+      foot.innerHTML='<span id="wbMemoStat">☁️ 已保存 · 云同步开启</span><span>登录后多设备同步 · 游客仅存本机</span>';}
+    var head=memo.querySelector('.wm-head span');
+    if(head&&head.innerHTML.indexOf('Notas')<0)head.innerHTML=head.innerHTML.replace('备忘录','备忘录 · Notas');}
+}
+var obs=new MutationObserver(function(){
+  try{enhanceSiele();injectMemberEntries();
+    if(mockActive()){var created=0;try{created=(ST.sieleMock&&ST.sieleMock.created)||0;}catch(e){}
+      if(created&&created!==mockSeenCreated){mockSeenCreated=created;
+        var mp=document.getElementById('mockPage');
+        if(!mp||mp.style.display==='none')window.openMockPage();}}
+  }catch(e){}
+});
+function boot(){try{obs.observe(document.body,{childList:true,subtree:true});enhanceSiele();injectMemberEntries();}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+
+</script>
 </body>
 </html>
