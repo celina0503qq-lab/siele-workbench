@@ -3534,6 +3534,25 @@ body:not(.z4-vocab-on) .z4hw{background:none;border-bottom:none;cursor:text}
  #z4full.z4-submitted .z4vocab-sw .track i,#z4full.z4-submitted .z4parse-sw .track i{width:18px;height:18px}
  #z4full.z4-submitted .z4vocab-sw[aria-checked="true"] .track i,#z4full.z4-submitted .z4parse-sw[aria-checked="true"] .track i{left:18px}
 }
+
+/* 专四题干占比放大（2026-12-16 预览批，站长点头落码；仅交卷后，字号不动）：
+   横屏左题干栏 50%→60%、右选项 40%；折叠条收薄 45→37px；顶栏/底栏收紧，
+   竖屏底栏三钮一行。题干面积占屏横屏 39%→50%、竖屏 39%→47%（预览实测） */
+#z4full.z4-submitted .z4topfold{margin:8px 16px 0;border-radius:12px}
+#z4full.z4-submitted .z4topfold>summary{padding:7px 14px;font-size:13.5px}
+#z4full.z4-submitted .z4foot{padding:8px 16px;flex-wrap:nowrap;overflow-x:auto}
+#z4full.z4-submitted .z4foot .z4btn{margin-top:0;padding:9px 20px;white-space:nowrap}
+#z4full.z4-submitted .z4audio-row{flex-wrap:wrap}
+@media(min-width:900px){
+ #z4full.z4-submitted .z4full-top{padding:10px 22px 8px}
+ #z4full.z4-submitted .z4split .z4pane-l{flex:0 0 60%!important;padding:14px 18px}
+ #z4full.z4-submitted .z4split .z4pane-r{flex:1;padding:12px 14px}
+}
+@media(max-width:899px){
+ #z4full.z4-submitted .z4topfold{margin:8px 10px 0}
+ #z4full.z4-submitted .z4foot{padding:8px 10px;gap:8px}
+ #z4full.z4-submitted .z4foot .z4btn{padding:9px 14px;font-size:14px}
+}
 </style>
 <style id="v1016-z4book">
 /* 专四子菜单「生词本」栏目预览（2026-12-14 站长点单，未推送）
@@ -5175,7 +5194,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.22-20261216134400';
+window.swVer = 'v101.23-20261216140512';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9863,6 +9882,73 @@ function renderGrammar(){
 // 同一时间只开一条，切换条目先把上一条节点归位再移入新条；关闭（面板 ✕ 关闭钮或再点该条按钮）节点归位并隐藏。
 // 窄屏：维持现行条目内向下展开。详解内容与节点本身零改动。
 window.__grSideState = null;
+/* 语法右栏真内容卡（2026-12-16 预览批，站长点头落码）：详解下方接速记/例句/易错/考点/练一练卡，
+   内容由详解文本分段 + 条目例句 + GRAMMAR_PRACTICE 首题生成；无数据的卡不显示，不留空卡、不撑色块。
+   Posesivos 速记表为预览定版表（短尾/长尾六行）。 */
+function _grxStripTags(s){ var d=document.createElement('div'); d.innerHTML=s||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); }
+function _grxBuildCards(el, gi, title){
+  try{
+    var old=el.querySelector('.grx-cards'); if(old) old.remove();
+    var raw=el.innerHTML;
+    var segs=raw.split(/<br\s*\/?>/i).map(function(s){return s.trim();}).filter(Boolean);
+    function segOf(kw){ for(var i=0;i<segs.length;i++){ if(_grxStripTags(segs[i]).indexOf(kw)>=0) return segs[i]; } return ''; }
+    function segText(kw){ var s=segOf(kw); if(!s) return '';
+      var tx=_grxStripTags(s); var i=tx.indexOf(kw); return i>=0?tx.slice(i+kw.length).replace(/^[：:·\s]+/,''):tx; }
+    var cards='';
+    if(title==='Posesivos'){
+      cards+='<section class="grx-card"><h5>🧾 速记表 · 短尾 / 长尾</h5><div class="grx-table">'
+        +'<span class="hd">人称</span><span class="hd">短尾(名词前)</span><span class="hd">长尾(名词后/be后)</span>'
+        +'<b>yo</b><span>mi / mis</span><span>mío/a/os/as</span>'
+        +'<b>tú</b><span>tu / tus</span><span>tuyo/a/os/as</span>'
+        +'<b>él/ella/usted</b><span>su / sus</span><span>suyo/a/os/as</span>'
+        +'<b>nosotros</b><span>nuestro/a/os/as</span><span>同短尾</span>'
+        +'<b>vosotros</b><span>vuestro/a/os/as</span><span>同短尾</span>'
+        +'<b>ellos/ustedes</b><span>su / sus</span><span>suyo/a/os/as</span>'
+        +'</div></section>';
+    }
+    var exTx=segText('例句');
+    var giEx=''; if(gi){ var ge=gi.querySelector('.ge'); if(ge) giEx=_grxStripTags(ge.innerHTML).replace(/✏️/g,'').trim(); }
+    if(exTx||giEx){
+      cards+='<section class="grx-card"><h5>💬 例句</h5><div class="grx-ex">';
+      if(exTx) exTx.split(/\s*\/\s*/).filter(Boolean).forEach(function(s){ cards+='<div>'+esc(s)+'</div>'; });
+      if(giEx&&exTx.indexOf(giEx)<0) cards+='<div>'+esc(giEx)+'</div>';
+      cards+='</div></section>';
+    }
+    var errTx=segText('易错');
+    if(errTx) cards+='<section class="grx-card"><h5>⚠️ 易错</h5><div class="grx-err"><div>'+esc(errTx)+'</div></div></section>';
+    var keyTx=segText('考点');
+    if(keyTx) cards+='<section class="grx-card"><h5>🎯 考点</h5><div class="grx-err"><div>'+esc(keyTx)+'</div></div></section>';
+    var qs=(typeof GRAMMAR_PRACTICE!=='undefined'&&GRAMMAR_PRACTICE&&GRAMMAR_PRACTICE[title])||null;
+    if(qs&&qs.length){
+      var q=qs[0];
+      cards+='<section class="grx-card"><h5>✏️ 练一练</h5>';
+      if(q&&q.q&&q.opts&&q.opts.length&&typeof q.ans==='number'){
+        cards+='<div class="grx-q">'+esc(q.q)+'</div><div class="grx-opts">'
+          +q.opts.map(function(o,i){return '<button type="button" class="grx-opt" data-i="'+i+'">'+esc(o)+'</button>';}).join('')
+          +'</div><div class="grx-fb"></div>';
+      }
+      cards+='<button type="button" class="grx-go">去练习 · 本点 '+qs.length+' 题 →</button></section>';
+    }
+    if(!cards) return;
+    var wrap=document.createElement('div'); wrap.className='grx-cards'; wrap.innerHTML=cards;
+    el.appendChild(wrap);
+    if(qs&&qs.length&&qs[0]&&qs[0].opts){
+      var q0=qs[0];
+      wrap.querySelectorAll('.grx-opt').forEach(function(b){ b.addEventListener('click',function(){
+        wrap.querySelectorAll('.grx-opt').forEach(function(o){o.classList.remove('right','wrong');});
+        var ok=(+b.dataset.i===q0.ans); b.classList.add(ok?'right':'wrong');
+        var fb=wrap.querySelector('.grx-fb');
+        if(fb) fb.textContent=(ok?'✓ 对了。':'✗ 不对，正确答案：'+(q0.opts[q0.ans]||'')+'。')+((q0.exp||q0.fb)?(' '+(q0.exp||q0.fb)):'');
+      }); });
+    }
+    var go=wrap.querySelector('.grx-go');
+    if(go) go.addEventListener('click',function(){ if(typeof startGrammarPractice==='function') startGrammarPractice(title); });
+  }catch(e){}
+}
+function _grFollowMark(gi){
+  document.querySelectorAll('.gi.gr-follow-on').forEach(function(e){e.classList.remove('gr-follow-on');});
+  if(gi) gi.classList.add('gr-follow-on');
+}
 function _grSideRestore(moveBack) {
   var s = window.__grSideState;
   if (!s) return;
@@ -9873,9 +9959,11 @@ function _grSideRestore(moveBack) {
     else s.home.parent.appendChild(node);
   }
   node.style.display = 'none';
+  var _cx=node.querySelector('.grx-cards'); if(_cx) _cx.remove();
   if (s.btn) s.btn.textContent = '📖 展开详解';
+  _grFollowMark(null);
   var sp = document.getElementById('grSplit'); if (sp) sp.classList.remove('has-side');
-  var sd = document.getElementById('grSide'); if (sd) sd.hidden = true;
+  var sd = document.getElementById('grSide'); if (sd) { sd.hidden = true; sd.style.marginTop=''; }
 }
 window.grSideClose = function(){ _grSideRestore(true); };
 window.grToggleDetail = function(id, btn) {
@@ -9884,10 +9972,24 @@ window.grToggleDetail = function(id, btn) {
   var side = document.getElementById('grSide');
   var wide = !!(window.matchMedia && window.matchMedia('(min-width:1024px)').matches);
   if (!wide || !side) {
-    // 窄屏：现行向下展开（若正巧有右栏残留状态，先归位）
+    // 窄屏：条目内向下展开（若正巧有右栏残留状态，先归位）；点开滚到条目顶，
+    // 详解+真内容卡紧贴条目下方同屏（2026-12-16 预览批跟随定位）
     if (window.__grSideState) _grSideRestore(true);
-    el.style.display = el.style.display === 'none' ? 'block' : 'none';
-    btn.textContent = el.style.display === 'none' ? '📖 展开详解' : '📖 收起详解';
+    var opening = el.style.display === 'none';
+    el.style.display = opening ? 'block' : 'none';
+    btn.textContent = opening ? '📖 收起详解' : '📖 展开详解';
+    var giN = el.closest('.gi');
+    if (opening) {
+      _grFollowMark(giN);
+      var tN = ''; if (giN) { var gtN = giN.querySelector('.gt'); if (gtN) tN = gtN.textContent.replace('⭐','').replace('✕','').trim(); }
+      _grxBuildCards(el, giN, tN);
+      requestAnimationFrame(function(){
+        if (giN) window.scrollTo({top: giN.getBoundingClientRect().top + window.scrollY - 64, behavior:'instant'});
+      });
+    } else {
+      _grFollowMark(null);
+      var cxN = el.querySelector('.grx-cards'); if (cxN) cxN.remove();
+    }
     return;
   }
   // 宽屏：右栏面板
@@ -9908,6 +10010,25 @@ window.grToggleDetail = function(id, btn) {
   var sp = document.getElementById('grSplit'); if (sp) sp.classList.add('has-side');
   btn.textContent = '📖 收起详解';
   window.__grSideState = { node: el, btn: btn, home: home, next: next };
+  /* 详解跟随条目（2026-12-16 预览批）：面板顶边对齐被点条目顶边，不再停列表顶部；
+     面板底超视口时微滚使面板顶落在顶栏下 76px，条目仍同屏；sticky top:76px 之后跟随不回顶部 */
+  _grFollowMark(gi);
+  _grxBuildCards(el, gi, title);
+  side.scrollTop = 0;
+  requestAnimationFrame(function(){
+    var split = document.getElementById('grSplit');
+    if (!split || !gi) return;
+    var splitTop = split.getBoundingClientRect().top + window.scrollY;
+    var giTop = gi.getBoundingClientRect().top + window.scrollY;
+    side.style.marginTop = Math.max(0, giTop - splitTop) + 'px';
+    side.style.maxHeight = 'calc(100vh - 92px)';
+    requestAnimationFrame(function(){
+      var sr = side.getBoundingClientRect();
+      if (sr.bottom > innerHeight - 8 || sr.top < 64) {
+        window.scrollBy({top: sr.top - 76, behavior:'instant'});
+      }
+    });
+  });
 };
 window.addEventListener('resize', function(){
   // 宽屏开着右栏时缩到窄屏：节点归位条目内并保持展开，用户正在看的内容不丢
@@ -28012,7 +28133,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.22-20261216134400" defer></script>
+<script src="./refine_data.js?v=v101.23-20261216140512" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -38641,6 +38762,70 @@ setInterval(function(){
 .sf2 .sf2-cred summary{justify-content:center}
 .sf2 .sf2-bottom{justify-content:center;gap:6px 24px}
 @media(max-width:640px){.sf2 .sf2-in{padding:0 18px}.sf2 .sf2-links a{padding:4px 0}}
+</style>
+
+<style id="v10123-preview-batch">
+/* ===== v101.23 预览批落码（2026-12-16 站长逐项点头）===== */
+/* 题库测验 UI：筛选收紧（横屏四下拉按内容宽 176/150/168/132、三钮+搜索并一行，
+   筛选条高 114→64px；竖屏搜索与三钮同行 203→144px）+ 右侧卡收小（312→248px）
+   + 悬浮 A 避让槽（横屏右侧留 54px、竖屏小结/错题卡右留 56px，A 只压空槽不压字） */
+#main .quiz-fbar{padding:8px 10px!important;gap:6px!important}
+.qf-row1,.qf-row2{gap:6px!important}
+#main .quiz-fbar select{height:34px!important;padding:5px 26px 5px 12px!important;font-size:13px!important}
+.quiz-fbar .btn{padding:6px 12px!important;font-size:12.5px!important}
+#quizSearchInput{height:34px!important}
+.qside-card{padding:10px 12px!important;margin-bottom:8px!important}
+.qside-t{margin-bottom:4px!important}.qside-pos b{font-size:18px!important}
+.qside-bar{height:6px!important;margin:6px 0 4px!important}
+@media(min-width:1100px){
+ .qf-row1 select{flex:0 1 auto!important}
+ #qEx{width:176px!important}#qLvl{width:150px!important}#qType{width:168px!important}#qRound{width:132px!important}
+ .qf-row2 .search-wrap{flex:0 1 460px!important}
+ .quiz-layout{gap:12px!important;padding-right:54px!important;box-sizing:border-box!important}
+ #quizSide{width:248px!important;flex:0 0 248px!important}
+ #main .quiz-fbar{flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;margin-right:54px!important}
+ .qf-row1,.qf-row2{display:contents!important}
+ .qf-row2 .search-wrap{flex:1 1 220px!important;min-width:200px!important}
+}
+@media(max-width:1099px){
+ #main .quiz-fbar{padding:8px!important}
+ .qf-row2{flex-wrap:nowrap!important}
+ .qf-btns{gap:5px!important}.quiz-fbar .btn{padding:6px 9px!important;font-size:12px!important}
+ .qf-row2 .search-wrap{flex:1 1 110px!important;min-width:0!important}
+ #quizSearchInput{font-size:12.5px!important}
+ .qsum-bar{padding-right:56px!important} #quizWrong .qside-card{padding-right:56px!important}
+}
+/* 语法详解跟随条目：被点条目淡红描边标对应；右栏 sticky top 改 76px 跟随不回顶部 */
+.gi.gr-follow-on{outline:2px solid rgba(190,90,110,.55);outline-offset:3px;border-radius:10px}
+@media(min-width:1024px){#main.gr-page .gr-side{top:76px}}
+/* 语法右栏加宽 + 真内容卡：≥1280px 右栏 560px、1024–1279px 480px；撤撑高色块，
+   面板高由详解+四卡内容决定（右下填真内容不填色）；竖屏同卡接条目内详解下方 */
+@media(min-width:1280px){#main.gr-page .gr-split.has-side{grid-template-columns:minmax(0,1fr) 560px;gap:20px}}
+@media(min-width:1024px) and (max-width:1279px){#main.gr-page .gr-split.has-side{grid-template-columns:minmax(0,1fr) 480px;gap:18px}}
+@media(min-width:1024px){
+ #main.gr-page .gr-side{padding:18px 20px;min-height:0}
+ #main.gr-page .gr-side-head h4{font-size:17px}
+ #main.gr-page .gr-side .gr-detail{font-size:14.5px !important;line-height:1.72 !important}
+}
+.grx-cards{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.grx-card{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:13px 16px;box-shadow:0 4px 14px rgba(120,125,140,.08)}
+.grx-card h5{margin:0 0 9px;font-size:14px;color:#8A4A5C;letter-spacing:.02em}
+.grx-table{display:grid;grid-template-columns:minmax(64px,auto) 1fr 1fr;gap:5px 14px;font-size:13.5px;line-height:1.5;color:#3A2E28}
+.grx-table b{color:#2B2118}
+.grx-table .hd{font-size:12px;color:#9A7B84;font-weight:700}
+.grx-ex{font-size:14px;line-height:1.65;color:#3A2E28}
+.grx-ex div{padding:3px 0}
+.grx-ex span{color:#8A7368;font-size:13px}
+.grx-err{font-size:13.5px;line-height:1.7;color:#3A2E28}
+.grx-err .x{color:#B3261E;font-weight:700}
+.grx-err .ok{color:#1E7A46;font-weight:700}
+.grx-q{font-size:14.5px;color:#2B2118;margin-bottom:9px}
+.grx-opts{display:flex;gap:8px;flex-wrap:wrap}
+.grx-opt{font-family:inherit;font-size:14px;font-weight:700;padding:7px 18px;border-radius:999px;border:1px solid #E3CBD2;background:#fff;color:#5A3A44;cursor:pointer}
+.grx-opt.right{background:#E2F2E6;border-color:#7FBF92;color:#1E7A46}
+.grx-opt.wrong{background:#FBE7E4;border-color:#E0A49C;color:#B3261E}
+.grx-fb{margin-top:9px;font-size:13.5px;line-height:1.6;color:#4A4438;min-height:0}
+.grx-go{margin-top:10px;font-family:inherit;font-size:13.5px;font-weight:700;padding:8px 20px;border-radius:999px;border:none;background:linear-gradient(120deg,#E8A2B4,#D98CA6);color:#fff;cursor:pointer}
 </style>
 </body>
 </html>
