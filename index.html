@@ -5300,7 +5300,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.63-20261217134159';
+window.swVer = 'v101.64-20261217062014';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40800,7 +40800,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   function src(k){return 'assets/status/'+k+'.png';}
   if(!document.getElementById('st62css')){
     var st=document.createElement('style');st.id='st62css';st.textContent=[
-    ".mp:not(.mp-sub) .mp-grid .tile.sg-tile{width:56px!important;height:56px!important;margin:0 auto!important;border-radius:18px!important;background:transparent!important;box-shadow:0 6px 14px rgba(180,140,150,.16)!important;overflow:visible!important}",
+    ".mp:not(.mp-sub) .mp-grid .tile.sg-tile{width:56px!important;height:56px!important;margin:0 auto!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}",
     ".mp:not(.mp-sub) .mp-grid .tile.sg-tile svg{width:56px!important;height:56px!important;display:block}",
     "@media(max-width:899px){.mp:not(.mp-sub) .mp-grid .tile.sg-tile,.mp:not(.mp-sub) .mp-grid .tile.sg-tile svg{width:54px!important;height:54px!important}}",
     ".st-badge{position:absolute;right:-6px;bottom:-6px;width:30px;height:30px;z-index:3;filter:drop-shadow(0 3px 6px rgba(120,80,90,.25))}",
@@ -40823,7 +40823,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   }
   var C=[['#FBE3E8','#F3C6D3','#C97A8E'],['#FDEBD2','#F6D3A7','#D9A05F'],['#DDF0E9','#BFE0D4','#5F9C8D'],['#E9E2F6','#D5C6EC','#9B84C4'],['#E1EAF8','#CBD9F0','#7D9CC4'],['#F7E8D8','#EFD9C4','#C99B78']];
   function glyph(i,ink){
-    var fill='#FFFBF4';
+    var fill=C[i][0];
     var f='<circle cx="28" cy="34" r="1.7" fill="#6B5548"/><circle cx="36" cy="34" r="1.7" fill="#6B5548"/><path d="M28.5 38c2.2 2 4.8 2 7 0" fill="none" stroke="#6B5548" stroke-width="2.1" stroke-linecap="round"/>';
     return [
      '<rect x="19" y="15" width="27" height="35" rx="6" fill="'+fill+'" stroke="'+ink+'" stroke-width="2.6"/><path d="M25 15v35" stroke="'+ink+'" stroke-width="2.4" opacity=".55"/><path d="M31 24l9 9M40 24l-9 9" stroke="'+ink+'" stroke-width="3.4" stroke-linecap="round"/><path d="M30 43c3-3 6 2 9-1" fill="none" stroke="#7FB8AD" stroke-width="3" stroke-linecap="round"/>',
@@ -40835,8 +40835,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     ][i];
   }
   function icon(i){
-    var a=C[i][0],b=C[i][1],ink=C[i][2],uid='sgc'+i;
-    return '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="'+uid+'" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></radialGradient></defs><path d="M32 4c13 0 26 8 27 24 1 17-10 32-27 32S6 46 5 29C4 13 18 4 32 4z" fill="url(#'+uid+')"/><ellipse cx="22" cy="15" rx="11" ry="6" fill="#fff" opacity=".65"/><circle cx="14" cy="47" r="3" fill="#fff" opacity=".55"/><circle cx="51" cy="18" r="2.4" fill="#fff" opacity=".6"/>'+glyph(i,ink)+'</svg>';
+    var ink=C[i][2];
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(32 32) scale(1.22) translate(-32 -32)">'+glyph(i,ink)+'</g></svg>';
   }
   function ensurePicker(){
     var pk=document.querySelector('.st-picker');
@@ -41130,5 +41130,1241 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 })();
 </script>
 
+<!-- v101.64 account-nav.js.txt -->
+<script>
+/* Ánimo v101.64 模块：账户页竖屏导航 A 版五格分段条（用户 👍 已批，2026-12-17）
+   来源：account-nav-fixed-preview-20261217（候选说明.md + test/probe.py 的 CSS_A / SHORT，
+   基线 v101.64-20261217062014，探针 PROBE PASS：竖屏 390 五按钮各 64px 全见、不可横滚、
+   点「隐私」选中正确；横屏 1440 左导航全称不变）。
+   落码方式：把本文件全文粘进 index.html 一个新的 <script> 块，放在账户脚本块
+   （window.openMyAccount 所在块，基线约 L40910–L41131）之后、</body> 之前即可；
+   不要改原账户 CSS 数组与 nav 数组。本模块自包含 IIFE、幂等，重复粘贴只生效一次。
+   锚点（基线 index.html 实查）：
+   - 导航容器：<nav class="ac-nav">（openMyAccount 渲染，约 L41057）
+   - 五按钮：<button data-ac-nav="overview|detail|member|security|privacy" class="on?">
+     全称文本节点 + <small>小字说明</small>（约 L41054 nav 数组 / L41058 拼接）
+   - 点击：原 onclick 调 window.openMyAccount(data-ac-nav) 整页重建 innerHTML（约 L41062–41064），
+     本模块不拦截点击，只靠 MutationObserver 在每次重建后重贴短标签。
+   - 原竖屏样式：@media(max-width:899px) 内 .ac-nav{flex-direction:row;overflow-x:auto;...}
+     横滑胶囊（约 L40992），本模块同断点以更高优先级覆盖为五格 grid。
+   行为：≤899px 五等分分段条、短标签 概览/额度/会员/账号/隐私、五钮全见不可横滚；
+   >899px 不注入任何视觉改动且还原全称（横屏左导航全称+小字说明原样）。
+   与预览的唯一差异：个别声明补 !important（gap/颜色/对齐等），只为压过原账户样式
+   acctStyle 的注入先后（预览探针是后注入样式），视觉数值与预览一致。 */
+(function () {
+  'use strict';
+  if (window.__acctNavFixedV10164) return;
+  window.__acctNavFixedV10164 = true;
+
+  var SHORT = { overview: '概览', detail: '额度', member: '会员', security: '账号', privacy: '隐私' };
+  var MQ = window.matchMedia ? window.matchMedia('(max-width:899px)') : null;
+
+  function ensureStyle() {
+    if (document.getElementById('acctNavFixedCss')) return;
+    var st = document.createElement('style');
+    st.id = 'acctNavFixedCss';
+    st.textContent = [
+      '@media(max-width:899px){',
+      ' .ac-nav{display:grid!important;grid-template-columns:repeat(5,1fr);overflow:visible!important;gap:4px!important;',
+      '  padding:5px!important;margin:0 0 16px!important;background:rgba(255,252,248,.72);',
+      '  border:1px solid #E7DCD4;border-radius:18px;box-shadow:0 6px 18px rgba(150,110,95,.07)}',
+      ' .ac-nav button{min-width:0;padding:10px 1px!important;border:0!important;background:transparent!important;',
+      '  border-radius:13px!important;font-size:13.5px!important;white-space:nowrap!important;text-align:center!important;color:#6B5648!important}',
+      ' .ac-nav button.on{background:linear-gradient(135deg,rgba(185,138,118,.24),rgba(170,143,180,.24))!important;',
+      '  color:#7C4A56!important;box-shadow:inset 0 0 0 1px rgba(170,130,140,.18)}',
+      ' .ac-nav button small{display:none!important}',
+      '}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function relabel() {
+    var narrow = MQ ? MQ.matches : window.innerWidth <= 899;
+    document.querySelectorAll('.ac-nav [data-ac-nav]').forEach(function (btn) {
+      var key = btn.getAttribute('data-ac-nav');
+      var node = btn.childNodes[0];
+      if (!node || node.nodeType !== 3 || !SHORT[key]) return;
+      if (!btn.dataset.acFull) btn.dataset.acFull = node.textContent.trim();
+      var want = narrow ? SHORT[key] : btn.dataset.acFull;
+      if (node.textContent !== want) node.textContent = want;
+      btn.setAttribute('aria-label', btn.dataset.acFull);
+    });
+  }
+
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; try { ensureStyle(); relabel(); } catch (e) {} }, 30);
+  }
+
+  ensureStyle();
+  relabel();
+  if ('MutationObserver' in window && document.body) {
+    /* openMyAccount 每次切栏整页重建 innerHTML（childList 变化）→ 重贴短标签；
+       只观察 childList 不观察 characterData，改文本节点不会自触发死循环。 */
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+  if (MQ && MQ.addEventListener) MQ.addEventListener('change', schedule);
+  window.addEventListener('resize', schedule);
+})();
+
+</script>
+<!-- v101.64 site-emoji.js.txt -->
+<script>
+/* Ánimo v101.64 模块：子菜单/未登录图标去气泡垫底（2026-12-17）
+   来源：site-emoji-nobubble-preview-20261217（候选说明.md + test/probe.py，
+   预览基线 v101.62、探针 results.json 横1440/竖390：子菜单15/15+顶行4/4、
+   未登录9+功能卡6/6、底栏5/5、overflow 0、pageerror 0）。
+   本文件按 v101.63 基线（release-v10164-20261217/frontend/index.html，41134行）
+   逐锚点 grep 实查后提取：24枚自绘SVG与探针逐字相同（功能对位见 G 上注释），
+   只换图形不换文字/位置/点击；不加任何事件监听、不拦截游客点击
+   （svg 设 pointer-events:none，原 onclick/跳转原样保留）。
+   落码方式：把本文件全文粘进 index.html 一个新的 <script> 块、</body> 之前即可；
+   自包含 IIFE、幂等（window.__seNoBubbleV10164 守卫 + 每宿主 data-se-host/已有
+   svg[data-se-icon] 检查），重复粘贴/重复执行只生效一次。
+   动态渲染：MutationObserver（只认 #wbLanding/#nav/#navBSub/#navBTab/.topnav
+   相关子树的新增节点，120ms 节流合并）+ 有限重试 0/250/700/1500/3000/6000ms，
+   无全站高频轮询；renderNav 重建、竖屏切区、落地页轮播/游客恢复/已登录刷新
+   把图标冲掉后会自动重贴。
+   锚点（基线行号）：
+   - 子菜单15项：NAV 数组 L6681 起（dash/pron/flash/vocab/planner/grammar/
+     shadow/refine/quiz/writing/speaking/errors/siele/dele/zhuan4；reading 为
+     adminOnly 第16项，探针未含，本模块以 refine 报纸图兜底）→ renderNav
+     L6714 生成 #nav .nav-drop button.ni[data-page] > span.ic。
+   - 竖屏顶行4项：SECTIONS L33791 起四区各4项 → #navBSub .dgrid
+     button[data-go] > span.ic（同 reading 兜底）。
+   - 底栏5项：静态 #navBTab L33750，button[data-sec=main|prac|learn|exam|me]
+     > span.tb-ic（首页/练习/学习/备考/我的）。
+   - 顶栏奖杯：#lbTopBtn（insertTopBtn L33690 前后动态插入，innerHTML 以
+     🏆 文本节点开头 + span.lb-txt「排行榜」；paintTopBtn 只改显隐/名次文本，
+     不重写 innerHTML）。
+   - 未登录9处：#lbLandBar .lb-ic 🏆（L33706 动态插入 .cta-row 后，红圆为
+     原有元素底色、候选说明明示不动，只换圆内图形）；#lnCarBadge ✨ L29018
+     （轮播 META L29096 起会改写为 📰/📖，本模块随之换 refine/book）；
+     #lnCarCap 🎬 L29025；.mock h4 📈 L29026；.mock .mrow 三行
+     📖/✏️/🎯口语 L29028-29030；.mock .chip 🔥连续 L29031 与 🎯目标
+     （初始模板 chip.b 无 emoji、游客恢复 L29351 才写 🎯目标，两态都贴 siele 图）。
+   - 六种武器卡6枚：#ln-feats .grid6 .fcard > .ic + h3 L29044 起（游客态标题
+     写作助手、已登录重写态 L29345 起 data-page + 写作练习，两态都认）。
+   与探针的差异（均为落码健壮性，视觉口径不变）：
+   1) 配色由探针的调用顺序 seq 轮转改为按功能固定（子菜单15项与探针首轮
+      顺序同色；其余位置探针颜色随注入次序漂移，固定后幂等不跳色）。
+   2) .ic 宿主显式 background/box-shadow/border/backdrop-filter 全透明
+      !important（基线 .nav-drop .ic 有 ins 渐变垫底规则、.fcard .ic 有玻璃
+      圆底，探针靠后注入内联尺寸未清底；去气泡须清底才成立）。
+   3) 未登录文字处只在原文本节点前插 svg 并删 emoji+其后空格，不像探针
+      整段包 span（避免破坏轮播/刷新代码的 textContent 改写与文字位置）。
+   4) 底栏图标 28px（探针 30px，.tb-ic 盒 24px；28 与竖屏顶行同径、
+      文字位置不动）。其余尺寸同探针：子菜单36/顶行28（基线CSS封顶28）/
+      六卡54/顶栏24/未登录30·24·22。 */
+
+(function () {
+  'use strict';
+  if (window.__seNoBubbleV10164) return;
+  window.__seNoBubbleV10164 = true;
+
+  const C=[['#FBE3E8','#F3C6D3','#B45A72'],['#FDEBD2','#F6D3A7','#BE7C3C'],['#DDF0E9','#BFE0D4','#3E7D6E'],['#E9E2F6','#D5C6EC','#7A62A8'],['#E1EAF8','#CBD9F0','#5B7CA8'],['#F7E8D8','#EFD9C4','#A97A52']];
+  // 功能对位 glyph：仪表盘=仪表指针 发音=麦克风+声波 单词卡=叠卡 词汇库=书摞 计划=日历打勾
+  // 语法=句法积木 跟读=耳机+声波 外刊=报纸 题库=清单+笔 写作=纸+钢笔 口语=对话气泡
+  // 错题=本子叉号 SIELE=靶心 DELE=证书 专四=学位帽 排行=奖杯 AI识别=声波芯片 宣传片=胶片
+  // 概览=折线图 单词=打开的书 测验=铅笔 口语分=麦克风 连胜=火苗 目标=靶心
+  const G={
+  dash:(i,f)=>`<path d="M16 44a17 17 0 0132 0z" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M32 42L41 29" stroke="${i}" stroke-width="3.6" stroke-linecap="round"/><circle cx="32" cy="42" r="3.4" fill="${i}"/><path d="M21 36h.1M32 29h.1M43 36h.1" stroke="${i}" stroke-width="4" stroke-linecap="round"/>`,
+  pron:(i,f)=>`<rect x="27" y="13" width="11" height="22" rx="5.5" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M21 29a11.5 11.5 0 0023 0M32.5 41v7M25 50h15" fill="none" stroke="${i}" stroke-width="3.2" stroke-linecap="round"/><path d="M15 24c-2 3-2 7 0 10M50 24c2 3 2 7 0 10" fill="none" stroke="#7FB8AD" stroke-width="3" stroke-linecap="round"/>`,
+  flash:(i,f)=>`<rect x="24" y="13" width="26" height="34" rx="6" fill="${f}" stroke="${i}" stroke-width="3" transform="rotate(8 37 30)"/><rect x="14" y="17" width="26" height="34" rx="6" fill="#FFFBF4" stroke="${i}" stroke-width="3" transform="rotate(-7 27 34)"/><path d="M21 30c2.5-3 5 2 7.5-1 1.8-2.2 3.5-.8 5 .5" fill="none" stroke="#5F9C8D" stroke-width="3" stroke-linecap="round"/>`,
+  vocab:(i,f)=>`<path d="M18 20h24a5 5 0 015 5v5H23a5 5 0 01-5-5z" fill="#F3C6D3" stroke="${i}" stroke-width="2.8"/><path d="M15 33h27a5 5 0 015 5v5H20a5 5 0 01-5-5z" fill="${f}" stroke="${i}" stroke-width="2.8"/><path d="M24 26h12M21 39h14" stroke="${i}" stroke-width="3" stroke-linecap="round"/>`,
+  planner:(i,f)=>`<rect x="16" y="17" width="32" height="32" rx="7" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M16 27h32" stroke="${i}" stroke-width="3"/><path d="M24 13v8M40 13v8" stroke="${i}" stroke-width="3.6" stroke-linecap="round"/><path d="M24 39l6 6 11-12" fill="none" stroke="#5F9C8D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  grammar:(i,f)=>`<rect x="14" y="36" width="17" height="14" rx="4" fill="#F3C6D3" stroke="${i}" stroke-width="2.8"/><rect x="33" y="36" width="17" height="14" rx="4" fill="#BFE0D4" stroke="${i}" stroke-width="2.8"/><rect x="23" y="18" width="18" height="15" rx="4" fill="${f}" stroke="${i}" stroke-width="2.8"/><path d="M28 26c2-2.4 4 1.6 6-.8 1.4-1.8 2.8-.6 4 .4" fill="none" stroke="${i}" stroke-width="2.8" stroke-linecap="round"/>`,
+  shadow:(i,f)=>`<path d="M17 40v-6a15 15 0 0130 0v6" fill="none" stroke="${i}" stroke-width="4" stroke-linecap="round"/><rect x="13" y="36" width="10" height="15" rx="5" fill="${f}" stroke="${i}" stroke-width="2.8"/><rect x="41" y="36" width="10" height="15" rx="5" fill="${f}" stroke="${i}" stroke-width="2.8"/><path d="M46 51c-4 3-9 4-14 3" fill="none" stroke="#5F9C8D" stroke-width="3.2" stroke-linecap="round"/><circle cx="29" cy="54" r="2.6" fill="#5F9C8D"/>`,
+  refine:(i,f)=>`<path d="M15 18h29v30H20a5 5 0 01-5-5z" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M44 24h5a3 3 0 013 3v16a5 5 0 01-8 4" fill="none" stroke="${i}" stroke-width="3"/><path d="M21 26h17M21 33h17M21 40h11" stroke="${i}" stroke-width="3.2" stroke-linecap="round"/>`,
+  quiz:(i,f)=>`<rect x="17" y="13" width="27" height="38" rx="6" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M23 24l3 3 5-6M35 25h5M23 36l3 3 5-6M35 37h5" fill="none" stroke="#5F9C8D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 44l9-9 4 4-9 9-5 1z" fill="#F6D3A7" stroke="${i}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  writing:(i,f)=>`<path d="M18 14h24l6 7v29H18z" fill="${f}" stroke="${i}" stroke-width="3" stroke-linejoin="round"/><path d="M42 14v7h6M24 30h15M24 37h11" fill="none" stroke="${i}" stroke-width="3" stroke-linecap="round"/><path d="M36 50l10-13 5 4-9 12-7 2z" fill="#BFE0D4" stroke="${i}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  speaking:(i,f)=>`<path d="M14 18h36v24H30l-11 9v-9h-5z" fill="${f}" stroke="${i}" stroke-width="3" stroke-linejoin="round"/><path d="M22 30c2.5-3 5 2 7.5-1 1.8-2.2 3.5-.8 5 .5M22 36h14" fill="none" stroke="#5F9C8D" stroke-width="3" stroke-linecap="round"/>`,
+  errors:(i,f)=>`<rect x="19" y="14" width="27" height="37" rx="6" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M25 14v37" stroke="${i}" stroke-width="2.6" opacity=".55"/><path d="M31 23l10 10M41 23L31 33" stroke="${i}" stroke-width="3.6" stroke-linecap="round"/><path d="M30 43c3-3 6 2 9-1" fill="none" stroke="#7FB8AD" stroke-width="3" stroke-linecap="round"/>`,
+  siele:(i,f)=>`<circle cx="30" cy="34" r="17" fill="${f}" stroke="${i}" stroke-width="3"/><circle cx="30" cy="34" r="10" fill="#F3C6D3"/><circle cx="30" cy="34" r="4" fill="${i}"/><path d="M38 26L52 12M52 12h-9M52 12v9" fill="none" stroke="#5F9C8D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  dele:(i,f)=>`<rect x="14" y="17" width="36" height="27" rx="5" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M21 26h22M21 33h13" stroke="${i}" stroke-width="3.2" stroke-linecap="round"/><circle cx="41" cy="38" r="6" fill="#E7C27A" stroke="${i}" stroke-width="2.6"/><path d="M38 43l-2 8 5-3 5 3-2-8" fill="#F3C6D3" stroke="${i}" stroke-width="2.4" stroke-linejoin="round"/>`,
+  zhuan4:(i,f)=>`<path d="M32 18L54 28 32 38 10 28z" fill="${f}" stroke="${i}" stroke-width="3" stroke-linejoin="round"/><path d="M20 33v10c0 4 24 4 24 0V33M54 28v13" fill="none" stroke="${i}" stroke-width="3.2" stroke-linecap="round"/><circle cx="54" cy="45" r="3.4" fill="#E7C27A" stroke="${i}" stroke-width="2.4"/>`,
+  trophy:(i,f)=>`<path d="M21 15h22v9a11 11 0 01-22 0z" fill="#F2D492" stroke="${i}" stroke-width="3"/><path d="M21 19H14a7 7 0 007 9M43 19h7a7 7 0 01-7 9M32 35v7M24 50h16M27 42h10l2 8H25z" fill="none" stroke="${i}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 20l1.8 3.8 4.2.5-3 2.9.8 4.1L32 29.4l-3.8 1.9.8-4.1-3-2.9 4.2-.5z" fill="#FFF6DE"/>`,
+  aiwave:(i,f)=>`<rect x="13" y="20" width="38" height="25" rx="12" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M21 32h.1M27 27v11M33 23v19M39 28v9M45 31v3" stroke="#5F9C8D" stroke-width="3.6" stroke-linecap="round"/>`,
+  film:(i,f)=>`<rect x="14" y="17" width="36" height="31" rx="6" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M22 17v31M42 17v31M14 26h8M14 39h8M42 26h8M42 39h8" stroke="${i}" stroke-width="2.8"/><path d="M29 27l9 6-9 6z" fill="#E7C27A" stroke="${i}" stroke-width="2.4" stroke-linejoin="round"/>`,
+  chart:(i,f)=>`<path d="M16 15v34h34" fill="none" stroke="${i}" stroke-width="3.4" stroke-linecap="round"/><path d="M21 41l9-10 7 5 11-13" fill="none" stroke="#5F9C8D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 23h7v7" fill="none" stroke="#5F9C8D" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  book:(i,f)=>`<path d="M32 21c-5-4-12-5-17-3v30c5-2 12-1 17 3 5-4 12-5 17-3V18c-5-2-12-1-17 3z" fill="${f}" stroke="${i}" stroke-width="3" stroke-linejoin="round"/><path d="M32 21v30" stroke="${i}" stroke-width="2.8"/>`,
+  pencil:(i,f)=>`<path d="M17 47l3-11L42 14l8 8L28 44z" fill="#F6D3A7" stroke="${i}" stroke-width="3" stroke-linejoin="round"/><path d="M38 18l8 8M17 47l6-2-4-4z" fill="${f}" stroke="${i}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  flame:(i,f)=>`<path d="M32 11c3 9 13 13 13 25a13 13 0 01-26 0c0-6 3-10 6-14 1 4 3 6 5 7-1-7 0-13 2-18z" fill="#F2B98A" stroke="${i}" stroke-width="3" stroke-linejoin="round"/><path d="M32 34c2 4 6 6 6 10a6 6 0 01-12 0c0-4 4-6 6-10z" fill="#FBE3C8"/>`,
+  home:(i,f)=>`<path d="M14 31L32 15l18 16M20 28v20h24V28" fill="${f}" stroke="${i}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 48V37h10v11" fill="none" stroke="${i}" stroke-width="3"/>`,
+  person:(i,f)=>`<circle cx="32" cy="24" r="9" fill="${f}" stroke="${i}" stroke-width="3"/><path d="M16 52c2-9 8-13 16-13s14 4 16 13" fill="${f}" stroke="${i}" stroke-width="3" stroke-linecap="round"/>`,
+ };
+  // 按功能固定配色（子菜单15项同探针首轮顺序色，其余就近取色，幂等不跳色）
+  var PAL = { dash:0, pron:1, flash:2, vocab:3, planner:4, grammar:5, shadow:0,
+    refine:1, quiz:2, writing:3, speaking:4, errors:5, siele:0, dele:1, zhuan4:2,
+    trophy:1, aiwave:2, film:5, chart:2, book:4, pencil:1, flame:1, home:2, person:3 };
+  var ALIAS = { reading: 'refine' }; // adminOnly 外刊阅读，探针未含，报纸图兜底
+
+  function icon(key, size, inline) {
+    key = ALIAS[key] || key;
+    if (!G[key]) return '';
+    var p = C[(PAL[key] || 0) % C.length];
+    return '<svg class="se-ic' + (inline ? ' se-inline' : '') + '" data-se-icon="' + key +
+      '" viewBox="0 0 64 64" width="' + size + '" height="' + size +
+      '" style="display:' + (inline ? 'inline-block' : 'block') +
+      ';flex:none;background:transparent;pointer-events:none" aria-hidden="true">' +
+      '<g transform="translate(-8 -8) scale(1.25)">' + G[key](p[2], p[0]) + '</g></svg>';
+  }
+
+  function injectCss() {
+    if (document.getElementById('seNoBubbleCss')) return;
+    var st = document.createElement('style');
+    st.id = 'seNoBubbleCss';
+    st.textContent =
+      '.nav-drop .ni .ic[data-se-host],#navBSub button .ic[data-se-host],' +
+      '#wbLanding .fcard .ic[data-se-host]{background:transparent!important;' +
+      'background-image:none!important;box-shadow:none!important;border:0!important;' +
+      'backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
+      '.nav-drop .ni .ic[data-se-host]{width:38px!important;height:38px!important;' +
+      'flex:0 0 38px!important;display:inline-flex!important;align-items:center;justify-content:center}' +
+      '#navBSub button .ic[data-se-host]{display:flex!important;align-items:center;justify-content:center}' +
+      '#wbLanding .fcard .ic[data-se-host]{display:flex;align-items:center;justify-content:center}' +
+      '#navBTab button .tb-ic[data-se-host]{width:28px;height:28px}' +
+      '#navBTab button .tb-ic[data-se-host] svg{width:28px!important;height:28px!important}' +
+      '.se-inline{vertical-align:-6px;margin-right:6px}' +
+      '#lbLandBar .lb-ic .se-ic{margin:0;vertical-align:middle}' +
+      '#lbTopBtn .se-ic{flex:none}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // 宿主 .ic/.tb-ic：整块换成 svg（幂等：已有同 key svg 则不动）
+  function swapHost(host, key, size) {
+    if (!host || !G[ALIAS[key] || key]) return;
+    var cur = host.querySelector('svg[data-se-icon]');
+    if (cur && cur.getAttribute('data-se-icon') === (ALIAS[key] || key)) {
+      host.setAttribute('data-se-host', key); return;
+    }
+    host.innerHTML = icon(key, size, false);
+    host.setAttribute('data-se-host', key);
+  }
+
+  function firstEmojiText(host, map) {
+    var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    var n;
+    while ((n = walker.nextNode())) {
+      for (var e in map) if (n.nodeValue.indexOf(e) >= 0) return { node: n, emoji: e, key: map[e] };
+    }
+    return null;
+  }
+
+  // 文字处：删 emoji(+其后一空格)，在原文本节点前插 svg，文字与点击原样保留。
+  // 轮播/刷新改写 textContent 后 emoji 会回来，observer 重跑本函数自动重贴；
+  // plainKey 供初始无 emoji 的文本（如 chip「目标 B2」）直接贴图。
+  function swapEmoji(host, map, size, plainKey, plainRe) {
+    if (!host) return;
+    var hit = firstEmojiText(host, map);
+    var cur = host.querySelector('svg[data-se-icon]');
+    if (!hit) {
+      if (cur) return;
+      if (plainKey && plainRe && plainRe.test((host.textContent || '').trim())) {
+        host.insertAdjacentHTML('afterbegin', icon(plainKey, size, true));
+      }
+      return;
+    }
+    if (cur) cur.remove();
+    hit.node.nodeValue = hit.node.nodeValue.replace(hit.emoji + ' ', '').replace(hit.emoji, '');
+    var tmp = document.createElement('span');
+    tmp.innerHTML = icon(hit.key, size, true);
+    hit.node.parentNode.insertBefore(tmp.firstChild, hit.node);
+  }
+
+  var FCARD_TITLE = { '单词卡片':'flash', 'SIELE 专项':'siele', '题库测验':'quiz',
+    '外刊精读':'refine', '写作助手':'writing', '写作练习':'writing', '跟读训练':'shadow' };
+  var BOTTOM = { main:'home', prac:'pencil', learn:'book', exam:'planner', me:'person' };
+
+  function apply() {
+    try {
+      injectCss();
+      // 子菜单 15 项（+reading 兜底）
+      document.querySelectorAll('#nav .nav-drop button.ni[data-page]').forEach(function (btn) {
+        swapHost(btn.querySelector('.ic'), btn.getAttribute('data-page'), 36);
+      });
+      // 竖屏顶行 4 项（当前区）
+      document.querySelectorAll('#navBSub .dgrid button[data-go]').forEach(function (btn) {
+        swapHost(btn.querySelector('.ic'), btn.getAttribute('data-go'), 28);
+      });
+      // 底栏 5 项
+      document.querySelectorAll('#navBTab button[data-sec]').forEach(function (btn) {
+        swapHost(btn.querySelector('.tb-ic'), BOTTOM[btn.getAttribute('data-sec')], 28);
+      });
+      // 顶栏排行榜奖杯
+      swapEmoji(document.getElementById('lbTopBtn'), { '🏆':'trophy' }, 24);
+      // 未登录页 9 处 + 六卡
+      var L = document.getElementById('wbLanding');
+      if (L) {
+        swapEmoji(L.querySelector('#lbLandBar .lb-ic'), { '🏆':'trophy' }, 30);
+        swapEmoji(L.querySelector('#lnCarBadge'),
+          { '✨':'aiwave', '📰':'refine', '📖':'book' }, 24);
+        swapEmoji(L.querySelector('#lnCarCap'), { '🎬':'film' }, 24);
+        var mock = L.querySelector('.mock');
+        if (mock) {
+          swapEmoji(mock.querySelector('h4'), { '📈':'chart' }, 24);
+          mock.querySelectorAll('.mrow > span:first-child').forEach(function (sp) {
+            swapEmoji(sp, { '📖':'book', '✏️':'pencil', '🎯':'pron', '📐':'grammar' }, 24);
+          });
+          var chips = mock.querySelectorAll('.chips .chip');
+          if (chips[0]) swapEmoji(chips[0], { '🔥':'flame' }, 22);
+          if (chips[1]) swapEmoji(chips[1], { '🎯':'siele', '⭐':'trophy' }, 22, 'siele', /^目标/);
+        }
+        L.querySelectorAll('#ln-feats .fcard').forEach(function (card) {
+          var key = card.getAttribute('data-page');
+          if (!key || !FCARD_TITLE[key] && !G[key]) {
+            var h = card.querySelector('h3');
+            var title = h && h.firstChild ? h.firstChild.nodeValue.trim() : '';
+            key = FCARD_TITLE[title];
+          }
+          if (key) swapHost(card.querySelector('.ic'), key, 54);
+        });
+      }
+    } catch (e) { /* 图标增强失败不影响原站功能 */ }
+  }
+  window.__seNoBubbleApply = apply;
+
+  // 动态渲染跟随：只认相关子树新增节点，120ms 节流合并，不全站轮询
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; apply(); }, 120);
+  }
+  function relevant(node) {
+    if (!node) return false;
+    if (node.nodeType === 3) {
+      return /🏆|✨|🎬|📈|📖|✏️|🎯|🔥|📰|📐|⭐/.test(node.nodeValue || '') &&
+        node.parentElement && node.parentElement.closest('#wbLanding,#lbTopBtn');
+    }
+    if (node.nodeType !== 1) return false;
+    if (node.classList && node.classList.contains('se-ic')) return false; // 自家插入
+    if (node.id === 'seNoBubbleCss') return false;
+    return !!(node.closest && node.closest('#wbLanding,#nav,#navBSub,#navBTab,.topnav')) ||
+      node.id === 'wbLanding' || node.id === 'navBSub' || node.id === 'lbTopBtn' ||
+      node.id === 'lbLandBar';
+  }
+  function boot() {
+    apply();
+    [250, 700, 1500, 3000, 6000].forEach(function (ms) { setTimeout(apply, ms); });
+    if (window.MutationObserver && document.body) {
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes;
+          for (var j = 0; j < added.length; j++) if (relevant(added[j])) { schedule(); return; }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+<!-- v101.64 avatar.js.txt -->
+<script>
+/* Ánimo v101.64 模块：头像 C 版专四光晕 + 三变体哈希 + 站长 Ñ + 换头像（用户已定，2026-12-17）
+   来源：avatar-zhuan4-preview-20261217（候选说明.md + test/probe.py 的 VARIANTS.C，
+   基线 v101.64-20261217062014）。用户定版：C 版专四光晕浓度；默认三变体
+   （杏/粉/紫主导）按账号哈希随机；站长头像用 Ñ 品牌色（杏橙 + 青绿波浪）；允许用户换头像。
+   落码方式：把本文件全文粘进 index.html 一个新的 <script> 块，放在靠后位置
+   （状态贴纸脚本块之后、</body> 之前最佳；贴纸块约 L40806 起）。自包含 IIFE、幂等，
+   重复粘贴只生效一次。不改原 .mp-ava 等任何原样式与渲染函数，靠 MutationObserver
+   在每次重渲染后重贴配色/图片。
+   锚点（基线 index.html 实查）：
+   - 「我的」大头像：.mp-ava（模板 L39386；现行红圈样式 L39571
+     background-image 桃粉渐变 + #C2410C→#E11D63 边框渐变；ENHANCE 写首字）。
+     注意：.mp-ava 内有状态贴纸子节点 img.st-badge（L40806 样式、贴纸块追加），
+     本模块只替换字母节点、绝不 innerHTML 整块清空，贴纸保留。
+     .mp-head 整行 data-act="account"（点头像原本冒泡进账号设置），本模块在
+     capture 阶段拦下头像点击改开换头像面板，点头像以外的头部区域不受影响。
+   - 竖屏「我的」小头像：#navBMeAva.me-ava（L33758 结构 / L33859 写首字，
+     现行 #D9502A→#B93A16 红渐变）。
+   - 账户页头像：.ac-ava（#acctPage 内，L41008 写首字）。
+   - 未登录门户已登录态小头像：.ln-ua（样式注入 L29324，30px 红渐变）。
+   - 顶栏：#topUser.userbox（L4149）现行只有 .sync-dot + 用户名 span，
+     没有头像圆——本模块在其内用户名前注入 span.animo-top-ava（26px）；
+     renderNav 一次性填充/登出清空后由观察器重注入，未登录且非游客时不注入。
+   - 身份判定（现行口径，不臆造）：localStorage 'swa_cloud_session_v1' 的
+     role==='owner' 才是站长（账号设置 L39520、账户页 L41002 均 owner→站长、
+     admin→管理员）；role==='admin' 是管理员、走普通三变体，不给 Ñ。
+     游客 = 无 session（或 window.__guestActive），换头像时提示登录。
+   换头像存储（诚实口径）：file input 选图 → canvas 中心裁方 256px →
+   重编码 JPEG dataURL → localStorage 'animo_avatar_v1_<账号小写>'，全站头像同步。
+   只存本机浏览器，换设备/清缓存不同步；云同步待后端开通后补（面板内明示）。
+   安全：只接受 image/* 且拒绝 image/svg+xml（可含脚本），限 10MB、解码后
+   边长 ≤8000px 且总像素 ≤4000 万（防解压炸弹）；一律 canvas 重编码为 JPEG，
+   原文件字节与元数据不落盘；回读 localStorage 时用严格正则校验
+   data:image/jpeg;base64 才应用，防本地篡改注入 CSS/脚本。
+   自定义头像覆盖默认（含站长 Ñ）；面板「恢复默认头像」删本机记录回默认。 */
+(function () {
+  'use strict';
+  if (window.__animoAvatarV10164) return;
+  window.__animoAvatarV10164 = true;
+
+  var LS_PREFIX = 'animo_avatar_v1_';
+  var MAX_FILE = 10 * 1024 * 1024;
+  var MAX_EDGE = 8000;
+  var MAX_PIXELS = 40 * 1000 * 1000;
+  var MAX_DATAURL = 400000;
+  var JPEG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+
+  /* C 版母版（probe VARIANTS.C）：全屏底 #FFF7ED→#FDF2F8 52%→#F5F3FF，
+     三色光晕 amber/pink/violet 浓度 .42/.38/.32，字 #63313F，圈 #E8CFC0。
+     三变体只轮换主导色浓度（主导 .52、其余 .30/.24 一档），不跳出专四色系。 */
+  var BASE = 'linear-gradient(160deg,#FFF7ED,#FDF2F8 52%,#F5F3FF)';
+  var VARIANTS = [
+    { /* 杏主导 */
+      bg: 'radial-gradient(circle at 16% -8%,rgba(245,158,11,.52),transparent 66%),' +
+          'radial-gradient(circle at 94% 8%,rgba(236,72,153,.30),transparent 64%),' +
+          'radial-gradient(circle at 52% 118%,rgba(139,92,246,.24),transparent 66%),' + BASE,
+      ring: '#E8CFC0'
+    },
+    { /* 粉主导 */
+      bg: 'radial-gradient(circle at 88% -6%,rgba(236,72,153,.52),transparent 66%),' +
+          'radial-gradient(circle at 10% 10%,rgba(245,158,11,.30),transparent 64%),' +
+          'radial-gradient(circle at 52% 118%,rgba(139,92,246,.26),transparent 66%),' + BASE,
+      ring: '#EFD2DC'
+    },
+    { /* 紫主导 */
+      bg: 'radial-gradient(circle at 50% 122%,rgba(139,92,246,.50),transparent 68%),' +
+          'radial-gradient(circle at 92% 4%,rgba(236,72,153,.30),transparent 64%),' +
+          'radial-gradient(circle at 10% -4%,rgba(245,158,11,.26),transparent 64%),' + BASE,
+      ring: '#DCD2EE'
+    }
+  ];
+  /* 站长 Ñ：杏橙底 + 青绿波浪（波浪为独立 SVG 节点，见 ensureParts） */
+  var OWNER_BG =
+    'radial-gradient(circle at 82% 108%,rgba(20,145,155,.34),transparent 58%),' +
+    'radial-gradient(circle at 12% -10%,rgba(255,214,165,.75),transparent 62%),' +
+    'linear-gradient(150deg,#FFE3C2,#F7B267 55%,#EE8F4D)';
+  var OWNER_RING = '#F0C49A';
+  var INK = '#63313F';
+
+  function sess() {
+    try { return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }
+    catch (e) { return null; }
+  }
+  function usernameOf(s) { return s && s.username ? String(s.username) : ''; }
+  function isOwner(s) { return !!(s && s.role === 'owner'); }
+
+  /* FNV-1a 哈希：同一账号恒定同一变体，换设备也一致（不存随机数） */
+  function variantIndex(name) {
+    var str = String(name || 'guest').toLowerCase();
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h % 3;
+  }
+
+  function storedAvatar(name) {
+    if (!name) return '';
+    try {
+      var v = localStorage.getItem(LS_PREFIX + encodeURIComponent(name.toLowerCase())) || '';
+      return (v.length <= MAX_DATAURL && JPEG_RE.test(v)) ? v : '';
+    } catch (e) { return ''; }
+  }
+
+  function toast(msg, type) {
+    if (typeof window.toast === 'function') { try { window.toast(msg, type || 'ok'); return; } catch (e) {} }
+  }
+
+  function ensureStyle() {
+    if (document.getElementById('animoAvatarCss')) return;
+    var st = document.createElement('style');
+    st.id = 'animoAvatarCss';
+    st.textContent = [
+      '.animo-ava-letter{line-height:1;pointer-events:none}',
+      '.animo-ava-wave{position:absolute;left:50%;bottom:9%;width:74%;height:26%;transform:translateX(-50%);pointer-events:none}',
+      '.animo-top-ava{width:26px;height:26px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;position:relative;cursor:pointer}',
+      '.mp-ava,.ac-ava{cursor:pointer}',
+      '.mp-ava:focus-visible,.ac-ava:focus-visible,.animo-top-ava:focus-visible{outline:2px solid #E1A289;outline-offset:2px}',
+      '#animoAvaModal{position:fixed;inset:0;z-index:100030;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(61,47,42,.38);backdrop-filter:blur(7px) saturate(1.3);-webkit-backdrop-filter:blur(7px) saturate(1.3)}',
+      '#animoAvaModal .aa-card{width:100%;max-width:380px;border-radius:24px;padding:24px 22px 20px;text-align:center;color:#3d2f2a;',
+      ' background:radial-gradient(320px 200px at 8% -4%,rgba(245,158,11,.085),transparent 65%),radial-gradient(340px 220px at 92% 0%,rgba(236,72,153,.075),transparent 65%),linear-gradient(160deg,rgba(255,247,237,.96),rgba(253,242,248,.96) 52%,rgba(245,243,255,.96));',
+      ' border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 44px rgba(150,100,110,.22),inset 0 1px 0 rgba(255,255,255,.85)}',
+      '#animoAvaModal h2{font-size:19px;margin:0 0 4px}',
+      '#animoAvaModal .aa-sub{font-size:13px;color:#8a7468;line-height:1.65;margin:0 0 16px}',
+      '#animoAvaModal .aa-prev{width:92px;height:92px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;position:relative}',
+      '#animoAvaModal .aa-btn{display:block;width:100%;border:0;border-radius:15px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}',
+      '#animoAvaModal .aa-main{color:#63313F;background:linear-gradient(135deg,#E1A289,#F091B3);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(225,29,99,.12)}',
+      '#animoAvaModal .aa-ghost{background:rgba(255,252,248,.9);border:1px solid #E7DCD4;color:#7C4A56}',
+      '#animoAvaModal .aa-note{font-size:12.5px;color:#96806f;line-height:1.7;margin:14px 0 0;text-align:left}',
+      '#animoAvaModal .aa-status{font-size:13px;color:#9E3A54;min-height:18px;margin-top:10px}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* 头像内部结构：字母 span +（站长默认时）青绿波浪 SVG；保留 .st-badge 等既有子节点 */
+  function ensureParts(el, letter, showWave) {
+    var letterEl = el.querySelector(':scope > .animo-ava-letter');
+    if (!letterEl) {
+      /* 清掉原首字文本节点与非贴纸子节点，再放字母 span（贴纸 img.st-badge 不动） */
+      Array.prototype.slice.call(el.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) el.removeChild(n);
+        else if (n.nodeType === 1 && !n.classList.contains('st-badge')) el.removeChild(n);
+      });
+      letterEl = document.createElement('span');
+      letterEl.className = 'animo-ava-letter';
+      el.insertBefore(letterEl, el.firstChild);
+    }
+    if (letterEl.textContent !== letter) letterEl.textContent = letter;
+    var wave = el.querySelector(':scope > .animo-ava-wave');
+    if (showWave && !wave) {
+      wave = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      wave.setAttribute('class', 'animo-ava-wave');
+      wave.setAttribute('viewBox', '0 0 60 16');
+      wave.setAttribute('aria-hidden', 'true');
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M3 10 Q 12 2, 21 9 T 39 9 T 57 8');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', '#0E7C86');
+      path.setAttribute('stroke-width', '4.5');
+      path.setAttribute('stroke-linecap', 'round');
+      wave.appendChild(path);
+      el.appendChild(wave);
+    } else if (!showWave && wave) {
+      wave.remove();
+    }
+    return letterEl;
+  }
+
+  function paint(el, s) {
+    if (!el) return;
+    var name = usernameOf(s);
+    var custom = storedAvatar(name);
+    var owner = isOwner(s);
+    var vi = variantIndex(name || 'guest');
+    var letter = owner && !custom ? 'Ñ'
+      : (name ? Array.from(name)[0].toUpperCase() : '游');
+    var sig = [name, owner ? 'owner' : 'user', vi, custom ? custom.length + ':' + custom.slice(-24) : ''].join('|');
+    if (el.dataset.animoAvaSig === sig && el.querySelector(':scope > .animo-ava-letter')) return;
+    el.dataset.animoAvaSig = sig;
+    var letterEl = ensureParts(el, letter, owner && !custom);
+    var st = el.style;
+    st.setProperty('position', 'relative', 'important');
+    st.setProperty('overflow', 'visible', 'important');
+    st.setProperty('color', INK, 'important');
+    st.setProperty('font-weight', '800', 'important');
+    if (custom) {
+      st.setProperty('background-image', 'url("' + custom + '")', 'important');
+      st.setProperty('background-size', 'cover', 'important');
+      st.setProperty('background-position', 'center', 'important');
+      st.setProperty('background-color', 'transparent', 'important');
+      st.setProperty('border', '2.5px solid #E8CFC0', 'important');
+      letterEl.style.display = 'none';
+    } else {
+      st.setProperty('background-image', owner ? OWNER_BG : VARIANTS[vi].bg, 'important');
+      st.setProperty('background-size', 'auto', 'important');
+      st.setProperty('background-position', 'center', 'important');
+      st.setProperty('background-color', 'transparent', 'important');
+      st.setProperty('border', '2.5px solid ' + (owner ? OWNER_RING : VARIANTS[vi].ring), 'important');
+      letterEl.style.display = '';
+    }
+    st.setProperty('box-shadow',
+      '0 4px 14px rgba(160,120,110,.14), inset 0 1px 0 rgba(255,255,255,.65)', 'important');
+    el.setAttribute('title', name ? '更换头像' : '登录后可更换头像');
+    if (el.classList.contains('mp-ava') || el.classList.contains('ac-ava') ||
+        el.classList.contains('animo-top-ava')) {
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', '更换头像');
+    }
+  }
+
+  function ensureTopAvatar(s) {
+    var tu = document.getElementById('topUser');
+    if (!tu) return;
+    var existing = tu.querySelector('.animo-top-ava');
+    var name = usernameOf(s);
+    if (!name && !window.__guestActive) { if (existing) existing.remove(); return; }
+    if (!tu.children.length) return; /* renderNav 尚未填充，等观察器下一轮 */
+    if (!existing) {
+      existing = document.createElement('span');
+      existing.className = 'animo-top-ava';
+      var nameSpan = null;
+      Array.prototype.forEach.call(tu.children, function (c) {
+        if (!c.classList.contains('sync-dot') && !nameSpan) nameSpan = c;
+      });
+      if (nameSpan) tu.insertBefore(existing, nameSpan); else tu.appendChild(existing);
+    }
+    paint(existing, s);
+  }
+
+  /* 账户页加行：①「我的」子页账号设置（.mp-sub h2=账号设置 的 .mp-list）
+     ② #acctPage 概览 .ac-list。两处都只加一行，data 标记防重复。 */
+  function ensureRows() {
+    document.querySelectorAll('.mp-sub').forEach(function (sub) {
+      var h2 = sub.querySelector('h2');
+      if (!h2 || h2.textContent.trim() !== '账号设置') return;
+      var list = sub.querySelector('.mp-list');
+      if (!list || list.querySelector('[data-animo-ava-row]')) return;
+      var row = document.createElement('div');
+      row.className = 'row';
+      row.setAttribute('data-animo-ava-row', '1');
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.innerHTML = '<span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>' +
+        '更换头像<span class="v">本机保存</span><span class="c">›</span>';
+      list.insertBefore(row, list.children[1] || null);
+    });
+    document.querySelectorAll('#acctPage .ac-list').forEach(function (list) {
+      if (list.querySelector('[data-animo-ava-row]')) return;
+      /* 只在概览列表加（首行是额度明细），其它分栏列表不加 */
+      if (!list.querySelector('[data-ac-sec="detail"]')) return;
+      var row = document.createElement('div');
+      row.className = 'ac-row';
+      row.setAttribute('data-animo-ava-row', '1');
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.innerHTML = '<span class="ic">◉</span><div><div class="t">更换头像</div>' +
+        '<div class="d">选一张图片，压缩后存本机浏览器</div></div>' +
+        '<span class="v">本机保存</span><span class="c">›</span>';
+      list.insertBefore(row, list.firstChild);
+    });
+  }
+
+  function apply() {
+    ensureStyle();
+    var s = sess();
+    document.querySelectorAll('.mp-ava,.ac-ava,#navBMeAva,.ln-ua').forEach(function (el) {
+      paint(el, s);
+    });
+    ensureTopAvatar(s);
+    ensureRows();
+  }
+
+  /* ---------- 换头像面板 ---------- */
+  var fileInput = null;
+  function ensureFileInput() {
+    if (fileInput) return fileInput;
+    fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.style.display = 'none';
+    fileInput.setAttribute('aria-label', '选择头像图片');
+    document.body.appendChild(fileInput);
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (f) handleFile(f);
+    });
+    return fileInput;
+  }
+
+  function setStatus(msg) {
+    var el = document.querySelector('#animoAvaModal .aa-status');
+    if (el) el.textContent = msg || '';
+  }
+
+  function closeModal() {
+    var m = document.getElementById('animoAvaModal');
+    if (m) m.remove();
+    document.removeEventListener('keydown', onModalKey, true);
+  }
+  function onModalKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } }
+
+  function openPicker() {
+    var s = sess();
+    var name = usernameOf(s);
+    if (!name) {
+      toast('登录后才能更换头像', 'warn');
+      if (typeof window.showLoginOverlay === 'function') {
+        try { window.showLoginOverlay(); } catch (e) {}
+      }
+      return;
+    }
+    ensureStyle();
+    closeModal();
+    var custom = storedAvatar(name);
+    var m = document.createElement('div');
+    m.id = 'animoAvaModal';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-label', '更换头像');
+    m.innerHTML =
+      '<div class="aa-card">' +
+      '<h2>更换头像</h2>' +
+      '<p class="aa-sub">选一张图片，自动裁成方形并压缩。</p>' +
+      '<div class="aa-prev" id="animoAvaPrev"></div>' +
+      '<button type="button" class="aa-btn aa-main" id="animoAvaPick">选择图片</button>' +
+      (custom ? '<button type="button" class="aa-btn aa-ghost" id="animoAvaReset">恢复默认头像</button>' : '') +
+      '<button type="button" class="aa-btn aa-ghost" id="animoAvaCancel">取消</button>' +
+      '<div class="aa-status" role="status"></div>' +
+      '<p class="aa-note">头像目前只保存在这台设备的浏览器里，换设备或清缓存不会同步；' +
+      '云同步待后端开通后补上。图片会压缩为 256×256 后保存，原图不上传。</p>' +
+      '</div>';
+    document.body.appendChild(m);
+    paint(m.querySelector('#animoAvaPrev'), s);
+    m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+    m.querySelector('#animoAvaCancel').addEventListener('click', closeModal);
+    m.querySelector('#animoAvaPick').addEventListener('click', function () {
+      ensureFileInput().click();
+    });
+    var reset = m.querySelector('#animoAvaReset');
+    if (reset) reset.addEventListener('click', function () {
+      try { localStorage.removeItem(LS_PREFIX + encodeURIComponent(name.toLowerCase())); } catch (e) {}
+      document.querySelectorAll('[data-animo-ava-sig]').forEach(function (el) {
+        delete el.dataset.animoAvaSig;
+      });
+      apply();
+      closeModal();
+      toast('已恢复默认头像', 'ok');
+    });
+    document.addEventListener('keydown', onModalKey, true);
+    var pick = m.querySelector('#animoAvaPick');
+    if (pick) pick.focus();
+  }
+
+  function handleFile(file) {
+    var s = sess();
+    var name = usernameOf(s);
+    if (!name) { setStatus('登录后才能更换头像。'); return; }
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+      setStatus('只能选择图片文件。'); return;
+    }
+    if (file.type === 'image/svg+xml') {
+      setStatus('不支持 SVG 图片，请换一张 JPG / PNG / WebP。'); return;
+    }
+    if (file.size > MAX_FILE) {
+      setStatus('图片太大了（上限 10MB），请换一张小一点的。'); return;
+    }
+    setStatus('正在处理图片…');
+    decode(file).then(function (bmp) {
+      var w = bmp.width, h = bmp.height;
+      if (!w || !h || w > MAX_EDGE || h > MAX_EDGE || w * h > MAX_PIXELS) {
+        throw new Error('图片尺寸过大，请换一张。');
+      }
+      var side = Math.min(w, h);
+      var sx = Math.floor((w - side) / 2), sy = Math.floor((h - side) / 2);
+      var cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.drawImage(bmp, sx, sy, side, side, 0, 0, 256, 256);
+      if (bmp.close) bmp.close();
+      var data = cv.toDataURL('image/jpeg', 0.86);
+      if (data.length > MAX_DATAURL) data = cv.toDataURL('image/jpeg', 0.7);
+      if (!JPEG_RE.test(data) || data.length > MAX_DATAURL) {
+        throw new Error('图片压缩失败，请换一张。');
+      }
+      try {
+        localStorage.setItem(LS_PREFIX + encodeURIComponent(name.toLowerCase()), data);
+      } catch (e) {
+        throw new Error('本机存储空间不足，头像没存下。清一点缓存再试。');
+      }
+      document.querySelectorAll('[data-animo-ava-sig]').forEach(function (el) {
+        delete el.dataset.animoAvaSig;
+      });
+      apply();
+      closeModal();
+      toast('头像已更换（保存在本机）', 'ok');
+    }).catch(function (err) {
+      setStatus(err && err.message ? err.message : '这张图片读不出来，请换一张。');
+    });
+  }
+
+  function decode(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file, { imageOrientation: 'from-image' })
+        .catch(function () { return createImageBitmap(file); })
+        .catch(function () { return decodeViaImg(file); });
+    }
+    return decodeViaImg(file);
+  }
+  function decodeViaImg(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('这张图片读不出来，请换一张。')); };
+      img.src = url;
+    });
+  }
+
+  /* 点击入口：头像本体 + 两处账户行。capture 阶段拦，防 .mp-head 的
+     data-act="account" 与 .ac-row 的分栏切换抢先触发。 */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#animoAvaModal')) return;
+    var hit = t.closest('.mp-ava,.ac-ava,#navBMeAva,.animo-top-ava,[data-animo-ava-row]');
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openPicker();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.mp-ava,.ac-ava,.animo-top-ava,[data-animo-ava-row]')) {
+      e.preventDefault();
+      openPicker();
+    }
+  }, true);
+
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; try { apply(); } catch (e) {} }, 40);
+  }
+  apply();
+  if ('MutationObserver' in window && document.body) {
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'swa_cloud_session_v1' ||
+        (e.key && e.key.indexOf(LS_PREFIX) === 0)) {
+      document.querySelectorAll('[data-animo-ava-sig]').forEach(function (el) {
+        delete el.dataset.animoAvaSig;
+      });
+      schedule();
+    }
+  });
+
+  window.__animoAvatar = {
+    refresh: apply,
+    openPicker: openPicker,
+    variantIndex: variantIndex
+  };
+})();
+
+</script>
+<!-- v101.64 community.js.txt -->
+<script>
+/* Ánimo v101.64 模块：学苑讨论页（官方六群 + 空状态诚实版，用户已定，2026-12-17）
+   来源：community-pale25-preview-20261217（候选说明.md + test/probe.py 225 行，
+   基线 v101.64-20261217062014）+ community-preview-20261217 规划件的官方六群名单
+   （预览探针只画了五群，漏 B2 进阶；本模块按规划件补齐六群）。
+   用户定版：专四底色再淡 50%（三色光晕 .085/.075/.065）+ ins/iOS 玻璃；
+   未登录页放入口、游客用不了；免费不能创建讨论、只能加入官方群提问；
+   创建人可设可见范围/删帖；管理员后台 7 天内可恢复、会员另算；官方讨论间后续。
+   后端 Codex 方案未回——本模块不假造多人实时数据：无示例帖、无假人数/帖数、
+   无假私聊记录，帖流与私聊一律空状态明示「讨论后端联调中」；发帖/创建/私聊
+   按钮先做登录与档位校验，再如实提示后端未通，不产生任何本地假帖子。
+   落码方式：把本文件全文粘进 index.html 一个新的 <script> 块，</body> 之前即可
+   （与 avatar.js.txt 无依赖、顺序不限）。自包含 IIFE、幂等，重复粘贴只生效一次。
+   锚点（基线 index.html 实查）：
+   - 「我的」列表行：.mp:not(.mp-sub) .mp-list .row（行结构 L39342 起样式、
+     列表拼接约 L39386 模板；行点击走全局 [data-act] 委托，本行不用 data-act、
+     用 data-animo-community-entry + 本模块 capture 监听，避免被误派动作）。
+     插入位置：第一个 .mp-list 内「排行榜」行之后（找不到则追加到该列表末尾）。
+   - 未登录页入口：#wbLanding .ln-nav .in（结构 L28999，含 a.mi「功能」、
+     span.sp、#lnLogin 登录、#lnReg 免费注册）。本模块在 span.sp 前插入
+     a.mi「学苑讨论」；竖屏原样式隐藏 a.mi 且顶栏已满，另在 hero .cta-row
+     下方放一枚只在 ≤700px 显示的入口按钮（探针实测竖屏 nav 入口不可见后补）。
+     _wbLandingRefresh 会整段重写导航 innerHTML
+     （未登录恢复原样/已登录门户态），靠 MutationObserver 每次重写后重插。
+   - 登录判定：localStorage 'swa_cloud_session_v1' 有 username 才算登录；
+     游客（无 session 或 window.__guestActive）点任一入口 → 提示登录并打开
+     现行登录流（window.showLoginOverlay / _wbLandingToLogin，L24145/L29196），
+     不进讨论页（覆盖规划件旧口径「游客只读标题」，以用户新定为准）。
+   - 档位判定：沿用账户页 planOf 口径（约 L41000：sess.plan/tier/
+     membershipTier/memberTier，free/entry/plus/pro/proplus，缺省 free）；
+     role==='owner'/'admin' 按可创建处理。注意：后端未回 plan 字段前，
+     普通账号一律按免费档显示，属诚实降级、不是误判。
+   版式（照预览探针，竖屏一处功能性修正见下）：
+   - 全屏层 #animoCommunity，底色光晕 .085/.075/.065 + 线性
+     #FFF7ED→#FDF2F8 52%→#F5F3FF，玻璃卡 rgba(255,255,255,.55)+blur(14px)，
+     按钮专四渐变 #E1A289→#F091B3、字 #63313F。z-index 100020
+     （压过 #wbLanding 99998 与 #navBMe 100001，低于 toast）。
+   - 横屏（>899px）：左栏 300px 群组卡 + 私聊卡，右栏帖流卡，max-width 1280。
+   - 竖屏（≤899px）：顶部固定两格分段「讨论群组 / 私聊」（sticky，不横滑）；
+     讨论视图群组列表在上、帖流在下（探针竖屏把群组栏 display:none、
+     只剩帖流，落码后无法选群，故改为上下堆叠，视觉语言不变）；
+     私聊视图只显私聊卡。 */
+(function () {
+  'use strict';
+  if (window.__animoCommunityV10164) return;
+  window.__animoCommunityV10164 = true;
+
+  /* 官方六群（规划件名单；描述只写用途，不写人数/帖数等未接后端的数据） */
+  var GROUPS = [
+    { id: 'a1a2',   letter: 'A',  cls: 'cm-av4', name: 'A1–A2 打基础',   desc: '新手友好 · 从零开始问' },
+    { id: 'b1',     letter: 'B',  cls: 'cm-av1', name: 'B1 冲刺互助',     desc: 'SIELE B1 · 专项与模考答疑' },
+    { id: 'b2',     letter: 'B2', cls: 'cm-av3', name: 'B2 进阶',         desc: '冲 B2 · 写作与口语拔高' },
+    { id: 'speaking', letter: '口', cls: 'cm-av2', name: '口语开口说',    desc: '每天约练 · 组队练 Tarea' },
+    { id: 'zhuan4', letter: '专', cls: 'cm-av3', name: '专四互助',        desc: '真题答疑 · 语法与阅读' },
+    { id: 'refine', letter: '外', cls: 'cm-av2', name: '外刊精读讨论',    desc: '跟着每期外刊一起聊' }
+  ];
+  var CHIPS = ['全部', '语法', '听力', '口语', '备考', '已解决'];
+
+  var state = { group: 'b1', view: 'groups', chip: '全部' };
+  var layer = null;
+  var prevOverflow = '';
+
+  function sess() {
+    try { return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }
+    catch (e) { return null; }
+  }
+  function loggedIn() { var s = sess(); return !!(s && s.username); }
+  /* 档位：与账户页 planOf 同口径；owner/admin 视为可创建 */
+  function canCreate() {
+    var s = sess();
+    if (!s || !s.username) return false;
+    if (s.role === 'owner' || s.role === 'admin') return true;
+    var k = String(s.plan || s.tier || s.membershipTier || s.memberTier || 'free')
+      .toLowerCase().replace(/[\s_-]/g, '');
+    if (k === 'pro+' || k === 'proplus') k = 'proplus';
+    if (k === 'advanced' || k === 'avanzado') k = 'pro';
+    return k === 'entry' || k === 'plus' || k === 'pro' || k === 'proplus';
+  }
+  function accountLabel() {
+    var s = sess();
+    if (!s || !s.username) return '未登录';
+    if (s.role === 'owner') return '站长账号';
+    if (s.role === 'admin') return '管理员账号';
+    return canCreate() ? '会员账号' : '免费账号';
+  }
+  function toast(msg, type) {
+    if (typeof window.toast === 'function') { try { window.toast(msg, type || 'ok'); return; } catch (e) {} }
+  }
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function groupById(id) {
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].id === id) return GROUPS[i];
+    return GROUPS[1];
+  }
+
+  function ensureStyle() {
+    if (document.getElementById('animoCommunityCss')) return;
+    var st = document.createElement('style');
+    st.id = 'animoCommunityCss';
+    st.textContent = [
+      '#animoCommunity{position:fixed;inset:0;z-index:100020;overflow:auto;color:#3d2f2a;',
+      ' background:radial-gradient(560px 320px at 8% -4%,rgba(245,158,11,.085),transparent 65%),',
+      ' radial-gradient(640px 360px at 92% 0%,rgba(236,72,153,.075),transparent 65%),',
+      ' radial-gradient(720px 460px at 55% 108%,rgba(139,92,246,.065),transparent 65%),',
+      ' linear-gradient(160deg,#FFF7ED,#FDF2F8 52%,#F5F3FF);background-attachment:fixed;font-family:inherit}',
+      '#animoCommunity *{box-sizing:border-box}',
+      '#animoCommunity .cm-wrap{max-width:1280px;margin:0 auto;padding:26px 28px 90px}',
+      '#animoCommunity .cm-top{display:flex;align-items:center;gap:14px;margin-bottom:18px}',
+      '#animoCommunity .cm-back{border:1px solid #E7DCD4;background:rgba(255,252,248,.85);border-radius:999px;padding:8px 16px;font-size:14px;color:#7C4A56;cursor:pointer;font-family:inherit;flex:none}',
+      '#animoCommunity h1{font-size:30px;margin:0}',
+      '#animoCommunity .cm-sub{color:#8a7468;font-size:14px;margin-top:3px}',
+      '#animoCommunity .cm-acct{margin-left:auto;flex:none;font-size:12.5px;font-weight:700;color:#7C4A56;background:rgba(255,252,248,.85);border:1px solid #E7DCD4;border-radius:999px;padding:6px 13px}',
+      '#animoCommunity .cm-seg{display:none}',
+      '#animoCommunity .cm-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}',
+      '#animoCommunity .cm-card{background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.85);border-radius:22px;padding:18px;box-shadow:0 10px 28px rgba(225,29,99,.08),inset 0 1px 0 rgba(255,255,255,.8)}',
+      '#animoCommunity .cm-card h2{font-size:16px;margin:0 0 12px;color:#6B5648}',
+      '#animoCommunity .cm-grp{display:flex;gap:11px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:11px 8px;border-radius:15px;cursor:pointer;font-family:inherit;color:inherit}',
+      '#animoCommunity .cm-grp.cm-on{background:linear-gradient(135deg,rgba(225,162,137,.28),rgba(240,145,179,.28));box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}',
+      '#animoCommunity .cm-grp b{font-size:15px;display:block;color:#3d2f2a}',
+      '#animoCommunity .cm-grp span{font-size:12.5px;color:#96806f}',
+      '#animoCommunity .cm-dot{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#63313F;font-size:15px}',
+      '#animoCommunity .cm-av1{background:linear-gradient(135deg,#FFE0BD,#FBCFE8)}',
+      '#animoCommunity .cm-av2{background:linear-gradient(135deg,#CDEEDD,#CFE6FB)}',
+      '#animoCommunity .cm-av3{background:linear-gradient(135deg,#E2D4FB,#FBCFE8)}',
+      '#animoCommunity .cm-av4{background:linear-gradient(135deg,#FDE68A,#FED7AA)}',
+      '#animoCommunity .cm-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}',
+      '#animoCommunity .cm-chip{border:1px solid #E7DCD4;background:rgba(255,252,248,.9);border-radius:999px;padding:7px 14px;font-size:13.5px;color:#6B5648;cursor:pointer;font-family:inherit}',
+      '#animoCommunity .cm-chip.cm-on{background:linear-gradient(135deg,#E1A289,#F091B3);color:#63313F;font-weight:700;border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(225,29,99,.12)}',
+      '#animoCommunity .cm-ask{margin-top:16px;width:100%;border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:14px;font-size:15px;color:#63313F;font-weight:700;background:linear-gradient(135deg,#E1A289,#F091B3);box-shadow:0 6px 16px rgba(225,29,99,.12);cursor:pointer;font-family:inherit}',
+      '#animoCommunity .cm-create{margin-top:10px;width:100%;border:1px solid #E7DCD4;border-radius:16px;padding:13px;font-size:14.5px;color:#7C4A56;font-weight:700;background:rgba(255,252,248,.9);cursor:pointer;font-family:inherit}',
+      '#animoCommunity .cm-safe{font-size:12.5px;color:#96806f;line-height:1.75;margin-top:12px}',
+      '#animoCommunity .cm-safe p{margin:0 0 6px}',
+      '#animoCommunity .cm-empty{text-align:center;padding:44px 18px 30px}',
+      '#animoCommunity .cm-empty .cm-ava{width:64px;height:64px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#63313F;',
+      ' background:radial-gradient(circle at 16% -8%,rgba(245,158,11,.42),transparent 66%),radial-gradient(circle at 94% 8%,rgba(236,72,153,.38),transparent 66%),radial-gradient(circle at 52% 118%,rgba(139,92,246,.32),transparent 66%),linear-gradient(160deg,#FFF7ED,#FDF2F8 52%,#F5F3FF);border:2.5px solid #E8CFC0}',
+      '#animoCommunity .cm-empty h3{font-size:18px;margin:0 0 8px;color:#3d2f2a}',
+      '#animoCommunity .cm-empty p{font-size:14px;color:#7a6558;line-height:1.75;margin:0 auto;max-width:520px}',
+      '#animoCommunity .cm-empty .cm-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}',
+      '#animoCommunity .cm-empty .cm-btns button{border:0;border-radius:999px;padding:12px 24px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit}',
+      '#animoCommunity .cm-btn-main{color:#63313F;background:linear-gradient(135deg,#E1A289,#F091B3);border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 6px 16px rgba(225,29,99,.12)}',
+      '#animoCommunity .cm-btn-ghost{background:rgba(255,252,248,.9);border:1px solid #E7DCD4!important;color:#7C4A56}',
+      '#animoCommunity .cm-notice{display:none;margin-top:16px;border:1px solid #EFE0D2;background:rgba(255,252,248,.92);border-radius:16px;padding:13px 16px;font-size:13.5px;color:#7C4A56;line-height:1.7;text-align:left}',
+      '#animoCommunity .cm-notice.cm-show{display:block}',
+      '#wbLanding .cm-land-entry{white-space:nowrap;cursor:pointer}',
+      /* 竖屏原样式把 nav 的 a.mi 隐藏且顶栏已满：入口改放 hero 按钮行下方，
+         只在 ≤700px 显示，横屏仍用 nav 入口，两处同 data 标记、只显一处 */
+      '#wbLanding .cm-land-hero-entry{display:none}',
+      '@media(max-width:700px){',
+      ' #wbLanding .cm-land-entry{display:none!important}',
+      ' #wbLanding .cm-land-hero-entry{display:inline-flex;align-items:center;gap:6px;margin-top:14px;',
+      '  padding:10px 18px;border-radius:999px;border:1px solid #E7DCD4;background:rgba(255,252,248,.9);',
+      '  color:#7C4A56;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}',
+      '}',
+      '@media(max-width:899px){',
+      ' #animoCommunity .cm-wrap{padding:18px 16px 96px}',
+      ' #animoCommunity h1{font-size:24px}',
+      ' #animoCommunity .cm-acct{display:none}',
+      ' #animoCommunity .cm-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;margin-bottom:16px;position:sticky;top:12px;z-index:3;',
+      '  background:rgba(255,252,248,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #E7DCD4;border-radius:18px}',
+      ' #animoCommunity .cm-seg button{border:0;background:transparent;border-radius:13px;padding:10px;font-size:15px;color:#6B5648;cursor:pointer;font-family:inherit}',
+      ' #animoCommunity .cm-seg button.cm-on{background:linear-gradient(135deg,#E1A289,#F091B3);color:#63313F;font-weight:700;box-shadow:0 6px 16px rgba(225,29,99,.12)}',
+      ' #animoCommunity .cm-grid{grid-template-columns:1fr}',
+      ' #animoCommunity[data-view="groups"] .cm-dmcard{display:none}',
+      ' #animoCommunity[data-view="dm"] .cm-grpcard,#animoCommunity[data-view="dm"] .cm-main{display:none}',
+      '}',
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function buildLayer() {
+    ensureStyle();
+    if (layer) return layer;
+    layer = document.createElement('div');
+    layer.id = 'animoCommunity';
+    layer.setAttribute('role', 'dialog');
+    layer.setAttribute('aria-modal', 'true');
+    layer.setAttribute('aria-label', '学苑讨论');
+    layer.style.display = 'none';
+
+    var grpHtml = GROUPS.map(function (g) {
+      return '<button type="button" class="cm-grp" data-cm-group="' + g.id + '" aria-pressed="false">' +
+        '<span class="cm-dot ' + g.cls + '">' + esc(g.letter) + '</span>' +
+        '<span><b>' + esc(g.name) + '</b><span>' + esc(g.desc) + '</span></span></button>';
+    }).join('');
+    var chipHtml = CHIPS.map(function (c) {
+      return '<button type="button" class="cm-chip" data-cm-chip="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
+
+    layer.innerHTML =
+      '<div class="cm-wrap">' +
+      '<div class="cm-top"><button type="button" class="cm-back" data-cm-act="back">‹ 返回</button>' +
+      '<div><h1>学苑讨论</h1><div class="cm-sub">Foro · 和同学一起讨论问题、组队练习</div></div>' +
+      '<span class="cm-acct" data-cm-acct></span></div>' +
+      '<div class="cm-seg" role="tablist">' +
+      '<button type="button" data-cm-view="groups">讨论群组</button>' +
+      '<button type="button" data-cm-view="dm">私聊</button></div>' +
+      '<div class="cm-grid">' +
+      '<div class="cm-side">' +
+      '<div class="cm-card cm-grpcard"><h2>官方群组 · Grupos</h2>' + grpHtml +
+      '<button type="button" class="cm-ask" data-cm-act="ask">＋ 发起提问</button>' +
+      '<button type="button" class="cm-create" data-cm-act="create">创建讨论</button>' +
+      '<div class="cm-safe">' +
+      '<p>免费账号可以加入官方群组提问；创建讨论为会员功能。</p>' +
+      '<p>讨论创建人可以设置可见范围，也可以删除自己的讨论；被删内容由管理员在后台 7 天内可恢复，会员权益另行计算。</p>' +
+      '<p>官方讨论间后续开放。</p>' +
+      '</div></div>' +
+      '<div class="cm-card cm-dmcard" style="margin-top:18px"><h2>私聊 · Mensajes</h2>' +
+      '<div class="cm-empty" style="padding:26px 10px 18px">' +
+      '<h3>还没有私聊</h3>' +
+      '<p>私聊后端联调中，这里不会放示例对话。联调完成后，同群同学之间可以在这里私聊。</p>' +
+      '<div class="cm-btns"><button type="button" class="cm-btn-main" data-cm-act="dm">私聊同学</button></div>' +
+      '<div class="cm-notice" data-cm-notice="dm" role="status"></div>' +
+      '</div></div>' +
+      '</div>' +
+      '<div class="cm-main cm-card">' +
+      '<div class="cm-chips">' + chipHtml + '</div>' +
+      '<div class="cm-empty">' +
+      '<div class="cm-ava">Ñ</div>' +
+      '<h3>讨论后端联调中</h3>' +
+      '<p data-cm-empty-text></p>' +
+      '<div class="cm-btns">' +
+      '<button type="button" class="cm-btn-main" data-cm-act="ask">发起提问</button>' +
+      '<button type="button" class="cm-btn-ghost" data-cm-act="dm">私聊同学</button>' +
+      '</div>' +
+      '<div class="cm-notice" data-cm-notice="main" role="status"></div>' +
+      '</div></div>' +
+      '</div></div>';
+    document.body.appendChild(layer);
+
+    layer.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var grp = t.closest('[data-cm-group]');
+      if (grp) { state.group = grp.getAttribute('data-cm-group'); render(); return; }
+      var chip = t.closest('[data-cm-chip]');
+      if (chip) { state.chip = chip.getAttribute('data-cm-chip'); render(); return; }
+      var view = t.closest('[data-cm-view]');
+      if (view) { state.view = view.getAttribute('data-cm-view'); render(); return; }
+      var act = t.closest('[data-cm-act]');
+      if (act) handleAction(act.getAttribute('data-cm-act'));
+    });
+    return layer;
+  }
+
+  function notice(which, msg) {
+    if (!layer) return;
+    layer.querySelectorAll('[data-cm-notice]').forEach(function (el) {
+      var on = el.getAttribute('data-cm-notice') === which;
+      el.classList.toggle('cm-show', on);
+      if (on) el.textContent = msg;
+    });
+  }
+
+  function render() {
+    if (!layer) return;
+    layer.dataset.view = state.view;
+    layer.querySelectorAll('[data-cm-group]').forEach(function (b) {
+      var on = b.getAttribute('data-cm-group') === state.group;
+      b.classList.toggle('cm-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    layer.querySelectorAll('[data-cm-chip]').forEach(function (b) {
+      b.classList.toggle('cm-on', b.getAttribute('data-cm-chip') === state.chip);
+    });
+    layer.querySelectorAll('[data-cm-view]').forEach(function (b) {
+      b.classList.toggle('cm-on', b.getAttribute('data-cm-view') === state.view);
+    });
+    var acct = layer.querySelector('[data-cm-acct]');
+    if (acct) acct.textContent = accountLabel();
+    var g = groupById(state.group);
+    var empty = layer.querySelector('[data-cm-empty-text]');
+    if (empty) {
+      empty.textContent = '「' + g.name + '」的帖子还没接上后端，这里不会放示例帖冒充真数据。' +
+        '官方群组与规则已经就位，联调完成后这里显示同学们的真实提问。' +
+        (state.chip !== '全部' ? '（当前筛选：' + state.chip + '，帖子接入后生效。）' : '');
+    }
+  }
+
+  function promptLogin() {
+    toast('学苑讨论需登录后使用，游客暂不能进入', 'warn');
+    if (typeof window._wbLandingToLogin === 'function' &&
+        document.getElementById('wbLanding') &&
+        document.getElementById('wbLanding').style.display !== 'none') {
+      try { window._wbLandingToLogin(); return; } catch (e) {}
+    }
+    if (typeof window.showLoginOverlay === 'function') {
+      try { window.showLoginOverlay(); } catch (e) {}
+    }
+  }
+
+  function handleAction(act) {
+    if (act === 'back') { close(); return; }
+    if (!loggedIn()) { promptLogin(); return; }
+    if (act === 'ask') {
+      var g = groupById(state.group);
+      notice('main', '发帖后端联调中，暂时还不能发布。你已登录，开放后可以在「' + g.name +
+        '」里提问：标题写清卡在哪一步，回答更容易对症。');
+      toast('讨论后端联调中，发帖暂未开放', 'warn');
+    } else if (act === 'create') {
+      if (!canCreate()) {
+        notice('main', '免费账号可以加入官方群组提问，创建讨论为会员功能。' +
+          '先在官方群组里提问，一样能得到同学们的回答。');
+        toast('创建讨论为会员功能，免费账号可加入官方群提问', 'warn');
+      } else {
+        notice('main', '创建讨论后端联调中，暂时还不能创建。开放后，创建人可以设置' +
+          '可见范围，也可以删除自己的讨论。');
+        toast('讨论后端联调中，创建暂未开放', 'warn');
+      }
+    } else if (act === 'dm') {
+      var which = state.view === 'dm' && window.innerWidth <= 899 ? 'dm' : 'main';
+      notice(which, '私聊后端联调中，暂时还不能发送。开放后，同群同学之间可以私聊；' +
+        '涉及转账、加微信等内容会被提醒，举报后管理员可查看被举报的对话片段。');
+      toast('私聊后端联调中，暂未开放', 'warn');
+    }
+  }
+
+  function open() {
+    if (!loggedIn()) { promptLogin(); return; }
+    buildLayer();
+    render();
+    prevOverflow = document.body.style.overflow || '';
+    layer.style.display = 'block';
+    layer.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    var back = layer.querySelector('[data-cm-act="back"]');
+    if (back) back.focus();
+  }
+  function close() {
+    if (!layer || layer.style.display === 'none') return;
+    layer.style.display = 'none';
+    document.body.style.overflow = prevOverflow;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && layer && layer.style.display !== 'none') close();
+  });
+
+  /* ---------- 入口注入 ---------- */
+  function ensureMpEntry() {
+    var mp = document.querySelector('.mp:not(.mp-sub)');
+    if (!mp) return;
+    var list = mp.querySelector('.mp-list');
+    if (!list || list.querySelector('[data-animo-community-entry]')) return;
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.setAttribute('data-animo-community-entry', '1');
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    row.innerHTML =
+      '<span class="e" style="background:#F6E8DE;color:#B06A4E">' +
+      '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>' +
+      '学苑讨论<span class="v">官方六群 · 联调中</span><span class="c">›</span>';
+    var anchor = null;
+    list.querySelectorAll(':scope > .row').forEach(function (r) {
+      var label = Array.prototype.filter.call(r.childNodes, function (n) {
+        return n.nodeType === 3;
+      }).map(function (n) { return n.textContent.trim(); }).join('');
+      if (label === '排行榜') anchor = r;
+    });
+    if (anchor && anchor.nextSibling) list.insertBefore(row, anchor.nextSibling);
+    else if (anchor) list.appendChild(row);
+    else list.appendChild(row);
+  }
+
+  function ensureLandingEntry() {
+    var nav = document.querySelector('#wbLanding .ln-nav .in');
+    if (nav && !nav.querySelector('[data-animo-community-entry]')) {
+      var a = document.createElement('a');
+      a.className = 'mi cm-land-entry';
+      a.href = 'javascript:void(0)';
+      a.setAttribute('data-animo-community-entry', '1');
+      a.textContent = '学苑讨论';
+      var sp = nav.querySelector('.sp');
+      var login = nav.querySelector('#lnLogin');
+      if (sp) nav.insertBefore(a, sp);
+      else if (login) nav.insertBefore(a, login);
+      else nav.appendChild(a);
+    }
+    /* 竖屏可见入口：hero 按钮行下方（CSS 只在 ≤700px 显示） */
+    var cta = document.querySelector('#wbLanding .hero .cta-row');
+    if (cta && !cta.parentNode.querySelector('.cm-land-hero-entry')) {
+      var h = document.createElement('a');
+      h.className = 'cm-land-hero-entry';
+      h.href = 'javascript:void(0)';
+      h.setAttribute('data-animo-community-entry', '1');
+      h.textContent = '学苑讨论 · Foro ›';
+      cta.after(h);
+    }
+  }
+
+  function apply() {
+    ensureStyle();
+    ensureMpEntry();
+    ensureLandingEntry();
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('[data-animo-community-entry]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    open(); /* open 内含游客拦截 → 提示登录 */
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-animo-community-entry]')) {
+      e.preventDefault();
+      open();
+    }
+  }, true);
+
+  var timer = null;
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () { timer = null; try { apply(); } catch (err) {} }, 40);
+  }
+  apply();
+  if ('MutationObserver' in window && document.body) {
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.__animoCommunity = { open: open, close: close, refresh: apply };
+})();
+
+</script>
 </body>
 </html>
