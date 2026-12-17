@@ -1364,6 +1364,14 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div class="fld"><label>注册用户默认每日上限·次（0＝不限）</label><input id="asrDefDaily" type="number" min="0" max="100000" step="1"></div>
       <div class="fld"><label>全站每日总封顶·次（空＝不封顶）</label><input id="asrDailyTotalCap" type="number" min="0" max="1000000" step="1" placeholder="不封顶"></div>
       <div class="fld"><label>全站每月总封顶·次（空＝不封顶）</label><input id="asrMonthlyTotalCap" type="number" min="0" max="10000000" step="1" placeholder="不封顶"></div>
+      <div style="background:#FFFDF8;border:1px solid #F2D2DB;border-radius:14px;padding:12px;margin:10px 0">
+        <div style="font-weight:800;margin-bottom:8px">🧯 语音测评熔断（全站）</div>
+        <div class="fld"><label>熔断开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrFuseEnabled" type="checkbox" style="width:auto"> 启用熔断（关掉＝不按日/月时长封顶）</label></div>
+        <div class="fld"><label>每日上限·小时（默认 1，空＝不限）</label><input id="asrFuseDailyH" type="number" min="0" step="0.5" placeholder="不限"></div>
+        <div class="fld"><label>每月上限·小时（默认 10，空＝不限）</label><input id="asrFuseMonthlyH" type="number" min="0" step="0.5" placeholder="不限"></div>
+        <div class="fld"><label>到限处理</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrFuseFallback" type="checkbox" style="width:auto"> 到限自动切免费引擎（不超额付费）</label></div>
+        <div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">云函数读此配置生效：火山用量达日/月上限即熔断，前端切谷歌等免费引擎。</div>
+      </div>
       <button class="btn blk" type="button" onclick="asrCfgSave()" style="margin-top:6px">保存配置</button>
     </fieldset>
     <div class="hint" id="asrCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
@@ -6460,6 +6468,11 @@ function asrRenderCfgForm(){
   /* 【v98.73·契约预告待对齐】全站封顶 dailyTotalCap／monthlyTotalCap（函数 r17 在加）：null＝不封顶，表单空值即 null */
   $('asrDailyTotalCap').value = _asrCfg.dailyTotalCap != null ? _asrCfg.dailyTotalCap : '';
   $('asrMonthlyTotalCap').value = _asrCfg.monthlyTotalCap != null ? _asrCfg.monthlyTotalCap : '';
+  var _fuse = _asrCfg.fuse || { enabled:true, fallbackFree:true, dailySec:3600, monthlySec:36000 };
+  $('asrFuseEnabled').checked = _fuse.enabled !== false;
+  $('asrFuseFallback').checked = _fuse.fallbackFree !== false;
+  $('asrFuseDailyH').value = _fuse.dailySec != null ? Math.round(_fuse.dailySec / 36) / 100 : '';
+  $('asrFuseMonthlyH').value = _fuse.monthlySec != null ? Math.round(_fuse.monthlySec / 36) / 100 : '';
   if(typeof asrScopeRender === 'function') asrScopeRender();
 }
 
@@ -6523,8 +6536,11 @@ async function asrVolcReset(){
 async function asrCfgSave(){
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
   var capOrNull = function(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.max(0, Math.floor(Number(v) || 0)); };
+  var fuseSec = function(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.round(Number(v) * 3600); };
   var patch = { enabled: $('asrEnabled').checked, dailyLimit: Math.max(0, Math.floor(Number($('asrDefDaily').value) || 0)),
-    dailyTotalCap: capOrNull('asrDailyTotalCap'), monthlyTotalCap: capOrNull('asrMonthlyTotalCap') };
+    dailyTotalCap: capOrNull('asrDailyTotalCap'), monthlyTotalCap: capOrNull('asrMonthlyTotalCap'),
+    fuse: { enabled: $('asrFuseEnabled').checked, fallbackFree: $('asrFuseFallback').checked,
+      dailySec: fuseSec('asrFuseDailyH'), monthlySec: fuseSec('asrFuseMonthlyH') } };
   try{
     var r = await callSieleAuth({ action:'setAsrConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ _asrCfg = r.config || patch; asrRenderCfgForm(); toast('口语识别配置已保存'); }
