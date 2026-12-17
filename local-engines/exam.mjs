@@ -15,9 +15,10 @@ function seededRandom(seed) {
   };
 }
 
-export function createExamEngine({ version, bank, blueprints }) {
+export function createExamEngine({ version, bank, blueprints }, speech) {
   requireId(version, 'Pack version');
-  const { grade } = createGrading(bank);
+  const { grade } = createGrading(bank, speech);
+  const oralIds = new Set(bank.filter(item => item.kind === 'oralTranscript').map(item => item.id));
   const sections = new Map();
   for (const { id, section } of bank) {
     if (!sections.has(section)) sections.set(section, []);
@@ -58,12 +59,14 @@ export function createExamEngine({ version, bank, blueprints }) {
         itemIds.push(pool[index]);
       }
     }
-    return { version, blueprint, seed, itemIds };
+    return { version, blueprint, seed, itemIds,
+      ...(itemIds.some(id => oralIds.has(id)) ? { oralVersion: speech.version } : {}) };
   }
 
   function score(exam, responses) {
     if (exam?.version !== version) throw new RangeError('Exam pack version mismatch');
-    const { itemIds } = assemble(exam.blueprint, exam.seed);
+    const { itemIds, oralVersion } = assemble(exam.blueprint, exam.seed);
+    if (exam.oralVersion !== oralVersion) throw new RangeError('Oral pack version mismatch');
     if (!Array.isArray(exam.itemIds) || exam.itemIds.length !== itemIds.length ||
         itemIds.some((id, index) => id !== exam.itemIds[index])) throw new RangeError('Invalid exam');
     if (!(responses instanceof Map)) throw new TypeError('Expected Map of responses');
@@ -76,7 +79,8 @@ export function createExamEngine({ version, bank, blueprints }) {
       earned: total.earned + item.earned, possible: total.possible + item.possible,
     }), { earned: 0, possible: 0 });
     if (!Number.isSafeInteger(possible)) throw new RangeError('Exam total exceeds integer limit');
-    return { earned, possible, items };
+    const unavailable = items.filter(item => item.status === 'unavailable').map(item => item.id);
+    return { earned, possible, items, ...(unavailable.length ? { unavailable } : {}) };
   }
 
   return { assemble, score, grade };

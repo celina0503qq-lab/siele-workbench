@@ -7,15 +7,26 @@ function normalize(value, ignoreCase) {
   return ignoreCase ? text.toLocaleLowerCase('es').normalize('NFC') : text;
 }
 
-export function createGrading(bank) {
+export function createOralGrade(id, points, oral) {
+  return { id, status: oral.total === null ? 'unavailable' : 'graded',
+    earned: oral.total === null ? 0 : Math.round(points * (oral.total / 100)),
+    possible: points, oral };
+}
+
+export function createGrading(bank, speech) {
   if (!Array.isArray(bank)) throw new TypeError('Expected item bank');
   const keys = new Map();
-  for (const { id, section, kind, points, accepted, ignoreCase = false } of bank) {
+  for (const { id, section, kind, points, accepted, ignoreCase = false, oralTaskId } of bank) {
     requireId(id, 'Item id');
     requireId(section, 'Section');
     if (keys.has(id) || !Number.isSafeInteger(points) || points < 1 ||
-        !['single', 'multiple', 'text'].includes(kind) || typeof ignoreCase !== 'boolean') {
+        !['single', 'multiple', 'text', 'oralTranscript'].includes(kind) || typeof ignoreCase !== 'boolean') {
       throw new TypeError('Invalid item');
+    }
+    if (kind === 'oralTranscript') {
+      if (!speech?.hasTask(oralTaskId)) throw new TypeError('Missing oral transcript task');
+      keys.set(id, { kind, points, oralTaskId });
+      continue;
     }
     if (!Array.isArray(accepted) || accepted.length === 0) throw new TypeError('Missing answer key');
     if (kind === 'multiple') {
@@ -38,6 +49,9 @@ export function createGrading(bank) {
     const key = keys.get(id);
     if (!key) throw new RangeError('Unknown item');
     const { kind, points, accepted, ignoreCase } = key;
+    if (kind === 'oralTranscript' && response != null) {
+      return createOralGrade(id, points, speech.score(key.oralTaskId, response));
+    }
     const unanswered = response == null || (kind === 'text' && typeof response === 'string' &&
       normalize(response, ignoreCase) === '') || (kind === 'multiple' &&
       Array.isArray(response) && response.length === 0);

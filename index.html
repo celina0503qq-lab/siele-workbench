@@ -10356,7 +10356,9 @@ function renderShadow(){
   // 收集主题集合
   const cats = [...new Set(SHADOW_SENTENCES.map(s => s.cat))];
 
-  let h = `<div class="tb"><div><h2>跟读训练${renderModuleAccentToggle('shadow')}</h2><div class="d">听原句 → 跟读录音 → AI评分对比 · 需要麦克风权限</div></div></div>`;
+  const isLocalSpeech = window.__localEngines?.speech?.matchesSite('shadow:' + _shadowIdx,
+    SHADOW_SENTENCES[_shadowIdx]?.es);
+  let h = `<div class="tb"><div><h2>跟读训练${renderModuleAccentToggle('shadow')}</h2><div class="d">听原句 → 跟读录音 → ${isLocalSpeech ? '本地转录评分' : '评分反馈'} · 需要麦克风权限</div></div></div>`;
 
   // P2-2: 筛选器
   h += `<div class="sb" style="margin-bottom:8px">
@@ -10488,7 +10490,7 @@ function toggleRecord(){
 }
 
 function startRecord(btn){
-  /* v95.60: 跟读训练支持腾讯云识别——识别出文本后仍走 scoreShadow → calcScore，评分口径完全不变 */
+  /* ASR 交付转录；scoreShadow 路由到已配置的评分实现。 */
   var _srcNow = _shadowAsrSrcCur();
   if(_srcNow !== 'google' && window._wbAsrCloudOn && window._wbAsrCloudOn() && window._wbCloudAsrRun){
     return startRecordCloud(btn);
@@ -10507,9 +10509,12 @@ function startRecord(btn){
   btn.textContent = '⏹ 停止录音';
 
   var _recStartTs = Date.now();
+  const recordedIndex = _shadowIdx;
   _recognition.onresult = (event) => {
-    const result = event.results[0][0].transcript;
-    scoreShadow(result, (Date.now() - _recStartTs) / 1000);
+    if (_shadowIdx !== recordedIndex) return;
+    const alternative = event.results[0][0];
+    scoreShadow(alternative.transcript, (Date.now() - _recStartTs) / 1000,
+      { text: alternative.transcript, confidence: alternative.confidence });
   };
   _recognition.onerror = (event) => {
     _recording = false;
@@ -10539,6 +10544,7 @@ function startRecord(btn){
 /* v95.60: 跟读训练 · 腾讯云识别版本——录音 → _wbCloudAsrRun → scoreShadow（同评分引擎） */
 function startRecordCloud(btn){
   var _t0 = Date.now();
+  const recordedIndex = _shadowIdx;
   _recording = true;
   btn.className = 'rb rec';
   btn.textContent = '⏹ 停止录音（云识别）';
@@ -10554,9 +10560,10 @@ function startRecordCloud(btn){
       }
       btn.textContent = '☁️ 云识别中…';
       var _elapsed = Math.round((Date.now() - _t0) / 1000);
-      window._wbCloudAsrRun(blob, {}).then(function(text){
+      window._wbCloudAsrRun(blob, { transcriptEvidence: true }).then(function(transcript){
         btn.innerHTML = icf('microphone') + ' 开始录音';
-        var spoken = String(text || '').trim();
+        if (_shadowIdx !== recordedIndex) return;
+        var spoken = transcript.text.trim();
         if(spoken.length < 2){
           var _vol = window._wbAsrLastVol || {};
           alert(_vol.peak !== undefined && _vol.peak < 0.015
@@ -10564,7 +10571,7 @@ function startRecordCloud(btn){
             : '未识别到内容，请重试');
           return;
         }
-        scoreShadow(spoken, _elapsed);
+        scoreShadow(spoken, _elapsed, transcript);
       }).catch(function(e){
         btn.innerHTML = icf('microphone') + ' 开始录音';
         alert('云识别失败：' + String(e && e.message || e) + '\n可切回「🌐 在线」识别重试。');
@@ -10596,7 +10603,29 @@ function stopRecord(btn){
   btn.innerHTML = icf('microphone') + ' 开始录音';
 }
 
-function scoreShadow(recognized, elapsedSec){
+function scoreShadow(recognized, elapsedSec, transcript){
+  const speech = window.__localEngines?.speech;
+  if (speech) {
+    const reference = SHADOW_SENTENCES[_shadowIdx].es;
+    let grade;
+    try {
+      grade = speech.gradeSite('shadow:' + _shadowIdx, reference, transcript || { text: recognized });
+    } catch (error) {
+      console.warn('[shadow] 本地转录评分失败', error);
+      toast('本地转录评分暂不可用，请重试');
+      return;
+    }
+    if (grade) {
+      const result = document.getElementById('shadowRes');
+      const circle = document.getElementById('scoreCircle');
+      const text = document.getElementById('recogText');
+      const feedback = document.getElementById('shadowFeedback');
+      if (result && circle && text && feedback) speech.renderShadowTranscript({
+        result, circle, recognized: text, feedback, next: nextShadowSentence, retry: toggleRecord,
+      }, grade, recognized);
+      return grade;
+    }
+  }
   // v53: 升级 V2 引擎(音素归一化四维: 发音35/流利度25/完整性25/语法15), 与外刊跟读同源
   const v2 = calcScore(SHADOW_SENTENCES[_shadowIdx].es, recognized, elapsedSec || 0);
   const score = v2.total;
@@ -15279,7 +15308,11 @@ window._wbCloudAsrRun = async function(blob, opts){
       throw new Error(msg);
     }
   }
-  return texts.join(' ').replace(/\s+/g, ' ').trim();
+  var text = texts.join(' ').replace(/\s+/g, ' ').trim();
+  if (opts.transcriptEvidence) return {
+    text, duration: { ms: f32.length / 16, source: 'decoded-audio' }
+  };
+  return text;
 };
 window._wbAsrCloudRecordStart = async function(onStop, onTick, maxSec){
   try{
