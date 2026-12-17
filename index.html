@@ -4399,6 +4399,25 @@ window.__bundleStore=(function(){
         if(!logged && !window.__guestActive){ finish(false); return; }
         var key = window.__ORAL_KEYS[n];
         var entry = __oralStoreGet(key);
+        /* perf: CDN-first if manifest carries oral key (r41+); 6s cap then cloud fallback */
+        try{
+          var mf = window.__bundleManifest;
+          var me = mf && mf.bundles && mf.bundles[key];
+          if(me && me.url && typeof fetch==='function' && !(entry && entry.updatedAt && me.updatedAt && String(entry.updatedAt)===String(me.updatedAt) && window.__oralReady[n])){
+            var cdnP = fetch(me.url,{credentials:'omit'}).then(function(r){ if(!r.ok) throw new Error('cdn '+r.status); return r.text(); });
+            var capP = new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('cdn timeout')); },6000); });
+            Promise.race([cdnP,capP]).then(function(txt){
+              if(!txt) throw new Error('cdn empty');
+              var p; try{ p=JSON.parse(txt); }catch(e){ throw e; }
+              if(!window.__oralValidatePkg(p,n)) throw new Error('cdn validate');
+              var logged2 = !!(window._deleGetSessionToken && window._deleGetSessionToken());
+              __oralStoreSet(key, me.updatedAt||'', txt, !logged2);
+              window.__oralApplyPkg(p,n,'cdn'); finish(true);
+            }).catch(function(){ /* fall through to cloud path below via re-entry flag */ window.__oralCdnMiss=window.__oralCdnMiss||{}; if(!window.__oralCdnMiss[n]){ window.__oralCdnMiss[n]=1; window.__oralFetchOnce(n).then(finish); } else finish(false); });
+            return;
+          }
+          if(me && entry && entry.updatedAt && me.updatedAt && String(entry.updatedAt)===String(me.updatedAt) && window.__oralReady[n]){ finish(true); return; }
+        }catch(e){}
         var known = (entry && entry.updatedAt) || '';
         function takeData(dataStr, updatedAt, channel){
           var p; try{ p=JSON.parse(dataStr); }catch(e){ finish(false); return; }
@@ -4451,11 +4470,18 @@ window.__bundleStore=(function(){
   window.__oralEnsure = function(n){
     n = Number(n);
     if(!window.__ORAL_KEYS[n]) return Promise.resolve(false);
-    if(window.__oralReady[n] && window.__oralChecked[n]) return Promise.resolve(true);
     if(!window.__oralReady[n]) window.__oralPeekApply(n);
-    if(window.__oralReady[n] && window.__oralChecked[n]) return Promise.resolve(true);
+    if(window.__oralReady[n]){
+      /* perf 2026-12-17: cache-first — usable cache resolves now; version check runs in background */
+      if(!window.__oralChecked[n] && !window.__oralFetching[n]){
+        var bg=window.__oralFetchOnce(n).then(function(ok){ if(ok) window.__oralChecked[n]=true; return ok; });
+        window.__oralFetching[n]=bg;
+        bg.then(function(){ if(window.__oralFetching[n]===bg) delete window.__oralFetching[n]; });
+      }
+      return Promise.resolve(true);
+    }
     if(window.__oralFetching[n]) return window.__oralFetching[n];
-    var delays= [1000+Math.random()*400,3000+Math.random()*1000,8000+Math.random()*2000];
+    var delays= [400+Math.random()*200,1200+Math.random()*400,3000+Math.random()*800]; /* perf: shorter backoff */
     function attempt(idx){
       return window.__oralFetchOnce(n).then(function(ok){
         if(ok){ window.__oralChecked[n]=true; return true; }
@@ -5239,7 +5265,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.49-20261217083000';
+window.swVer = 'v101.50-20261217083642';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -24275,6 +24301,7 @@ window._deleCloudCall = function(action, params){
     if(action === 'push' || action === 'pull' || action === 'pushLearning' || action === 'pullLearning') return 0;
     if(action === 'getDataBundle' || action === 'getGuestBundle' || action === 'getDeleBundle'){
       var k = String((params && params.key) || '');
+      if(k.indexOf('oral_t') === 0) return 0; /* perf: user-entered SIELE special first */
       if(k === 'grammar' || k === 'grammar_quiz_map') return 1;
       if(k.slice(-2) === curLvl().toLowerCase()) return 1;
       return 2;
