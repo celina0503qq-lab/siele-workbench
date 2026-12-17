@@ -5368,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.77-20261217195434';
+window.swVer = 'v101.78-20261217195916';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33619,7 +33619,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.77-20261217195434"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.78-20261217195916"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -43907,6 +43907,18 @@ function iconSvg(key,size,inline){
 }
 /* ---- 1 图标替换：覆盖 v101.64 site-emoji 的 svg[data-se-icon]，底栏 #navBTab 除外 ---- */
 function applyIcons(){
+  /* v101.78 落地页下拉补齐：.ln-ddm 菜单此前用 icf() 老图标/系统 emoji，
+     未被 site-emoji 覆盖（她 19:58 截图「未登录页 emoji 怎么还是老版」）。
+     按 onclick 的 _wbLandingEnter('id') 对位换新版两版图标，风格键同源切换；
+     已换的由下方 svg[data-se-icon] 主循环按风格重贴。 */
+  document.querySelectorAll('#wbLanding .ln-ddm a').forEach(function(a){
+    if(a.querySelector('svg.ba-ic'))return;
+    var m=/_wbLandingEnter\('([a-z0-9]+)'\)/.exec(a.getAttribute('onclick')||'');
+    if(!m)return;
+    var html=iconSvg(m[1],24,true);if(!html)return;
+    var old=a.querySelector('svg.icn,img.icn,span.ln-emj');
+    if(old)old.outerHTML=html;else a.insertAdjacentHTML('afterbegin',html);
+  });
   document.querySelectorAll('svg[data-se-icon]').forEach(function(sv){
     if(sv.closest&&sv.closest('#navBTab'))return;
     if(sv.getAttribute('data-ba-style')===style())return;
