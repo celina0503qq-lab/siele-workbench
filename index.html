@@ -5300,7 +5300,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.65-20261217071835';
+window.swVer = 'v101.66-20261217073226';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41134,7 +41134,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 <script>
 /* Ánimo v101.64 模块：账户页竖屏导航 A 版五格分段条（用户 👍 已批，2026-12-17）
    来源：account-nav-fixed-preview-20261217（候选说明.md + test/probe.py 的 CSS_A / SHORT，
-   基线 v101.65-20261217071835，探针 PROBE PASS：竖屏 390 五按钮各 64px 全见、不可横滚、
+   基线 v101.66-20261217073226，探针 PROBE PASS：竖屏 390 五按钮各 64px 全见、不可横滚、
    点「隐私」选中正确；横屏 1440 左导航全称不变）。
    落码方式：把本文件全文粘进 index.html 一个新的 <script> 块，放在账户脚本块
    （window.openMyAccount 所在块，基线约 L40910–L41131）之后、</body> 之前即可；
@@ -41427,10 +41427,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 
   // 动态渲染跟随：只认相关子树新增节点，120ms 节流合并，不全站轮询
   var timer = null;
-  function schedule() {
-    if (timer) return;
-    timer = setTimeout(function () { timer = null; apply(); }, 120);
-  }
+  function schedule() { apply(); } /* v101.66 去闪：观察器微任务内同步换图，旧 emoji 不上屏 */
   function relevant(node) {
     if (!node) return false;
     if (node.nodeType === 3) {
@@ -41465,7 +41462,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 <script>
 /* Ánimo v101.64 模块：头像 C 版专四光晕 + 三变体哈希 + 站长 Ñ + 换头像（用户已定，2026-12-17）
    来源：avatar-zhuan4-preview-20261217（候选说明.md + test/probe.py 的 VARIANTS.C，
-   基线 v101.65-20261217071835）。用户定版：C 版专四光晕浓度；默认三变体
+   基线 v101.66-20261217073226）。用户定版：C 版专四光晕浓度；默认三变体
    （杏/粉/紫主导）按账号哈希随机；站长头像用 Ñ 品牌色（杏橙 + 青绿波浪）；允许用户换头像。
    落码方式：把本文件全文粘进 index.html 一个新的 <script> 块，放在靠后位置
    （状态贴纸脚本块之后、</body> 之前最佳；贴纸块约 L40806 起）。自包含 IIFE、幂等，
@@ -43305,7 +43302,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 </script>
 <!-- v101.65 batchA.js.txt -->
 <script>
-/* Ánimo batchA 前端修复模块（2026-12-17，基线 v101.65-20261217071835）
+/* Ánimo batchA 前端修复模块（2026-12-17，基线 v101.66-20261217073226）
    注入方式：全文粘进 index.html </body> 前一个新的 script 块（沿用 modules/*.js.txt 模式）。
    五件：1 图标两版切换（我的页按钮+localStorage，默认第二版粗描边贴纸，底栏不动）
          2 竖屏专四子菜单移到「备考」区 3 备忘录展开/收起/草稿修复
@@ -43463,7 +43460,9 @@ function injectCss(){
    'body[data-page="siele"] .so-console[data-tarea="5"] .note.note{background:rgba(255,255,255,.045)!important;border:1px solid rgba(216,203,234,.38)!important;border-radius:2px!important;box-shadow:none!important;color:#E8D9C2!important}',
    'body[data-page="siele"] #main .so-theme-list,body[data-page="siele"] #main .so-cat-list{display:flex!important;flex-wrap:wrap!important}',
    '.wb-memo:not(.ba-folded) .wm-ta{display:block!important}.wb-memo:not(.ba-folded) .wm-foot{display:flex!important}',
-   '.wb-memo.ba-folded .wm-ta,.wb-memo.ba-folded .wm-foot{display:none!important}'
+   '.wb-memo.ba-folded .wm-ta,.wb-memo.ba-folded .wm-foot{display:none!important}',
+   'svg[data-se-icon]:not(.ba-ic){opacity:0!important}',
+   '#navBTab svg[data-se-icon]{opacity:1!important}'
   ].join('\n');
   (document.head||document.documentElement).appendChild(st);
 }
@@ -43473,7 +43472,7 @@ function apply(){
   try{injectCss();applyIcons();ensureToggle();fixZhuan4();syncMemo();fixFilter();}catch(e){}
   busy=false;
 }
-function schedule(){if(timer)return;timer=setTimeout(function(){timer=null;apply();},120);}
+function schedule(){apply();} /* v101.66 去闪：同步替换，不等 120ms */
 function boot(){
   apply();[250,700,1500,3000,6000].forEach(function(ms){setTimeout(apply,ms);});
   if(window.MutationObserver&&document.body){
@@ -43487,6 +43486,67 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 
+</script>
+
+<!-- v101.66 t2-filter.js.txt -->
+<script>
+/* T2 场景分类：getT2Theme 此前全站未定义，listSieleOralCats 对 T2 恒空，
+   「按场景分类」整行不渲染（T1 有 cat 字段故正常）。按 title/place/overview
+   关键词归 8 类，顺序固定；分类行补计数与常显「全部」，T1 同口径收紧。 */
+(function(){
+'use strict';
+if(window.__t2ThemeV10166)return;window.__t2ThemeV10166=true;
+var RULES=[
+ ['文化与庆典',/feria|festival|carnaval|museo|teatro|concierto|música|musica|baile|celebración|celebracion|desfile|exposición|exposicion/],
+ ['运动与健康',/deporte|fútbol|futbol|gimnasio|correr|bicicleta|bicis|natación|natacion|yoga|hospital|médico|medico|consulta|salud/],
+ ['校园与工作',/aula|escuela|colegio|universidad|estudi|clase|oficina|trabajo|reunión|reunion|ordenador|biblioteca|profesor|alumno|colegas/],
+ ['购物与餐饮',/mercado|tienda|supermercado|restaurante|cafetería|cafeteria|comida|compr|escaparate|panadería|panaderia|desayuno|barbacoa/],
+ ['城市与交通',/calle|ciudad|autobús|autobus|tren|metro|aeropuerto|tráfico|trafico|coche|plaza|puente|edificio|cruce|direcciones|ruta|cartera/],
+ ['自然与户外',/parque|playa|montaña|montana|río|rio|lago|bosque|jardín|jardin|campo|naturaleza|pícnic|picnic|mapa|turistas|balcón|balcon/],
+ ['家庭与聚会',/familia|familiar|abuela|abuelo|niño|nino|niña|nina|bebé|bebe|cumpleaños|cumpleanos|fiesta|hogar|cocina|salón|salon|casa|cuento|cartas|peinado/]
+];
+window.getT2Theme=function(q){
+  if(!q)return '其他场景';
+  if(q.cat)return q.cat;
+  var t=[q.title,q.place,q.overview,q.background].join(' ').toLowerCase();
+  for(var i=0;i<RULES.length;i++)if(RULES[i][1].test(t))return RULES[i][0];
+  return '其他场景';
+};
+/* 分类行收紧：按钮补题数、常显全部（原行只在已选时才出全部，看着乱） */
+function tidy(){
+  document.querySelectorAll('#main .so-theme-list').forEach(function(row){
+    if(row.getAttribute('data-tidy66'))return;
+    var btns=row.querySelectorAll('button[onclick*="setSieleOralFilter"]');
+    if(!btns.length)return;
+    row.setAttribute('data-tidy66','1');
+    try{
+      var bank=(typeof getSieleOralBank==='function')?(getSieleOralBank()[_sieleOralTarea]||[]):[];
+      var counts={};
+      bank.forEach(function(q){var c=(typeof getSieleOralCatOf==='function')?getSieleOralCatOf(q):null;if(c)counts[c]=(counts[c]||0)+1;});
+      btns.forEach(function(b){
+        var m=(b.getAttribute('onclick')||'').match(/setSieleOralFilter\('([^']+)'\)/);
+        if(m&&counts[m[1]]&&b.textContent.indexOf('·')<0)b.textContent=m[1]+' · '+counts[m[1]];
+      });
+      var hasAll=Array.prototype.some.call(btns,function(b){return /setSieleOralFilter\(null\)/.test(b.getAttribute('onclick')||'');});
+      if(!hasAll&&bank.length){
+        var all=document.createElement('button');
+        all.className='so-topic';all.style.fontSize='11px';
+        all.setAttribute('onclick','setSieleOralFilter(null)');
+        all.textContent='全部 · '+bank.length;
+        var label=row.querySelector('span');
+        if(label&&label.nextSibling)row.insertBefore(all,label.nextSibling);else row.appendChild(all);
+      }
+    }catch(e){}
+  });
+}
+function boot(){
+  tidy();
+  if(window.MutationObserver&&document.body){
+    new MutationObserver(function(){tidy();}).observe(document.body,{childList:true,subtree:true});
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
 </script>
 </body>
 </html>

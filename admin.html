@@ -3159,6 +3159,13 @@ window.addEventListener('message',function(ev){
           // 公开排行榜参与设置（fnbatch-r22 配套）：必须登录，业务参数走 payload 键透传（函数侧 session＋learner 守卫）
           lResult = await callSieleAuth({action:'setLeaderboardOptIn', sessionToken: lToken,
             payload: (ev.data.params && ev.data.params.payload) || {}});
+        } else if(/^(community[A-Z]|weeklySnapshot)/.test(lAct)||lAct==='getBundleManifest'||lAct==='getDeleBundle'){
+          // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
+          // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
+          // 业务参数透传，sessionToken 由桥附带；权限/灰度/限额仍全在云函数侧执法。
+          var _bp = Object.assign({}, ev.data.params || {});
+          delete _bp.sessionToken;
+          lResult = await callSieleAuth(Object.assign({action:lAct, sessionToken:lToken}, _bp));
         } else {
           lResult = {ok:false, code:'UNKNOWN_BRIDGE_ACTION'};
         }
