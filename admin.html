@@ -1383,6 +1383,17 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="gateCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
   </div>
 
+  <div class="card" id="bundleSyncCard" style="margin-top:13px">
+    <h3><span class="ic">🪣</span>CDN 备桶（数据包同步到云桶）</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">把数据库现行 15 个数据包（语法 / 词汇 / 题库 / 专项 oral_t1–t5）同步到云桶 <b>bundles/</b>（登录版）与 <b>bundles/guest/</b>（游客剥字段版，专项剥范文 model），前端清单拿到签名 URL 后走 CDN 直下、不再经云函数内联整包。以后在后台改包保存时会自动同步，这里是全量手动补齐 / 修复用。管理员与站长都可点，操作留痕进安全审计。</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="button" id="bundleSyncBtn" onclick="bundleSyncRun()">🪣 一键备桶（15 包全量）</button>
+      <button class="btn ol" type="button" id="bundleManifestBtn" onclick="bundleManifestCheck()">核清单 URL</button>
+    </div>
+    <div class="hint" id="bundleSyncMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未执行。备桶后点「核清单 URL」，15 键都应有 URL（专项五键有 URL＝CDN 通道已通）。</div>
+    <div id="bundleSyncResult" style="margin-top:8px"></div>
+  </div>
+
   <div class="card" id="mediaSignCfgCard" style="margin-top:13px">
     <h3><span class="ic">🔏</span>媒体签名配置</h3>
     <fieldset id="mediaSignCfgFs" style="border:0;padding:0;margin:0;min-width:0">
@@ -6359,6 +6370,73 @@ async function gateCfgSave(){
     if(r && r.ok){ toast('数据包闸门配置已保存'); gateCfgLoad(); }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+
+/* ---------- CDN 备桶（siele-auth r41：adminSyncBundlesToStorage，admin 可触发） ---------- */
+function bundleSyncFmtSize(n){ n = Number(n) || 0; if(n >= 1048576) return (n/1048576).toFixed(2) + ' MB'; if(n >= 1024) return (n/1024).toFixed(1) + ' KB'; return n + ' B'; }
+function bundleSyncRenderRows(rows){
+  var html = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.5">'
+    + '<tr style="text-align:left;color:var(--soft)"><th style="padding:4px 6px">数据包</th><th style="padding:4px 6px">登录版</th><th style="padding:4px 6px">游客版</th><th style="padding:4px 6px">状态</th></tr>';
+  rows.forEach(function(r){
+    var login = r.login ? bundleSyncFmtSize(r.login.size) + ' · md5 ' + esc(String(r.login.md5 || '').slice(0,8)) : '—';
+    var guest = r.guest ? bundleSyncFmtSize(r.guest.size) + ((r.guest.stripFields && r.guest.stripFields.length) ? ' · 剥 ' + esc(r.guest.stripFields.join(',')) : ' · 未剥字段') : '—（游客不下发）';
+    var st = r.error ? '<span style="color:#c62828">✗ ' + esc(r.error) + '</span>' : '<span style="color:#2e7d32">✓ 已入桶</span>';
+    html += '<tr style="border-top:1px solid #F0E4D8"><td style="padding:4px 6px;font-weight:700">' + esc(r.key) + '</td><td style="padding:4px 6px">' + login + '</td><td style="padding:4px 6px">' + guest + '</td><td style="padding:4px 6px">' + st + '</td></tr>';
+  });
+  return html + '</table></div>';
+}
+async function bundleSyncRun(){
+  var btn = $('bundleSyncBtn'), meta = $('bundleSyncMeta'), box = $('bundleSyncResult');
+  if(btn.disabled) return;
+  if(!window.confirm('把数据库现行 15 个数据包全量同步到云桶？\n登录版与游客剥字段版都会覆盖云桶同名文件，内容以数据库现行包为准。')) return;
+  btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '备桶中…（15 包逐个上传，勿关页面）';
+  meta.textContent = '正在调用云函数 adminSyncBundlesToStorage…';
+  try{
+    var r = await callSieleAuth({ action:'adminSyncBundlesToStorage', sessionToken: aiuToken() });
+    if(r && r.ok && Array.isArray(r.results)){
+      var okN = r.results.filter(function(x){ return !x.error; }).length;
+      var oral = r.results.filter(function(x){ return /^oral_t[1-5]$/.test(x.key); });
+      var oralOk = oral.length === 5 && oral.every(function(x){ return !x.error && x.guest && x.guest.stripFields && x.guest.stripFields.indexOf('model') >= 0; });
+      meta.innerHTML = '备桶完成：<b>' + okN + ' / ' + r.results.length + '</b> 包入桶'
+        + (oralOk ? '；专项五包游客版已剥范文 model ✓' : '；<span style="color:#c62828">专项游客版剥字段未确认，请看下表</span>')
+        + '。再点「核清单 URL」确认前端能拿到 CDN 地址。';
+      box.innerHTML = bundleSyncRenderRows(r.results);
+      toast(okN === r.results.length ? '备桶完成 ' + okN + '/' + r.results.length : '备桶部分失败 ' + okN + '/' + r.results.length, okN === r.results.length ? '' : 'err');
+    } else {
+      meta.textContent = '备桶失败：' + ((r && r.code) || '未知') + '（函数须 r41 及以上，旧版无此 action）';
+      toast('备桶失败：' + ((r && r.code) || '未知'), 'err');
+    }
+  }catch(e){
+    meta.textContent = '备桶失败：' + (e.message || String(e));
+    toast('备桶失败：' + (e.message || String(e)), 'err');
+  }finally{ btn.disabled = false; btn.textContent = oldTxt; }
+}
+async function bundleManifestCheck(){
+  var btn = $('bundleManifestBtn'), meta = $('bundleSyncMeta'), box = $('bundleSyncResult');
+  if(btn.disabled) return;
+  btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '核清单中…';
+  try{
+    var r = await callSieleAuth({ action:'getBundleManifest', sessionToken: aiuToken() });
+    var bundles = (r && r.ok && r.manifest && r.manifest.bundles) || null;
+    if(bundles){
+      var keys = Object.keys(bundles);
+      var urlN = keys.filter(function(k){ return bundles[k] && bundles[k].url; }).length;
+      meta.innerHTML = '清单核查（登录档）：<b>' + urlN + ' / ' + keys.length + '</b> 键有 CDN URL'
+        + (urlN === keys.length ? '，CDN 通道已通 ✓' : '，缺 URL 的键先点「一键备桶」再核');
+      var html = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.5">'
+        + '<tr style="text-align:left;color:var(--soft)"><th style="padding:4px 6px">数据包</th><th style="padding:4px 6px">包大小</th><th style="padding:4px 6px">CDN URL</th></tr>';
+      keys.forEach(function(k){ var b = bundles[k] || {};
+        html += '<tr style="border-top:1px solid #F0E4D8"><td style="padding:4px 6px;font-weight:700">' + esc(k) + '</td><td style="padding:4px 6px">' + bundleSyncFmtSize(b.size) + '</td><td style="padding:4px 6px">' + (b.url ? '<span style="color:#2e7d32">✓ 有</span>' : '<span style="color:#c62828">✗ 为空（未备桶或签名失败）</span>') + '</td></tr>'; });
+      box.innerHTML = html + '</table></div>';
+    } else {
+      meta.textContent = '清单读取失败：' + ((r && r.code) || '未知');
+      toast('清单读取失败：' + ((r && r.code) || '未知'), 'err');
+    }
+  }catch(e){
+    meta.textContent = '清单读取失败：' + (e.message || String(e));
+    toast('清单读取失败：' + (e.message || String(e)), 'err');
+  }finally{ btn.disabled = false; btn.textContent = oldTxt; }
 }
 
 /* ---------- 媒体签名配置（siele-auth r25：get/setMediaSignConfig，入参键 config） ---------- */
