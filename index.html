@@ -5300,7 +5300,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.62-20261217132807';
+window.swVer = 'v101.63-20261217134159';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40904,6 +40904,229 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
   }
   schedule();setTimeout(schedule,800);setTimeout(schedule,2000);
+})();
+</script>
+
+<script>
+/* ---------- 我的账户（普通用户后台一期·只读，2026-12-17 她点选推荐落码） ----------
+   口径：中间亮度；名称「我的账户」；付费档按开通日周期、免费档按自然月重置；
+   改档位/调额度初期只 owner 可改（服务端二期落地，前端不提供改档入口）。
+   数据诚实：后端 getMyAccount/影子计量未建，已用额度不假造，显「计量开放后显示」。 */
+(function(){
+  'use strict';
+  var PLANS={
+    free:{label:'免费档',totalSec:600,reset:'natural'},
+    entry:{label:'入门',totalSec:7200,reset:'cycle'},
+    plus:{label:'进阶 Plus',totalSec:21600,reset:'cycle'},
+    pro:{label:'进阶 Pro',totalSec:36000,reset:'cycle'},
+    proplus:{label:'进阶 Pro+',totalSec:57600,reset:'cycle'}
+  };
+  function sess(){try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){return null;}}
+  function isAdmin(s){return !!(s&&(s.role==='owner'||s.role==='admin'));}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function planOf(s){
+    var k=String((s&&(s.plan||s.tier||s.membershipTier||s.memberTier))||'free').toLowerCase().replace(/[\s_-]/g,'');
+    if(k==='pro+'||k==='proplus')k='proplus';
+    if(k==='advanced'||k==='avanzado')k='pro';
+    return PLANS[k]?k:'free';
+  }
+  function fmtDur(sec){
+    sec=Math.max(0,Math.round(Number(sec)||0));
+    if(sec<3600)return Math.round(sec/60)+' 分钟';
+    var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);
+    if(m===60){h++;m=0;}
+    return h+' 小时'+(m?' '+m+' 分':'');
+  }
+  function resetText(s,key){
+    var end=s&&(s.periodEnd||s.planEnd||s.membershipEnd||s.resetAt);
+    if(end){var d=new Date(end);if(!isNaN(d))return (d.getMonth()+1)+' 月 '+d.getDate()+' 日重置';}
+    if(PLANS[key].reset==='natural'){
+      var n=new Date();var nx=new Date(n.getFullYear(),n.getMonth()+1,1);
+      return (nx.getMonth()+1)+' 月 1 日重置';
+    }
+    return '按开通日周期重置';
+  }
+  function usedSec(s){
+    var v=s&&(s.asrUsedSec!=null?s.asrUsedSec:(s.voiceUsedSec!=null?s.voiceUsedSec:s.quotaUsedSec));
+    return (v==null||isNaN(Number(v)))?null:Number(v);
+  }
+  function summary(s){
+    var key=planOf(s),p=PLANS[key],used=usedSec(s);
+    return {key:key,label:p.label,total:p.totalSec,used:used,
+      remain:used==null?null:Math.max(0,p.totalSec-used),reset:resetText(s,key)};
+  }
+  var CSS=[
+'#acctPage{position:fixed;inset:0;z-index:99980;overflow:auto;background:radial-gradient(640px 360px at 92% 0%,rgba(205,150,170,.085),transparent 65%),radial-gradient(560px 320px at 8% -4%,rgba(220,180,140,.085),transparent 65%),linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);color:#2B2118;font-family:inherit}',
+'#acctPage *{box-sizing:border-box}',
+'.ac-wrap{max-width:1280px;margin:0 auto;padding:26px 28px 110px}',
+'.ac-top{display:flex;align-items:center;gap:16px;margin-bottom:22px}',
+'.ac-back{white-space:nowrap;flex:none;border:1px solid #ECE5DC;background:#FEFBF8;border-radius:999px;padding:9px 18px;font-weight:800;color:#8A5A64;cursor:pointer;font-size:14px;font-family:inherit}',
+'.ac-top h1{font-size:26px;margin:0;font-weight:800}.ac-top .sub{color:#8A857D;font-size:13px;margin-top:3px;font-weight:600}',
+'.ac-layout{display:grid;grid-template-columns:230px 1fr;gap:34px;align-items:start}',
+'.ac-nav{display:flex;flex-direction:column;gap:4px;padding-top:6px}',
+'.ac-nav button{border:0;background:transparent;text-align:left;padding:13px 14px;border-radius:14px;font-size:15px;font-weight:700;color:#5A4A3E;cursor:pointer;font-family:inherit}',
+'.ac-nav button.on{background:linear-gradient(135deg,rgba(168,120,110,.13),rgba(150,130,170,.13));color:#8A5A64}',
+'.ac-nav button small{display:block;font-size:12px;color:#A08B84;font-weight:600;margin-top:2px}',
+'.ac-main{min-width:0}',
+'.ac-id{display:flex;align-items:center;gap:16px;padding:4px 2px 22px;border-bottom:1px solid #ECE5DC}',
+'.ac-ava{width:60px;height:60px;border-radius:50%;flex:none;display:grid;place-items:center;color:#5A4638;font-size:24px;font-weight:800;background:linear-gradient(135deg,#F3D9BE,#E8C9D4);border:2.5px solid #fff;box-shadow:0 8px 22px rgba(150,110,120,.16)}',
+'.ac-id .nm{font-size:20px;font-weight:800}.ac-id .meta{color:#8A857D;font-size:13px;font-weight:600;margin-top:3px}',
+'.ac-badge{margin-left:auto;text-align:right;flex:none}.ac-badge b{white-space:nowrap;display:inline-block;padding:6px 14px;border-radius:999px;color:#fff;font-size:13px;background:linear-gradient(135deg,#B98A76,#AA8FB4)}',
+'.ac-badge span{display:block;color:#8A857D;font-size:12px;font-weight:700;margin-top:6px}',
+'.ac-quota{margin:24px 0;padding:24px;border-radius:24px;border:1.5px solid transparent;background:linear-gradient(150deg,rgba(253,250,247,.94),rgba(252,247,249,.88) 55%,rgba(248,246,252,.84)) padding-box,linear-gradient(140deg,rgba(225,200,205,.55),rgba(232,216,224,.48) 52%,rgba(210,198,225,.55)) border-box;box-shadow:0 14px 34px rgba(175,150,155,.12),inset 0 1px 0 #fff}',
+'.ac-quota .lab{font-size:13px;font-weight:800;letter-spacing:.14em;color:#9A8CAE}',
+'.ac-quota .big{font-size:38px;font-weight:800;margin:8px 0 2px}.ac-quota .big small{font-size:15px;color:#8A857D;font-weight:700}',
+'.ac-bar{height:10px;border-radius:99px;background:#EFE6DE;overflow:hidden;margin:16px 0 10px}.ac-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#C09A7E,#B98E9C,#9E8FB8)}',
+'.ac-qmeta{display:flex;flex-wrap:wrap;gap:8px 26px;color:#6B5A4A;font-size:13.5px;font-weight:700}.ac-qmeta b{color:#2B2118}',
+'.ac-status{margin-top:16px;padding-top:14px;border-top:1px solid #ECE5DC;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13.5px;font-weight:700;color:#5F8A6D}',
+'.ac-status span:last-child{margin-left:auto;color:#A08B84;font-weight:600}',
+'.ac-actions{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px}',
+'.ac-btn{border:0;border-radius:999px;padding:13px 26px;font-size:15px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#B98A76,#AA8FB4);box-shadow:0 10px 22px rgba(165,125,135,.20);font-family:inherit}',
+'.ac-btn.ghost{background:#FEFBF8;color:#8A5A64;border:1px solid #ECE5DC;box-shadow:none}',
+'.ac-list{margin-top:18px}.ac-row{display:flex;align-items:center;gap:14px;padding:17px 2px;border-top:1px solid #ECE5DC;cursor:pointer}',
+'.ac-row .ic{width:22px;text-align:center;color:#8A5A64;font-size:18px;flex:none}',
+'.ac-row .t{font-size:15.5px;font-weight:700}.ac-row .d{font-size:12.5px;color:#A08B84;font-weight:600;margin-top:2px}',
+'.ac-row .v{margin-left:auto;color:#8A857D;font-size:13px;font-weight:700;white-space:nowrap}.ac-row .c{color:#C9C2B8;font-size:18px}.ac-row:not(:has(.v)) .c{margin-left:auto}',
+'.ac-note{color:#A08B84;font-size:12.5px;font-weight:600;line-height:1.7;margin-top:18px}',
+'.ac-sec-title{font-size:20px;font-weight:800;margin:4px 0 6px}.ac-sec-sub{color:#8A857D;font-size:13px;font-weight:600;line-height:1.7}',
+'@media(max-width:899px){.ac-wrap{padding:18px 20px 110px}.ac-layout{display:block}.ac-nav{flex-direction:row;overflow-x:auto;gap:8px;padding:0 0 16px;scrollbar-width:none}.ac-nav button{flex:none;padding:9px 16px;border:1px solid #E3D9D2;background:#FEFBF8;border-radius:999px;font-size:14px}.ac-nav button small{display:none}.ac-top h1{font-size:22px}.ac-quota{padding:20px}.ac-quota .big{font-size:29px}.ac-quota .big small{display:block;margin-top:4px;font-size:13px}.ac-badge span{display:none}.ac-status span:last-child{margin-left:0}}'
+  ].join('\n');
+  function ensureStyle(){
+    if(document.getElementById('acctStyle'))return;
+    var st=document.createElement('style');st.id='acctStyle';st.textContent=CSS;document.head.appendChild(st);
+  }
+  function rowHtml(sec,ic,t,d,v){
+    return '<div class="ac-row" data-ac-sec="'+sec+'" role="button" tabindex="0"><span class="ic">'+ic+'</span><div><div class="t">'+t+'</div><div class="d">'+d+'</div></div>'+(v?'<span class="v">'+v+'</span>':'')+'<span class="c">›</span></div>';
+  }
+  function overviewHtml(s,sum){
+    var role=s.role==='owner'?'站长':(s.role==='admin'?'管理员':'学习者');
+    var pct=sum.used==null?0:Math.min(100,Math.round(sum.used/sum.total*100));
+    var big=sum.remain==null?fmtDur(sum.total):('剩余 '+fmtDur(sum.remain));
+    var usedTxt=sum.used==null?'计量开放后显示':fmtDur(sum.used);
+    var now=new Date();
+    var upd=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    return '<section class="ac-id"><div class="ac-ava">'+esc(String(s.username||'?').charAt(0).toUpperCase())+'</div>'
+      +'<div><div class="nm">'+esc(s.username)+'</div><div class="meta">'+role+' · '+sum.reset+'</div></div>'
+      +'<div class="ac-badge"><b>'+sum.label+'</b><span>正常</span></div></section>'
+      +'<section class="ac-quota"><div class="lab">语音测评额度 · VOZ</div>'
+      +'<div class="big">'+big+' <small>/ 本周期 '+fmtDur(sum.total)+'</small></div>'
+      +'<div class="ac-bar"><i style="width:'+pct+'%"></i></div>'
+      +'<div class="ac-qmeta"><span>已用 <b>'+usedTxt+'</b></span><span>重置 <b>'+sum.reset+'</b></span><span>额度不结转</span></div>'
+      +'<div class="ac-status"><span>● 额度保护已开启</span><span>到限自动切免费识别，不超额扣费</span><span>更新于 '+upd+'</span></div></section>'
+      +'<div class="ac-actions"><button class="ac-btn" type="button" data-ac-act="member">管理会员</button>'
+      +'<button class="ac-btn ghost" type="button" data-ac-act="member">加量包 +3 小时</button></div>'
+      +'<section class="ac-list">'
+      +rowHtml('detail','◷','额度明细','每次测评的时长与结算状态','近 30 天')
+      +rowHtml('member','Á','会员中心','免费 / 入门 / Plus / Pro / Pro+ 对照','当前 '+sum.label)
+      +rowHtml('security','⚿','账号与安全','登录状态与退出登录','')
+      +rowHtml('privacy','⛉','隐私与数据','导出学习数据、删除本机数据','')
+      +'</section>'
+      +'<p class="ac-note">普通用户只看自己的档位与额度；用户列表、全站用量与管理员配置不在这里。管理员的「用户管理 / 后台」仍独立保留。</p>';
+  }
+  function sectionHtml(sec,s,sum){
+    if(sec==='detail')return '<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">近 30 天语音测评记录将在这里按日汇总，含每次时长与结算状态。</p>'
+      +'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">计量开放后显示</div><div class="d">影子计量对账完成前不展示估算数字，避免误导</div></div></div></section>'
+      +'<p class="ac-note">本周期总额 '+fmtDur(sum.total)+'，'+sum.reset+'，额度不结转。</p>';
+    if(sec==='member')return '<div class="ac-sec-title">会员中心</div><p class="ac-sec-sub">当前档位：'+sum.label+'。五档权益与价格在会员窗口对照，正式收款开通前不会扣费。</p>'
+      +'<div class="ac-actions" style="margin-top:20px"><button class="ac-btn" type="button" data-ac-act="member">查看五档权益</button></div>'
+      +'<section class="ac-list">'
+      +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">免费档</div><div class="d">语音测评每月 10 分钟 · 自然月重置</div></div></div>'
+      +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">入门 / Plus / Pro / Pro+</div><div class="d">语音测评每月 2 / 6 / 10 / 16 小时 · 按开通日周期重置</div></div></div></section>';
+    if(sec==='security'){
+      var role=s.role==='owner'?'站长':(s.role==='admin'?'管理员':'学习者');
+      return '<div class="ac-sec-title">账号与安全</div><p class="ac-sec-sub">账号 '+esc(s.username)+' · '+role+' · 已登录云端账号。</p>'
+      +'<section class="ac-list"><div class="ac-row" data-ac-act="logout" role="button" tabindex="0"><span class="ic">↩</span><div><div class="t">退出登录</div><div class="d">本机学习数据保留，重新登录后可继续</div></div><span class="c">›</span></div></section>'
+      +'<p class="ac-note">改档位与调额度初期只由站长操作，普通用户与管理员在此页均不可自助更改。</p>';
+    }
+    if(sec==='privacy')return '<div class="ac-sec-title">隐私与数据</div><p class="ac-sec-sub">学习数据仅用于提供本站学习服务；云同步开启后跨设备同步进度。</p>'
+      +'<section class="ac-list">'
+      +'<div class="ac-row" data-ac-act="export" role="button" tabindex="0"><span class="ic">⇩</span><div><div class="t">导出我的数据</div><div class="d">本机学习数据 JSON</div></div><span class="c">›</span></div>'
+      +'<div class="ac-row" data-ac-act="wipe" role="button" tabindex="0"><span class="ic">⌫</span><div><div class="t">删除本机学习数据</div><div class="d">只清本机，不删账号与云端</div></div><span class="c">›</span></div></section>';
+    return overviewHtml(s,sum);
+  }
+  window.openMyAccount=function(sec){
+    var s=sess();
+    if(!s){if(typeof window.showLoginOverlay==='function')window.showLoginOverlay();return;}
+    ensureStyle();
+    var sum=summary(s);
+    var page=document.getElementById('acctPage');
+    if(!page){page=document.createElement('div');page.id='acctPage';document.body.appendChild(page);}
+    var nav=[['overview','概览','档位与剩余额度'],['detail','额度明细','近 30 天记录'],['member','会员中心','五档权益对照'],['security','账号与安全','密码与登录'],['privacy','隐私与数据','导出与删除']];
+    page.innerHTML='<div class="ac-wrap"><div class="ac-top"><button class="ac-back" type="button">‹ 我的</button>'
+      +'<div><h1>我的账户</h1><div class="sub">Mi cuenta · 档位、语音测评额度与账号都在这里</div></div></div>'
+      +'<div class="ac-layout"><nav class="ac-nav">'
+      +nav.map(function(n){return '<button type="button" data-ac-nav="'+n[0]+'" class="'+((sec||'overview')===n[0]?'on':'')+'">'+n[1]+'<small>'+n[2]+'</small></button>';}).join('')
+      +'</nav><main class="ac-main" id="acMain">'+sectionHtml(sec||'overview',s,sum)+'</main></div></div>';
+    page.style.display='block';page.scrollTop=0;
+    page.querySelector('.ac-back').onclick=function(){page.style.display='none';};
+    page.querySelectorAll('[data-ac-nav]').forEach(function(b){
+      b.onclick=function(){window.openMyAccount(b.getAttribute('data-ac-nav'));};
+    });
+    page.querySelectorAll('[data-ac-sec]').forEach(function(r){
+      r.onclick=function(){window.openMyAccount(r.getAttribute('data-ac-sec'));};
+    });
+    page.querySelectorAll('[data-ac-act]').forEach(function(el){
+      el.onclick=async function(){
+        var act=el.getAttribute('data-ac-act');
+        if(act==='member'){if(typeof window.openMemberPay==='function')window.openMemberPay();}
+        else if(act==='logout'){page.style.display='none';if(typeof window.wbLogout==='function')window.wbLogout();}
+        else if(act==='export'){
+          try{
+            var data=(typeof ST!=='undefined')?ST:{};
+            var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+            var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='animo-my-data.json';a.click();
+            setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+            if(window.toast)toast('已导出我的数据 JSON','ok');
+          }catch(e){if(window.toast)toast('导出失败，请稍后再试','err');}
+        }
+        else if(act==='wipe'){
+          var ok=(typeof window._wbConfirm==='function')?await window._wbConfirm('删除本机学习数据？账号与云端数据不受影响。'):confirm('删除本机学习数据？');
+          if(ok){Object.keys(localStorage).filter(function(k){return /siele|swa_|dele/.test(k)&&k!=='swa_cloud_session_v1';}).forEach(function(k){localStorage.removeItem(k);});
+            if(window.toast)toast('本机学习数据已删除','ok');}
+        }
+      };
+    });
+  };
+  function entryHtml(s,sum){
+    if(!s)return '<span class="mi">Á</span><span><span class="mt">我的账户</span><span class="ms">登录后查看账户 · 免费体验</span></span><span class="mc">›</span>';
+    var quota=sum.remain==null?('语音测评 '+fmtDur(sum.total)+' / 周期'):('剩余 '+fmtDur(sum.remain));
+    return '<span class="mi">Á</span><span><span class="mt">我的账户 · '+sum.label+'</span><span class="ms">'+quota+' · '+sum.reset+'</span></span><span class="mc">›</span>';
+  }
+  function apply(){
+    var s=sess(),sum=s?summary(s):null,admin=isAdmin(s);
+    document.querySelectorAll('.mp-member-row:not(.st-row),.mpd-member').forEach(function(row){
+      var html=entryHtml(s,sum);
+      if(row.dataset.acctHtml!==html){row.innerHTML=html;row.dataset.acctHtml=html;}
+      if(!row.dataset.acctBound){
+        row.dataset.acctBound='1';
+        row.addEventListener('click',function(e){
+          e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+          if(window.__mpDropClose)window.__mpDropClose();
+          window.openMyAccount('overview');
+        },true);
+      }
+    });
+    /* 普通用户/游客不进老后台：隐藏后台管理与用户管理行（管理员保留独立入口） */
+    if(!admin){
+      document.querySelectorAll('.mp .mp-list .row,.mp-sub .mp-list .row').forEach(function(r){
+        var act=r.getAttribute('data-act');
+        var label=[].filter.call(r.childNodes,function(n){return n.nodeType===3;}).map(function(n){return n.textContent.trim();}).join('');
+        if(act==='admin'||act==='users'||label==='后台管理'||label==='用户管理')r.style.display='none';
+      });
+    }
+  }
+  document.addEventListener('click',function(e){
+    var el=e.target&&e.target.closest?e.target.closest('[data-act="admin"],[data-act="users"]'):null;
+    if(el&&!isAdmin(sess())){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      window.openMyAccount('overview');
+    }
+  },true);
+  var timer=null;
+  function schedule(){if(timer)return;timer=setTimeout(function(){timer=null;try{apply();}catch(e){}},80);}
+  if('MutationObserver' in window)new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+  schedule();setTimeout(schedule,800);setTimeout(schedule,2000);
+  setInterval(function(){try{apply();}catch(e){}},1500);
 })();
 </script>
 
