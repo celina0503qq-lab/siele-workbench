@@ -5368,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.78-20261217195916';
+window.swVer = 'v101.79-20261217200639';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -31003,6 +31003,22 @@ function openAdminPanel(targetPage){
     };
     frame.onload=function(){try{goto();}catch(e){}};
     try{if(frame.contentDocument&&frame.contentDocument.readyState==='complete')goto();}catch(e){}
+    /* v101.79 P1 用户管理误落意见箱：目标页只调一次 goto，iframe 未就绪/旧 onload
+       竞态下会停在上次的意见箱页。加世代守卫重试：直到 pg-目标页 .on 才停，
+       新目标递增世代使旧重试让位（reg 守卫同构推广）。 */
+    var _gen=(window.__adminTargetGen=(window.__adminTargetGen||0)+1);
+    var _tries=0;
+    var _iv=setInterval(function(){
+      if(window.__adminTargetGen!==_gen){clearInterval(_iv);return;}
+      _tries++;
+      try{
+        var d=frame.contentDocument;
+        var sec=d&&d.getElementById('pg-'+targetPage);
+        if(sec&&sec.classList.contains('on')){clearInterval(_iv);return;}
+        goto();
+      }catch(e){}
+      if(_tries>30)clearInterval(_iv);
+    },200);
   }
 }
 /* v95.81: 暴露到 window（IIFE 私有作用域，跨作用域调用必须先挂载——铁律 3） */
@@ -33619,7 +33635,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.78-20261217195916"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.79-20261217200639"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -39594,7 +39610,7 @@ setInterval(function(){
     if(label==='清理缓存'){const v=r.querySelector('.v'); let bytes=0; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); bytes+=(k.length+(localStorage.getItem(k)||'').length)*2;}
       if(v)v.textContent=Math.round(bytes/1024)+'K'; r.dataset.bytes=bytes;}
     if(label==='后台管理'&&role==='guest')r.style.display='none';
-    if(label==='用户管理'&&role!=='admin')r.style.display='none';
+    if(label==='用户管理'&&role!=='admin'&&role!=='owner')r.style.display='none';
     if(label==='退出登录'&&role==='guest')r.style.display='none';
   });
   mp.querySelector('.mp-banner').dataset.act='banner';
