@@ -68,7 +68,7 @@
   function newCrid(){ return 'fb-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
 
   /* ---------------- 汇总状态（卡头/我的意见/入口角标共用） ---------------- */
-  var summary = { threads: [], totalUnseen: 0, adminUnseen: 0, loaded: false };
+  var summary = { threads: [], totalUnseen: 0, adminUnseen: 0, adminPending: 0, adminTotal: 0, loaded: false };
   function isAdminSes(){ var s = session(); return !!(s && (s.role === 'admin' || s.role === 'owner')); }
   /* v101.75 信箱小红点双向：普通用户＝管理员新回复未读（totalUnseen）；
      管理员/站长＝新投稿与用户追问未读（adminListFeedback.unreadCount）。
@@ -78,15 +78,15 @@
     if(_fbSumBusy && Date.now() - _fbSumAt < 4000) return Promise.resolve();
     _fbSumBusy = true; _fbSumAt = Date.now();
     var tokens = loadThreads().map(function(x){ return x.token; });
-    if(!tokens.length && !loggedIn()){ _fbSumBusy = false; summary = { threads: [], totalUnseen: 0, adminUnseen: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
+    if(!tokens.length && !loggedIn()){ _fbSumBusy = false; summary = { threads: [], totalUnseen: 0, adminUnseen: 0, adminPending: 0, adminTotal: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
     var jobs = [call('checkFeedbackReplies', { tokens: tokens })];
     if(isAdminSes()) jobs.push(call('adminListFeedback', { page: 1, pageSize: 1 }));
     return Promise.all(jobs).then(function(rs){
       _fbSumBusy = false;
       var r = rs[0], ra = rs[1];
       if(r && r.ok){ summary.threads = r.threads || []; summary.totalUnseen = r.totalUnseen || 0; }
-      if(ra && ra.ok){ summary.adminUnseen = ra.unreadCount || 0; }
-      else if(!isAdminSes()){ summary.adminUnseen = 0; }
+      if(ra && ra.ok){ summary.adminUnseen = ra.unreadCount || 0; summary.adminPending = ra.pendingCount || 0; summary.adminTotal = ra.allTotal || 0; }
+      else if(!isAdminSes()){ summary.adminUnseen = 0; summary.adminPending = 0; summary.adminTotal = 0; }
       summary.loaded = true;
       renderSummary();
     });
@@ -96,10 +96,23 @@
     var n = unseenTotal(), cnt = summary.threads.length;
     var sub = document.getElementById('fbxCardSub');
     if(sub){
-      sub.innerHTML = 'Tu opinión · ' + ((summary.totalUnseen || 0) > 0
-        ? '<span class="fbx-new">' + summary.totalUnseen + ' 条新回复</span>，点开看看'
-        : (cnt > 0 ? '已投 ' + cnt + ' 帖，随时追问' : '有建议或问题，写给我们'));
+      if(isAdminSes()){
+        sub.innerHTML = '管理员模式 · 未读 ' + (summary.adminUnseen || 0) +
+          ' · <span class="fbx-new">待回复 ' + (summary.adminPending || 0) + '</span>，点开在线回复';
+      } else {
+        sub.innerHTML = 'Tu opinión · ' + ((summary.totalUnseen || 0) > 0
+          ? '<span class="fbx-new">' + summary.totalUnseen + ' 条新回复</span>，点开看看'
+          : (cnt > 0 ? '已投 ' + cnt + ' 帖，随时追问' : '有建议或问题，写给我们'));
+      }
     }
+    var admCard = document.getElementById('fbxCardAdmin');
+    var formCard = document.getElementById('fbxCardForm');
+    if(admCard) admCard.style.display = isAdminSes() ? '' : 'none';
+    if(formCard) formCard.style.display = isAdminSes() ? 'none' : '';
+    var admCardCounts = document.getElementById('fbxCardAdminCounts');
+    if(admCardCounts) admCardCounts.textContent =
+      '未读 ' + (summary.adminUnseen || 0) + ' · 待回复 ' + (summary.adminPending || 0) +
+      ' · 共 ' + (summary.adminTotal || 0) + ' 帖';
     var mine = document.getElementById('fbxMineRow');
     if(mine){
       if(cnt > 0){
@@ -239,14 +252,21 @@
   document.getElementById('fbxClose').addEventListener('click', closeModal);
   overlay.addEventListener('click', function(ev){ if(ev.target === overlay) closeModal(); });
   function closeModal(){ overlay.classList.remove('on'); refreshSummary(); }
-  function setHead(t, s){ mTitle.textContent = t; mSub.textContent = s; }
+  function setHead(t, s, wide){ mTitle.textContent = t; mSub.textContent = s;
+    var modal = overlay.querySelector('.fbx-modal');
+    if(modal) modal.classList.toggle('fbx-wide', !!wide); }
 
-  function showForm(){
-    setHead('意见与建议', 'Tu opinión nos importa · 每条都会看');
-    mBody.innerHTML = formHTML('fbxM') +
+  function showForm(forceTest){
+    if(isAdminSes() && !forceTest){ showAdminInbox(); return; }
+    setHead('意见与建议', isAdminSes() ? '测试投稿 · 投稿后回意见箱回复' : 'Tu opinión nos importa · 每条都会看');
+    mBody.innerHTML =
+      (isAdminSes() ? '<div class="fbx-linkrow" id="fbxBackAdmin" style="margin:0 0 11px">← 返回管理员意见箱</div>' : '') +
+      formHTML('fbxM') +
       '<div class="fbx-linkrow" id="fbxGoMine">📁 我的意见（查看回复 / 追问）→</div>' +
       '<div class="fbx-linkrow" id="fbxGoCode">🔑 有查询码？凭码找回 →</div>';
     wireForm('fbxM', showSuccess);
+    var backAdm = document.getElementById('fbxBackAdmin');
+    if(backAdm) backAdm.addEventListener('click', showAdminInbox);
     document.getElementById('fbxGoMine').addEventListener('click', showMine);
     document.getElementById('fbxGoCode').addEventListener('click', showCodeFind);
     overlay.classList.add('on');
@@ -268,7 +288,7 @@
       else done();
     });
     document.getElementById('fbxOkMine').addEventListener('click', showMine);
-    document.getElementById('fbxOkAgain').addEventListener('click', showForm);
+    document.getElementById('fbxOkAgain').addEventListener('click', function(){ showForm(isAdminSes()); });
   }
   function showMine(){
     setHead('我的意见', 'Mis mensajes · 一帖一线程');
@@ -279,7 +299,7 @@
         '<button class="fbx-submit" id="fbxMineWrite">写一条意见</button>';
       overlay.classList.add('on');
       document.getElementById('fbxMineCode').addEventListener('click', showCodeFind);
-      document.getElementById('fbxMineWrite').addEventListener('click', showForm);
+      document.getElementById('fbxMineWrite').addEventListener('click', function(){ showForm(isAdminSes()); });
       return;
     }
     var rows = summary.threads.map(function(t){
@@ -370,14 +390,215 @@
       fin.addEventListener('keydown', function(ev){ if(ev.key === 'Enter') send(); });
     });
   }
-  /* 页脚直达链/顶栏信箱钮入口：有未读回复时直达「我的意见」线程列表，否则开投稿表单 */
-  window._fbxOpen = function(){
-    /* 管理员有新投稿/追问未读：横栏邮箱直达后台意见箱；其余照旧 */
-    if(isAdminSes() && (summary.adminUnseen || 0) > 0 && typeof window.openAdminPanel === 'function'){
-      window.openAdminPanel('feedback');
-      setTimeout(refreshSummary, 1500);
+
+  /* ---------------- 管理员意见箱（v101.84 混合案） ----------------
+     结合 A/B 优点：点信箱不跳页，弹层内先在线回复（待回复优先）；
+     顶部「进入后台意见箱」直达完整后台（筛选/分页/删除全功能）；
+     投稿表单对管理员折叠为底部「测试投稿」小链接，不再给自己提意见。
+     动作走同一桥：adminListFeedback/adminGetFeedbackThread/
+     adminReplyFeedback/adminMarkFeedbackRead/adminDeleteFeedback
+     （桥白名单在 admin.html 同批补齐，权限仍全在云函数侧执法）。 */
+  var admState = { onlyPending: false, expandedId: '', notice: '',
+                   counts: { unread: 0, pending: 0, total: 0 }, items: [] };
+  function isOwnerSes(){ var s = session(); return !!(s && s.role === 'owner'); }
+  function admAuthor(it){
+    if(it.displayName) return esc(it.displayName);
+    if(it.authorKind === 'guest') return '匿名访客';
+    if(it.authorKind === 'user_anon') return '匿名用户';
+    return '—';
+  }
+  function admCountsText(){
+    return '未读 ' + admState.counts.unread + ' · 待回复 ' + admState.counts.pending +
+           ' · 共 ' + admState.counts.total + ' 帖';
+  }
+  function showAdminInbox(){
+    if(!isAdminSes()){ showForm(); return; }
+    setHead('意见箱 · 管理员', '在线回复 · 完整管理进后台', true);
+    mBody.innerHTML =
+      '<div class="fbx-admbar"><div class="fbx-admbar-t"><b>管理员模式</b>' +
+      '<small id="fbxAdmCounts">正在加载…</small></div>' +
+      '<button type="button" class="fbx-adm-backend" data-adm-act="backend">进入后台意见箱 →</button></div>' +
+      '<div class="fbx-admtools"><div class="fbx-chips">' +
+      '<button type="button" class="fbx-chip' + (!admState.onlyPending ? ' on' : '') + '" data-adm-act="filter-all">全部</button>' +
+      '<button type="button" class="fbx-chip' + (admState.onlyPending ? ' on' : '') + '" data-adm-act="filter-pending">只看待回复</button></div>' +
+      '<button type="button" class="fbx-chip" data-adm-act="refresh">刷新</button></div>' +
+      '<div id="fbxAdmNotice"></div>' +
+      '<div id="fbxAdmList"><div class="fbx-empty">正在加载意见…</div></div>' +
+      '<div class="fbx-hint">随手回复在这里就能发；分类筛选、分页、批量处理等完整管理进后台意见箱。</div>' +
+      '<div class="fbx-linkrow" data-adm-act="test-form">✍️ 我也要提意见（测试投稿）→</div>' +
+      '<div class="fbx-linkrow" data-adm-act="mine">📁 我的意见（查看回复 / 追问）→</div>';
+    overlay.classList.add('on');
+    if(!mBody.dataset.admWired){
+      mBody.dataset.admWired = '1';
+      mBody.addEventListener('click', admClick);
+    }
+    loadAdminInbox(admState.expandedId);
+  }
+  function admItemHTML(it){
+    var pending = it.threadState === 'pending_reply';
+    return '<div class="fbx-admitem" data-adm-id="' + esc(it._id) + '">' +
+      '<div class="fbx-admitem-h">' +
+        (it.status === 'unread' ? '<span class="fbx-admdot" title="未读"></span>' : '') +
+        '<span class="fbx-tag">' + esc(catName(it.category)) + '</span>' +
+        '<span>' + admAuthor(it) + '</span><span>' + esc(fmtT(it.createdAt)) + '</span>' +
+        (pending ? '<span class="fbx-tag fbx-tag-amber">待回复</span>'
+                 : '<span class="fbx-tag fbx-tag-green">已回复</span>') +
+        '<span class="fbx-admrounds">共 ' + Number(it.msgCount || 0) + ' 轮</span></div>' +
+      '<div class="fbx-admitem-b">' + esc(it.body || '') + '</div>' +
+      (it.contact ? '<div class="fbx-admcontact">联系方式：' + esc(it.contact) + '</div>' : '') +
+      '<div class="fbx-admitem-f">' +
+        '<button type="button" class="fbx-admbtn pri" data-adm-act="expand">' +
+          (admState.expandedId === it._id ? '收起线程' : '回复 / 查看线程') + '</button>' +
+        (it.status === 'unread'
+          ? '<button type="button" class="fbx-admbtn" data-adm-act="mark">标已读</button>' : '') +
+        (isOwnerSes()
+          ? '<button type="button" class="fbx-admbtn danger" data-adm-act="del">删除整帖</button>' : '') +
+      '</div><div class="fbx-admslot"></div></div>';
+  }
+  function loadAdminInbox(keepId){
+    var list = document.getElementById('fbxAdmList');
+    if(!list) return;
+    var payload = { page: 1, pageSize: 30 };
+    if(admState.onlyPending) payload.onlyPending = true;
+    call('adminListFeedback', payload).then(function(r){
+      var list2 = document.getElementById('fbxAdmList');
+      if(!list2) return;
+      if(!r || !r.ok){
+        list2.innerHTML = '<div class="fbx-err on">意见加载失败（' + esc((r && r.code) || '网络错误') +
+          '）。可以点上方「进入后台意见箱」处理，或稍后刷新。</div>';
+        return;
+      }
+      admState.counts = { unread: r.unreadCount || 0, pending: r.pendingCount || 0, total: r.allTotal || 0 };
+      admState.items = r.items || [];
+      summary.adminUnseen = admState.counts.unread;
+      summary.adminPending = admState.counts.pending;
+      summary.adminTotal = admState.counts.total;
+      renderBadges(unseenTotal());
+      var c = document.getElementById('fbxAdmCounts');
+      if(c) c.textContent = admCountsText();
+      var notice = document.getElementById('fbxAdmNotice');
+      if(notice) notice.innerHTML = admState.notice
+        ? '<div class="fbx-admnotice">' + esc(admState.notice) + '</div>' : '';
+      admState.notice = '';
+      if(!admState.items.length){
+        list2.innerHTML = '<div class="fbx-empty">' +
+          (admState.onlyPending ? '没有待回复的意见，都处理完了。' : '意见箱暂时是空的。') + '</div>';
+        admState.expandedId = '';
+        return;
+      }
+      list2.innerHTML = admState.items.map(admItemHTML).join('');
+      if(keepId && admState.items.some(function(x){ return x._id === keepId; })){
+        admState.expandedId = keepId;
+        expandAdminThread(keepId, true);
+      } else {
+        admState.expandedId = '';
+      }
+    });
+  }
+  function expandAdminThread(id, force){
+    var holder = mBody.querySelector('[data-adm-id="' + id + '"]');
+    if(!holder) return;
+    var slot = holder.querySelector('.fbx-admslot');
+    if(!slot) return;
+    if(!force && admState.expandedId === id && slot.innerHTML){
+      slot.innerHTML = '';
+      admState.expandedId = '';
+      var b0 = holder.querySelector('[data-adm-act="expand"]');
+      if(b0) b0.textContent = '回复 / 查看线程';
       return;
     }
+    admState.expandedId = id;
+    var b1 = holder.querySelector('[data-adm-act="expand"]');
+    if(b1) b1.textContent = '收起线程';
+    slot.innerHTML = '<div class="fbx-empty">正在加载对话…</div>';
+    call('adminGetFeedbackThread', { id: id }).then(function(r){
+      var holder2 = mBody.querySelector('[data-adm-id="' + id + '"]');
+      var slot2 = holder2 && holder2.querySelector('.fbx-admslot');
+      if(!slot2 || admState.expandedId !== id) return;
+      if(!r || !r.ok){
+        slot2.innerHTML = '<div class="fbx-err on">' + esc(errText(r)) + '</div>';
+        return;
+      }
+      var msgs = '';
+      (r.messages || []).forEach(function(m){
+        if(m.from === 'admin') msgs += '<div class="fbx-msg adm"><div class="fbx-who">管理员</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
+        else msgs += '<div class="fbx-msg me"><div class="fbx-who">投稿人</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
+      });
+      if(!msgs) msgs = '<div class="fbx-empty">还没有回复，在下面写第一条。</div>';
+      slot2.innerHTML =
+        '<div class="fbx-admthread">' + msgs + '</div>' +
+        '<div class="fbx-flabel">在线回复 · RESPONDER（署名「管理员」）</div>' +
+        '<textarea class="fbx-ta fbx-admreply" rows="3" maxlength="1000" placeholder="写回复…"></textarea>' +
+        '<div class="fbx-err fbx-admerr"></div>' +
+        '<div class="fbx-admitem-f"><button type="button" class="fbx-admbtn pri" data-adm-act="send">发送回复</button>' +
+        '<button type="button" class="fbx-admbtn" data-adm-act="collapse">收起</button></div>';
+      var box = slot2.querySelector('.fbx-admthread');
+      if(box) box.scrollTop = box.scrollHeight;
+      refreshSummary();
+    });
+  }
+  function admClick(ev){
+    var btn = ev.target.closest ? ev.target.closest('[data-adm-act]') : null;
+    if(!btn || !mBody.contains(btn)) return;
+    var act = btn.getAttribute('data-adm-act');
+    var holder = btn.closest ? btn.closest('[data-adm-id]') : null;
+    var id = holder ? holder.getAttribute('data-adm-id') : '';
+    if(act === 'backend'){
+      overlay.classList.remove('on');
+      if(typeof window.openAdminPanel === 'function'){
+        window.openAdminPanel('feedback');
+        setTimeout(refreshSummary, 1500);
+      } else {
+        showAdminInbox();
+        admState.notice = '后台入口还没就绪，稍后再试。';
+      }
+    }
+    else if(act === 'filter-all'){ admState.onlyPending = false; showAdminInbox(); }
+    else if(act === 'filter-pending'){ admState.onlyPending = true; showAdminInbox(); }
+    else if(act === 'refresh'){ loadAdminInbox(admState.expandedId); }
+    else if(act === 'test-form'){ showForm(true); }
+    else if(act === 'mine'){ showMine(); }
+    else if(act === 'expand' && id){ expandAdminThread(id, false); }
+    else if(act === 'collapse' && id){ expandAdminThread(id, false); }
+    else if(act === 'mark' && id){
+      btn.disabled = true;
+      call('adminMarkFeedbackRead', { ids: [id] }).then(function(r){
+        if(r && r.ok){ admState.notice = '已标为已读。'; loadAdminInbox(''); refreshSummary(); }
+        else { btn.disabled = false; admState.notice = '标已读失败，再试一次。'; loadAdminInbox(admState.expandedId); }
+      });
+    }
+    else if(act === 'del' && id){
+      if(!window.confirm('删除整帖后不可恢复（帖子和全部对话一起删），确认删除？')) return;
+      btn.disabled = true;
+      call('adminDeleteFeedback', { id: id }).then(function(r){
+        if(r && r.ok){ admState.notice = '整帖已删除。'; admState.expandedId = ''; loadAdminInbox(''); refreshSummary(); }
+        else { btn.disabled = false; admState.notice = '删除失败，再试一次。'; loadAdminInbox(admState.expandedId); }
+      });
+    }
+    else if(act === 'send' && id && holder){
+      var ta = holder.querySelector('.fbx-admreply');
+      var err = holder.querySelector('.fbx-admerr');
+      if(!ta) return;
+      var text = ta.value.trim();
+      if(!text){ if(err){ err.textContent = ERR_MSG.FEEDBACK_EMPTY; err.classList.add('on'); } return; }
+      btn.disabled = true; btn.textContent = '发送中…';
+      call('adminReplyFeedback', { id: id, body: text, clientRequestId: 'adm-' + newCrid() }).then(function(r){
+        if(r && r.ok){
+          admState.notice = '回复已发送。';
+          loadAdminInbox(id);
+          refreshSummary();
+        } else {
+          btn.disabled = false; btn.textContent = '发送回复';
+          if(err){ err.textContent = errText(r); err.classList.add('on'); }
+        }
+      });
+    }
+  }
+
+  /* 页脚直达链/顶栏信箱钮入口：管理员进混合意见箱（在线回复+直达后台）；
+     普通用户有未读回复时直达「我的意见」，否则开投稿表单 */
+  window._fbxOpen = function(){
+    if(isAdminSes()){ showAdminInbox(); return; }
     if((summary.totalUnseen || 0) > 0) showMine();
     else showForm();
   };
@@ -399,6 +620,13 @@
       '<span class="fbx-card-arw">▾</span></div>' +
       '<div class="fbx-card-b">' +
         '<div class="fbx-mine" id="fbxMineRow" style="display:none"></div>' +
+        '<div id="fbxCardAdmin" style="display:none">' +
+          '<div class="fbx-admbar"><div class="fbx-admbar-t"><b>管理员模式</b>' +
+          '<small id="fbxCardAdminCounts">正在加载…</small></div>' +
+          '<button type="button" class="fbx-adm-backend" id="fbxCardAdminBackend">进入后台意见箱 →</button></div>' +
+          '<button type="button" class="fbx-submit" id="fbxCardAdminReply">在线回复意见</button>' +
+          '<div class="fbx-linkrow" id="fbxCardAdminTest">✍️ 我也要提意见（测试投稿）→</div>' +
+        '</div>' +
         '<div id="fbxCardForm">' + formHTML('fbxC') + '</div>' +
       '</div>';
   }
@@ -411,9 +639,20 @@
     grid.insertAdjacentElement('afterend', card);
     card.querySelector('.fbx-card-h').addEventListener('click', function(){ card.classList.toggle('open'); });
     var badge = document.getElementById('fbxCardBadge');
-    if(badge) badge.addEventListener('click', function(ev){ ev.stopPropagation(); showMine(); });
+    if(badge) badge.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      if(isAdminSes()) showAdminInbox(); else showMine();
+    });
     var mine = document.getElementById('fbxMineRow');
     if(mine) mine.addEventListener('click', showMine);
+    var admReply = document.getElementById('fbxCardAdminReply');
+    if(admReply) admReply.addEventListener('click', function(){ if(isAdminSes()) showAdminInbox(); });
+    var admBackend = document.getElementById('fbxCardAdminBackend');
+    if(admBackend) admBackend.addEventListener('click', function(){
+      if(isAdminSes() && typeof window.openAdminPanel === 'function') window.openAdminPanel('feedback');
+    });
+    var admTest = document.getElementById('fbxCardAdminTest');
+    if(admTest) admTest.addEventListener('click', function(){ if(isAdminSes()) showForm(true); });
     wireForm('fbxC', showSuccess);
     renderSummary();
   }
@@ -449,7 +688,8 @@
   /* ---------------- 截图/外部控制钩子 ---------------- */
   window.__fbx = {
     card: function(open){ var c = document.getElementById('fbxCard'); if(c){ c.classList.toggle('open', !!open); c.scrollIntoView({ block: 'center' }); } },
-    modal: function(){ showForm(); },
+    modal: function(){ if(isAdminSes()) showAdminInbox(); else showForm(); },
+    admin: function(){ showAdminInbox(); },
     success: function(){ showSuccess({ queryCode: 'K7QX-29MD' }); },
     mine: function(){ showMine(); },
     thread: function(id){
