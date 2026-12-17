@@ -5239,7 +5239,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.48-20261217020230';
+window.swVer = 'v101.49-20261217083000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -5503,6 +5503,8 @@ const STORE_BACKUP_KEY = 'dele_siele_wb_v3_bak';
 /* 游客状态隔离（案 A）：游客用独立本地桶，账号桶零改动；save/saveBackup 按当前桶路由。
    _stBucket 只在内存中，进/出游客经 _stEnterGuestBucket/_stExitGuestBucket 同步切换，无异步间隙。 */
 const GUEST_STORE_KEY = 'dele_siele_wb_v3_guest';
+/* v101.49 P0-1 计数权威表（2026-12-17 她点头）：全站分母唯一来源，云包 meta 读不到时用此兜底。语法为基础包103+新增8合并实显111，待裁不藏内容。 */
+window.__COUNTS = {vocab:5523, vocabByLvl:{A1:608,A2:1315,B1:1980,B2:1620}, quiz:6000, quizPerLvl:1500, dele:850, grammarBase:103, grammarShown:111, coreVerbs:56, refineIssues:32};
 const GUEST_STORE_BACKUP_KEY = 'dele_siele_wb_v3_guest_bak';
 var _stBucket = 'account';
 function _stKey(){ return _stBucket==='guest' ? GUEST_STORE_KEY : STORE_KEY; }
@@ -7073,7 +7075,7 @@ function renderDash(){
   try{ var _sesDl = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); _dashLoading = !!(_sesDl && _sesDl.username) && !window._wbSyncReady; }catch(e){}
   var _numOr = function(v){ return _dashLoading ? '<span style="font-size:14px;font-weight:700;color:#B8AB98">加载中…</span>' : v; };
 
-  let h = `<div class="home-grid"><div class="tb home-b-greet"><div><h2 style="font-family:Georgia,'Songti SC',serif;font-size:23px;letter-spacing:.2px">¡Hola, <em class="hiname" style="font-style:normal;color:#C2410C;background:linear-gradient(180deg,transparent 64%,#FFE3CE 0);padding:0 3px;border-radius:4px">${(function(){try{var _u=((JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'))||{}).username||'Amigo';return String(_u).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}catch(e){return 'Amigo';}})()}</em>! <span style="font-family:Inter,system-ui,sans-serif;font-size:12.5px;color:#B8AB98;font-weight:700">· 学习仪表盘</span></h2><div class="d">今天是 ${new Date().toLocaleDateString('zh-CN')} · 坚持 ${ST.streak} 天</div></div>
+  let h = `<div class="home-grid"><div class="tb home-b-greet"><div><h2 style="font-family:Georgia,'Songti SC',serif;font-size:23px;letter-spacing:.2px">¡Hola, <em class="hiname" style="font-style:normal;color:#C2410C;background:linear-gradient(180deg,transparent 64%,#FFE3CE 0);padding:0 3px;border-radius:4px">${(function(){try{var _u=((typeof AU!=='undefined'&&AU&&_stBucket!=='guest')?AU:'Amigo');return String(_u).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}catch(e){return 'Amigo';}})()}</em>! <span style="font-family:Inter,system-ui,sans-serif;font-size:12.5px;color:#B8AB98;font-weight:700">· 学习仪表盘</span></h2><div class="d">今天是 ${new Date().toLocaleDateString('zh-CN')} · 坚持 ${ST.streak} 天</div></div>
     <button class="btn hbtn2 home-setbtn" aria-expanded="false" onclick="window._wbHomeSetToggle(this)">学习设置</button>
   </div>
   <div class="home-setpanel home-b-set" id="homeSetPanel" hidden>
@@ -30942,7 +30944,8 @@ function handleCloudKick(message){
   AU=null;ADB=null;
   try{ if(window._stEnterGuestBucket)window._stEnterGuestBucket(); }catch(e){}
   setChip('nologin');
-  showLoginOverlay();
+   try{var _fb=document.getElementById('fbxTopBadge');if(_fb){_fb.style.display='none';_fb.textContent='';}var _fb2=document.querySelector('.fbx-land-badge');if(_fb2)_fb2.style.display='none';}catch(e){}
+   showLoginOverlay();
   var pField=document.getElementById('wbLfP');
   if(pField){
     var pErr=pField.querySelector('.err');
@@ -30971,7 +30974,8 @@ async function wbLogout(silent){
        var _wm=document.querySelector('.wm2'); if(_wm)_wm.textContent='¡Hola!';
        if(typeof window._wbLandingRefresh==='function')window._wbLandingRefresh(); }catch(e){}
   setChip('nologin');
-  showLoginOverlay();
+   try{var _fb=document.getElementById('fbxTopBadge');if(_fb){_fb.style.display='none';_fb.textContent='';}var _fb2=document.querySelector('.fbx-land-badge');if(_fb2)_fb2.style.display='none';}catch(e){}
+   showLoginOverlay();
   try{ if(typeof renderMain==='function')renderMain(); }catch(e){}
 }
 window.wbLogout=wbLogout;
@@ -31352,7 +31356,7 @@ function todoCardHtml(){
       '<div class="card home-b-quick">'+
         '<h3>快捷操作<button class="btn xs ol" id="wbQuickEditBtn" style="margin-left:auto;padding:3px 13px;font-size:11px;border-radius:99px;font-weight:800" onclick="window._wbQuickTogglePicker()">编辑</button></h3>'+
         '<div class="quick-grid">'+quick+'</div>'+
-        '<div class="wb-login-tip" style="margin-top:12px;font-size:11.5px">'+(AU?('👤 已登录 <b>'+escB(AU)+'</b>，背词/刷题进度自动汇入后台'+(ADB&&ADB.syncCfg?'并同步到云端 ☁️':'，可在「后台管理 → 云同步」开启跨设备同步')):'⚠️ 尚未登录：进度仅存本机。<a href="javascript:void(0)" onclick="go(\'admin\')" style="color:var(--tr);font-weight:700">去登录 →</a>')+'</div>'+
+        '<div class="wb-login-tip" style="margin-top:12px;font-size:11.5px">'+(AU?('👤 已登录 <b>'+escB(AU)+'</b>，背词/刷题进度自动汇入后台'+(ADB&&ADB.syncCfg?'并同步到云端 ☁️':'，可在「后台管理 → 云同步」开启跨设备同步')):'⚠️ 尚未登录：进度仅存本机。<a href="javascript:void(0)" onclick="showLoginOverlay()" style="color:var(--tr);font-weight:700">去登录 →</a>')+'</div>'+
       '</div>';
   }catch(e){
     console.warn('todoCardHtml error:',e);

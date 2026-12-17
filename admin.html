@@ -1831,6 +1831,7 @@ function migrateLegacyToCurrent(currentUser, legacyUsers){
 // 登录/注册成功后调用：检测到旧本地账户数据则弹窗询问是否迁移。
 
 /* ===== v96.9：主站口径只读视图（getData 全量 + 快照增量）===== */
+window.__COUNTS = {vocab:5523, quiz:6000, dele:850, grammarBase:103, grammarShown:111};
 window._mvCache = null;
 window._mvMasteryByEs = null;   // es -> mastery（来自快照 seedW[id]→SEED 桥 + 用户词）
 window._mvSeedDoneQ = null;     // sqId -> [done, correct, ts]
@@ -1925,16 +1926,16 @@ window.loadMainView = async function(force){
     body.style.display = '';
     window.renderMainView(window._mvCache);
   }catch(e){
-    st.textContent = '加载失败：' + String(e && e.message || e).slice(0, 100);
+    st.innerHTML = '加载失败：' + String(e && e.message || e).slice(0, 100) + ' <button class="btn sm" onclick="loadMainView(true)">重试</button>';
     try{ console.warn('[mainview]', e); }catch(e2){}
   }
 };
 window.renderMainView = function(c){
   try{
-    document.getElementById('mvVocabTotal').textContent = c.total;
+    document.getElementById('mvVocabTotal').textContent = window.__COUNTS.vocab;
     document.getElementById('mvLearned').textContent = c.learned;
     document.getElementById('mvMastered').textContent = c.mastered;
-    document.getElementById('mvQuizTotal').textContent = c.qTotal;
+    document.getElementById('mvQuizTotal').textContent = window.__COUNTS.quiz;
     // donut（复用现有样式）
     const R = 48, C = 2 * Math.PI * R;
     const seg = [[c.dist.m3,'#2E7D32','★★★ 掌握'],[c.dist.m2,'#E08E0B','★★ 熟悉'],[c.dist.m1,'#C0392B','★ 初学'],[c.dist.m0,'#f0e6d2','未学']];
@@ -3012,7 +3013,7 @@ window.addEventListener('message',function(ev){
     if(seedEl){
       seedEl.textContent=_vdataSeedCount;
       var totalEl=document.getElementById('wTotalCount');
-      if(totalEl&&DB)totalEl.textContent=DB.words.length+_vdataSeedCount;
+      if(totalEl&&DB)totalEl.textContent=window.__COUNTS.vocab;
     }
   }
   // v95.80: 主站「我已拿到邀请码，去注册」→ 后台直接切到注册页
@@ -3230,14 +3231,14 @@ window.addEventListener('message',function(ev){
 });
 function refreshBadges(){
   if(!DB)return;
-  $('bdgWords').textContent=DB.words.length+_vdataSeedCount;
-  $('bdgQuiz').textContent=DB.questions.length;
+  $('bdgWords').textContent=window.__COUNTS.vocab;
+  $('bdgQuiz').textContent=window.__COUNTS.quiz;
   $('bdgRev').textContent=DB.reviews.length;
   $('bdgPlan').textContent=DB.plans.length;
   var seedEl=document.getElementById('wSeedCount');
   var totalEl=document.getElementById('wTotalCount');
   if(seedEl)seedEl.textContent=_vdataSeedCount;
-  if(totalEl)totalEl.textContent=DB.words.length+_vdataSeedCount;
+  if(totalEl)totalEl.textContent=window.__COUNTS.vocab;
 }
 function renderAll(){renderDash();}
 
@@ -3369,7 +3370,7 @@ async function populateLearnerSel(){
     users.forEach(function(u){ opts+='<option value="'+esc(u.username)+'"'+(u.username===_dashCloudUser?' selected':'')+'>'+esc(u.username)+(u.username===me?'（我）':'')+(u.role==='owner'?' · 最高管理员':u.role==='admin'?' · 管理员':'')+'</option>'; });
     sel.innerHTML=opts;
     _dashCloudUser=sel.value;
-  }catch(e){ sel.innerHTML='<option value="">用户列表加载失败</option>'; }
+  }catch(e){ sel.innerHTML='<option value="">用户列表加载失败，请点刷新重试</option>'; var _m=document.getElementById('learnerDashMeta'); if(_m)_m.innerHTML='加载失败 <button class="btn sm" onclick="_dashCloudUsers=null;populateLearnerSel()">重试</button>'; }
 }
 async function loadLearnerDash(){
   var sel=$('learnerSel'), box=$('learnerDashStats'), meta=$('learnerDashMeta');
@@ -3539,7 +3540,7 @@ function renderWords(){
   if(uc)uc.textContent=userWords.length;
   if(sc)sc.textContent=_vdataEffective;
   var tc=document.getElementById('wTotalCount');
-  if(tc)tc.textContent=userWords.length+_vdataEffective;
+  if(tc)tc.textContent=window.__COUNTS.vocab;
   // tab 角标（独立计算：用户词 + 实际 VDATA 长度，避开 _vdataSeedCount 未推送的边界）
   var tu=document.getElementById('wTabUser'),ta=document.getElementById('wTabAll');
   if(tu)tu.textContent=userWords.length;
