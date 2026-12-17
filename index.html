@@ -5300,7 +5300,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.60-20261217120614';
+window.swVer = 'v101.61-20261217121510';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -16737,7 +16737,7 @@ function _sieleT4SubSel(){
 }
 function _sieleT4PickSub(i){
   var base=getSieleOralViewBank()[_sieleOralIdx]; if(!base) return;
-  if(!_sieleIsFreeMode()){
+  if(!_sieleIsFreeMode() && !(typeof _sieleMockActive==='function' && _sieleMockActive())){
     var dn=_sieleT4DoneCount(base);
     if(i>dn){ toast('请先完成第 '+(dn+1)+' 问（解锁模式按顺序作答，也可切换自由模式）'); return; }
   }
@@ -40355,7 +40355,26 @@ function injectMemberEntries(){
 var mockMode='random',mockTimer=null,mockSeenCreated=0;
 function mockActive(){try{return typeof _sieleMockActive==='function'&&_sieleMockActive();}catch(e){return false;}}
 function mockItem(){try{return typeof getSieleOralItem==='function'?getSieleOralItem():null;}catch(e){return null;}}
-var mockPlayKey='',mockPlayN=0;
+var mockPlayKey='',mockPlayN=0,mockAudioWatchToken=0;
+function mockAudioWatch(){
+  var token=++mockAudioWatchToken,tries=0;
+  var mp=document.getElementById('mockPage');
+  var st=mp?mp.querySelector('.mk-audiostatus'):null;
+  if(st)st.innerHTML='Comprobando audio…<span class="mk-zh"> 正在确认音频…</span>';
+  var iv=setInterval(function(){
+    if(token!==mockAudioWatchToken){clearInterval(iv);return;}
+    var audible=false;
+    try{audible=!!((window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))||(window._curTtsMp3&&!window._curTtsMp3.paused&&!window._curTtsMp3.ended)||(window._curOnlineAudio&&!window._curOnlineAudio.paused&&!window._curOnlineAudio.ended));}catch(e){}
+    if(audible){clearInterval(iv);if(st)st.textContent='';return;}
+    if(++tries>=10){
+      clearInterval(iv);
+      if(mockPlayN>0)mockPlayN--;
+      mockRefresh();
+      var st2=document.querySelector('#mockPage .mk-audiostatus');
+      if(st2)st2.innerHTML='No se detectó audio. Revisa el volumen o prueba otro navegador; esta reproducción no cuenta.<span class="mk-zh"> 未检测到音频，请检查音量或换浏览器重试，本次不计次数。</span>';
+    }
+  },300);
+}
 function mockStep(){
   try{
     if(typeof _sieleMockFlat==='function'){
@@ -40413,28 +40432,34 @@ if(typeof toast==='function'&&!window.__mockToastWrapped){
 function mockRefresh(){
   var mp=document.getElementById('mockPage');if(!mp)return;
   var active=mockActive(),x=mockItem();
-  var info=mockStep(),step=info.step,pos=info.pos,total=info.flat.length||11;
+  var info=mockStep(),step=info.step,pos=info.pos,total=info.flat.length||12,done=!!(active&&info.flat.length&&pos>=total);
   /* 二选一步骤（T2 照片/T3 情境/T4 话题）也在独立模考页完成，绝不回落专项就地页。 */
   if(active&&mp.style.display!=='block'&&mp.dataset.mockClosed!=='1')mp.style.display='block';
   if(mp.style.display==='none')return;
   var t=1;try{t=Number(_sieleOralTarea)||1;}catch(e){}
   if(step&&step.t)t=step.t;
   mp.querySelectorAll('.mk-tab').forEach(function(el,i){
-    el.classList.toggle('on',i===t-1);
-    el.classList.toggle('done',i<t-1);
+    el.classList.toggle('on',!done&&i===t-1);
+    el.classList.toggle('done',done||i<t-1);
   });
-  mp.querySelector('.mk-prog').textContent=active?((pos+1)+' / '+total):'— / '+total;
-  mp.querySelector('.mk-bar').style.width=(active?((pos+1)/total*100):0)+'%';
+  mp.querySelector('.mk-prog').textContent=active?(Math.min(pos+1,total)+' / '+total):'— / '+total;
+  mp.querySelector('.mk-bar').style.width=(active?(Math.min(pos+1,total)/total*100):0)+'%';
   var q=mp.querySelector('.mk-qtext'),zh=mp.querySelector('.mk-qzh'),
       bar=mp.querySelector('.mk-q .bar'),extra=mp.querySelector('.mk-extra');
-  var pairPending=active&&mockPairPending(step);
-  var audioOnly=active&&!pairPending&&(t===1||t===4);
+  var pairPending=active&&!done&&mockPairPending(step);
+  var audioOnly=active&&!done&&!pairPending&&(t===1||t===4);
   mp.querySelector('.mk-q').classList.toggle('mk-q-pair',pairPending);
   mp.querySelector('.mk-mode').style.display=active?'none':'';
   mp.querySelector('.mk-note').style.display=active?'none':'';
   mp.querySelector('.mk-boxes').style.display=pairPending?'none':'';
   mp.querySelector('.mk-rec').style.display=pairPending?'none':'';
-  if(pairPending){
+  if(done){
+    delete extra.dataset.pairKey;
+    bar.textContent='Simulacro completado';
+    q.textContent='Has completado el simulacro. Sal para ver el informe.';
+    zh.textContent='模考已完成，退出后查看报告。';
+    extra.innerHTML='';
+  }else if(pairPending){
     var pair=mockPairHtml(t,step);
     bar.innerHTML='<span class="mk-pair-head"><span>Tarea '+t+' · Elige una opción</span><span class="mk-pair-left">'+pair.left+' s</span></span>';
     q.textContent=pair.intro;
@@ -40460,7 +40485,7 @@ function mockRefresh(){
       extra.innerHTML='<div class="mk-audio"><div class="big">🎧</div><p><b>Pregunta en audio</b><span class="mk-zh"> · 问题只听音频，屏幕不显示文字</span></p></div>';
     }else if(t===4){
       /* T4 阅读材料可见（蓝底框），三问纯音频不进 DOM */
-      var sub=(x.subqIdx!=null)?x.subqIdx:((step&&typeof step.sub==='number')?step.sub:0);
+      var sub=(step&&typeof step.sub==='number')?step.sub:((x.subqIdx!=null)?x.subqIdx:0);
       bar.textContent='Tarea 4 · Pregunta '+(sub+1)+' de 3';
       q.textContent='Lee el texto. Después escucha cada pregunta y responde.';
       zh.textContent='阅读材料可见，三问只听音频、问题文字不显示。';
@@ -40503,20 +40528,21 @@ function mockRefresh(){
   if(tr)tr.innerHTML='Sin transcripción ni puntuación durante el examen.<span class="mk-zh"> 考试中不显示识别文本与评分，交卷后出报告。</span>';
   var rb=mp.querySelector('.mk-recbtn'),pageRb=document.getElementById('soRecBtn');
   if(rb){
+    rb.style.display=done?'none':'';
     var recording=!!(pageRb&&/停止|⏹/.test(pageRb.textContent));
     rb.innerHTML=recording?'● Detener<span class="mk-zh"> 停止并评分</span>':'● Grabar<span class="mk-zh"> 录音回答</span>';
   }
   /* 播放：仅无文字 Tarea 显示，限听两次 */
   var play=mp.querySelector('.mk-play'),plays=mp.querySelector('.mk-plays');
-  var key=pos+':'+t+':'+((x&&(x.baseId||x.id))||'');
-  if(key!==mockPlayKey){mockPlayKey=key;mockPlayN=0;}
+  var key=pos+':'+t+':'+((x&&(x.baseId||x.id))||'')+':'+((step&&typeof step.sub==='number')?step.sub:'');
+  if(key!==mockPlayKey){mockPlayKey=key;mockPlayN=0;mockAudioWatchToken++;var _as=mp.querySelector('.mk-audiostatus');if(_as)_as.textContent='';}
   if(play){
     play.style.display=audioOnly?'':'none';
     play.disabled=mockPlayN>=2;
   }
   if(plays)plays.textContent=audioOnly?('Reproducciones: '+mockPlayN+' / 2'):'';
   mp.querySelector('.mk-start').style.display=active?'none':'';
-  mp.querySelector('.mk-next').disabled=!active||pairPending;
+  mp.querySelector('.mk-next').disabled=!active||pairPending||done;
 }
 window.openMockPage=function(){
   var mp=document.getElementById('mockPage');
@@ -40534,9 +40560,10 @@ window.openMockPage=function(){
   +'<div class="mk-boxes"><div class="mk-box"><b>Preparación <span class="mk-zh">准备</span> · Respuesta <span class="mk-zh">作答</span></b><div style="margin-top:8px">La grabación empieza automáticamente.<span class="mk-zh"> 倒计时结束自动开始录音</span></div></div>'
   +'<div class="mk-box"><b>Respuesta<span class="mk-zh"> · 作答</span></b><div class="mk-tr">Sin transcripción ni puntuación durante el examen.<span class="mk-zh"> 考试中不显示识别文本与评分，交卷后出报告。</span></div></div></div>'
   +'<div class="mk-rec"><button class="mk-ghost mk-play">▶ Reproducir<span class="mk-zh"> 播放（可听两次）</span></button><span class="mk-plays"></span>'
+  +'<span class="mk-audiostatus" role="status" style="color:#B42318;font-size:12px;font-weight:700"></span>'
   +'<button class="mk-recbtn">● Grabar<span class="mk-zh"> 录音回答</span></button>'
   +'<button class="mk-ghost mk-start">Empezar<span class="mk-zh"> 开始模考</span></button></div></div></div>'
-  +'<div class="mk-foot"><span class="mk-prog">— / 11</span><div style="flex:1;height:4px;background:#EADFD2"><div class="mk-bar" style="width:0;height:100%;background:linear-gradient(90deg,#E9E2F2,#C4B6DA)"></div></div>'
+  +'<div class="mk-foot"><span class="mk-prog">— / 12</span><div style="flex:1;height:4px;background:#EADFD2"><div class="mk-bar" style="width:0;height:100%;background:linear-gradient(90deg,#E9E2F2,#C4B6DA)"></div></div>'
   +'<button class="mk-next">Siguiente</button></div></div>';
   document.body.appendChild(mp);
   mp.querySelectorAll('.mk-mode button').forEach(function(b){b.onclick=function(){
@@ -40545,7 +40572,7 @@ window.openMockPage=function(){
     this.setAttribute('aria-pressed',String(!off));mp.querySelector('.mk-zhstate').textContent=off?'关':'开';};
   mp.querySelector('.mk-close').onclick=function(){mp.dataset.mockClosed='1';mp.style.display='none';
     if(mockActive()&&typeof _sieleMockExit==='function'){try{_sieleMockExit();}catch(e){}}};
-  mp.querySelector('.mk-play').onclick=function(){if(mockPlayN>=2)return;mockPlayN++;if(typeof playSielePrompt==='function')playSielePrompt();mockRefresh();};
+  mp.querySelector('.mk-play').onclick=function(){if(mockPlayN>=2)return;mockPlayN++;if(typeof playSielePrompt==='function')playSielePrompt();mockRefresh();mockAudioWatch();};
   mp.querySelector('.mk-recbtn').onclick=function(){if(typeof toggleSieleOralRecord==='function')toggleSieleOralRecord();setTimeout(mockRefresh,300);};
   mp.querySelector('.mk-next').onclick=function(){if(typeof _sieleMockNext==='function')_sieleMockNext();setTimeout(mockRefresh,300);};
   mp.querySelector('.mk-start').onclick=function(){
