@@ -5336,7 +5336,10 @@ window.ensureIndexData = function(key){
   window.__idxDataState[key] = 'loading';
   var bundles = window.__TOPIC_BUNDLES[key] || [];
   var jobs = bundles.map(function(bk){ return __topicFetchRetry(bk, 0); });
-  if (key === 'verb') jobs.push(__topicLoadScript('verbconj.js').then(function(){ return true; }, function(){ return false; }));
+  if (key === 'verb') {
+    if (window.__localEngines?.conjugation) window.verbConj = window.__localEngines.conjugation;
+    else jobs.push(__topicLoadScript('verbconj.js').then(function(){ return true; }, function(){ return false; }));
+  }
   var p = Promise.all(jobs).then(function(results){
     if (results.every(function(x){ return x; })) return true;
     if (!window.__TOPIC_FALLBACK) throw new Error('topic bundle load fail: ' + key);
@@ -25837,6 +25840,8 @@ function _renderDeleA1V5Choice(q){
   var _isMatch = _poolKeys.length > (q.options || []).length && _poolKeys.some(function(k){ return k.toUpperCase() > 'C'; });
   var _opts = _isMatch ? _poolKeys.map(function(k){ return _pool[k]; }) : (q.options || []);
   var _altOk = function(key){
+    const scoreLocalOption = window.__localEngines?.grading?.scoreV10186Option;
+    if (typeof scoreLocalOption === 'function') return scoreLocalOption(q, key);
     if(!key || !q.answer) return false;
     var ks = [String(q.answer).toUpperCase()].concat((q.altAnswers || []).map(function(a){ return String(a).toUpperCase(); }));
     return ks.indexOf(String(key).toUpperCase()) >= 0;
