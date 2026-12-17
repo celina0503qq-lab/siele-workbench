@@ -1399,6 +1399,22 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="gateCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
   </div>
 
+  <div class="card" id="bundleUploadCard" style="margin-top:13px;border:1.5px solid #d9b8a6;max-width:100%;box-sizing:border-box;overflow:hidden">
+    <h3><span class="ic">⬆️</span>数据包上传（管理员 · 写源头库）</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">把新数据包写入数据库 <b>content_bundles</b>（源头），保存后自动同步登录版与游客版到云桶；下方备桶卡只作补同步。仅站长/管理员可见，普通用户零入口，服务端复核管理员权限，操作留痕进安全审计。<b>任一键校验不过整批停手，不盲覆盖。</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <label class="btn ol" style="cursor:pointer">📁 选择四文件 / zip<input id="bundleUploadFiles" type="file" multiple accept=".json,.zip" style="display:none" onchange="bundleUploadPick(this)"></label>
+      <span class="hint" style="font-size:11.5px">vocab_a1 / a2 / b1 / b2.json，或含四包的 zip</span>
+    </div>
+    <div id="bundleUploadTable" style="margin-top:10px"></div>
+    <div class="hint" id="bundleUploadMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.7">尚未选择文件。流程：① 校验条数/MD5/schema → ② 下载旧包备份 → ③ 逐键写入 → ④ cdnSync 双回执 → ⑤ 回读抽查。</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn ol" type="button" id="bundleUploadBackupBtn" onclick="bundleUploadBackup()" disabled>⬇ 下载旧包备份</button>
+      <button class="btn" type="button" id="bundleUploadWriteBtn" onclick="bundleUploadWrite()" disabled>逐键写入并回读（4 键）</button>
+    </div>
+    <div id="bundleUploadReceipt" style="margin-top:8px"></div>
+  </div>
+
   <div class="card" id="bundleSyncCard" style="margin-top:13px">
     <h3><span class="ic">🪣</span>CDN 备桶（数据包同步到云桶）</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">把数据库现行 15 个数据包（语法 / 词汇 / 题库 / 专项 oral_t1–t5）同步到云桶 <b>bundles/</b>（登录版）与 <b>bundles/guest/</b>（游客剥字段版，专项剥范文 model），前端清单拿到签名 URL 后走 CDN 直下、不再经云函数内联整包。以后在后台改包保存时会自动同步，这里是全量手动补齐 / 修复用。管理员与站长都可点，操作留痕进安全审计。</div>
@@ -6608,6 +6624,190 @@ async function gateCfgSave(){
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }
 
+
+/* ---------- 数据包上传（v101.90：adminUpdateBundle 逐键写源头库） ---------- */
+var BUNDLE_UPLOAD_KEYS = ['vocab_a1','vocab_a2','vocab_b1','vocab_b2'];
+var BUNDLE_UPLOAD_EXPECT = { vocab_a1:608, vocab_a2:1315, vocab_b1:1980, vocab_b2:1620 };
+var _bundleUpload = { files:{}, backupReady:false, writing:false, confirmArm:false };
+function bundleMd5(str){
+  /* 紧凑 MD5（UTF-8），供校验表与 cdnSync 回执比对 */
+  var bytes = new TextEncoder().encode(str);
+  var S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  var K=[]; for(var i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+  var origLen=bytes.length, bitLenLo=(origLen*8)>>>0, bitLenHi=Math.floor(origLen/536870912);
+  var padded=new Uint8Array(Math.floor((origLen+9+63)/64)*64); padded.set(bytes); padded[origLen]=0x80;
+  var dv=new DataView(padded.buffer);
+  dv.setUint32(padded.length-8,bitLenLo,true); dv.setUint32(padded.length-4,bitLenHi,true);
+  var a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  function rol(x,c){ return (x<<c)|(x>>>(32-c)); }
+  for(var off=0;off<padded.length;off+=64){
+    var M=[]; for(var j=0;j<16;j++) M[j]=dv.getUint32(off+j*4,true);
+    var A=a0,B=b0,C=c0,D=d0;
+    for(var t=0;t<64;t++){
+      var F,g;
+      if(t<16){ F=(B&C)|(~B&D); g=t; }
+      else if(t<32){ F=(D&B)|(~D&C); g=(5*t+1)%16; }
+      else if(t<48){ F=B^C^D; g=(3*t+5)%16; }
+      else { F=C^(B|~D); g=(7*t)%16; }
+      var tmp=D; D=C; C=B;
+      B=(B+rol((A+F+K[t]+M[g])|0,S[t]))|0; A=tmp;
+    }
+    a0=(a0+A)|0; b0=(b0+B)|0; c0=(c0+C)|0; d0=(d0+D)|0;
+  }
+  return [a0,b0,c0,d0].map(function(n){
+    var s=''; for(var i=0;i<4;i++){ var b=(n>>>(i*8))&255; s+=('0'+b.toString(16)).slice(-2); } return s;
+  }).join('');
+}
+window.__bundleMd5 = bundleMd5;
+async function bundleUploadUnzip(file){
+  var buf = new Uint8Array(await file.arrayBuffer());
+  var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  var out = {}, pos = 0;
+  while(pos + 30 <= buf.length && dv.getUint32(pos,true) === 0x04034b50){
+    var method = dv.getUint16(pos+8,true);
+    var compSize = dv.getUint32(pos+18,true);
+    var nameLen = dv.getUint16(pos+26,true), extraLen = dv.getUint16(pos+28,true);
+    var name = new TextDecoder().decode(buf.slice(pos+30, pos+30+nameLen));
+    var dataStart = pos + 30 + nameLen + extraLen;
+    var comp = buf.slice(dataStart, dataStart + compSize);
+    if(/vocab_(a1|a2|b1|b2)\.json$/i.test(name)){
+      var raw;
+      if(method === 0){ raw = comp; }
+      else if(method === 8){
+        var ds = new DecompressionStream('deflate-raw');
+        raw = new Uint8Array(await new Response(new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer());
+      } else { throw new Error('zip 压缩方式不支持：' + method); }
+      out[name.split('/').pop().toLowerCase()] = new TextDecoder().decode(raw);
+    }
+    pos = dataStart + compSize;
+  }
+  return out;
+}
+function bundleUploadValidate(key, text){
+  var errs = [];
+  if(typeof text !== 'string' || !text.length) errs.push('空文件');
+  var obj = null;
+  try{ obj = JSON.parse(text); }catch(e){ errs.push('JSON 解析失败'); }
+  var n = 0;
+  if(obj){
+    if(!Array.isArray(obj.bank)) errs.push('缺 bank 数组');
+    else{
+      n = obj.bank.length;
+      if(n !== BUNDLE_UPLOAD_EXPECT[key]) errs.push('条数 ' + n + ' ≠ 期望 ' + BUNDLE_UPLOAD_EXPECT[key]);
+      var bad = obj.bank.filter(function(e){ return !e || !e.es || !e.zh || !e.ex; }).length;
+      if(bad) errs.push(bad + ' 条缺 es/zh/ex');
+    }
+    if(!obj.meta || typeof obj.meta !== 'object') errs.push('缺 meta');
+  }
+  return { key:key, text:text, bytes:new TextEncoder().encode(text).length, count:n,
+           md5:bundleMd5(text), errs:errs, ok:!errs.length };
+}
+function bundleUploadRender(){
+  var box = $('bundleUploadTable'), meta = $('bundleUploadMeta');
+  var rows = BUNDLE_UPLOAD_KEYS.map(function(k){ return _bundleUpload.files[k]; }).filter(Boolean);
+  if(!rows.length){ box.innerHTML=''; return; }
+  var html = '<div style="overflow-x:auto;max-width:100%"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px">'
+    + '<tr style="text-align:left;color:var(--soft)"><th style="padding:5px 6px">键</th><th style="padding:5px 6px">文件</th><th style="padding:5px 6px">条数</th><th style="padding:5px 6px">MD5</th><th style="padding:5px 6px">schema</th><th style="padding:5px 6px">状态</th></tr>';
+  rows.forEach(function(r){
+    html += '<tr style="border-top:1px solid #F0E4D8"><td style="padding:5px 6px;font-weight:700">' + esc(r.key) + '</td>'
+      + '<td style="padding:5px 6px">' + esc(r.key) + '.json · ' + bundleSyncFmtSize(r.bytes) + '</td>'
+      + '<td style="padding:5px 6px">' + r.count + (r.count===BUNDLE_UPLOAD_EXPECT[r.key]?' ✓':' ✗') + '</td>'
+      + '<td style="padding:5px 6px;font-family:monospace">' + esc(r.md5.slice(0,8)) + '…</td>'
+      + '<td style="padding:5px 6px">{bank,meta}</td>'
+      + '<td style="padding:5px 6px;color:' + (r.ok?'#2e7d32':'#c62828') + '">' + (r.ok?'校验通过':esc(r.errs.join('；'))) + '</td></tr>';
+  });
+  box.innerHTML = html + '</table></div>';
+  var allOk = rows.length === 4 && rows.every(function(r){ return r.ok; });
+  var total = rows.reduce(function(s,r){ return s+r.count; },0);
+  meta.innerHTML = allOk
+    ? '合计 <b>' + total + ' 条</b>，四键校验通过。先下载旧包备份，再逐键写入。'
+    : '已选 ' + rows.length + ' / 4 键' + (rows.some(function(r){return !r.ok;}) ? '，有键校验不过，整批停手。' : '，四键齐且校验通过后才可写入。');
+  $('bundleUploadBackupBtn').disabled = !allOk;
+  $('bundleUploadWriteBtn').disabled = !(allOk && _bundleUpload.backupReady);
+  _bundleUpload.confirmArm = false;
+  $('bundleUploadWriteBtn').textContent = '逐键写入并回读（4 键）';
+}
+async function bundleUploadPick(input){
+  _bundleUpload.files = {}; _bundleUpload.backupReady = false;
+  var meta = $('bundleUploadMeta'); meta.textContent = '读取并校验中…';
+  try{
+    for(var i=0;i<input.files.length;i++){
+      var f = input.files[i];
+      if(/\.zip$/i.test(f.name)){
+        var entries = await bundleUploadUnzip(f);
+        Object.keys(entries).forEach(function(name){
+          var key = name.replace(/\.json$/i,'');
+          if(BUNDLE_UPLOAD_KEYS.indexOf(key) >= 0) _bundleUpload.files[key] = bundleUploadValidate(key, entries[name]);
+        });
+      } else {
+        var key2 = f.name.replace(/\.json$/i,'').toLowerCase();
+        if(BUNDLE_UPLOAD_KEYS.indexOf(key2) < 0){ meta.textContent = '忽略非 vocab 四包文件：' + f.name; continue; }
+        _bundleUpload.files[key2] = bundleUploadValidate(key2, await f.text());
+      }
+    }
+  }catch(e){ meta.textContent = '读取失败：' + (e.message || String(e)); }
+  bundleUploadRender();
+}
+async function bundleUploadBackup(){
+  var btn = $('bundleUploadBackupBtn'), meta = $('bundleUploadMeta');
+  btn.disabled = true; meta.textContent = '拉取旧包备份中…';
+  try{
+    var backup = {};
+    for(var i=0;i<BUNDLE_UPLOAD_KEYS.length;i++){
+      var k = BUNDLE_UPLOAD_KEYS[i];
+      var r = await callSieleAuth({ action:'getDataBundle', sessionToken:aiuToken(), key:k, knownUpdatedAt:'' });
+      if(!r || !r.ok || typeof r.data !== 'string') throw new Error(k + ' 旧包回读失败 ' + ((r&&r.code)||''));
+      backup[k] = { md5:bundleMd5(r.data), updatedAt:r.updatedAt || '', payload:r.data };
+    }
+    var blob = new Blob([JSON.stringify({ exportedAt:new Date().toISOString(), bundles:backup }, null, 1)], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'vocab-bundles-backup-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    _bundleUpload.backupReady = true;
+    meta.innerHTML = '旧包备份已下载（' + BUNDLE_UPLOAD_KEYS.map(function(k){ return k + ' ' + backup[k].md5.slice(0,8) + '…'; }).join(' / ') + '）。可逐键写入。';
+    $('bundleUploadWriteBtn').disabled = false;
+  }catch(e){ meta.textContent = '旧包备份失败，停手不写入：' + (e.message || String(e)); }
+  finally{ btn.disabled = false; }
+}
+async function bundleUploadWrite(){
+  if(_bundleUpload.writing) return;
+  var btn = $('bundleUploadWriteBtn'), meta = $('bundleUploadMeta'), box = $('bundleUploadReceipt');
+  if(!_bundleUpload.backupReady){ meta.textContent = '先下载旧包备份，再写入。'; return; }
+  if(!_bundleUpload.confirmArm){
+    _bundleUpload.confirmArm = true;
+    btn.textContent = '确认写入源头库？再点一次执行';
+    meta.innerHTML = '<b>二次确认：</b>将逐键覆盖 content_bundles 四键并自动同步云桶。旧包备份已下载，任一键失败停整批。';
+    return;
+  }
+  _bundleUpload.writing = true; btn.disabled = true; btn.textContent = '逐键写入中…（勿关页面）';
+  var lines = [];
+  try{
+    for(var i=0;i<BUNDLE_UPLOAD_KEYS.length;i++){
+      var k = BUNDLE_UPLOAD_KEYS[i], f = _bundleUpload.files[k];
+      if(!f || !f.ok || typeof f.text !== 'string' || !f.text.length) throw new Error(k + ' 校验未过，停整批');
+      var r = await callSieleAuth({ action:'adminUpdateBundle', sessionToken:aiuToken(), key:k, payload:f.text });
+      if(!r || !r.ok) throw new Error(k + ' 写入失败 ' + ((r&&r.code)||'未知'));
+      var cs = r.cdnSync || {};
+      if(!cs.login || cs.login.md5 !== f.md5 || !cs.guest || cs.guest.md5 !== f.md5)
+        throw new Error(k + ' 已写库但 cdnSync 双 MD5 未全等，停整批，去下方一键备桶补同步');
+      var back = await callSieleAuth({ action:'getDataBundle', sessionToken:aiuToken(), key:k, knownUpdatedAt:'' });
+      if(!back || !back.ok || bundleMd5(back.data) !== f.md5) throw new Error(k + ' 回读 MD5 不符，停整批');
+      var spot = JSON.parse(back.data).bank.filter(function(e){ return ['coger','minusválido','corresponsal','charter','gladiolo'].indexOf(e.es) >= 0; })
+        .map(function(e){ return e.es; });
+      lines.push(k + ' BUNDLE_SAVED · cdnSync login/guest MD5 全等 · 回读 ✓' + (spot.length ? ' · 抽查 ' + spot.join('/') + ' ✓' : ''));
+      box.innerHTML = '<div class="hint" style="font-size:11.5px;line-height:1.7">' + lines.map(esc).join('<br>') + '</div>';
+    }
+    meta.innerHTML = '<b>四键写入完成</b>，cdnSync 双回执与回读全等。前端刷新后读新包。';
+    toast('数据包四键写入完成');
+  }catch(e){
+    meta.innerHTML = '<span style="color:#c62828">停手：' + esc(e.message || String(e)) + '</span>已写键见下方回执，旧包备份可回退。';
+    toast('数据包写入停手', 'err');
+  }finally{
+    _bundleUpload.writing = false; _bundleUpload.confirmArm = false;
+    btn.disabled = false; btn.textContent = '逐键写入并回读（4 键）';
+  }
+}
 
 /* ---------- CDN 备桶（siele-auth r41：adminSyncBundlesToStorage，admin 可触发） ---------- */
 function bundleSyncFmtSize(n){ n = Number(n) || 0; if(n >= 1048576) return (n/1048576).toFixed(2) + ' MB'; if(n >= 1024) return (n/1024).toFixed(1) + ' KB'; return n + ' B'; }
