@@ -5368,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.75-20261217193316';
+window.swVer = 'v101.76-20261217193743';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28568,7 +28568,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.75-20261217193316" defer></script>
+<script src="./refine_data.js?v=v101.76-20261217193743" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33619,7 +33619,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.75-20261217193316"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.76-20261217193743"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -41465,6 +41465,9 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
   if(typeof window.go==='function'&&prev==='#dash')window.go('dash');else location.hash=prev;return}
 },true);
 
+window.__animoPollUnread=pollUnread;
+document.addEventListener('visibilitychange',function(){if(!document.hidden)pollUnread()});
+window.addEventListener('focus',function(){pollUnread()});
 setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
 })();
 
@@ -43233,8 +43236,28 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
       decorateEntry(h, 28);
     }
   }
+  /* v101.76 横栏学苑讨论 emoji 入口：旧版顶栏只有信箱钮，讨论入口只在
+     我的页/落地页，横栏缺失。钮挂 data-animo-community-entry，点击走既有
+     window capture 开讨论；收消息红点由未读轮询 paintBadges 统一挂角标。 */
+  function ensureTopEntry() {
+    var bar = document.querySelector('header.topnav');
+    if (!bar || document.getElementById('cmTopBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'cmTopBtn';
+    btn.className = 'cm-top-btn';
+    btn.title = '学苑讨论 · Foro';
+    btn.setAttribute('aria-label', '学苑讨论');
+    btn.setAttribute('data-animo-community-entry', '1');
+    btn.style.cssText = 'position:relative;flex:none;width:32px;height:32px;margin:0 2px;border:1px solid transparent;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0';
+    btn.innerHTML = emoji(26);
+    var mail = document.getElementById('fbxTopBtn');
+    if (mail && mail.parentNode === bar) bar.insertBefore(btn, mail);
+    else bar.appendChild(btn);
+  }
   function apply() {
     ensureStyle();
+    ensureTopEntry();
     ensureMpEntry();
     ensureLandingEntry();
     patchStatusPicker();
