@@ -4402,7 +4402,7 @@ window.__bundleStore=(function(){
       window.__oralReady[n]=true; delete window.__oralLoadFailed[n];
       if(channel) window.__oralChannel[n]=channel;
       window.__ORAL_FROM_BUNDLE = true;
-      try{ if(typeof currentPage!=='undefined' && currentPage==='siele' && typeof renderMain==='function') renderMain(); }catch(e){}
+      try{ if(typeof currentPage!=='undefined' && currentPage==='siele' && typeof renderMain==='function' && !window.__oralRenderPend){ window.__oralRenderPend=true; requestAnimationFrame(function(){ window.__oralRenderPend=false; try{ if(typeof currentPage!=='undefined' && currentPage==='siele') renderMain(); }catch(e){} }); } }catch(e){}
     }catch(e){}
   };
   function __oralStoreGet(key){
@@ -5313,7 +5313,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.70-20261217093622';
+window.swVer = 'v101.71-20261217094625';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40601,6 +40601,7 @@ window.openMockPage=function(){
 
 /* ---------- 专项页:日常/严格分段 + 备忘录文案 + 管理员折叠 ---------- */
 function enhanceSiele(){
+  if(typeof currentPage!=='undefined'&&currentPage!=='siele')return;
   var tabs=document.querySelector('.so-tabs');if(!tabs)return;
   if(!document.querySelector('.sp-seg')){
     var seg=document.createElement('div');
@@ -40610,24 +40611,28 @@ function enhanceSiele(){
       seg.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
       if(b.dataset.seg==='strict')window.openMockPage();};});
   }
-  document.querySelectorAll('button').forEach(function(b){
-    if(/严谨模式|练习模式 ·/.test(b.textContent)&&b.closest('div'))b.closest('div').style.display='none';});
+  document.querySelectorAll('#main button').forEach(function(b){
+    if(/严谨模式|练习模式 ·/.test(b.textContent)&&b.closest('div')&&b.closest('div').style.display!=='none')b.closest('div').style.display='none';});
   var memo=document.querySelector('.wb-memo');
   if(memo){var ta=memo.querySelector('textarea');
-    if(ta)ta.placeholder='答题要点 / 关键词 / Palabras clave…（自动保存，云同步）';
+    if(ta&&ta.placeholder!=='答题要点 / 关键词 / Palabras clave…（自动保存，云同步）')ta.placeholder='答题要点 / 关键词 / Palabras clave…（自动保存，云同步）';
     var foot=memo.querySelector('.wm-foot');
     if(foot&&!foot.dataset.v45){foot.dataset.v45='1';
       foot.innerHTML='<span id="wbMemoStat">☁️ 已保存 · 云同步开启</span><span>登录后多设备同步 · 游客仅存本机</span>';}
     var head=memo.querySelector('.wm-head span');
     if(head&&head.innerHTML.indexOf('Notas')<0)head.innerHTML=head.innerHTML.replace('备忘录','备忘录 · Notas');}
 }
+var _enhQueued=false,_enhRunning=false;
 var obs=new MutationObserver(function(){
+  if(_enhQueued||_enhRunning)return;_enhQueued=true;
+  requestAnimationFrame(function(){_enhQueued=false;_enhRunning=true;
   try{enhanceSiele();injectMemberEntries();
     if(mockActive()){var created=0;try{created=(ST.sieleMock&&ST.sieleMock.created)||0;}catch(e){}
       if(created&&created!==mockSeenCreated){mockSeenCreated=created;
         var mp=document.getElementById('mockPage');
         if(!mp||mp.style.display==='none')window.openMockPage();}}
-  }catch(e){}
+  }catch(e){}finally{_enhRunning=false;}
+  });
 });
 function boot(){try{obs.observe(document.body,{childList:true,subtree:true});enhanceSiele();injectMemberEntries();}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
@@ -41232,9 +41237,11 @@ window.__animoRecordVoice=function(kind,ctx,done){
   rec.onstop=function(){stream.getTracks().forEach(function(x){x.stop()});var dur=Math.min(60,Math.max(1,Math.round((Date.now()-t0)/1000)));var blob=new Blob(chunks,{type:mime||'audio/webm'});
    if(!window.confirm('录好了 '+dur+' 秒，发送这条语音？'))return;
    call('communityVoiceInit',{kind:kind,durationSec:dur,mime:blob.type,size:blob.size,idempotencyKey:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}).then(function(r){
-    if(!r||!r.ok){toast(r&&r.code==='DAILY_LIMIT'?'今天语音发得有点多，明天再继续':'语音没发出去，稍后再试');return}
-    fetch(r.uploadUrl,{method:'PUT',headers:{'Content-Type':blob.type},body:blob}).then(function(up){if(!up.ok)throw new Error('up');
-     return call('communityVoiceCommit',Object.assign({voiceId:r.voiceId},ctx||{}))}).then(function(r2){if(r2&&r2.ok){toast('语音已发送');if(done)done()}else toast('语音没发出去，稍后再试')}).catch(function(){toast('语音上传没通，检查网络再试')});
+    if(!r||!r.ok){toast(r&&(r.code==='VOICE_DAILY_LIMIT'||r.code==='DAILY_LIMIT')?'今天语音发得有点多，明天再继续':'语音没发出去，稍后再试');return}
+    var _up=r.upload||{};if(!_up.url){toast('语音没发出去，稍后再试');return}
+    var _hd=Object.assign({},_up.headers||{});if(!_hd['Content-Type'])_hd['Content-Type']=blob.type;
+    fetch(_up.url,{method:_up.method||'PUT',headers:_hd,body:blob}).then(function(up){if(!up.ok)throw new Error('up');
+     return call('communityVoiceCommit',Object.assign({voiceId:r.voiceId},ctx||{}))}).then(function(r2){if(r2&&r2.ok){toast('语音已发送');if(done)done()}else toast(r2&&r2.code==='GREETING_ONLY'?'对方还没回复，先等对方回一句再发语音。':'语音没发出去，稍后再试')}).catch(function(){toast('语音上传没通，检查网络再试')});
    })};
   rec.start();toast('正在录音，再点一次语音停止（最长60秒）');
   window.__animoRecStop=function(){if(rec.state!=='inactive')rec.stop();window.__animoRecStop=null};
@@ -41250,7 +41257,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
  post.appendChild(det);
  function loadReplies(){call('communityListReplies',{postId:pid}).then(function(r){var box=det.querySelector('[data-cm-replies]');
   if(!r||!r.ok){box.innerHTML='<p class="cm-dim">回复没加载出来，稍后再试。</p>';return}
-  box.innerHTML=(r.replies||[]).map(function(m){return '<div style="padding:10px 2px;border-bottom:1px solid #F1EAF8"><b style="font-size:13.5px">'+esc(m.authorName)+'</b> <span class="cm-dim">'+esc(m.timeLabel||'')+'</span>'+(m.body?'<p style="margin:5px 0;line-height:1.7">'+esc(m.body)+'</p>':'')+(m.voice?window.__animoVoiceBarHtml(m.voice,m.mine):'')+'</div>'}).join('')||'<p class="cm-dim">还没有回复，来聊第一句。</p>'})}
+  box.innerHTML=(r.replies||[]).map(function(m){return '<div style="padding:10px 2px;border-bottom:1px solid #F1EAF8;display:flex;gap:10px;align-items:flex-start">'+(window.__animoCmAvatar?window.__animoCmAvatar.html({name:m.authorName,avatar:m.authorAvatar,statusKey:m.authorStatusKey,role:m.authorRole,size:34}):'')+'<div style="flex:1;min-width:0"><b style="font-size:13.5px">'+esc(m.authorName)+'</b> <span class="cm-dim">'+esc(m.timeLabel||'')+'</span>'+(m.body?'<p style="margin:5px 0;line-height:1.7">'+esc(m.body)+'</p>':'')+(m.voice?window.__animoVoiceBarHtml(m.voice,m.mine):'')+'</div></div>'}).join('')||'<p class="cm-dim">还没有回复，来聊第一句。</p>'})}
  loadReplies();
  det.querySelector('[data-cm-replysend]').onclick=function(){var inp=det.querySelector('[data-cm-replyinp]');if(!inp.value.trim())return;
   call('communityReplyPost',{postId:pid,body:inp.value,idempotencyKey:'r'+Date.now().toString(36)}).then(function(r){if(r&&r.ok){inp.value='';loadReplies()}else toast('回复没发出去，稍后再试')})};
@@ -42209,6 +42216,27 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
       RETENTION_EXPIRED: '这条删帖已超过保留期，不能恢复了。',
       UNAUTHORIZED: '登录已过期，请重新登录。', EMPTY_POST: '写一句再发布。', PLAN_REQUIRED: '转文字为 Plus 权益，语音条照常可听。' })[code] || '暂时没通，稍后再试。';
   }
+
+  /* v101.71 统一头像：真实优先，无则C版三变体哈希随机(同mp-ava)，站长Ñ，状态角标 */
+  var CM_AVA_BASE='linear-gradient(160deg,#FFF7ED,#FDF2F8 52%,#F5F3FF)';
+  var CM_AVA_VAR=[
+   {bg:'radial-gradient(circle at 16% -8%,rgba(245,158,11,.52),transparent 66%),radial-gradient(circle at 94% 8%,rgba(236,72,153,.30),transparent 64%),radial-gradient(circle at 52% 118%,rgba(139,92,246,.24),transparent 66%),'+CM_AVA_BASE,ring:'#E8CFC0'},
+   {bg:'radial-gradient(circle at 88% -6%,rgba(236,72,153,.52),transparent 66%),radial-gradient(circle at 10% 10%,rgba(245,158,11,.30),transparent 64%),radial-gradient(circle at 52% 118%,rgba(139,92,246,.26),transparent 66%),'+CM_AVA_BASE,ring:'#EFD2DC'},
+   {bg:'radial-gradient(circle at 50% 122%,rgba(139,92,246,.50),transparent 68%),radial-gradient(circle at 92% 4%,rgba(236,72,153,.30),transparent 64%),radial-gradient(circle at 10% -4%,rgba(245,158,11,.26),transparent 64%),'+CM_AVA_BASE,ring:'#DCD2EE'}];
+  var CM_OWNER_BG='radial-gradient(circle at 82% 108%,rgba(20,145,155,.34),transparent 58%),radial-gradient(circle at 12% -10%,rgba(255,214,165,.75),transparent 62%),linear-gradient(150deg,#FFE3C2,#F7B267 55%,#EE8F4D)';
+  function cmAvaIdx(name){var t=String(name||'guest').toLowerCase(),h=0x811c9dc5;
+    for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h%3;}
+  function cmAvatar(o){o=o||{};var name=String(o.name||'同'),size=o.size||46;
+    var owner=o.role==='owner',vi=cmAvaIdx(name);
+    var letter=owner&&!o.avatar?'Ñ':Array.from(name)[0].toUpperCase();
+    var inner=o.avatar?'<img class="cm-uava-img" src="'+esc(o.avatar)+'" alt="">'
+      :'<span class="cm-uava-letter">'+esc(letter)+'</span>'+(owner?'<svg class="cm-uava-wave" viewBox="0 0 60 16" aria-hidden="true"><path d="M3 10 Q 12 2, 21 9 T 39 9 T 57 8" fill="none" stroke="#0E7C86" stroke-width="4.5" stroke-linecap="round"/></svg>':'');
+    var badge=(o.statusKey&&STATUS_LABEL[o.statusKey])?'<img class="cm-uava-badge" src="assets/status/'+o.statusKey+'.png" alt="">':'';
+    var style='width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.36)+'px;'
+      +(o.avatar?'background:transparent;border:2.5px solid '+CM_AVA_VAR[vi].ring
+                :'background:'+(owner?CM_OWNER_BG:CM_AVA_VAR[vi].bg)+';border:2.5px solid '+(owner?'#F0C49A':CM_AVA_VAR[vi].ring));
+    return '<span class="cm-uava" style="'+style+'" title="'+esc(name)+'">'+inner+badge+'</span>';}
+  window.__animoCmAvatar={html:cmAvatar};
   function serverGroup() {
     for (var i = 0; i < state.groups.length; i++)
       if (state.groups[i].slug === state.group || state.groups[i].id === state.group) return state.groups[i];
@@ -42263,9 +42291,8 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
     var list = state.posts.filter(function (p) { return state.chip === '全部' || p.tag === state.chip; });
     if (!list.length) { box.innerHTML = '<div class="cm-empty"><div class="cm-ava">Ñ</div><h3>还没有帖子</h3><p>来发第一帖，标题写清卡在哪一步。</p></div>'; return; }
     box.innerHTML = list.map(function (p) {
-      var ini = esc(String(p.authorName || '同').slice(0, 1).toUpperCase());
       return '<article class="cm-post">' +
-        '<div class="hd"><span class="ava">' + ini + '</span><span><span class="nm">' + esc(p.authorName) + '</span>' +
+        '<div class="hd">' + cmAvatar({name:p.authorName,avatar:p.authorAvatar,statusKey:p.authorStatusKey,role:p.authorRole,size:40}) + '<span><span class="nm">' + esc(p.authorName) + '</span>' +
         '<div class="mt">' + esc(p.timeLabel || '') + '</div></span></div>' +
         '<b style="display:block;margin-top:10px">' + esc(p.title) + '</b>' +
         (p.body ? '<p>' + esc(p.body) + '</p>' : '') +
@@ -42313,7 +42340,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
     var box = layer && layer.querySelector('[data-cm-threads]'); if (!box) return;
     if (!state.threads.length) { box.innerHTML = '<p class="cm-dim">还没有私聊。搜站内 ID 或完整邮箱找同学，或点帖子下的私聊。</p>'; return; }
     box.innerHTML = state.threads.map(function (t) {
-      var ini = esc(String(t.withName || '同').slice(0, 1).toUpperCase());
+      var ini = '';
       var tm = '';
       if (t.seq) { var d = new Date(Number(t.seq)); var today = new Date();
         tm = (d.toDateString() === today.toDateString())
@@ -42321,7 +42348,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
           : (d.getMonth() + 1) + '/' + d.getDate(); }
       var on = state.dmWith && state.dmWith.uid === t.withUid;
       return '<button type="button" class="cm-thread' + (on ? ' cm-on' : '') + '" data-cm-thread="' + esc(t.withUid) + '" data-cm-thread-name="' + esc(t.withName) + '">' +
-        '<span class="av">' + ini + '</span><span class="mid">' +
+        cmAvatar({name:t.withName,avatar:t.withAvatar,statusKey:t.withStatusKey,role:t.withRole,size:46}) + '<span class="mid">' +
         '<span class="top"><span class="nm">' + esc(t.withName) + '</span><span class="tm' + (t.unread ? ' hot' : '') + '">' + esc(tm) + '</span></span>' +
         '<span class="last"><span class="msg">' + esc(t.lastBody || '') + '</span>' +
         (t.unread ? '<span class="unread">' + (t.unread > 99 ? '99+' : t.unread) + '</span>' : '') +
@@ -42329,7 +42356,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
     }).join('');
   }
   function openDm(withUid, withName) {
-    state.dmWith = { uid: withUid, name: withName }; state.view = 'dm'; render();
+    state.dmWith = { uid: withUid, name: withName }; state.view = 'dm'; cmLastSig = ''; render(); saveCmState();
     call('communityListDm', { withUid: withUid }).then(function (r) {
       var box = layer.querySelector('[data-cm-dmmsgs]'); if (!box) return;
       if (!r || !r.ok) { box.textContent = errText(r && r.code); return; }
@@ -42338,7 +42365,8 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
       if (hint) hint.textContent = state.dmUnlocked ? '已解锁，可以继续聊。'
         : (r.greetingSent ? '招呼已发出，等对方回复后解锁继续聊。' : '未互关只能先发一条招呼，对方回复后解锁。');
       var who = layer.querySelector('[data-cm-dmwho]');
-      if (who) who.innerHTML = '与 <b>' + esc(withName) + '</b> 私聊 ' +
+      var _th = null; for (var _ti = 0; _ti < state.threads.length; _ti++) if (state.threads[_ti].withUid === withUid) _th = state.threads[_ti];
+      if (who) who.innerHTML = cmAvatar({name:withName,avatar:_th&&_th.withAvatar,statusKey:_th&&_th.withStatusKey,role:_th&&_th.withRole,size:38}) + '<span>与 <b>' + esc(withName) + '</b> 私聊</span> ' +
         '<button type="button" class="cm-btn-ghost" data-cm-act="block">拉黑</button> ' +
         '<button type="button" class="cm-btn-ghost" data-cm-act="reportuser">举报</button>';
       box.innerHTML = state.dmMsgs.map(function (m) {
@@ -42347,6 +42375,115 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
       box.scrollTop = box.scrollHeight;
       loadThreads();
     });
+  }
+
+  /* v101.71 讨论实时5秒轮询 + 刷新保持当前会话 */
+  var CM_STATE_KEY = 'animo_cm_state_v1';
+  var cmRtTimer = null, cmRtBusy = false, cmLastSig = '';
+  function saveCmState() {
+    try {
+      sessionStorage.setItem(CM_STATE_KEY, JSON.stringify({
+        open: !!(layer && layer.style.display !== 'none'),
+        view: state.view, group: state.group,
+        dmWith: state.dmWith ? { uid: state.dmWith.uid, name: state.dmWith.name } : null
+      }));
+    } catch (e) {}
+  }
+  function readCmState() {
+    try { return JSON.parse(sessionStorage.getItem(CM_STATE_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function cmLayerOpen() { return !!(layer && layer.style.display !== 'none'); }
+  function cmInputBusy() {
+    if (!layer) return false;
+    var inp = layer.querySelector('[data-cm-dminput]');
+    return !!((inp && inp.value.trim()) || window.__animoRecStop);
+  }
+  function cmMsgSig(msgs) {
+    return (msgs || []).map(function (m) {
+      return (m.id || '') + ':' + (m.seq || '') + ':' + String(m.body || '').length + ':' + (m.voice ? 'v' : '');
+    }).join('|');
+  }
+  function cmNearBottom(box) { return box.scrollHeight - box.scrollTop - box.clientHeight < 90; }
+  function showNewMsgBtn(box) {
+    var b = layer.querySelector('[data-cm-newmsg]');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button';
+      b.setAttribute('data-cm-newmsg', '1'); b.className = 'cm-newmsg';
+      b.textContent = '有新消息 ↓';
+      b.onclick = function () { box.scrollTop = box.scrollHeight; b.remove(); };
+      box.parentNode.insertBefore(b, box.nextSibling);
+    }
+  }
+  function refreshDmMsgs() {
+    if (!state.dmWith || cmInputBusy()) return Promise.resolve();
+    return call('communityListDm', { withUid: state.dmWith.uid }).then(function (r) {
+      if (!r || !r.ok || !cmLayerOpen()) return;
+      var sig = cmMsgSig(r.msgs);
+      if (sig === cmLastSig) return;
+      var first = !cmLastSig; cmLastSig = sig;
+      state.dmMsgs = r.msgs || []; state.dmUnlocked = !!r.unlocked;
+      var box = layer.querySelector('[data-cm-dmmsgs]'); if (!box) return;
+      var stick = first || cmNearBottom(box);
+      box.innerHTML = state.dmMsgs.map(function (m) {
+        return (m.voice && window.__animoVoiceBarHtml ? window.__animoVoiceBarHtml(m.voice, m.mine) : '') +
+          (m.body ? '<p class="cm-msg' + (m.mine ? ' mine' : '') + '"><span>' + esc(m.body) + '</span></p>' : '');
+      }).join('') || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
+      if (stick) box.scrollTop = box.scrollHeight; else showNewMsgBtn(box);
+      var hint = layer.querySelector('[data-cm-dmhint]');
+      if (hint) hint.textContent = state.dmUnlocked ? '已解锁，可以继续聊。'
+        : (r.greetingSent ? '招呼已发出，等对方回复后解锁继续聊。' : '未互关只能先发一条招呼，对方回复后解锁。');
+    });
+  }
+  function paintLive() {
+    if (!layer) return;
+    var el = layer.querySelector('[data-cm-live]');
+    if (!el) {
+      el = document.createElement('span'); el.setAttribute('data-cm-live', '1');
+      el.className = 'cm-live';
+      var seg = layer.querySelector('.cm-seg');
+      if (seg) seg.parentNode.insertBefore(el, seg.nextSibling);
+    }
+    var t = new Date();
+    el.innerHTML = '<i></i>实时同步 · ' +
+      ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) + ':' +
+      ('0' + t.getSeconds()).slice(-2) + ' 已更新';
+  }
+  function cmPollOnce() {
+    if (cmRtBusy || document.hidden || !loggedIn() || !cmLayerOpen()) return;
+    cmRtBusy = true;
+    var jobs = state.view === 'dm'
+      ? [loadThreads(), refreshDmMsgs(), loadUnread()]
+      : [loadPosts(), loadUnread(), loadThreads()];
+    Promise.all(jobs).then(function () { cmRtBusy = false; paintLive(); },
+      function () { cmRtBusy = false; });
+  }
+  function startCmRealtime() {
+    if (cmRtTimer) return;
+    cmRtTimer = setInterval(cmPollOnce, 5000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) cmPollOnce(); });
+    window.addEventListener('focus', cmPollOnce);
+    window.addEventListener('pagehide', saveCmState);
+  }
+  function maybeRestoreCm() {
+    var navType = '';
+    try {
+      var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      navType = nav ? nav.type : '';
+    } catch (e) {}
+    var hash = (location.hash || '').replace(/^#/, '');
+    var st = readCmState();
+    if (!loggedIn()) return;
+    if (hash !== 'discuss' && !(navType === 'reload' && st && st.open)) return;
+    if (st) {
+      if (st.view === 'dm' || st.view === 'groups') state.view = st.view;
+      if (st.group) state.group = st.group;
+    }
+    open();
+    if (st && st.view === 'dm' && st.dmWith && st.dmWith.uid) {
+      openDm(st.dmWith.uid, st.dmWith.name || '');
+      cmLastSig = '';
+    }
+    saveCmState();
   }
   function renderProfileBits() {
     if (!layer) return;
@@ -42489,7 +42626,17 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
       ' #animoCommunity[data-view="dm"] .cm-grpcard{display:none}',
       ' #animoCommunity .cm-main{margin-top:16px}',
       ' #animoCommunity [data-cm-dmmsgs]{max-height:46vh!important;overflow-y:auto}',
-      '}'
+      '}',
+      '#animoCommunity .cm-uava{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#63313F;font-weight:800;line-height:1;overflow:visible;box-shadow:0 4px 14px rgba(160,120,110,.14),inset 0 1px 0 rgba(255,255,255,.65)}',
+      '#animoCommunity .cm-uava-img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}',
+      '#animoCommunity .cm-uava-letter{pointer-events:none}',
+      '#animoCommunity .cm-uava-wave{position:absolute;left:50%;bottom:9%;width:74%;height:26%;transform:translateX(-50%);pointer-events:none}',
+      '#animoCommunity .cm-uava-badge{position:absolute;right:-5px;bottom:-5px;width:58%;height:58%;min-width:16px;min-height:16px;z-index:3;filter:drop-shadow(0 2px 4px rgba(120,80,90,.30));pointer-events:none}',
+      '#animoCommunity [data-cm-dmwho]{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+      '#animoCommunity .cm-live{display:flex;align-items:center;gap:6px;font-size:12px;color:#96806f;margin:-6px 2px 12px}',
+      '#animoCommunity .cm-live i{width:8px;height:8px;border-radius:50%;background:#3FA46A;box-shadow:0 0 0 3px rgba(63,164,106,.18);animation:cmLivePulse 2s infinite}',
+      '@keyframes cmLivePulse{0%,100%{opacity:1}50%{opacity:.45}}',
+      '#animoCommunity .cm-newmsg{display:block;margin:6px auto 0;border:1px solid #E7DCD4;background:rgba(255,252,248,.95);color:#7C4A56;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px rgba(150,110,140,.14)}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -42573,11 +42720,11 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
       var t = e.target;
       if (!t || !t.closest) return;
       var grp = t.closest('[data-cm-group]');
-      if (grp) { state.group = grp.getAttribute('data-cm-group'); state.view = 'groups'; delete state.groupUnread[state.group]; render(); loadPosts().then(loadUnread); return; }
+      if (grp) { state.group = grp.getAttribute('data-cm-group'); state.view = 'groups'; delete state.groupUnread[state.group]; render(); saveCmState(); loadPosts().then(loadUnread); return; }
       var chip = t.closest('[data-cm-chip]');
       if (chip) { state.chip = chip.getAttribute('data-cm-chip'); render(); renderPosts(); return; }
       var view = t.closest('[data-cm-view]');
-      if (view) { state.view = view.getAttribute('data-cm-view'); render(); loadUnread(); if (state.view === 'dm') loadThreads(); return; }
+      if (view) { state.view = view.getAttribute('data-cm-view'); render(); saveCmState(); loadUnread(); if (state.view === 'dm') loadThreads(); return; }
       var del = t.closest('[data-cm-del]');
       if (del) { call('communityDeletePost', { postId: del.getAttribute('data-cm-del') }).then(function (r) { toast(r && r.ok ? '已删除，管理员 ' + (r.retainDays || 7) + ' 天内可恢复' : errText(r && r.code)); loadPosts(); }); return; }
       var vis = t.closest('[data-cm-vis]');
@@ -42716,7 +42863,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
         if (!users.length) { box.innerHTML = '<p class="cm-dim">没找到。站内 ID 要写全，邮箱要写完整地址。</p>'; return; }
         box.innerHTML = users.map(function (u) {
           return '<button type="button" data-cm-searchuser="' + esc(u.uid) + '" data-cm-searchname="' + esc(u.username) + '">' +
-            (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : '') +
+            cmAvatar({name:u.username,avatar:u.avatar,statusKey:u.statusKey,role:u.role,size:42}) +
             '<span><b>' + esc(u.username) + '</b>' +
             (u.statusKey ? ' · ' + esc(STATUS_LABEL[u.statusKey] || '') : '') +
             '<br><span class="cm-dim">点开私聊（先发一条招呼）</span></span></button>';
@@ -42755,6 +42902,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
     load();
     prevOverflow = document.body.style.overflow || '';
     layer.style.display = 'block';
+    saveCmState(); paintLive();
     layer.scrollTop = 0;
     document.body.style.overflow = 'hidden';
     var back = layer.querySelector('[data-cm-act="back"]');
@@ -42763,6 +42911,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
   function close() {
     if (!layer || layer.style.display === 'none') return;
     layer.style.display = 'none';
+    saveCmState();
     document.body.style.overflow = prevOverflow;
   }
   document.addEventListener('keydown', function (e) {
@@ -42967,7 +43116,9 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
   setTimeout(pullProfile, 1200);
   setInterval(function () { try { pushLocalChanges(); } catch (e) {} }, 3000);
 
-  window.__animoCommunity = { open: open, close: close, refresh: apply, pullProfile: pullProfile };
+  startCmRealtime();
+  setTimeout(maybeRestoreCm, 600);
+  window.__animoCommunity = { open: open, close: close, refresh: apply, pullProfile: pullProfile, saveState: saveCmState, poll: cmPollOnce };
 })();
 
 </script>
