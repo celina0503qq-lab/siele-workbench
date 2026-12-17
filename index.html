@@ -5300,7 +5300,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.66-20261217073226';
+window.swVer = 'v101.67-20261217154716';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -42056,6 +42056,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     return call('communityListGroups', {}).then(function (r) {
       if (!r || !r.ok) { notice('main', errText(r && r.code)); return; }
       state.groups = r.groups || []; state.me = r.me || null;
+      if (!state.groups.length) notice('main', '官方群组正在准备，正在自动重试…');
       state.profile = (r.me && r.me.profile) || null; state.loaded = true;
       syncSessionPlan(state.me);
       applyCloudProfile(state.profile);
@@ -42079,6 +42080,10 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     var box = layer && layer.querySelector('[data-cm-posts]'); if (!box) return;
     var g = serverGroup();
     var head = layer.querySelector('[data-cm-grouphead]');
+    if (head && !g) {
+      var lg = null; for (var li = 0; li < GROUPS.length; li++) if (GROUPS[li].id === state.group) lg = GROUPS[li];
+      head.innerHTML = '<b>' + esc(lg ? lg.name : '讨论群组') + '</b><span>群组加载中…</span>';
+    }
     if (head && g) {
       head.innerHTML = '<b>' + esc(g.name) + '</b><span>' + esc(g.desc || '') + '</span>' +
         (g.memberStatus === 'active' ? '<em>已加入</em>'
@@ -42434,6 +42439,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         var c = layer.querySelector('[data-cm-composer]'); if (c) c.style.display = 'block';
       }
       var g = serverGroup();
+      if (!g) { notice('main', '群组正在加载，马上重试…'); load().then(function () { if (serverGroup()) handleAction(act); else notice('main', '官方群组还没准备好，请稍后再试。'); }); return; }
       if (g && g.memberStatus !== 'active') {
         call('communityJoinGroup', { groupId: g.id }).then(function (r) {
           if (r && r.ok) { g.memberStatus = r.status; notice('main', r.status === 'pending' ? '已申请加入，等创建人同意后就能提问。' : '已加入「' + g.name + '」，可以提问了。'); renderPosts(); }
@@ -42441,7 +42447,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         });
       }
     } else if (act === 'post') {
-      var gg = serverGroup(); if (!gg) { notice('main', '群组还没加载好，稍等。'); return; }
+      var gg = serverGroup();
+      if (!gg) { notice('main', '群组正在加载，马上自动发布…'); load().then(function () { if (serverGroup()) handleAction('post'); else notice('main', '官方群组还没准备好，请稍后再试。'); }); return; }
       call('communityCreatePost', { groupId: gg.id,
         title: layer.querySelector('[data-cm-title]').value,
         body: layer.querySelector('[data-cm-body]').value,
