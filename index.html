@@ -5368,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.74-20261217180854';
+window.swVer = 'v101.75-20261217193316';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -21000,12 +21000,23 @@ const RefineQuizDB = {
   }
 };
 
-async function renderRefineBody(){
+async function renderRefineBody(force){
   const el = document.getElementById('refineBody');
   if(!el) return;
   if(_rfGuestCatalogOnly()) return; /* v99.9：游客目录态不自动拉单期包（拉包即登记解锁，须点选确认后才拉） */
   if(!currentRefineDate) return;
+  /* v101.75 渲染去重：renderMain 钩子每次都排一次本函数，旧版同日同级也整页重建
+     ＋逐句查析句记录，页面反复半成品、拉包与析句被洪峰拖慢。同键已渲染直接跳过；
+     同键在途共用同一任务；换期/换级键变才重渲，force 供后台刷新与重试。 */
+  const __rfKey = currentRefineDate + '|' + (currentRefineLevel || 'all');
+  if(!force && window.__rfRenderedKey === __rfKey && el.querySelector('.refine-article-card')) return;
+  if(!force && window.__rfRenderInflight && window.__rfRenderInflightKey === __rfKey) return window.__rfRenderInflight;
+  const __rfTask = (async () => {
   try {
+    /* 拉包等待期不 blank：已有正文保留旧篇直到新篇就绪；无正文给骨架提示，不留半截空白 */
+    if(!el.querySelector('.refine-article-card')){
+      el.innerHTML = '<div class="empty" style="text-align:center;padding:30px 18px">📰 本期精炼加载中…</div>';
+    }
     const data = await window.loadRefineData(currentRefineDate);
     window.__REFINE_DATE__ = currentRefineDate;
     const words = data.WORDS || [];
@@ -21306,6 +21317,7 @@ async function renderRefineBody(){
     const jumpHtml = `<div class="rf2-jumpbtns" id="rf2JumpBtns"><button type="button" class="rf2-jump" onclick="__rfJumpTop()" aria-label="回到顶部" title="回到顶部">↑</button><button type="button" class="rf2-jump" onclick="__rfJumpBottom()" aria-label="去底部" title="去底部">↓</button></div><div class="rf2-hwpop" id="rf2HwPop" hidden></div>`;
     const bodyHtml = navHtml + overview + sections + jumpHtml;
     el.innerHTML = bodyHtml;
+    window.__rfRenderedKey = __rfKey;
     if(typeof __rf2Init === 'function') __rf2Init();
     if(typeof __rfJumpUpd === 'function') __rfJumpUpd();
     /* 【v98.73】析句记录回显：正文重渲染后按句恢复「已析句 · N 条」标记（切等级/换期/重进页面不丢） */
@@ -21337,14 +21349,27 @@ async function renderRefineBody(){
     var _rfMsg = (err && err.code==='GUEST_LIMIT_REACHED') ? '今日免费解锁额度已用完：已解锁的期仍可复看，明天可再解锁一期；登录后可看全部期数。'
       : (err && err.code==='REFINE_NOT_ENABLED') ? '这一期暂未开放，换一期看看，或登录后查看全部期数。'
       : '这一期没加载上，网络或服务暂时不可用。';
-    el.innerHTML = '<div class="empty" style="text-align:center;padding:30px 18px"><div style="font-size:16px;font-weight:800;margin-bottom:8px">📰 本期加载失败</div><div style="color:var(--soft);font-size:13.5px;line-height:1.7;margin-bottom:14px">'+_rfMsg+'</div><button class="btn" onclick="renderRefineBody()">重新加载本期</button></div>';
+    window.__rfRenderedKey = '';
+    el.innerHTML = '<div class="empty" style="text-align:center;padding:30px 18px"><div style="font-size:16px;font-weight:800;margin-bottom:8px">📰 本期加载失败</div><div style="color:var(--soft);font-size:13.5px;line-height:1.7;margin-bottom:14px">'+_rfMsg+'</div><button class="btn" onclick="renderRefineBody(true)">重新加载本期</button></div>';
+  }
+  })();
+  window.__rfRenderInflight = __rfTask;
+  window.__rfRenderInflightKey = __rfKey;
+  try { await __rfTask; } finally {
+    if(window.__rfRenderInflight === __rfTask){ window.__rfRenderInflight = null; window.__rfRenderInflightKey = ''; }
   }
 }
 
 // ===== 外刊精炼 UI 定版：呈现层交互（rf2，纯皮：折叠/导航/高亮/进度，不碰功能逻辑） =====
 function __rfToggleSec(headEl){
   const sec = headEl && headEl.closest ? headEl.closest('.rf2-sec') : null;
-  if(sec) sec.classList.toggle('open');
+  if(sec){
+    sec.classList.toggle('open');
+    /* v101.75：析句标记只查展开篇，展开时补查本篇（会话缓存命中零云调用） */
+    if(sec.classList.contains('open') && typeof window._aiRestoreAnalyzeMarks === 'function'){
+      try{ window._aiRestoreAnalyzeMarks(); }catch(e){}
+    }
+  }
 }
 // —— v98.43：右侧回顶/到底悬浮钮（仅精炼页；滚动超约一屏出现，回顶部附近自动隐藏） ——
 function __rfScrollEl(){ return window.__rf2Scroller || null; }
@@ -28543,7 +28568,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.43-20261216161213" defer></script>
+<script src="./refine_data.js?v=v101.75-20261217193316" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -32900,9 +32925,19 @@ function aiLocalSave(qkey, kind, context, turn){
   }
   try{ localStorage.setItem(AI_LS_KEY, JSON.stringify(all)); }catch(e){}
 }
+/* v101.75：析句记录会话缓存＋在途去重。旧版精炼每渲染一次逐句发 listAiRecords
+   （四级约 40 次云调用），与拉包/析句抢云函数，页面迟钝、析句排队。同 qkey
+   本会话只查一次（含空结果），保存/删除该 qkey 时失效。 */
+var _aiTurnsCache = {};
+var _aiTurnsInflight = {};
 function aiLoadTurns(qkey){
+  if(Object.prototype.hasOwnProperty.call(_aiTurnsCache, qkey)){
+    return Promise.resolve(_aiTurnsCache[qkey]);
+  }
+  if(_aiTurnsInflight[qkey]) return _aiTurnsInflight[qkey];
+  var p;
   if(aiHasSession()){
-    return window._aiCall('listAiRecords', { qkey:qkey }, 30000).then(function(r){
+    p = window._aiCall('listAiRecords', { qkey:qkey }, 30000).then(function(r){
       if(r && r.ok && Array.isArray(r.records) && r.records.length){
         var t = [];
         r.records.forEach(function(rec){ (rec.turns || []).forEach(function(x){ t.push(x); }); });
@@ -32910,11 +32945,19 @@ function aiLoadTurns(qkey){
       }
       return [];
     }).catch(function(){ return []; });
+  } else {
+    var rec = aiLocalAll()[qkey];
+    p = Promise.resolve(rec ? (rec.turns || []) : []);
   }
-  var rec = aiLocalAll()[qkey];
-  return Promise.resolve(rec ? (rec.turns || []) : []);
+  _aiTurnsInflight[qkey] = p.then(function(t){
+    _aiTurnsCache[qkey] = t;
+    delete _aiTurnsInflight[qkey];
+    return t;
+  });
+  return _aiTurnsInflight[qkey];
 }
 function aiSaveTurn(panel, turn){
+  delete _aiTurnsCache[panel.qkey];
   if(aiHasSession()){
     try{ window._aiCall('saveAiRecord', { qkey:panel.qkey, kind:panel.kind, context:panel.context, turn:turn }, 30000).catch(function(){}); }catch(e){}
   } else {
@@ -32925,6 +32968,7 @@ function aiSaveTurn(panel, turn){
    subject+qkey 追加 turn、游客本地 aiLocalSave 累积），旧析句与追问都保留。
    原 aiLocalReplace／aiSaveTurnOverwrite（先删后存）已撤除，勿再引用。 */
 function aiDeleteRecords(panel){
+  delete _aiTurnsCache[panel.qkey];
   if(aiHasSession()) return window._aiCall('deleteAiRecord', { qkey:panel.qkey }, 30000);
   var all = aiLocalAll();
   delete all[panel.qkey];
@@ -33403,28 +33447,47 @@ window._aiInlineOpenFromMark = function(qkey){
 };
 window._aiRestoreAnalyzeMarks = function(){
   if(!aiAllowed()) return;
-  var rows = document.querySelectorAll('.refine-para-row[id^="refp-"]');
   var date = '';
   try{ date = window.__REFINE_DATE__ || (typeof currentRefineDate !== 'undefined' ? currentRefineDate : '') || ''; }catch(e){}
-  if(!date || !rows.length) return;
-  rows.forEach(function(row){
-    var mm = /^refp-(.+)-(\d+)$/.exec(row.id || '');
-    if(!mm) return;
-    var qkey = 'rf:' + date + ':' + mm[1] + ':' + mm[2];
-    aiLoadTurns(qkey).then(function(turns){
-      var entries = aiAnalyzeEntries(turns);
-      var n = entries.filter(function(en){ return !!en.turn; }).length;
-      if(!n) return;
-      var es = row.querySelector('.refine-para-es');
-      var st = aiInlineState(qkey, null);
-      if(!st.loaded){ st.turns = turns || []; st.loaded = true; }
-      if(!st.info){
-        st.info = { qkey:qkey, sentence: es ? (es.textContent || '').trim() : '', rowId: row.id, rowEl: row,
-          source:'精炼 ' + date + ' · ' + mm[1] + ' · 第 ' + (Number(mm[2]) + 1) + ' 句' };
-      }
-      aiAnalyzeMarkEl(row, qkey, n);
-    }).catch(function(){});
-  });
+  if(!date) return;
+  /* v101.75：只查展开篇的句子（折叠篇展开时再查），空闲时启动、并发 2，
+     不再四级约 40 次云调用齐发堵住拉包与析句；析句发起时世代递增，
+     未发的标记查询立即让位。已查 qkey 走会话缓存，零云调用。 */
+  var gen = (window.__aiMarksGen = (window.__aiMarksGen || 0) + 1);
+  var start = function(){
+    if(gen !== window.__aiMarksGen) return;
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.refine-para-row[id^="refp-"]'))
+      .filter(function(row){
+        var sec = row.closest ? row.closest('.rf2-sec') : null;
+        return !sec || sec.classList.contains('open');
+      });
+    var queue = rows.slice();
+    var worker = function(){
+      if(gen !== window.__aiMarksGen) return;
+      var row = queue.shift();
+      if(!row) return;
+      var mm = /^refp-(.+)-(\d+)$/.exec(row.id || '');
+      if(!mm){ worker(); return; }
+      var qkey = 'rf:' + date + ':' + mm[1] + ':' + mm[2];
+      aiLoadTurns(qkey).then(function(turns){
+        var entries = aiAnalyzeEntries(turns);
+        var n = entries.filter(function(en){ return !!en.turn; }).length;
+        if(n){
+          var es = row.querySelector('.refine-para-es');
+          var st = aiInlineState(qkey, null);
+          if(!st.loaded){ st.turns = turns || []; st.loaded = true; }
+          if(!st.info){
+            st.info = { qkey:qkey, sentence: es ? (es.textContent || '').trim() : '', rowId: row.id, rowEl: row,
+              source:'精炼 ' + date + ' · ' + mm[1] + ' · 第 ' + (Number(mm[2]) + 1) + ' 句' };
+          }
+          aiAnalyzeMarkEl(row, qkey, n);
+        }
+      }).catch(function(){}).then(worker);
+    };
+    worker(); worker();
+  };
+  if(window.requestIdleCallback) requestIdleCallback(start, { timeout: 1500 });
+  else setTimeout(start, 300);
 };
 function aiClearSentSel(hideBar){
   var olds = document.querySelectorAll('.ai-sent-sel');
@@ -33482,6 +33545,7 @@ function aiRunAnalyze(infoArg){
   if(!aiAllowed()) return;
   var st = aiInlineState(info.qkey, info);
   if(st.busy) return;
+  window.__aiMarksGen = (window.__aiMarksGen || 0) + 1; /* v101.75：析句优先，未发标记查询让位 */
   if(!aiInlineCard(info)) return;
   st.busy = true; st.busyKind = 'analyze'; st.err = ''; st.open = true;
   aiRenderInline(info.qkey);
@@ -33555,7 +33619,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.75-20261217193316"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名

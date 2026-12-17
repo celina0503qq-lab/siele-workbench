@@ -68,28 +68,39 @@
   function newCrid(){ return 'fb-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
 
   /* ---------------- 汇总状态（卡头/我的意见/入口角标共用） ---------------- */
-  var summary = { threads: [], totalUnseen: 0, loaded: false };
+  var summary = { threads: [], totalUnseen: 0, adminUnseen: 0, loaded: false };
+  function isAdminSes(){ var s = session(); return !!(s && (s.role === 'admin' || s.role === 'owner')); }
+  /* v101.75 信箱小红点双向：普通用户＝管理员新回复未读（totalUnseen）；
+     管理员/站长＝新投稿与用户追问未读（adminListFeedback.unreadCount）。
+     两数合并挂横栏邮箱角标；点开分流见 _fbxOpen。 */
   function refreshSummary(){
     var tokens = loadThreads().map(function(x){ return x.token; });
-    if(!tokens.length && !loggedIn()){ summary = { threads: [], totalUnseen: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
-    return call('checkFeedbackReplies', { tokens: tokens }).then(function(r){
-      if(r && r.ok){ summary = { threads: r.threads || [], totalUnseen: r.totalUnseen || 0, loaded: true }; }
+    if(!tokens.length && !loggedIn()){ summary = { threads: [], totalUnseen: 0, adminUnseen: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
+    var jobs = [call('checkFeedbackReplies', { tokens: tokens })];
+    if(isAdminSes()) jobs.push(call('adminListFeedback', { page: 1, pageSize: 1 }));
+    return Promise.all(jobs).then(function(rs){
+      var r = rs[0], ra = rs[1];
+      if(r && r.ok){ summary.threads = r.threads || []; summary.totalUnseen = r.totalUnseen || 0; }
+      if(ra && ra.ok){ summary.adminUnseen = ra.unreadCount || 0; }
+      else if(!isAdminSes()){ summary.adminUnseen = 0; }
+      summary.loaded = true;
       renderSummary();
     });
   }
+  function unseenTotal(){ return (summary.totalUnseen || 0) + (summary.adminUnseen || 0); }
   function renderSummary(){
-    var n = summary.totalUnseen || 0, cnt = summary.threads.length;
+    var n = unseenTotal(), cnt = summary.threads.length;
     var sub = document.getElementById('fbxCardSub');
     if(sub){
-      sub.innerHTML = 'Tu opinión · ' + (n > 0
-        ? '<span class="fbx-new">' + n + ' 条新回复</span>，点开看看'
+      sub.innerHTML = 'Tu opinión · ' + ((summary.totalUnseen || 0) > 0
+        ? '<span class="fbx-new">' + summary.totalUnseen + ' 条新回复</span>，点开看看'
         : (cnt > 0 ? '已投 ' + cnt + ' 帖，随时追问' : '有建议或问题，写给我们'));
     }
     var mine = document.getElementById('fbxMineRow');
     if(mine){
       if(cnt > 0){
         mine.style.display = '';
-        mine.innerHTML = '📁 <span>我的意见（<b>' + cnt + ' 帖</b>' + (n > 0 ? ' · <span class="fbx-new">' + n + ' 条新回复</span>' : '') + '）</span><span>查看并追问 →</span>';
+        mine.innerHTML = '📁 <span>我的意见（<b>' + cnt + ' 帖</b>' + ((summary.totalUnseen || 0) > 0 ? ' · <span class="fbx-new">' + summary.totalUnseen + ' 条新回复</span>' : '') + '）</span><span>查看并追问 →</span>';
       } else mine.style.display = 'none';
     }
     renderBadges(n);
@@ -114,7 +125,7 @@
   /* 落地页顶栏会被 _wbLandingRefresh 整段重建 innerHTML，新钮角标回到空态；
      sweep 里对账一次（值一致就不写 DOM，避免 MutationObserver 自激循环）。 */
   function syncLandBadges(){
-    var n = summary.totalUnseen || 0;
+    var n = unseenTotal();
     var label = n > 99 ? '99+' : String(n), disp = n > 0 ? '' : 'none';
     document.querySelectorAll('.fbx-land-badge').forEach(function(b){
       if(b.textContent !== label || b.style.display !== disp){ b.textContent = label; b.style.display = disp; }
@@ -357,6 +368,12 @@
   }
   /* 页脚直达链/顶栏信箱钮入口：有未读回复时直达「我的意见」线程列表，否则开投稿表单 */
   window._fbxOpen = function(){
+    /* 管理员有新投稿/追问未读：横栏邮箱直达后台意见箱；其余照旧 */
+    if(isAdminSes() && (summary.adminUnseen || 0) > 0 && typeof window.openAdminPanel === 'function'){
+      window.openAdminPanel('feedback');
+      setTimeout(refreshSummary, 1500);
+      return;
+    }
     if((summary.totalUnseen || 0) > 0) showMine();
     else showForm();
   };
@@ -404,9 +421,13 @@
   new MutationObserver(sweep).observe(document.body, { childList: true, subtree: true });
   sweep();
 
-  /* ---------------- 进站查回复 ---------------- */
+  /* ---------------- 进站查回复＋轮询小红点 ----------------
+     v101.75：旧版只进站查一次，管理员回复/新投稿要刷新才亮红点。
+     改为可见时每 60 秒查一次、回前台立即查；隐藏页不查省云调用。 */
   if(document.readyState === 'complete') setTimeout(refreshSummary, 800);
   else window.addEventListener('load', function(){ setTimeout(refreshSummary, 800); });
+  setInterval(function(){ if(!document.hidden) refreshSummary(); }, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) refreshSummary(); });
 
   /* ---------------- 截图/外部控制钩子 ---------------- */
   window.__fbx = {

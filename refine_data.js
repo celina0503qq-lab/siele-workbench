@@ -48,12 +48,37 @@
       }
     }catch(e){}
   }
-  window.__REFINE_INDEX_READY__ = fetchBundle('refine_index').then(function(p){
+  /* v101.75 缓存先行（SWR）：有本地缓存立即用缓存渲染，后台刷新更新缓存；
+     旧版每次打开都等云端往返才出目录/正文，拉包慢且页面半截。 */
+  function cachedBundle(key){
+    var cur = cache()[key];
+    if(!cur || typeof cur.data !== 'string') return null;
+    try{ return { data: JSON.parse(cur.data), updatedAt: cur.updatedAt || '' }; }catch(e){ return null; }
+  }
+  function refreshBundleBg(key, onChanged){
+    fetchBundle(key).then(function(p){
+      var cur = cache()[key];
+      if(onChanged && cur) onChanged(p, cur.updatedAt || '');
+    }).catch(function(){});
+  }
+  var __idxCached = cachedBundle('refine_index');
+  if(__idxCached && __idxCached.data){
+    window.REFINE_PACKS = {};
+    (__idxCached.data.issues || []).forEach(function(it){ window.REFINE_PACKS[it.date] = it; });
+    refreshBundleBg('refine_index', function(p, updatedAt){
+      if(updatedAt && updatedAt !== __idxCached.updatedAt){
+        window.REFINE_PACKS = {};
+        (p.issues || []).forEach(function(it){ window.REFINE_PACKS[it.date] = it; });
+        rerenderRefineIfShowing();
+      }
+    });
+  }
+  window.__REFINE_INDEX_READY__ = (__idxCached ? Promise.resolve(window.REFINE_PACKS) : fetchBundle('refine_index').then(function(p){
     window.REFINE_PACKS={};
     (p.issues||[]).forEach(function(it){ window.REFINE_PACKS[it.date]=it; });
     rerenderRefineIfShowing();
     return window.REFINE_PACKS;
-  }).catch(function(e){
+  })).catch(function(e){
     if(window.__REFINE_CLOUD_FALLBACK&&typeof document!=='undefined'){
       return new Promise(function(res,rej){
         var s=document.createElement('script'); s.src='refine_data.legacy.js';
@@ -69,6 +94,20 @@
     if(window.__REFINE_CACHE[dateKey]) return Promise.resolve(window.__REFINE_CACHE[dateKey]);
     if(window.__REFINE_INFLIGHT[dateKey]) return window.__REFINE_INFLIGHT[dateKey];
     var key='refine_'+String(dateKey).replace(/-/g,'_');
+    var __cached = cachedBundle(key);
+    if(__cached && __cached.data){
+      var __payload = {WORDS:__cached.data.WORDS||[],ARTICLES:__cached.data.ARTICLES||{},orderVer:(__cached.data.orderVer!=null?__cached.data.orderVer:null)};
+      window.__REFINE_CACHE[dateKey] = __payload;
+      refreshBundleBg(key, function(p, updatedAt){
+        if(updatedAt && updatedAt !== __cached.updatedAt){
+          delete window.__REFINE_CACHE[dateKey];
+          if(typeof document!=='undefined' && document.getElementById('refineBody') && typeof window.renderRefineBody==='function'){
+            window.renderRefineBody(true);
+          }
+        }
+      });
+      return Promise.resolve(__payload);
+    }
     window.__REFINE_INFLIGHT[dateKey]=fetchBundle(key).then(function(p){
       var payload={WORDS:p.WORDS||[],ARTICLES:p.ARTICLES||{},orderVer:(p.orderVer!=null?p.orderVer:null)};
       window.__REFINE_CACHE[dateKey]=payload;
