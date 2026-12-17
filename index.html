@@ -5454,7 +5454,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.90-20261218013344';
+window.swVer = 'v101.91-20261218014109';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33849,7 +33849,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.90-20261218013344"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.91-20261218014109"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -41383,6 +41383,27 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     }
     return '按开通日周期重置';
   }
+  function memberUntilOf(s){
+    var v=s&&(s.memberUntil!=null?s.memberUntil:s.planExpiresAt);
+    var n=Number(v||0); if(n>0&&n<1e12)n*=1000;
+    if(!(n>0)&&v){var d=new Date(v); if(!isNaN(d))n=d.getTime();}
+    return n>0?n:0;
+  }
+  function fmtDT(ts){
+    var d=new Date(ts); if(isNaN(d))return '';
+    function p(x){return String(x).padStart(2,'0');}
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function remainDays(ts){return Math.max(0,Math.ceil((ts-Date.now())/864e5));}
+  function expiryText(s,key){
+    if(s&&s.role==='owner')return '永久有效';
+    if(isAdmin(s)&&Number(s.roleExpiresAt||0))return fmtDT(Number(s.roleExpiresAt))+'（剩 '+remainDays(Number(s.roleExpiresAt))+' 天，管理员时长）';
+    if(isAdmin(s))return '与管理员时长同步';
+    var until=memberUntilOf(s);
+    if(until)return fmtDT(until)+(until>Date.now()?'（剩 '+remainDays(until)+' 天）':'（已到期）');
+    if(key&&key!=='free')return '到期时间同步中，重新登录后显示';
+    return '—（免费档）';
+  }
   function usedSec(s){
     var v=s&&(s.asrUsedSec!=null?s.asrUsedSec:(s.voiceUsedSec!=null?s.voiceUsedSec:s.quotaUsedSec));
     return (v==null||isNaN(Number(v)))?null:Number(v);
@@ -41391,6 +41412,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     var key=planOf(s),p=PLANS[key],used=usedSec(s);
     return {key:key,label:p.label,total:p.totalSec,used:used,
       remain:used==null?null:Math.max(0,p.totalSec-used),permanent:(s&&s.role==='owner'),
+      expiry:expiryText(s,key),
       reset:(s&&s.role==='owner')?'站长权益 · 永久有效'
         :(isAdmin(s)&&Number(s.roleExpiresAt||0))?('管理员权益 · Pro 至 '+window.__wbRoleExpText(s))
         :isAdmin(s)?'管理员权益 · Pro 与管理员时长同步':resetText(s,key)};
@@ -41452,6 +41474,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<div class="big">'+big+' <small>/ 本周期 '+fmtDur(sum.total)+'</small></div>'
       +'<div class="ac-bar"><i style="width:'+pct+'%"></i></div>'
       +'<div class="ac-qmeta"><span>已用 <b>'+usedTxt+'</b></span><span>重置 <b>'+sum.reset+'</b></span><span>额度不结转</span></div>'
+      +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span>会员到期 <b>'+sum.expiry+'</b></span></div>'
       +'<div class="ac-status"><span>● 额度保护已开启</span><span>到限自动切免费识别，不超额扣费</span><span>更新于 '+upd+'</span></div></section>'
       +'<div class="ac-actions"><button class="ac-btn" type="button" data-ac-act="member">管理会员</button>'
       +'<button class="ac-btn ghost" type="button" data-ac-act="member">加量包 +3 小时</button></div>'
@@ -41467,7 +41490,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     if(sec==='detail')return '<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">近 30 天语音测评记录将在这里按日汇总，含每次时长与结算状态。</p>'
       +'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">计量开放后显示</div><div class="d">影子计量对账完成前不展示估算数字，避免误导</div></div></div></section>'
       +'<p class="ac-note">本周期总额 '+fmtDur(sum.total)+'，'+sum.reset+'，额度不结转。</p>';
-    if(sec==='member')return '<div class="ac-sec-title">会员中心</div><p class="ac-sec-sub">当前档位：'+sum.label+'。五档权益与价格在会员窗口对照，正式收款开通前不会扣费。</p>'
+    if(sec==='member')return '<div class="ac-sec-title">会员中心</div><p class="ac-sec-sub">当前档位：'+sum.label+' · 会员到期：'+sum.expiry+'。五档权益与价格在会员窗口对照，正式收款开通前不会扣费。</p>'
       +'<div class="ac-actions" style="margin-top:20px"><button class="ac-btn" type="button" data-ac-act="member">查看五档权益</button></div>'
       +'<section class="ac-list">'
       +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">免费档</div><div class="d">语音测评每月 10 分钟 · 自然月重置</div></div></div>'
@@ -41530,7 +41553,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   function entryHtml(s,sum){
     if(!s)return '<span class="mi">Á</span><span><span class="mt">我的账户</span><span class="ms">登录后查看账户 · 免费体验</span></span><span class="mc">›</span>';
     var quota=sum.remain==null?('语音测评 '+fmtDur(sum.total)+' / 周期'):('剩余 '+fmtDur(sum.remain));
-    return '<span class="mi">Á</span><span><span class="mt">我的账户 · '+sum.label+'</span><span class="ms">'+quota+' · '+sum.reset+'</span></span><span class="mc">›</span>';
+    return '<span class="mi">Á</span><span><span class="mt">我的账户 · '+sum.label+'</span><span class="ms">'+quota+' · 会员到期 '+sum.expiry+'</span></span><span class="mc">›</span>';
   }
   function apply(){
     var s=sess(),sum=s?summary(s):null,admin=isAdmin(s);
@@ -41720,13 +41743,29 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 },true);
 
 /* 兑换码黑钮 */
+function _rcFmtUntil(ts){var d=new Date(Number(ts)<1e12?Number(ts)*1000:Number(ts));if(isNaN(d))return '';
+ function p(x){return String(x).padStart(2,'0');}
+ return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function mountRedeem(){var w=document.getElementById('payWin');if(!w||w.querySelector('.rc-zone'))return;var foot=w.querySelector('.pw-foot');if(!foot)return;
  var d=document.createElement('div');d.className='rc-zone';
  d.innerHTML='<h3>邀请码 / 礼品卡兑换</h3><p>有兑换码？填进来兑换会员或语音测评时长，已有会员自动顺延。</p><div class="rc-row"><input id="rcInput" placeholder="输入兑换码" autocomplete="off"><button type="button" class="rc-btn" id="rcBtn">立即兑换</button></div><div class="rc-msg" id="rcMsg"></div>';
  foot.parentNode.insertBefore(d,foot);
  d.querySelector('#rcBtn').onclick=function(){var v=d.querySelector('#rcInput').value.trim();var m=d.querySelector('#rcMsg');m.style.display='block';
   if(!v){m.textContent='先填兑换码再兑换。';return}if(!sess()){m.textContent='登录后才能兑换。';return}
-  m.textContent='正在兑换…';call('redeemCode',{code:v}).then(function(r){m.textContent=(r&&r.ok)?(r.message||'兑换成功，权益已到账。'):'兑换没成功，检查码是否填对或已过期。'})}}
+  m.textContent='正在兑换…';call('redeemCode',{code:v}).then(function(r){
+   if(!r||!r.ok){m.textContent='兑换没成功，检查码是否填对或已过期。';return;}
+   var s=sess();
+   if(s&&(r.plan||r.memberUntil)){
+     if(r.plan)s.plan=r.plan;
+     if(r.memberUntil){s.memberUntil=r.memberUntil;s.planExpiresAt=r.memberUntil;}
+     try{localStorage.setItem('swa_cloud_session_v1',JSON.stringify(s));}catch(e){}
+   }
+   var untilTxt=r.memberUntil?('会员到期 '+_rcFmtUntil(r.memberUntil)+'（剩 '+Math.max(0,Math.ceil((Number(r.memberUntil)-Date.now())/864e5))+' 天）'):'';
+   if(r.deduped){m.textContent='该码已兑换过，权益已在账，未重复发放。'+(untilTxt?' '+untilTxt+'。':'');}
+   else{m.textContent=r.message||('兑换成功，权益已到账。'+(untilTxt?' '+untilTxt+'。':''));}
+   var ap=document.getElementById('acctPage');
+   if(ap&&ap.style.display==='block'&&typeof window.openMyAccount==='function')window.openMyAccount('overview');
+  })}}
 
 /* 主站下拉emoji与我的页统一：同风格键驱动，旧图标同步替换 */
 function unifyEmoji(){try{var style=localStorage.getItem('animo_icon_style_v1')||'v2';if(document.documentElement.getAttribute('data-animo-icon-style')!==style)document.documentElement.setAttribute('data-animo-icon-style',style)}catch(e){}
@@ -42714,10 +42753,14 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     return null;
   }
   function syncSessionPlan(me) {
-    if (!me || !me.plan) return;
+    if (!me || (!me.plan && !me.memberUntil)) return;
     var s = sess(); if (!s || !s.username) return;
-    if (s.plan !== me.plan) {
-      s.plan = me.plan;
+    var dirty = false;
+    if (me.plan && s.plan !== me.plan) { s.plan = me.plan; dirty = true; }
+    if (me.memberUntil && Number(s.memberUntil || 0) !== Number(me.memberUntil)) {
+      s.memberUntil = me.memberUntil; s.planExpiresAt = me.memberUntil; dirty = true;
+    }
+    if (dirty) {
       try { localStorage.setItem('swa_cloud_session_v1', JSON.stringify(s)); } catch (e) {}
     }
   }
