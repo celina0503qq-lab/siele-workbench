@@ -5372,7 +5372,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.81-20261217215751';
+window.swVer = 'v101.82-20261217221010';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8078,7 +8078,8 @@ function renderFlashGarden(){
   var barPct=Math.min(100,Math.round(Math.sqrt(tree.mastered/tree.totalWords)*100));
   var healthBadge=hl.pct==null?'<span class="garden-health calm">尚未默写</span>':('<span class="garden-health '+hl.cls+'">近100题 '+hl.pct+'% · '+hl.label+'</span>');
   var nextInfo=tree.stage>=10?'开花结果,已长成大树 🌸':('再掌握 '+tree.nextCount+' 词进下一阶');
-  var redeemInfo=tree.redeem.pending>0?('错词待救赎 '+tree.redeem.pending):('错词池 '+tree.redeem.pool);
+     var _praN=0;try{_praN=Object.keys(ST.vocabErrorBank||{}).length;}catch(e){}
+   var redeemInfo=(tree.redeem.pending>0?('默写错词待救赎 '+tree.redeem.pending):('默写错词池 '+tree.redeem.pool))+' · 练习错题本 '+_praN;
   return '<section class="flash-garden" aria-label="成长树">'+
     '<div class="garden-stage"><span class="garden-tree '+hl.cls+'" data-stage="'+tree.stage+'" role="img" aria-label="'+tree.name+'">'+tree.icon+
       (tree.stage>=10?'<i class="v65deco" style="top:2%;left:68%;font-size:30px">🌸</i><i class="v65deco" style="top:22%;left:8%;font-size:26px">🌸</i><i class="v65deco" style="top:38%;left:72%;font-size:28px">🍎</i><i class="v65deco" style="top:46%;left:14%;font-size:24px">🍎</i>':(tree.stage===9?'<i class="v65deco" style="top:4%;left:70%;font-size:24px">🌸</i><i class="v65deco" style="top:34%;left:10%;font-size:19px">🌸</i>':''))+
@@ -10957,7 +10958,7 @@ function toggleQuizOrder(){
 function _quizProgressBarHtml(idx, total, answered, correct){
   try{
     var pos = Math.min(total, idx + 1);
-    var pct = total > 0 ? Math.round(pos / total * 100) : 0;
+    var pct = total > 0 ? Math.round(pos / total * 1000) / 10 : 0;
     var extra = (answered > 0) ? (' · 已答 ' + answered + ' 题' + (correct != null ? ('，对 ' + correct) : '')) : '';
     return '<div class="qbar-wrap">'
       + '<div class="qbar"><i style="width:' + pct + '%"></i></div>'
@@ -11006,7 +11007,7 @@ function _quizSideRender(){
   var done = total > 0 && rawIdx >= total;
   var curIdx = total ? Math.min(Math.max(rawIdx, 0), total - 1) : -1;
   var pos = total ? (done ? total : curIdx + 1) : 0;
-  var pct = total ? Math.round(pos / total * 100) : 0;
+  var pct = total ? Math.round(pos / total * 1000) / 10 : 0;
   var answered = ST.quizAnswered || 0, score = ST.quizScore || 0;
   var rate = answered > 0 ? Math.round(score / answered * 100) : null;
   var h = '';
@@ -33639,7 +33640,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.81-20261217215751"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.82-20261217221010"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -38585,8 +38586,10 @@ function faqHTML(){
 }
 function grammar(main){
  if(document.getElementById('v3Grammar')||!main.querySelector('#acc_A1'))return;
- header(main,'Gramática · A1–B2',[['111','条语法点'],['4','个等级'],['例句 + 练习','每条可练']]);
- var lv=[['A1','21 条','#D97706'],['A2','28 条','#0F766E'],['B1','24 条','#2563EB'],['B2','38 条','#7C4A21']];
+ var _gc={};['A1','A2','B1','B2'].forEach(function(L){var a=main.querySelector('#acc_'+L+' .ah h4');var m=a&&a.textContent.match(/(\d+)\s*条/);_gc[L]=m?+m[1]:0;});
+ var _gt=_gc.A1+_gc.A2+_gc.B1+_gc.B2;
+ header(main,'Gramática · A1–B2',[[String(_gt||111),'条语法点'],['4','个等级'],['例句 + 练习','每条可练']]);
+ var lv=[['A1',_gc.A1+' 条','#D97706'],['A2',_gc.A2+' 条','#0F766E'],['B1',_gc.B1+' 条','#2563EB'],['B2',_gc.B2+' 条','#7C4A21']];
  var sec=el('<section class="v3-sec" id="v3Grammar"><div class="v3-sec-head"><div><h3>先选等级，再挑主题</h3><p>等级 → 主题 → 活动形式，一步只做一个决定。</p></div>'+skinBtn()+'</div>'
   +'<div class="v3-seg">'+lv.map(function(r,i){return '<button data-lv="'+r[0]+'" class="'+(i===0?'on':'')+'"><b><span class="v3-dot" style="background:'+r[2]+'"></span>'+r[0]+'</b><span>'+r[1]+'语法</span></button>'}).join('')+'</div>'
   +'<div class="v3-chips">'+['时态','虚拟式','ser / estar','代词','介词','条件句'].map(function(t,i){return '<button class="v3-chip'+(i===2?' on':'')+'" data-q="'+t+'">'+t+'</button>'}).join('')+'</div>'
@@ -38605,22 +38608,22 @@ function grammar(main){
 function quiz(main){
  if(document.getElementById('v3Quiz')||!main.querySelector('.quiz-fbar'))return;
  header(main,'Práctica · DELE & SIELE',[['6,000','道题'],['A1–B2','四级'],['即时反馈','做完就知']]);
- var rows=[['全部','全部等级（6000 题）',6000],['A1 入门','A1（1500 题）',1500],['A2 基础','A2（1500 题）',1500],['B1 进阶','B1（1500 题）',1500],['B2 冲刺','B2（1500 题）',1500]];
+ var rows=[['全部','all',6000],['A1 入门','A1',1500],['A2 基础','A2',1500],['B1 进阶','B1',1500],['B2 冲刺','B2',1500]];
  var sec=el('<section class="v3-filter" id="v3Quiz"><div class="v3-sec-head"><div><h3>先选目标 / 等级</h3><p>选完立刻看结果数，下方题目同步切换。</p></div>'+skinBtn()+'</div>'
   +'<div class="row"><div class="v3-chips" style="margin:0">'+rows.map(function(r,i){return '<button class="v3-chip'+(i===0?' on':'')+'" data-i="'+i+'">'+r[0]+'</button>'}).join('')+'</div>'
   +'<div class="v3-result"><b id="v3Count">6,000</b><span>道题可练 · 一键清除筛选</span></div></div></section>');
  var bar=main.querySelector('.quiz-fbar'); main.insertBefore(sec,bar);
  sec.querySelectorAll('.v3-chip').forEach(function(c){c.onclick=function(){
    sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');
-   var r=rows[+c.dataset.i]; document.getElementById('v3Count').textContent=r[2].toLocaleString();
+   var r=rows[+c.dataset.i];
    var sels=main.querySelectorAll('.quiz-fbar select'); var lv=sels[1];
-   if(lv){for(var i=0;i<lv.options.length;i++){if(lv.options[i].text===r[1]){lv.selectedIndex=i;lv.dispatchEvent(new Event('change',{bubbles:true}));break}}}}});
+   if(lv&&lv.value!==r[1]){lv.value=r[1];lv.dispatchEvent(new Event('change',{bubbles:true}));}
+   setTimeout(function(){var n=(typeof ST!=='undefined'&&ST.quizSession)?ST.quizSession.length:r[2];var c2=document.getElementById('v3Count');if(c2)c2.textContent=n.toLocaleString();},60);}});
  var lvSel=main.querySelectorAll('.quiz-fbar select')[1];
  if(lvSel&&!lvSel._v3Sync){lvSel._v3Sync=true;lvSel.addEventListener('change',function(){
-   var txt=lvSel.options[lvSel.selectedIndex]?lvSel.options[lvSel.selectedIndex].text:'';
-   rows.forEach(function(r,i){if(r[1]===txt){sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.toggle('on',+x.dataset.i===i)});
-     var c=document.getElementById('v3Count');if(c)c.textContent=r[2].toLocaleString();}});
- });}
+   rows.forEach(function(r,i){if(r[1]===lvSel.value){sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.toggle('on',+x.dataset.i===i)});
+     setTimeout(function(){var n=(typeof ST!=='undefined'&&ST.quizSession)?ST.quizSession.length:r[2];var c=document.getElementById('v3Count');if(c)c.textContent=n.toLocaleString();},60);}});
+ });lvSel.dispatchEvent(new Event('change',{bubbles:true}));}
 }
 setInterval(function(){var m=document.getElementById('main');if(!m)return;
  var pg='';try{pg=String(currentPage||'')}catch(e){}
