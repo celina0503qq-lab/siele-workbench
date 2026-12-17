@@ -5313,7 +5313,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.72-20261217175627';
+window.swVer = 'v101.73-20261217180535';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33822,11 +33822,11 @@ document.querySelectorAll('.nav-group.open,.ln-dd.open').forEach(function(x){ x.
 var SECTIONS = {
 main:  [['dash','📊','仪表盘'],['pron','🎙️','发音训练'],['flash','🃏','单词卡片'],['vocab','📚','词汇库']],
 learn: [['planner','📋','学习计划'],['grammar','📖','语法库'],['shadow','🎤','跟读训练'],['refine','🔍','外刊精炼']],
-prac:  [['quiz','📝','题库测验'],['writing','✍️','写作练习'],['speaking','🗣️','口语话题'],['zhuan4','🎯','西语专四']],
-exam:  [['errors','📕','错题集'],['reading','📰','外刊阅读'],['siele','🎯','SIELE专项'],['dele','🎓','DELE专项']]
+prac:  [['quiz','📝','题库测验'],['writing','✍️','写作练习'],['speaking','🗣️','口语话题'],['errors','📕','错题集']],
+exam:  [['reading','📰','外刊阅读'],['siele','🎯','SIELE专项'],['dele','🎓','DELE专项'],['zhuan4','🎯','西语专四']]
 };
-var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',pron:'main',pronLesson:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',zhuan4:'prac',planner:'learn',errors:'exam',reading:'exam',siele:'exam',dele:'exam'};
-var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'errors'};
+var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',pron:'main',pronLesson:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',zhuan4:'exam',planner:'learn',errors:'prac',reading:'exam',siele:'exam',dele:'exam'};
+var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'siele'};
 function secOf(p){ if(PAGE_SEC[p]) return PAGE_SEC[p]; if(/^dele/.test(p)) return 'exam'; return 'main'; }
 function sess(){ try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; } }
 function isAdmin(){ var s = sess(); return !!(s && (s.role==='admin' || s.role==='owner')); }
@@ -43799,7 +43799,7 @@ function ensureToggle(){
 /* ---- 2 竖屏专四移到备考：SECTIONS/PAGE_SEC 是闭包变量，模块在 __navBRefresh 后做 DOM 手术。
    prac 区去掉专四（3 项），exam 区补专四（排末位），专四页整行换 exam 区+底栏备考高亮。
    横屏 #nav 下拉不动；点击仍走原 navBSub 委托 go(data-go)。 ---- */
-var EXAM_ITEMS=[['errors','错题集'],['siele','SIELE专项'],['dele','DELE专项'],['zhuan4','西语专四']];
+var EXAM_ITEMS=[['siele','SIELE专项'],['dele','DELE专项'],['zhuan4','西语专四']]; /* v101.73 错题集移练习，备考竖屏四项一行 */
 function navBtn(id,lb,on){
   return '<button type="button" data-go="'+id+'" class="'+(on?'on':'')+'"><span class="ic">🎯</span><span class="dot"></span><span class="lb">'+lb+'</span></button>';
 }
@@ -43811,7 +43811,7 @@ function fixZhuan4(){
     var main=document.getElementById('main');
     var reading=grid.querySelector('button[data-go="reading"]');
     var items=EXAM_ITEMS.slice();
-    if(reading)items.splice(1,0,['reading','外刊阅读']);
+    if(reading)items.splice(0,0,['reading','外刊阅读']);
     ex.setAttribute('data-sec','exam');
     grid.style.gridTemplateColumns='repeat('+items.length+',1fr)';
     grid.innerHTML=items.map(function(it){return navBtn(it[0],it[1],it[0]==='zhuan4');}).join('');
