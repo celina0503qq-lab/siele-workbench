@@ -1062,7 +1062,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 <!-- ===== 用户管理（仅管理员） ===== -->
 <section class="page" id="pg-users">
   <div class="tb">
-    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-busts-in-silhouette"></use></svg> 用户管理</h2><div class="d">账号、角色、注册来源、最近登录记录与邀请码管理</div></div>
+    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-busts-in-silhouette"></use></svg> 用户管理</h2><div class="d">账号、角色、注册来源、最近登录记录、注册邀请码与会员兑换码管理</div></div>
     <div class="acts">
       <button class="btn sm gh" onclick="renderAdminUsers()">⟳ 刷新用户</button>
       <button class="btn sm gh" onclick="renderAdminInvites()">⟳ 刷新邀请码</button>
@@ -1079,13 +1079,15 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   </div>
   <div class="utabs" style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap">
     <button class="btn sm" id="tabUsersBtn" onclick="switchAdminTab('users')" style="font-weight:700">📊 用户列表</button>
-    <button class="btn sm gh" id="tabInvitesBtn" onclick="switchAdminTab('invites')">🎫 邀请码管理</button>
+    <button class="btn sm gh" id="tabInvitesBtn" onclick="switchAdminTab('invites')">🎫 注册邀请码</button>
+    <button class="btn sm gh" id="tabRedeemBtn" onclick="switchAdminTab('redeem')">🎁 会员兑换码</button>
     <button class="btn sm gh" id="tabSecurityBtn" onclick="switchAdminTab('security')">🔐 安全日志</button>
     <button class="btn sm gh" id="tabQEditsBtn" onclick="switchAdminTab('qedits')">📝 题库编辑</button>
     <button class="btn sm gh" id="tabAuditBtn" onclick="switchAdminTab('audit')">🕘 编辑留痕</button>
   </div>
   <div id="adminUsersContent"></div>
   <div id="adminInvitesContent" style="display:none"></div>
+  <div id="adminRedeemContent" style="display:none"></div>
   <div id="adminSecurityContent" style="display:none"></div>
   <div id="adminQEditsContent" style="display:none"></div>
   <div id="adminAuditContent" style="display:none"></div>
@@ -3159,9 +3161,15 @@ window.addEventListener('message',function(ev){
           // 公开排行榜参与设置（fnbatch-r22 配套）：必须登录，业务参数走 payload 键透传（函数侧 session＋learner 守卫）
           lResult = await callSieleAuth({action:'setLeaderboardOptIn', sessionToken: lToken,
             payload: (ev.data.params && ev.data.params.payload) || {}});
-        } else if(/^(community[A-Z]|weeklySnapshot)/.test(lAct)||lAct==='getBundleManifest'||lAct==='getDeleBundle'){
+        } else if(/^(community[A-Z]|weeklySnapshot)/.test(lAct)||lAct==='getBundleManifest'||lAct==='getDeleBundle'
+            ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
+               'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
+               'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
+          // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
+          // （community 前缀本已覆盖，此处显式登记防正则口径漂移）、会员兑换码四件
+          // （redeemAdminCreate/List/Void 仅站长、redeemCode 用户兑换，权限全在云函数侧执法）。
           // 业务参数透传，sessionToken 由桥附带；权限/灰度/限额仍全在云函数侧执法。
           var _bp = Object.assign({}, ev.data.params || {});
           delete _bp.sessionToken;
@@ -4575,50 +4583,19 @@ async function revokeCloudSyncToken(id){
 
 // ============ 管理员 · 用户管理 ============
 function switchAdminTab(tab){
-  var uc=$('adminUsersContent'),ic=$('adminInvitesContent'),sc=$('adminSecurityContent'),qc=$('adminQEditsContent'),ac=$('adminAuditContent');
-  var ub=$('tabUsersBtn'),ib=$('tabInvitesBtn'),sb=$('tabSecurityBtn'),qb=$('tabQEditsBtn'),ab=$('tabAuditBtn');
-  if(ab&&tab!=='audit'){ab.style.fontWeight='400';ab.classList.add('gh');}
-  if(tab==='audit'){
-    if(uc)uc.style.display='none';if(ic)ic.style.display='none';if(sc)sc.style.display='none';if(qc)qc.style.display='none';if(ac)ac.style.display='';
-    if(ub){ub.style.fontWeight='400';ub.classList.add('gh');}
-    if(ib){ib.style.fontWeight='400';ib.classList.add('gh');}
-    if(sb){sb.style.fontWeight='400';sb.classList.add('gh');}
-    if(qb){qb.style.fontWeight='400';qb.classList.add('gh');}
-    if(ab){ab.style.fontWeight='700';ab.classList.remove('gh');}
-    renderAdminAudit();
-    return;
-  }
-  if(tab==='qedits'){
-    if(uc)uc.style.display='none';if(ic)ic.style.display='none';if(sc)sc.style.display='none';if(ac)ac.style.display='none';if(qc)qc.style.display='';
-    if(ub){ub.style.fontWeight='400';ub.classList.add('gh');}
-    if(ib){ib.style.fontWeight='400';ib.classList.add('gh');}
-    if(sb){sb.style.fontWeight='400';sb.classList.add('gh');}
-    if(qb){qb.style.fontWeight='700';qb.classList.remove('gh');}
-    renderAdminQEdits();
-    return;
-  }
-  if(qc)qc.style.display='none';
-  if(ac)ac.style.display='none';
-  if(qb){qb.style.fontWeight='400';qb.classList.add('gh');}
-  if(tab==='users'){
-    if(uc)uc.style.display='';if(ic)ic.style.display='none';if(sc)sc.style.display='none';
-    if(ub){ub.style.fontWeight='700';ub.classList.remove('gh');}
-    if(ib){ib.style.fontWeight='400';ib.classList.add('gh');}
-    if(sb){sb.style.fontWeight='400';sb.classList.add('gh');}
-    renderAdminUsers();
-  }else if(tab==='security'){
-    if(uc)uc.style.display='none';if(ic)ic.style.display='none';if(sc)sc.style.display='';
-    if(ub){ub.style.fontWeight='400';ub.classList.add('gh');}
-    if(ib){ib.style.fontWeight='400';ib.classList.add('gh');}
-    if(sb){sb.style.fontWeight='700';sb.classList.remove('gh');}
-    renderAdminSecurityLogs();
-  }else{
-    if(uc)uc.style.display='none';if(ic)ic.style.display='';if(sc)sc.style.display='none';
-    if(ub){ub.style.fontWeight='400';ub.classList.add('gh');}
-    if(ib){ib.style.fontWeight='700';ib.classList.remove('gh');}
-    if(sb){sb.style.fontWeight='400';sb.classList.add('gh');}
-    renderAdminInvites();
-  }
+  var tabs={users:['adminUsersContent','tabUsersBtn',function(){renderAdminUsers();}],
+    invites:['adminInvitesContent','tabInvitesBtn',function(){renderAdminInvites();}],
+    redeem:['adminRedeemContent','tabRedeemBtn',function(){renderAdminRedeem();}],
+    security:['adminSecurityContent','tabSecurityBtn',function(){renderAdminSecurityLogs();}],
+    qedits:['adminQEditsContent','tabQEditsBtn',function(){renderAdminQEdits();}],
+    audit:['adminAuditContent','tabAuditBtn',function(){renderAdminAudit();}]};
+  if(!tabs[tab])tab='invites';
+  Object.keys(tabs).forEach(function(k){
+    var c=$(tabs[k][0]),b=$(tabs[k][1]),on=(k===tab);
+    if(c)c.style.display=on?'':'none';
+    if(b){b.style.fontWeight=on?'700':'400';b.classList.toggle('gh',!on);}
+  });
+  tabs[tab][2]();
 }
 async function renderAdminInvites(){
   var el=$('adminInvitesContent');
@@ -4731,6 +4708,215 @@ async function setAdminInviteStatus(code, status){
   }catch(err){
     alert(label+'失败：'+(err.message||err));
   }
+}
+// ============ 管理员 · 会员兑换码（与注册邀请码分开；生成/作废仅站长，普通管理员只读）============
+// 云函数动作：redeemAdminCreate / redeemAdminList / redeemAdminVoid（用户侧兑换 redeemCode 经桥）。
+// 字段口径与会员档位单一口径对齐：entry 入门 / plus Plus / pro Pro / proplus Pro+。
+var RD_TIER_LABEL={entry:'入门',plus:'Plus',pro:'Pro',proplus:'Pro+'};
+function _rdTierLabel(t){var k=String(t||'').toLowerCase().replace(/[\s_-]/g,'');if(k==='pro+')k='proplus';return RD_TIER_LABEL[k]||(t?String(t):'—');}
+function _rdType(c){var t=String((c&&(c.type||c.kind))||'').toLowerCase();return (t==='voice'||t==='voiceminutes'||t==='minutes')?'voice':'membership';}
+function _rdVoiceMin(c){var m=Number(c&&(c.voiceMinutes!=null?c.voiceMinutes:(c.minutes!=null?c.minutes:NaN)));if(isNaN(m)&&c&&c.voiceSec!=null)m=Math.round(Number(c.voiceSec)/60);return isNaN(m)?0:m;}
+function _rdDays(c){var d=Number(c&&(c.days!=null?c.days:(c.durationDays!=null?c.durationDays:NaN)));return isNaN(d)?0:d;}
+function _rdDeadline(c){return Number((c&&(c.redeemBy||c.redeemDeadline||c.expiresAt||c.deadline))||0)||0;}
+function _rdStatus(c){
+  var st=String((c&&c.status)||'unused').toLowerCase();
+  if(st==='redeemed'||st==='used')return 'redeemed';
+  if(st==='void'||st==='voided'||st==='disabled'||st==='revoked')return 'void';
+  if(st==='expired')return 'expired';
+  var dl=_rdDeadline(c);
+  if(dl&&dl<=Date.now())return 'expired';
+  return 'unused';
+}
+function _rdRedeemer(c){
+  var r=c&&(c.redeemedByUsername||c.redeemedBy||c.usedByUsername||c.usedBy||c.redeemer||c.redeemedByName);
+  if(r&&typeof r==='object')r=r.username||r.name||r.uid||'';
+  return r?String(r):'';
+}
+function _rdContent(c){
+  var days=_rdDays(c);
+  if(_rdType(c)==='voice'){
+    var m=_rdVoiceMin(c);
+    return '语音时长 '+m+' 分钟'+(m>=60?'（约 '+(Math.round(m/6)/10)+' 小时）':'')+(days?' · 额度有效 '+days+' 天':'');
+  }
+  return '会员 '+_rdTierLabel(c&&(c.tier||c.plan||c.membershipTier))+(days?' · '+days+' 天':'');
+}
+function _rdStatusHtml(st){
+  if(st==='unused')return '<span style="color:var(--teal);font-weight:700">● 未兑换</span>';
+  if(st==='redeemed')return '<span style="color:var(--soft)">● 已兑换</span>';
+  if(st==='expired')return '<span style="color:#b45309;font-weight:700">● 已过期</span>';
+  return '<span style="color:var(--bad);font-weight:700">● 已作废</span>';
+}
+function _rdListOf(result){
+  var arr=(result&&(result.codes||result.items||result.list||result.created||(result.data&&(result.data.codes||result.data.items||result.data.list))))||[];
+  return (Array.isArray(arr)?arr:[]).map(function(x){return (x&&typeof x==='object')?x:{code:String(x)};});
+}
+function rdTypeChange(){
+  var t=$('rdType'),voice=t&&t.value==='voice';
+  if($('rdTierWrap'))$('rdTierWrap').style.display=voice?'none':'';
+  if($('rdVoiceWrap'))$('rdVoiceWrap').style.display=voice?'':'none';
+  if($('rdDaysLabel'))$('rdDaysLabel').textContent=voice?'额度有效天数':'会员天数';
+}
+function rdDaysChange(){
+  var d=$('rdDays');
+  if($('rdDaysCustomWrap'))$('rdDaysCustomWrap').style.display=(d&&d.value==='custom')?'':'none';
+}
+async function renderAdminRedeem(){
+  var el=$('adminRedeemContent');
+  if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){
+    el.innerHTML='<div class="note err">仅管理员可访问此页面。</div>';
+    return;
+  }
+  var owner=cloudIsOwnerSes(ses);
+  var inp='padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:4px';
+  var lbl='font-size:12px;color:var(--soft);display:block';
+  var genPanel='<div style="border-bottom:1px solid var(--line);padding:2px 0 16px;margin-bottom:14px">'
+    +'<div style="font-weight:800;font-size:14px;margin-bottom:4px">生成会员兑换码</div>'
+    +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:12px">兑换码与注册邀请码是两套：邀请码管注册，兑换码管会员等级／语音时长，兑换后即时到账。'+(owner?'':'<b style="color:var(--warn)">当前为普通管理员，只读查看；生成与作废仅站长可操作。</b>')+'</div>'
+    +'<fieldset '+(owner?'':'disabled ')+'style="border:none;margin:0;padding:0">'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">'
+    +'<label style="'+lbl+'">类型<br><select id="rdType" onchange="rdTypeChange()" style="'+inp+'"><option value="membership">会员等级</option><option value="voice">语音时长</option></select></label>'
+    +'<label id="rdTierWrap" style="'+lbl+'">会员等级<br><select id="rdTier" style="'+inp+'"><option value="entry">入门</option><option value="plus">Plus</option><option value="pro" selected>Pro</option><option value="proplus">Pro+</option></select></label>'
+    +'<label id="rdVoiceWrap" style="'+lbl+';display:none">语音时长（分钟）<br><input id="rdVoiceMin" type="number" min="1" max="100000" step="1" value="60" style="'+inp+';width:120px"></label>'
+    +'<label style="'+lbl+'"><span id="rdDaysLabel">会员天数</span><br><select id="rdDays" onchange="rdDaysChange()" style="'+inp+'"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option><option value="custom">自定义天数</option></select></label>'
+    +'<label id="rdDaysCustomWrap" style="'+lbl+';display:none">自定义天数<br><input id="rdDaysCustom" type="number" min="1" max="3650" step="1" value="180" style="'+inp+';width:110px"></label>'
+    +'<label style="'+lbl+'">数量（1–100）<br><input id="rdCount" type="number" min="1" max="100" step="1" value="1" style="'+inp+';width:90px"></label>'
+    +'<label style="'+lbl+'">兑换截止（留空不限）<br><input id="rdDeadline" type="date" style="'+inp+'"></label>'
+    +'<label style="'+lbl+';flex:1;min-width:160px">备注<br><input id="rdNote" type="text" maxlength="100" placeholder="如：活动赠送 / 补偿" style="'+inp+';width:100%"></label>'
+    +(owner?'<button class="btn sm" onclick="genAdminRedeemCodes()">生成兑换码</button>':'')
+    +'</div></fieldset>'
+    +'<div id="rdGenResult" style="margin-top:12px"></div>'
+    +'</div>';
+  el.innerHTML=genPanel+'<div class="empty">正在加载兑换码列表…</div>';
+  try{
+    var result=await callSieleAuth({action:'redeemAdminList',sessionToken:ses.sessionToken});
+    if(!result.ok)throw new Error(cloudAuthMessage(result.code));
+    window._rdCodes=_rdListOf(result);
+    window._rdOwner=owner;
+    el.innerHTML=genPanel
+      +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+      +'<span id="rdSummary" style="font-size:12.5px;color:var(--soft)"></span>'
+      +'<span style="flex:1"></span>'
+      +'<select id="rdFilter" onchange="renderRedeemRows()" style="padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12.5px">'
+      +'<option value="">全部状态</option><option value="unused">未兑换</option><option value="redeemed">已兑换</option><option value="void">已作废</option><option value="expired">已过期</option></select>'
+      +'<button class="btn xs gh" onclick="renderAdminRedeem()">⟳ 刷新</button>'
+      +'</div><div id="rdListBox"></div>';
+    renderRedeemRows();
+  }catch(err){
+    el.innerHTML=genPanel+'<div class="note err">无法加载兑换码列表：'+esc(err.message||err)+' <button class="btn xs gh" onclick="renderAdminRedeem()">重试</button></div>';
+  }
+}
+function renderRedeemRows(){
+  var box=$('rdListBox');
+  if(!box)return;
+  var codes=window._rdCodes||[],owner=!!window._rdOwner;
+  var cnt={unused:0,redeemed:0,void:0,expired:0};
+  codes.forEach(function(c){cnt[_rdStatus(c)]++;});
+  var sum=$('rdSummary');
+  if(sum)sum.textContent='共 '+codes.length+' 个 · 未兑换 '+cnt.unused+' · 已兑换 '+cnt.redeemed+' · 已作废 '+cnt.void+' · 已过期 '+cnt.expired;
+  var f=$('rdFilter')?$('rdFilter').value:'';
+  var list=f?codes.filter(function(c){return _rdStatus(c)===f;}):codes;
+  if(!list.length){box.innerHTML='<div class="empty">暂无'+(f?'该状态的':'')+'兑换码</div>';return;}
+  var th='text-align:left;padding:9px 10px;font-size:12px;color:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap';
+  var td='padding:9px 10px;border-bottom:1px solid #f0e6d2;vertical-align:top';
+  var rows=list.map(function(c){
+    var st=_rdStatus(c),dl=_rdDeadline(c),who=_rdRedeemer(c);
+    var whoCell=st==='redeemed'
+      ?('<b>'+esc(who||'—')+'</b>'+(c.redeemedAt||c.usedAt?'<div style="font-size:11px;color:var(--soft)">'+fmtDT(c.redeemedAt||c.usedAt)+'</div>':''))
+      :'<span style="color:var(--soft)">—</span>';
+    var ops='<button class="btn xs gh" onclick="copyRedeemCode(\''+esc(c.code)+'\')">复制</button>';
+    if(owner&&st==='unused')ops+=' <button class="btn xs dgr" onclick="voidAdminRedeemCode(\''+esc(c.code)+'\',\''+esc(c.id||c._id||'')+'\')">作废</button>';
+    return '<tr>'
+      +'<td data-l="兑换码" style="'+td+';font-family:monospace;font-weight:700;font-size:12.5px;word-break:break-all">'+esc(c.code)+'</td>'
+      +'<td data-l="内容" style="'+td+'">'+esc(_rdContent(c))+'</td>'
+      +'<td data-l="状态" style="'+td+';white-space:nowrap">'+_rdStatusHtml(st)+'</td>'
+      +'<td data-l="兑换截止" style="'+td+';font-size:11.5px;color:'+(st==='expired'?'#b45309':'var(--soft)')+';white-space:nowrap">'+(dl?fmtDT(dl):'不限')+'</td>'
+      +'<td data-l="兑换人" style="'+td+'">'+whoCell+'</td>'
+      +'<td data-l="备注" style="'+td+';font-size:11.5px;color:var(--soft)">'+esc(c.note||c.remark||'—')+'</td>'
+      +'<td data-l="生成" style="'+td+';font-size:11.5px;color:var(--soft);white-space:nowrap">'+fmtDT(c.createdAt)+(c.createdBy?'<div>'+esc(c.createdBy)+'</div>':'')+'</td>'
+      +'<td data-l="操作" style="'+td+';white-space:nowrap">'+ops+'</td>'
+      +'</tr>';
+  }).join('');
+  box.innerHTML='<div style="overflow-x:auto"><table class="vt" style="min-width:760px"><thead><tr>'
+    +'<th style="'+th+'">兑换码</th><th style="'+th+'">内容</th><th style="'+th+'">状态</th>'
+    +'<th style="'+th+'">兑换截止</th><th style="'+th+'">兑换人</th><th style="'+th+'">备注</th>'
+    +'<th style="'+th+'">生成</th><th style="'+th+'">操作</th>'
+    +'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+async function genAdminRedeemCodes(){
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsOwnerSes(ses)){toast('只有站长能生成兑换码','err');return;}
+  var type=$('rdType')?$('rdType').value:'membership';
+  var tier=$('rdTier')?$('rdTier').value:'pro';
+  var voiceMin=parseInt($('rdVoiceMin')&&$('rdVoiceMin').value,10);
+  var daysSel=$('rdDays')?$('rdDays').value:'30';
+  var days=daysSel==='custom'?parseInt($('rdDaysCustom')&&$('rdDaysCustom').value,10):parseInt(daysSel,10);
+  var count=parseInt($('rdCount')&&$('rdCount').value,10);
+  var dlVal=$('rdDeadline')?$('rdDeadline').value:'';
+  var note=$('rdNote')?$('rdNote').value.trim():'';
+  if(type==='voice'&&(!voiceMin||voiceMin<1)){toast('请填写语音时长（分钟）','err');return;}
+  if(!days||days<1||days>3650){toast('天数须为 1–3650','err');return;}
+  if(!count||count<1)count=1;
+  if(count>100){count=100;toast('单次最多生成 100 个，已按 100 生成','info');}
+  var redeemBy=0;
+  if(dlVal){
+    var d=new Date(dlVal+'T23:59:59');
+    if(isNaN(d.getTime())){toast('兑换截止日期不合法','err');return;}
+    redeemBy=d.getTime();
+    if(redeemBy<=Date.now()){toast('兑换截止须晚于今天','err');return;}
+  }
+  var box=$('rdGenResult');
+  if(box)box.innerHTML='<span style="font-size:12px;color:var(--soft)">正在生成…</span>';
+  try{
+    var result=await callSieleAuth({action:'redeemAdminCreate',sessionToken:ses.sessionToken,
+      type:type,kind:type,tier:tier,plan:tier,days:days,durationDays:days,
+      voiceMinutes:type==='voice'?voiceMin:0,voiceSec:type==='voice'?voiceMin*60:0,
+      count:count,redeemBy:redeemBy,redeemDeadline:redeemBy,expiresAt:redeemBy,
+      note:note,remark:note});
+    if(!result.ok)throw new Error(cloudAuthMessage(result.code));
+    var made=_rdListOf(result);
+    await renderAdminRedeem();
+    var box2=$('rdGenResult');
+    if(box2){
+      box2.innerHTML='<div style="border-left:3px solid var(--teal);padding:4px 0 4px 12px">'
+        +'<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">已生成 '+made.length+' 个兑换码（'+esc(_rdContent({type:type,tier:tier,days:days,voiceMinutes:voiceMin}))+(redeemBy?' · '+fmtDT(redeemBy)+' 前兑换':'')+'），复制发给对方即可：</div>'
+        +made.map(function(x){return '<div style="font-family:monospace;font-size:13.5px;font-weight:700;padding:2px 0">'+esc(x.code)
+          +' <button class="btn xs gh" onclick="copyRedeemCode(\''+esc(x.code)+'\')">复制</button></div>';}).join('')
+        +(made.length>1?'<button class="btn xs gh" style="margin-top:6px" onclick="copyRedeemCode(\''+esc(made.map(function(x){return x.code;}).join('\\n'))+'\')">复制全部</button>':'')
+        +'</div>';
+    }
+    toast('兑换码已生成','ok');
+  }catch(err){
+    var box3=$('rdGenResult');
+    if(box3)box3.innerHTML='<div class="note err">生成失败：'+esc(err.message||err)+'</div>';
+  }
+}
+async function voidAdminRedeemCode(code,id){
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsOwnerSes(ses)){toast('只有站长能作废兑换码','err');return;}
+  if(!confirm('确定作废兑换码 '+code+' 吗？作废后不可恢复、不可兑换。'))return;
+  try{
+    var result=await callSieleAuth({action:'redeemAdminVoid',sessionToken:ses.sessionToken,code:code,id:id||''});
+    if(!result.ok)throw new Error(cloudAuthMessage(result.code));
+    toast('已作废 '+code,'ok');
+    renderAdminRedeem();
+  }catch(err){
+    toast('作废失败：'+(err.message||err),'err');
+  }
+}
+function copyRedeemCode(text){
+  var done=function(){toast('已复制','ok');};
+  var fallback=function(){
+    var ta=document.createElement('textarea');
+    ta.value=String(text||'');ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}catch(e){toast('复制失败，请长按手动复制','err');}
+    ta.remove();
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(String(text||'')).then(done,fallback);
+  }else fallback();
 }
 // ============ 管理员 · 安全日志 ============
 async function renderAdminSecurityLogs(type){
