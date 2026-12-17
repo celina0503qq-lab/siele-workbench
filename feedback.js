@@ -73,12 +73,16 @@
   /* v101.75 信箱小红点双向：普通用户＝管理员新回复未读（totalUnseen）；
      管理员/站长＝新投稿与用户追问未读（adminListFeedback.unreadCount）。
      两数合并挂横栏邮箱角标；点开分流见 _fbxOpen。 */
+  var _fbSumBusy = false, _fbSumAt = 0;
   function refreshSummary(){
+    if(_fbSumBusy && Date.now() - _fbSumAt < 4000) return Promise.resolve();
+    _fbSumBusy = true; _fbSumAt = Date.now();
     var tokens = loadThreads().map(function(x){ return x.token; });
-    if(!tokens.length && !loggedIn()){ summary = { threads: [], totalUnseen: 0, adminUnseen: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
+    if(!tokens.length && !loggedIn()){ _fbSumBusy = false; summary = { threads: [], totalUnseen: 0, adminUnseen: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
     var jobs = [call('checkFeedbackReplies', { tokens: tokens })];
     if(isAdminSes()) jobs.push(call('adminListFeedback', { page: 1, pageSize: 1 }));
     return Promise.all(jobs).then(function(rs){
+      _fbSumBusy = false;
       var r = rs[0], ra = rs[1];
       if(r && r.ok){ summary.threads = r.threads || []; summary.totalUnseen = r.totalUnseen || 0; }
       if(ra && ra.ok){ summary.adminUnseen = ra.unreadCount || 0; }
@@ -234,7 +238,7 @@
   var mSub = document.getElementById('fbxModalSub');
   document.getElementById('fbxClose').addEventListener('click', closeModal);
   overlay.addEventListener('click', function(ev){ if(ev.target === overlay) closeModal(); });
-  function closeModal(){ overlay.classList.remove('on'); }
+  function closeModal(){ overlay.classList.remove('on'); refreshSummary(); }
   function setHead(t, s){ mTitle.textContent = t; mSub.textContent = s; }
 
   function showForm(){
@@ -423,10 +427,12 @@
 
   /* ---------------- 进站查回复＋轮询小红点 ----------------
      v101.75：旧版只进站查一次，管理员回复/新投稿要刷新才亮红点。
-     改为可见时每 60 秒查一次、回前台立即查；隐藏页不查省云调用。 */
+     改为可见时每 60 秒查一次、回前台立即查；隐藏页不查省云调用。
+     v101.77 提速：60 秒太慢，她要求 3 秒内，改可见页每 2 秒一查（在途防重入）。 */
   if(document.readyState === 'complete') setTimeout(refreshSummary, 800);
   else window.addEventListener('load', function(){ setTimeout(refreshSummary, 800); });
-  setInterval(function(){ if(!document.hidden) refreshSummary(); }, 60000);
+  setInterval(function(){ if(!document.hidden) refreshSummary(); }, 2000);
+  window.addEventListener('focus', function(){ refreshSummary(); });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) refreshSummary(); });
 
   /* ---------------- 截图/外部控制钩子 ---------------- */

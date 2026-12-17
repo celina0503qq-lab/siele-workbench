@@ -5368,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.76-20261217193743';
+window.swVer = 'v101.77-20261217195434';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33619,7 +33619,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.76-20261217193743"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.77-20261217195434"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -41360,7 +41360,8 @@ function bubble(size){return '<svg width="'+size+'" height="'+size+'" viewBox="0
 var unread=0;
 function paintBadges(){document.querySelectorAll('[data-animo-community-entry],.cm-land-entry').forEach(function(el){el.classList.add('vb-topbtn');var b=el.querySelector('.vb-badge');if(unread>0){if(!b){b=document.createElement('span');b.className='vb-badge';el.appendChild(b)}(function(){var _t=unread>99?'99+':String(unread);if(b.textContent!==_t)b.textContent=_t})()}else if(b)b.remove()});
  var d=document.getElementById('mpDrop');if(d&&!d.querySelector('[data-vb-drop-discuss]')){var row=document.createElement('button');row.type='button';row.className='mpd-row';row.setAttribute('data-vb-drop-discuss','1');row.innerHTML='<span>'+bubble(24)+' 学苑讨论</span><span class="mpd-chev">'+(unread?'<span class="vb-badge" style="position:static">'+unread+'</span> ':'')+'›</span>';row.onclick=function(){if(window.__mpDropClose)window.__mpDropClose();var e=document.querySelector('[data-animo-community-entry]');if(e)e.click()};var mem=d.querySelector('.mpd-member');if(mem&&mem.nextSibling)d.insertBefore(row,mem.nextSibling);else d.appendChild(row)}}
-function pollUnread(){if(!sess())return;call('communityUnreadCount',{}).then(function(r){if(r&&r.ok){unread=(typeof r.total==='number'?r.total:(r.dmUnread||0)+(r.replyUnread||0));paintBadges()}})}
+var _vbPollBusy=false,_vbPollAt=0;function pollUnread(){if(document.hidden||!sess())return;if(_vbPollBusy&&Date.now()-_vbPollAt<4000)return;_vbPollBusy=true;_vbPollAt=Date.now();call('communityUnreadCount',{}).then(function(r){_vbPollBusy=false;if(r&&r.ok){unread=(typeof r.total==='number'?r.total:(r.dmUnread||0)+(r.replyUnread||0));paintBadges()}},function(){_vbPollBusy=false})}
+/* v101.77 红点提速：群组/私聊未读 15 秒一查太慢（她实测约十秒才亮），改可见页每 2 秒一查，云调用约 0.3-0.9 秒，红点 3 秒内亮；在途防重入、隐藏页不查省用量。 */
 
 /* 语音条渲染/播放/转写 */
 function wave(seed){var h='';for(var i=0;i<28;i++){var v=6+((seed*(i+7)*13)%18);h+='<i style="height:'+v+'px"></i>'}return h}
@@ -41466,9 +41467,10 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 },true);
 
 window.__animoPollUnread=pollUnread;
+window.__animoSetUnread=function(n){if(typeof n==='number'&&n!==unread){unread=n;paintBadges()}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden)pollUnread()});
 window.addEventListener('focus',function(){pollUnread()});
-setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
+setInterval(tick,15000);setInterval(pollUnread,2000);tick();pollUnread();
 })();
 
 </script>
@@ -42493,6 +42495,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
         if (n > 0) state.groupUnread[g.slug || g.id] = n;
       });
       paintUnread();
+      if (window.__animoSetUnread) window.__animoSetUnread(typeof r.total === 'number' ? r.total : (Number(r.dmUnread || 0) + Number(r.replyUnread || 0)));
     });
   }
   function renderThreads() {
@@ -42532,11 +42535,11 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
         return (m.voice && window.__animoVoiceBarHtml ? window.__animoVoiceBarHtml(m.voice, m.mine) : '') + (m.body ? '<p class="cm-msg' + (m.mine ? ' mine' : '') + '"><span>' + esc(m.body) + '</span></p>' : '');
       }).join('') || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
       box.scrollTop = box.scrollHeight;
-      loadThreads();
+      loadThreads(); loadUnread();
     });
   }
 
-  /* v101.71 讨论实时5秒轮询 + 刷新保持当前会话 */
+  /* v101.71 讨论实时轮询 + 刷新保持当前会话；v101.77 提速 5 秒->2 秒，群组/私聊新消息 3 秒内到 */
   var CM_STATE_KEY = 'animo_cm_state_v1';
   var cmRtTimer = null, cmRtBusy = false, cmLastSig = '';
   function saveCmState() {
@@ -42618,7 +42621,7 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
   }
   function startCmRealtime() {
     if (cmRtTimer) return;
-    cmRtTimer = setInterval(cmPollOnce, 5000);
+    cmRtTimer = setInterval(cmPollOnce, 2000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) cmPollOnce(); });
     window.addEventListener('focus', cmPollOnce);
     window.addEventListener('pagehide', saveCmState);
@@ -43072,6 +43075,9 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
     layer.style.display = 'none';
     saveCmState();
     document.body.style.overflow = prevOverflow;
+    /* v101.77 看完返回主页红点立即消失：关闭时复查未读，不需回复才清 */
+    loadUnread();
+    if (window.__animoPollUnread) window.__animoPollUnread();
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && layer && layer.style.display !== 'none') close();
