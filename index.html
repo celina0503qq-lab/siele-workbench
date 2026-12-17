@@ -5300,7 +5300,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.68-20261217083655';
+window.swVer = 'v101.69-20261217085457';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41181,7 +41181,7 @@ function fixHola(){var el=document.querySelector('.hiname');if(!el)return;var s=
 /* 顶栏讨论红点 */
 function bubble(size){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 64 64" aria-hidden="true"><path d="M30 8h18a8 8 0 018 8v14a8 8 0 01-8 8H42l-9 8v-8h-3a8 8 0 01-8-8V16a8 8 0 018-8z" fill="#B7A6F2"/><path d="M10 22h24a8 8 0 018 8v13a8 8 0 01-8 8h-9l-10 9v-9h-5a8 8 0 01-8-8V30a8 8 0 018-8z" fill="#F8B183"/><circle cx="17" cy="36" r="2.4" fill="#6B3A44"/><circle cx="27" cy="36" r="2.4" fill="#6B3A44"/><path d="M18 42q4 3.6 8 0" fill="none" stroke="#6B3A44" stroke-width="2.4" stroke-linecap="round"/></svg>'}
 var unread=0;
-function paintBadges(){document.querySelectorAll('[data-animo-community-entry],.cm-land-entry').forEach(function(el){el.classList.add('vb-topbtn');var b=el.querySelector('.vb-badge');if(unread>0){if(!b){b=document.createElement('span');b.className='vb-badge';el.appendChild(b)}b.textContent=unread>99?'99+':unread}else if(b)b.remove()});
+function paintBadges(){document.querySelectorAll('[data-animo-community-entry],.cm-land-entry').forEach(function(el){el.classList.add('vb-topbtn');var b=el.querySelector('.vb-badge');if(unread>0){if(!b){b=document.createElement('span');b.className='vb-badge';el.appendChild(b)}(function(){var _t=unread>99?'99+':String(unread);if(b.textContent!==_t)b.textContent=_t})()}else if(b)b.remove()});
  var d=document.getElementById('mpDrop');if(d&&!d.querySelector('[data-vb-drop-discuss]')){var row=document.createElement('button');row.type='button';row.className='mpd-row';row.setAttribute('data-vb-drop-discuss','1');row.innerHTML='<span>'+bubble(24)+' 学苑讨论</span><span class="mpd-chev">'+(unread?'<span class="vb-badge" style="position:static">'+unread+'</span> ':'')+'›</span>';row.onclick=function(){if(window.__mpDropClose)window.__mpDropClose();var e=document.querySelector('[data-animo-community-entry]');if(e)e.click()};var mem=d.querySelector('.mpd-member');if(mem&&mem.nextSibling)d.insertBefore(row,mem.nextSibling);else d.appendChild(row)}}
 function pollUnread(){if(!sess())return;call('communityUnreadCount',{}).then(function(r){if(r&&r.ok){unread=(r.dmUnread||0)+(r.replyUnread||0);paintBadges()}})}
 
@@ -41267,7 +41267,7 @@ function paintDropFull(){var d=document.getElementById('mpDrop');if(!d||d.queryS
   if(anchor&&anchor.nextSibling)d.insertBefore(row,anchor.nextSibling);else d.appendChild(row);anchor=row})}
 
 function tick(){[fixHola,paintBadges,paintDropFull,mountRedeem,unifyEmoji].forEach(function(f){try{f()}catch(e){}})}
-new MutationObserver(function(){tick()}).observe(document.documentElement,{childList:true,subtree:true});
+var _vbTickPend=false;new MutationObserver(function(){if(_vbTickPend)return;_vbTickPend=true;requestAnimationFrame(function(){_vbTickPend=false;tick()})}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* 横屏我的导航理顺：下拉账号/头像一层到位，返回回上一页不绕我的页 */
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
@@ -41290,7 +41290,8 @@ setInterval(function(){tick();pollUnread()},15000);tick();pollUnread();
 })();
 
 </script>
-</body> 之前即可；
+<script>
+/* Ánimo v101.64 账户竖屏导航模块，落码于 </body> 之前即可；
    不要改原账户 CSS 数组与 nav 数组。本模块自包含 IIFE、幂等，重复粘贴只生效一次。
    锚点（基线 index.html 实查）：
    - 导航容器：<nav class="ac-nav">（openMyAccount 渲染，约 L41057）
