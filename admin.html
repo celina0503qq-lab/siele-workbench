@@ -6389,7 +6389,9 @@ function bundleSyncRenderRows(rows){
 async function bundleSyncRun(){
   var btn = $('bundleSyncBtn'), meta = $('bundleSyncMeta'), box = $('bundleSyncResult');
   if(btn.disabled) return;
-  if(!window.confirm('把数据库现行 15 个数据包全量同步到云桶？\n登录版与游客剥字段版都会覆盖云桶同名文件，内容以数据库现行包为准。')) return;
+  /* 不走原生 confirm：iframe/自动化环境会把确认框自动取消，点了等于没点（2026-12-17 实测备桶点不动）。
+     备桶是拿数据库现行包覆盖云桶同名文件、可重复执行、不动数据库源数据，误触后果只是多同步一遍，故直接执行；
+     执行中按钮禁用防重复点，结果逐键渲染在下方。 */
   btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '备桶中…（15 包逐个上传，勿关页面）';
   meta.textContent = '正在调用云函数 adminSyncBundlesToStorage…';
   try{
