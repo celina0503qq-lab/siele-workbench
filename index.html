@@ -4431,84 +4431,130 @@ window.__bundleStore=(function(){
   };
   [1,2,3,4,5].forEach(function(n){ window.__oralPeekApply(n); });
   window.__oralHydrateApply = function(){ [1,2,3,4,5].forEach(function(n){ window.__oralPeekApply(n); }); };
+  /* v101.74 拉包单任务去重+世代丢弃（dot P1）：
+       · 同包在途只一份任务，render/pending/重试重复 ensure 共用同一 promise；
+       · CDN 失败标记 miss 后同任务直转云端一次，不重入 FetchOnce、不再试 CDN；
+         手动重试清 miss 重新给 CDN 一次机会；
+       · 8s 超时 abort CDN 并令世代失效，迟到结果丢弃不灌入不落缓存；
+       · 手动重试 abort 在途任务并递增世代，旧链不再标记失败。 */
+  window.__oralTask = {}; window.__oralFetchGen = {}; window.__oralEnsureSeq = {};
+  window.__oralCdnMiss = window.__oralCdnMiss || {};
+  /* 拉包日志环: 只记阶段/状态/耗时/host, 不记签名参数; 控制台 [oral-fetch] 可查 */
+  window.__oralFetchLog = window.__oralFetchLog || [];
+  function __oralLog(n, stage, info){
+    try{
+      var e = {t: new Date().toISOString(), n: n, stage: stage};
+      if(info) for(var k in info) if(Object.prototype.hasOwnProperty.call(info, k)) e[k] = info[k];
+      window.__oralFetchLog.push(e);
+      if(window.__oralFetchLog.length > 80) window.__oralFetchLog.splice(0, window.__oralFetchLog.length - 80);
+      if(window.console && console.info) console.info('[oral-fetch]', e);
+    }catch(_){}
+  }
+  window.__oralLog = __oralLog;
+  function __oralNextGen(n){ window.__oralFetchGen[n] = (window.__oralFetchGen[n] || 0) + 1; return window.__oralFetchGen[n]; }
   window.__oralFetchOnce = function(n){
-    return new Promise(function(resolve){
-      var done=false; function finish(ok){ if(!done){ done=true; resolve(ok); } }
-      setTimeout(function(){ finish(!!window.__oralReady[n]); }, 8000); /* 拉包超时降级：不许无限加载中 */
+    var cur = window.__oralTask[n];
+    if(cur && cur.promise){ __oralLog(n, 'dedup-hit', {gen: cur.gen}); return cur.promise; } /* 单任务去重 */
+    var gen = __oralNextGen(n);
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var task = {gen: gen, ctrl: ctrl, promise: null};
+    window.__oralTask[n] = task;
+    function alive(){ return window.__oralFetchGen[n] === gen && window.__oralTask[n] === task; }
+    task.promise = new Promise(function(resolve){
+      var done = false, timer = null;
+      function finish(ok){
+        if(done) return; done = true;
+        if(timer) clearTimeout(timer);
+        if(window.__oralTask[n] === task) delete window.__oralTask[n];
+        resolve(ok);
+      }
+      function armTimer(ms){
+        if(timer) clearTimeout(timer);
+        timer = setTimeout(function(){
+          if(ctrl){ try{ ctrl.abort(); }catch(e){} } /* 取消在途 CDN */
+          if(window.__oralFetchGen[n] === gen) __oralNextGen(n); /* 世代失效, 迟到丢弃 */
+          __oralLog(n, 'timeout', {gen: gen, ms: ms});
+          finish(!!window.__oralReady[n]);
+        }, ms);
+      }
+      armTimer(8000); /* 拉包超时降级: 不许无限加载中 */
       try{
         if(window.__oralReady[n] && window.__oralChecked[n]){ finish(true); return; }
-        if(typeof window._deleCloudCall!=='function'){ finish(false); return; }
+        if(typeof window._deleCloudCall !== 'function'){ finish(false); return; }
         var logged = !!(window._deleGetSessionToken && window._deleGetSessionToken());
         if(!logged && !window.__guestActive){ finish(false); return; }
         var key = window.__ORAL_KEYS[n];
         var entry = __oralStoreGet(key);
-        /* perf: CDN-first if manifest carries oral key (r41+); 6s cap then cloud fallback */
-        try{
-          var mf = window.__bundleManifest;
-          var me = mf && mf.bundles && mf.bundles[key];
-          if(me && me.url && typeof fetch==='function' && !(entry && entry.updatedAt && me.updatedAt && String(entry.updatedAt)===String(me.updatedAt) && window.__oralReady[n])){
-            var cdnP = fetch(me.url,{credentials:'omit'}).then(function(r){ if(!r.ok) throw new Error('cdn '+r.status); return r.text(); });
-            var capP = new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('cdn timeout')); },6000); });
-            Promise.race([cdnP,capP]).then(function(txt){
-              if(!txt) throw new Error('cdn empty');
-              var p; try{ p=JSON.parse(txt); }catch(e){ throw e; }
-              if(!window.__oralValidatePkg(p,n)) throw new Error('cdn validate');
-              var logged2 = !!(window._deleGetSessionToken && window._deleGetSessionToken());
-              __oralStoreSet(key, me.updatedAt||'', txt, !logged2);
-              window.__oralApplyPkg(p,n,'cdn'); finish(true);
-            }).catch(function(){ /* fall through to cloud path below via re-entry flag */ window.__oralCdnMiss=window.__oralCdnMiss||{}; if(!window.__oralCdnMiss[n]){ window.__oralCdnMiss[n]=1; window.__oralFetchOnce(n).then(finish); } else finish(false); });
-            return;
-          }
-          if(me && entry && entry.updatedAt && me.updatedAt && String(entry.updatedAt)===String(me.updatedAt) && window.__oralReady[n]){ finish(true); return; }
-        }catch(e){}
-        var known = (entry && entry.updatedAt) || '';
         function takeData(dataStr, updatedAt, channel){
-          var p; try{ p=JSON.parse(dataStr); }catch(e){ finish(false); return; }
+          if(!alive()){ __oralLog(n, 'discard-gen', {gen: gen, channel: channel}); finish(!!window.__oralReady[n]); return; } /* 世代丢弃 */
+          var p; try{ p = JSON.parse(dataStr); }catch(e){ finish(false); return; }
           if(!window.__oralValidatePkg(p, n)){ finish(false); return; }
-          __oralStoreSet(key, updatedAt, dataStr, channel==='guest');
+          __oralStoreSet(key, updatedAt, dataStr, channel === 'guest');
           window.__oralApplyPkg(p, n, channel);
+          __oralLog(n, 'cloud-ok', {gen: gen, channel: channel});
           finish(true);
         }
-        if(logged){
-          window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:known}).then(function(r){
-            try{
-              if(!r || !r.ok){ finish(false); return; }
-              if(r.code==='BUNDLE_NOT_MODIFIED'){
-                if(window.__oralReady[n]){ finish(true); return; }
-                window._deleCloudCall('getDataBundle', {key:key, knownUpdatedAt:''}).then(function(r2){
-                  try{
-                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
-                    takeData(r2.data, r2.updatedAt, 'user');
-                  }catch(e){ finish(false); }
-                }).catch(function(){ finish(false); });
-                return;
-              }
-              if(typeof r.data!=='string'){ finish(false); return; }
-              if(known && r.updatedAt && String(r.updatedAt)===String(known) && window.__oralReady[n]){ finish(true); return; }
-              takeData(r.data, r.updatedAt, 'user');
-            }catch(e){ finish(false); }
-          }).catch(function(){ finish(false); });
-        } else {
-          window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:known}).then(function(r){
-            try{
-              if(!r || !r.ok){ finish(false); return; }
-              if(r.code==='BUNDLE_NOT_MODIFIED'){
-                if(window.__oralReady[n]){ finish(true); return; }
-                window._deleCloudCall('getGuestBundle', {key:key, knownUpdatedAt:''}).then(function(r2){
-                  try{
-                    if(!r2 || !r2.ok || typeof r2.data!=='string'){ finish(false); return; }
-                    takeData(r2.data, r2.updatedAt, 'guest');
-                  }catch(e){ finish(false); }
-                }).catch(function(){ finish(false); });
-                return;
-              }
-              if(typeof r.data!=='string'){ finish(false); return; }
-              takeData(r.data, r.updatedAt, 'guest');
-            }catch(e){ finish(false); }
-          }).catch(function(){ finish(false); });
+        function cloudOnce(){
+          if(!alive()){ finish(!!window.__oralReady[n]); return; }
+          armTimer(8000); /* 转云端后重新计 8s, 不被 CDN 耗时挤压 */
+          var known = (entry && entry.updatedAt) || '';
+          var action = logged ? 'getDataBundle' : 'getGuestBundle';
+          var channel = logged ? 'user' : 'guest';
+          window._deleCloudCall(action, {key: key, knownUpdatedAt: known}).then(function(r){
+            if(!alive()){ __oralLog(n, 'discard-gen', {gen: gen, channel: channel}); finish(!!window.__oralReady[n]); return; }
+            if(!r || !r.ok){ __oralLog(n, 'cloud-fail', {gen: gen, code: (r && r.code) || 'NO_RESP'}); finish(false); return; }
+            if(r.code === 'BUNDLE_NOT_MODIFIED'){
+              if(window.__oralReady[n]){ finish(true); return; }
+              window._deleCloudCall(action, {key: key, knownUpdatedAt: ''}).then(function(r2){
+                if(!alive()){ finish(!!window.__oralReady[n]); return; }
+                if(!r2 || !r2.ok || typeof r2.data !== 'string'){ finish(false); return; }
+                takeData(r2.data, r2.updatedAt, channel);
+              }).catch(function(){ finish(false); });
+              return;
+            }
+            if(typeof r.data !== 'string'){ finish(false); return; }
+            if(logged && known && r.updatedAt && String(r.updatedAt) === String(known) && window.__oralReady[n]){ finish(true); return; }
+            takeData(r.data, r.updatedAt, channel);
+          }).catch(function(e){ __oralLog(n, 'cloud-error', {gen: gen, err: String(e && e.message || e)}); finish(false); });
         }
+        /* perf: CDN-first if manifest carries oral key (r41+); miss 后直走云端 */
+        var mf = window.__bundleManifest;
+        var me = mf && mf.bundles && mf.bundles[key];
+        if(me && me.url && typeof fetch === 'function' && !window.__oralCdnMiss[n]){
+          if(entry && entry.updatedAt && me.updatedAt && String(entry.updatedAt) === String(me.updatedAt) && window.__oralReady[n]){ finish(true); return; }
+          var cdnHost = ''; try{ cdnHost = new URL(me.url).host; }catch(e){}
+          var cdnT0 = Date.now();
+          __oralLog(n, 'cdn-start', {gen: gen, host: cdnHost});
+          var cdnTimer = setTimeout(function(){ __oralLog(n, 'cdn-cap6s', {gen: gen, host: cdnHost}); if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 6000);
+          fetch(me.url, {credentials: 'omit', signal: ctrl ? ctrl.signal : undefined}).then(function(r){
+            if(!r.ok) throw new Error('cdn ' + r.status);
+            return r.text();
+          }).then(function(txt){
+            clearTimeout(cdnTimer);
+            if(!alive()){ finish(!!window.__oralReady[n]); return; }
+            if(!txt) throw new Error('cdn empty');
+            var p; try{ p = JSON.parse(txt); }catch(e){ throw e; }
+            if(!window.__oralValidatePkg(p, n)) throw new Error('cdn validate');
+            delete window.__oralCdnMiss[n];
+            var logged2 = !!(window._deleGetSessionToken && window._deleGetSessionToken());
+            __oralStoreSet(key, me.updatedAt || '', txt, !logged2);
+            window.__oralApplyPkg(p, n, 'cdn');
+            __oralLog(n, 'cdn-ok', {gen: gen, host: cdnHost, ms: Date.now() - cdnT0, bytes: txt.length});
+            finish(true);
+          }).catch(function(e){
+            clearTimeout(cdnTimer);
+            /* 分类: http状态=签名/过期嫌疑; TypeError=跨域或网络(浏览器不区分); AbortError=6s上限 */
+            __oralLog(n, 'cdn-fail', {gen: gen, host: cdnHost, ms: Date.now() - cdnT0, err: String(e && e.name || '') + ':' + String(e && e.message || e)});
+            if(!alive()){ finish(!!window.__oralReady[n]); return; }
+            window.__oralCdnMiss[n] = 1; /* 本会话不再试 CDN */
+            cloudOnce(); /* 同任务直转云端一次, 不重入 */
+          });
+          return;
+        }
+        cloudOnce();
       }catch(e){ finish(false); }
     });
+    return task.promise;
   };
   window.__oralEnsure = function(n){
     n = Number(n);
@@ -4517,43 +4563,52 @@ window.__bundleStore=(function(){
     if(window.__oralReady[n]){
       /* perf 2026-12-17: cache-first — usable cache resolves now; version check runs in background */
       if(!window.__oralChecked[n] && !window.__oralFetching[n]){
-        var bg=window.__oralFetchOnce(n).then(function(ok){ if(ok) window.__oralChecked[n]=true; return ok; });
-        window.__oralFetching[n]=bg;
-        bg.then(function(){ if(window.__oralFetching[n]===bg) delete window.__oralFetching[n]; });
+        var bg = window.__oralFetchOnce(n).then(function(ok){ if(ok) window.__oralChecked[n] = true; return ok; });
+        window.__oralFetching[n] = bg;
+        bg.then(function(){ if(window.__oralFetching[n] === bg) delete window.__oralFetching[n]; });
       }
       return Promise.resolve(true);
     }
-    if(window.__oralFetching[n]) return window.__oralFetching[n];
-    var delays= [400+Math.random()*200,1200+Math.random()*400,3000+Math.random()*800]; /* perf: shorter backoff */
+    if(window.__oralFetching[n]) return window.__oralFetching[n]; /* 单任务去重 */
+    var seq = (window.__oralEnsureSeq[n] = (window.__oralEnsureSeq[n] || 0) + 1);
+    function seqAlive(){ return window.__oralEnsureSeq[n] === seq; }
+    var delays = [400 + Math.random() * 200, 1200 + Math.random() * 400, 3000 + Math.random() * 800];
     function attempt(idx){
       return window.__oralFetchOnce(n).then(function(ok){
-        if(ok){ window.__oralChecked[n]=true; return true; }
-        if(idx<delays.length) return new Promise(function(res){ setTimeout(function(){ res(attempt(idx+1)); }, delays[idx]); });
-        if(window.__oralReady[n]) return true; /* 有缓存可用：本次版本问询失败不判死，下次进页再问 */
-        window.__oralLoadFailed[n]=true;
-        try{ if(typeof currentPage!=='undefined' && currentPage==='siele' && typeof renderMain==='function') renderMain(); }catch(e){}
+        if(ok){ window.__oralChecked[n] = true; return true; }
+        if(!seqAlive()) return !!window.__oralReady[n]; /* 旧链让位手动重试 */
+        if(idx < delays.length) return new Promise(function(res){ setTimeout(function(){ res(seqAlive() ? attempt(idx + 1) : !!window.__oralReady[n]); }, delays[idx]); });
+        if(window.__oralReady[n]) return true;
+        window.__oralLoadFailed[n] = true;
+        try{ if(typeof currentPage !== 'undefined' && currentPage === 'siele' && typeof renderMain === 'function') renderMain(); }catch(e){}
         return false;
       });
     }
     var p = Promise.race([attempt(0), new Promise(function(res){ setTimeout(function(){
-      if(!window.__oralReady[n]){ window.__oralLoadFailed[n]=true;
-        try{ if(typeof currentPage!=='undefined' && currentPage==='siele' && typeof renderMain==='function') renderMain(); }catch(e){}
+      if(seqAlive() && !window.__oralReady[n]){ window.__oralLoadFailed[n] = true;
+        try{ if(typeof currentPage !== 'undefined' && currentPage === 'siele' && typeof renderMain === 'function') renderMain(); }catch(e){}
       }
       res(!!window.__oralReady[n]);
-    }, 12000); })]); /* v101.70: 拉包12s超时降级失败卡, 不无限加载中 */
-    window.__oralFetching[n]=p;
-    p.then(function(){ if(window.__oralFetching[n]===p) delete window.__oralFetching[n]; });
+    }, 12000); })]); /* 拉包12s超时降级失败卡, 不无限加载中 */
+    window.__oralFetching[n] = p;
+    p.then(function(){ if(window.__oralFetching[n] === p) delete window.__oralFetching[n]; });
     return p;
   };
   window.__oralAllReady = function(){ return [1,2,3,4,5].every(function(n){ return !!window.__oralReady[n]; }); };
   window.__oralEnsureAll = function(){ return Promise.all([1,2,3,4,5].map(function(n){ return window.__oralEnsure(n); })).then(function(rs){ return rs.every(function(x){ return !!x; }); }); };
-  window.__oralRetry = function(n){ delete window.__oralLoadFailed[n]; try{ if(typeof renderMain==='function') renderMain(); }catch(e){} return window.__oralEnsure(n); };
-  window.__oralPendingHtml = function(n){
-    if(window.__oralLoadFailed[n]){
-      return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">口语题库加载失败</div><div class="sub" style="margin-bottom:12px">网络或服务暂时不可用，题目没有加载成功。</div><button class="btn" onclick="window.__oralRetry('+n+')">重新加载</button> <button class="btn ol" onclick="go(\'dash\')">回首页</button></div>';
-    }
-    try{ window.__oralEnsure(n); }catch(e){}
-    return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">口语题库加载中…</div><div class="sub">正在从云端取 Tarea '+n+' 题目，马上就好。</div></div>';
+  window.__oralRetry = function(n){
+    n = Number(n);
+    if(window.__oralLog) window.__oralLog(n, 'retry', {});
+    var t = window.__oralTask[n];
+    if(t && t.ctrl){ try{ t.ctrl.abort(); }catch(e){} } /* 取消在途 */
+    __oralNextGen(n); /* 世代失效, 迟到丢弃 */
+    window.__oralEnsureSeq[n] = (window.__oralEnsureSeq[n] || 0) + 1;
+    delete window.__oralTask[n];
+    delete window.__oralFetching[n];
+    if(window.__oralCdnMiss) delete window.__oralCdnMiss[n]; /* 重试给 CDN 一次机会 */
+    delete window.__oralLoadFailed[n];
+    try{ if(typeof renderMain === 'function') renderMain(); }catch(e){}
+    return window.__oralEnsure(n);
   };
   window.__oralModelHint = function(){
     try{
@@ -5313,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.73-20261217180535';
+window.swVer = 'v101.74-20261217180854';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
