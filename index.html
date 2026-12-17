@@ -4976,7 +4976,7 @@ window.__bundleStore=(function(){
       };
       var fetchLevel = function(low, attempt){
         return fetchOnce(low, attempt>0).then(function(ok){ /* P0: 重试全量拉，坏缓存不死循环 */
-          if(ok){ window.__qbankLoadFailed[low] = false; return true; }
+          if(ok){ window.__qbankLoadFailed[low] = false; try{ if(window.__qbankHideFailBanner && !['a1','a2','b1','b2'].some(function(k){return window.__qbankLoadFailed[k] && (!window.__qbankLazyAllow||window.__qbankLazyAllow(k));})) window.__qbankHideFailBanner(); }catch(e){} return true; }
           if(attempt < RETRY_DELAYS.length){
             return new Promise(function(resolve){ setTimeout(function(){ fetchLevel(low, attempt + 1).then(resolve); }, RETRY_DELAYS[attempt]); });
           }
@@ -5372,7 +5372,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.87-20261218005449';
+window.swVer = 'v101.88-20261218010540';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6822,7 +6822,7 @@ function renderNav(){
 function _wbIsValidPage(p){
   var ok = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,writing:1,speaking:1,
     planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
-    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1};
+    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1,me:1};
   p = String(p);
   return !!ok[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
 }
@@ -6966,8 +6966,30 @@ try{ if(!window._syncHealthIv){ window._syncHealthIv = setInterval(function(){ t
    供 renderMain 区分「用户主动触发的重渲」与「后台同步触发的重渲」。 */
 window._wbLastGestureAt = 0;
 ['pointerdown','keydown','touchstart'].forEach(function(_ev){ document.addEventListener(_ev, function(){ window._wbLastGestureAt = Date.now(); }, true); });
+window.__wbRoleLabel=function(s){
+  if(!s||!s.username)return '游客';
+  if(s.role==='owner')return '站长';
+  if(s.role==='admin'){
+    var exp=Number(s.roleExpiresAt||0);
+    if(exp&&exp<=Date.now())return '学习者';
+    return exp?'临时管理员':'管理员';
+  }
+  return '学习者';
+};
+window.__wbRoleExpText=function(s){
+  var exp=Number((s&&s.roleExpiresAt)||0); if(!exp)return '';
+  var d=new Date(exp),p2=function(n){return String(n).padStart(2,'0');};
+  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
+};
+try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
+window.__wbFirstRenderDone=false; window.__wbLastRenderPage='';
 function renderMain(){
   const main = document.getElementById('main');
+  if(currentPage==='me' && main.querySelector('.mp,.mp-sub')) return; /* 我的页注入守卫：后台重渲不冲整页 */
+  var __wbKnown={dash:1,flash:1,vocab:1,grammar:1,shadow:1,pron:1,pronLesson:1,quiz:1,writing:1,speaking:1,exam:1,planner:1,resources:1,siele:1,netdisk:1,errors:1,zhuan4:1,reading:1,refine:1,dele:1,deleA1:1,deleA2:1,deleB1:1,deleB2:1,me:1};
+  if(!__wbKnown[currentPage] && !/^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(String(currentPage))) currentPage='dash'; /* 未知页不拼纯页脚 */
+  var __wbScrollY = window.scrollY||0;
+  var __wbSamePage = window.__wbFirstRenderDone && window.__wbLastRenderPage===currentPage;
   if(!main) return;
   if(window._wbPendingUpdate)window._wbPendingUpdate=false; /* v98.87：轮询待生效的新数据已随本次渲染上屏，清标记 */
   /* 播放器保活守卫：元凶链——flash 页 30s 轮询 cloudSync 成功后先给 ADB.wb 打新时间戳再 hydrate，
@@ -7007,6 +7029,7 @@ function renderMain(){
   let h = '<div id="audioBanner" class="banner"></div>';
   switch(currentPage){
     case 'dash': h += renderDash(); break;
+    case 'me': h += renderDash(); break; /* 我的页未注入前先显仪表盘，openMe 随后注入；注入后守卫接管 */
     case 'flash': var _vgF = window.__vocabGateHtml ? window.__vocabGateHtml(window.__vocabNeededForFlash()) : null; h += (_vgF===null||typeof _vgF==='undefined') ? renderFlash() : _vgF; break;
     case 'vocab': var _vgV = window.__vocabGateHtml ? window.__vocabGateHtml(window.__VOCAB_LVLS) : null; h += (_vgV===null||typeof _vgV==='undefined') ? (window.__idxDataState['verb']==='ready' ? renderVocab() : window.__idxGateHtml('verb','vocab')) : _vgV; break;
     case 'grammar': h += (window.__idxDataState['grammar']==='ready' ? renderGrammar() : window.__idxGateHtml('grammar','grammar')); break;
@@ -7066,6 +7089,11 @@ function renderMain(){
     ['1200','1280','1300','1400'].forEach(function(w){ main.classList.toggle('ln-'+w,_ln===w); document.body.classList.toggle('lnw-'+w,_ln===w); });
   }catch(e){}
   main.innerHTML = _dsBanner + _syncB + h + (currentPage==='dash' && typeof _wbDarkFoot==='function' ? _wbDarkFoot() : '') + _sf2Foot('app');
+  try{
+    if(!window.__wbFirstRenderDone){ window.__wbFirstRenderDone=true; window.__wbLastRenderPage=currentPage; window.scrollTo(0,0); }
+    else if(__wbSamePage){ window.scrollTo(0,__wbScrollY); window.__wbLastRenderPage=currentPage; }
+    else window.__wbLastRenderPage=currentPage;
+  }catch(e){}
   try{ if(typeof _fcvInitAll==='function') _fcvInitAll(main); }catch(e){}
  try{ if(typeof window.__navBRefresh==='function') window.__navBRefresh();}catch(e){} /* v98.88 navB refresh */ try{ if(typeof window._wbBackSync==='function') window._wbBackSync();}catch(e){} /* v98.89 back-btn visibility sync */ /* 预览十：单词讲解播放器初始化（懒装载＋控制绑定） */
   // DELE 子页面兜底: renderMain 走 default 后, 用 _commitDeleSubPage 真正写入 DOM
@@ -24411,7 +24439,7 @@ window._deleCloudCall = function(action, params){
         var _te = new Error('云同步请求超时'); _te.code = 'BRIDGE_TIMEOUT';
         reject(_te);
       }
-    }, action === 'getMediaUrls' ? 60000 : 20000); /* v99.2 桥超时分级：签名类 90s 与 SDK 对齐、普通 45s（原固定 20s 开页洪峰下误掐签名） */
+    }, action === 'getMediaUrls' ? 60000 : 45000); /* v99.2 桥超时分级：签名类 90s 与 SDK 对齐、普通 45s（原固定 20s 开页洪峰下误掐签名） */
     window._deleCloudBridgeInit();
     window._delePostToBridge({type:'siele-learning-request', reqId: reqId, action: action, params: params || {}});
   });
@@ -24487,7 +24515,8 @@ window._deleCloudCall = function(action, params){
     try{ localStorage.setItem('siele_bundle_fail_v1', JSON.stringify({failures: stats.failures, lastError: stats.lastError})); }catch(e){}
   }
   /* 统一队列 */
-  var MAX = 3, running = 0, queue = [], inflight = {}, negCache = {}, seq = 0;
+  var MAX = 3, running = 0, syncRunning = 0, queue = [], inflight = {}, negCache = {}, seq = 0;
+  window.__syncSlotStats={max:MAX,syncRunning:0,queued:0};
   var NO_RETRY = {GUEST_BUNDLE_LIMIT:1, UNAUTHORIZED:1, SESSION_REVOKED:1, USER_DISABLED:1};
   function prioOf(action, params){
     if(params && typeof params.__prio === 'number') return params.__prio;
@@ -24505,25 +24534,28 @@ window._deleCloudCall = function(action, params){
   }
   function pump(){
     queue.sort(function(x, y){ return x.prio - y.prio || x.seq - y.seq; });
-    while(running < MAX && queue.length){
-      var job = queue.shift();
-      running++;
+    while(queue.length){
+      var _idx=-1;
+      for(var _i=0;_i<queue.length;_i++){ if(running < MAX || (queue[_i].isSync && syncRunning===0)){ _idx=_i; break; } }
+      if(_idx<0) break;
+      var job = queue.splice(_idx,1)[0];
+      running++; if(job.isSync){ syncRunning++; window.__syncSlotStats.syncRunning=syncRunning; }
       if(running > stats.maxConcurrent) stats.maxConcurrent = running;
       (function(job){
         var start = function(){
           stats.started++;
           var p;
           try{ p = job.orig(job.action, job.params); }
-          catch(e){ running--; job.reject(e); pump(); return; }
+          catch(e){ running--; if(job.isSync){syncRunning--;window.__syncSlotStats.syncRunning=syncRunning;} job.reject(e); pump(); return; }
           Promise.resolve(p).then(function(r){
-            running--;
+            running--; if(job.isSync){syncRunning--;window.__syncSlotStats.syncRunning=syncRunning;}
             if(job.key){
               if(r && r.ok === false && r.code){ record(job.key, r.code); if(NO_RETRY[r.code]) negCache[job.dedupeKey] = {resp: r, until: Date.now() + 10000}; }
               else record(job.key, '');
             }
             job.resolve(r); pump();
           }, function(err){
-            running--;
+            running--; if(job.isSync){syncRunning--;window.__syncSlotStats.syncRunning=syncRunning;}
             if(job.key) record(job.key, (err && err.code) || 'NETWORK');
             job.reject(err); pump();
           });
@@ -24532,7 +24564,7 @@ window._deleCloudCall = function(action, params){
         else start();
       })(job);
     }
-    if(queue.length > stats.queuedPeak) stats.queuedPeak = queue.length;
+    if(queue.length > stats.queuedPeak) stats.queuedPeak = queue.length; window.__syncSlotStats.queued=queue.length;
   }
   if(typeof window._deleCloudCall === 'function'){
     var orig = window._deleCloudCall;
@@ -24547,7 +24579,7 @@ window._deleCloudCall = function(action, params){
         stats.negHit++; return Promise.resolve(negCache[dedupeKey].resp);
       }
       var promise = new Promise(function(resolve, reject){
-        queue.push({action: action, params: params, orig: orig, prio: prio, bg: bg,
+        queue.push({action: action, params: params, orig: orig, prio: prio, bg: bg, isSync: /^(push|pull|pushLearning|pullLearning)$/.test(action),
                     key: isBundle ? String(params.key || '') : '', dedupeKey: dedupeKey,
                     seq: seq++, resolve: resolve, reject: reject});
         pump();
@@ -28386,8 +28418,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (typeof window['QDATA_' + lvl + '_REPLACE'] !== 'undefined') {
       var m = { A1: tryReplaceA1Quiz, A2: tryReplaceA2Quiz, B1: tryReplaceB1Quiz, B2: tryReplaceB2Quiz };
       try{ m[lvl](0); }catch(e){}
+      try{ _qbankHideFailBanner(); }catch(e){}
       return;
     }
+    if (window.__qbankLazyAllow && !window.__qbankLazyAllow(low)) { return; } /* 懒加载未拉的级不等待、不判失败 */
     if (window.__qbankLoadFailed && window.__qbankLoadFailed[low]) { _qbankShowFailBanner(); return; }
     try{ if (typeof window.__qbankFetchNow === 'function') window.__qbankFetchNow(); }catch(e){}
     var n = (_qbankGateWaits[lvl] || 0) + 1;
@@ -28395,9 +28429,14 @@ window.addEventListener('DOMContentLoaded', () => {
     if (n > 75) { _qbankShowFailBanner(); return; }
     setTimeout(function(){ _qbankGateWait(lvl); }, 400);
   }
+  function _qbankHideFailBanner(){ try{ var e=document.getElementById('qbankFailBanner'); if(e)e.remove(); }catch(e){} }
+  window.__qbankHideFailBanner=_qbankHideFailBanner;
   function _qbankShowFailBanner(){
     try{
       if (document.getElementById('qbankFailBanner')) return;
+      try{ var _anyAllowedFail=['a1','a2','b1','b2'].some(function(k){return window.__qbankLoadFailed&&window.__qbankLoadFailed[k]&&(!window.__qbankLazyAllow||window.__qbankLazyAllow(k));});
+        var _gateExceeded=Object.keys(_qbankGateWaits||{}).some(function(k){return _qbankGateWaits[k]>75&&(!window.__qbankLazyAllow||window.__qbankLazyAllow(k.toLowerCase()));});
+        if(!_anyAllowedFail && !_gateExceeded) return; }catch(e){}
       var el = document.createElement('div');
       el.id = 'qbankFailBanner';
       el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;z-index:99999;background:#b91c1c;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
@@ -30987,6 +31026,10 @@ async function cloudSync(silent){
   if(!token){ try{ window._wbSyncReady=true; }catch(e){} setChip(AU?'notoken':'local'); return; }
   if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist();}
   syncing=true;_syncRunDefer=_csDefer;setChip('ing');
+  var _wdGen=(window.__cloudSyncGen=(window.__cloudSyncGen||0)+1);
+  try{ clearTimeout(window.__cloudSyncWatchdogT); window.__cloudSyncWatchdogT=setTimeout(function(){
+    if(syncing && window.__cloudSyncGen===_wdGen){ syncing=false; _syncRunDefer=false; window.__cloudSyncWatchdogFired=Date.now(); setChip('err','同步超时，已释放可重试'); }
+  }, window.__cloudSyncWatchdogMs||45000); }catch(e){}
   var lastErr=null;
   for(var a=1;a<=3;a++){
     try{
@@ -33723,7 +33766,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.87-20261218005449"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.88-20261218010540"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -34061,7 +34104,7 @@ learn: [['planner','📋','学习计划'],['grammar','📖','语法库'],['shado
 prac:  [['quiz','📝','题库测验'],['writing','✍️','写作练习'],['speaking','🗣️','口语话题'],['errors','📕','错题集']],
 exam:  [['reading','📰','外刊阅读'],['siele','🎯','SIELE专项'],['dele','🎓','DELE专项'],['zhuan4','🎯','西语专四']]
 };
-var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',pron:'main',pronLesson:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',zhuan4:'exam',planner:'learn',errors:'prac',reading:'exam',siele:'exam',dele:'exam'};
+var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',pron:'main',pronLesson:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',writing:'prac',speaking:'prac',zhuan4:'exam',planner:'learn',errors:'prac',reading:'exam',siele:'exam',dele:'exam',me:'me'};
 var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'siele'};
 function secOf(p){ if(PAGE_SEC[p]) return PAGE_SEC[p]; if(/^dele/.test(p)) return 'exam'; return 'main'; }
 function sess(){ try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; } }
@@ -34124,7 +34167,7 @@ if(open){
 var s = sess(), name = (s && s.username) || (window.__guestActive ? '游客' : '');
 var nm = document.getElementById('navBMeName'); if(nm) nm.textContent = name;
 var av = document.getElementById('navBMeAva'); if(av) av.textContent = (name || '?').charAt(0).toUpperCase();
-var sb = document.getElementById('navBMeSub'); if(sb) sb.textContent = s ? (s.role==='owner' ? '站长' : s.role==='admin' ? '管理员' : '学习者') : '游客模式';
+var sb = document.getElementById('navBMeSub'); if(sb) sb.textContent = s ? window.__wbRoleLabel(s) : '游客模式';
 var st = document.getElementById('navBMeSyncSt');
 if(st){ if(s){ var lt = ''; try{ if(typeof ADB !== 'undefined' && ADB && ADB.meta && ADB.meta.lastSync){ lt = new Date(ADB.meta.lastSync).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}); } }catch(e){} st.textContent = lt ? ('已开启 · ' + lt) : '已开启 · 点此立即同步'; } else { st.textContent = '登录后开启'; } }
 var ad = document.getElementById('navBMeAdmin'); if(ad) ad.style.display = s ? '' : 'none';
@@ -39797,7 +39840,7 @@ setInterval(function(){
       else if(act==='account'){const s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
         if(!s){if(typeof window.showLoginOverlay==='function')window.showLoginOverlay();}
         else window.__mpPanel('账号设置','<div class="mp-card mp-list">'
-          +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>'+s.username+'<span class="v">'+(s.role==='owner'?'站长':s.role==='admin'?'管理员':'学习者')+'</span></div>'
+          +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>'+s.username+'<span class="v">'+window.__wbRoleLabel(s)+'</span></div>'
           +'<div class="row" data-act="admin"><span class="e" style="background:#EFE9F4;color:#7D6A96">⚙</span>后台管理<span class="c">›</span></div>'
           +((s.role==='owner'||s.role==='admin')?'<div class="row" data-act="users"><span class="e" style="background:#E4F0ED;color:#4F857B">♟</span>用户管理<span class="c">›</span></div>':'')
           +'<div class="row danger" data-act="logout"><span class="e" style="background:#F7E6E2;color:#B4554D">↩</span>退出登录<span class="c">›</span></div></div>');}
@@ -41228,14 +41271,16 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     proplus:{label:'进阶 Pro+',totalSec:57600,reset:'cycle'}
   };
   function sess(){try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){return null;}}
-  function isAdmin(s){return !!(s&&(s.role==='owner'||s.role==='admin'));}
+  function isAdmin(s){if(!s)return false;if(s.role==='owner')return true;
+    if(s.role!=='admin')return false;var exp=Number(s.roleExpiresAt||0);
+    return !(exp&&exp<=Date.now());}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function planOf(s){
     var k=String((s&&(s.plan||s.tier||s.membershipTier||s.memberTier))||'free').toLowerCase().replace(/[\s_-]/g,'');
     if(k==='pro+'||k==='proplus')k='proplus';
     if(k==='advanced'||k==='avanzado')k='pro';
     if(!PLANS[k])k='free';
-    /* 管理员 Pro 永久地板（与云函数 _effectivePlan 同口径） */
+    /* 管理员 Pro 地板：时长=管理员时长，临时管理员到期同步回原档 */
     if(isAdmin(s)&&k!=='proplus')k='pro';
     return k;
   }
@@ -41262,7 +41307,10 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   function summary(s){
     var key=planOf(s),p=PLANS[key],used=usedSec(s);
     return {key:key,label:p.label,total:p.totalSec,used:used,
-      remain:used==null?null:Math.max(0,p.totalSec-used),permanent:isAdmin(s),reset:isAdmin(s)?'管理员权益 · 永久有效':resetText(s,key)};
+      remain:used==null?null:Math.max(0,p.totalSec-used),permanent:(s&&s.role==='owner'),
+      reset:(s&&s.role==='owner')?'站长权益 · 永久有效'
+        :(isAdmin(s)&&Number(s.roleExpiresAt||0))?('管理员权益 · Pro 至 '+window.__wbRoleExpText(s))
+        :isAdmin(s)?'管理员权益 · Pro 与管理员时长同步':resetText(s,key)};
   }
   var CSS=[
 '#acctPage{position:fixed;inset:0;z-index:99980;overflow:auto;background:radial-gradient(640px 360px at 92% 0%,rgba(205,150,170,.085),transparent 65%),radial-gradient(560px 320px at 8% -4%,rgba(220,180,140,.085),transparent 65%),linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);color:#2B2118;font-family:inherit}',
@@ -41308,14 +41356,14 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     return '<div class="ac-row" data-ac-sec="'+sec+'" role="button" tabindex="0"><span class="ic">'+ic+'</span><div><div class="t">'+t+'</div><div class="d">'+d+'</div></div>'+(v?'<span class="v">'+v+'</span>':'')+'<span class="c">›</span></div>';
   }
   function overviewHtml(s,sum){
-    var role=s.role==='owner'?'站长':(s.role==='admin'?'管理员':'学习者');
+    var role=window.__wbRoleLabel(s);
     var pct=sum.used==null?0:Math.min(100,Math.round(sum.used/sum.total*100));
     var big=sum.remain==null?fmtDur(sum.total):('剩余 '+fmtDur(sum.remain));
     var usedTxt=sum.used==null?'计量开放后显示':fmtDur(sum.used);
     var now=new Date();
     var upd=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
     return '<section class="ac-id"><div class="ac-ava">'+esc(String(s.username||'?').charAt(0).toUpperCase())+'</div>'
-      +'<div><div class="nm">'+esc(s.username)+'</div><div class="meta">'+role+' · '+sum.reset+'</div></div>'
+      +'<div><div class="nm">'+esc(s.username)+'</div><div class="meta">'+role+(role==='临时管理员'?' · 到期 '+window.__wbRoleExpText(s):'')+' · '+sum.reset+'</div></div>'
       +'<div class="ac-badge"><b>'+sum.label+'</b><span>正常</span></div></section>'
       +'<section class="ac-quota"><div class="lab">语音测评额度 · VOZ</div>'
       +'<div class="big">'+big+' <small>/ 本周期 '+fmtDur(sum.total)+'</small></div>'
@@ -41342,7 +41390,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">免费档</div><div class="d">语音测评每月 10 分钟 · 自然月重置</div></div></div>'
       +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">入门 / Plus / Pro / Pro+</div><div class="d">语音测评每月 2 / 6 / 10 / 16 小时 · 按开通日周期重置</div></div></div></section>';
     if(sec==='security'){
-      var role=s.role==='owner'?'站长':(s.role==='admin'?'管理员':'学习者');
+      var role=window.__wbRoleLabel(s);
       return '<div class="ac-sec-title">账号与安全</div><p class="ac-sec-sub">账号 '+esc(s.username)+' · '+role+' · 已登录云端账号。</p>'
       +'<section class="ac-list"><div class="ac-row" data-ac-act="logout" role="button" tabindex="0"><span class="ic">↩</span><div><div class="t">退出登录</div><div class="d">本机学习数据保留，重新登录后可继续</div></div><span class="c">›</span></div></section>'
       +'<p class="ac-note">改档位与调额度初期只由站长操作，普通用户与管理员在此页均不可自助更改。</p>';
@@ -42518,7 +42566,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     if (!s || !s.username) return '未登录';
     var plan = state.me && state.me.planLabel ? state.me.planLabel : '';
     if (s.role === 'owner') return '站长账号' + (plan ? ' · ' + plan : '');
-    if (s.role === 'admin') return '管理员账号' + (plan ? ' · ' + plan : '');
+    if (s.role === 'admin') return window.__wbRoleLabel(s) + '账号' + (plan ? ' · ' + plan : '');
     return (canCreate() ? '会员账号' : '免费账号') + (plan ? ' · ' + plan : '');
   }
   function toast(msg, type) {

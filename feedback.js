@@ -70,6 +70,23 @@
   /* ---------------- 汇总状态（卡头/我的意见/入口角标共用） ---------------- */
   var summary = { threads: [], totalUnseen: 0, adminUnseen: 0, adminPending: 0, adminTotal: 0, loaded: false };
   function isAdminSes(){ var s = session(); return !!(s && (s.role === 'admin' || s.role === 'owner')); }
+  /* 回复署名：管理员·账号ID / 站长·账号ID；历史消息查不到回复人只显「管理员」 */
+  function admWho(m){
+    m = m || {};
+    var name = m.replierName || m.replyByName || m.fromName || m.adminName || m.authorName || m.username || '';
+    if(name && typeof name === 'object') name = name.username || name.name || '';
+    name = String(name || '').trim();
+    if(/^usr_/.test(name)) name = '';
+    var role = String(m.replierRole || m.replyByRole || m.fromRole || m.adminRole || m.role || '');
+    var label = role === 'owner' ? '站长' : '管理员';
+    return name ? (label + '·' + name) : '管理员';
+  }
+  window.__fbxAdmWho=admWho;
+  function mySig(){
+    var s = session();
+    if(!s || !s.username) return '管理员';
+    return (s.role === 'owner' ? '站长·' : '管理员·') + s.username;
+  }
   /* v101.75 信箱小红点双向：普通用户＝管理员新回复未读（totalUnseen）；
      管理员/站长＝新投稿与用户追问未读（adminListFeedback.unreadCount）。
      两数合并挂横栏邮箱角标；点开分流见 _fbxOpen。 */
@@ -357,7 +374,7 @@
       var th = r.thread || {};
       var msgs = '<div class="fbx-msg me">' + esc(th.body || '') + '<span class="fbx-mt">我 · ' + esc(fmtT(th.createdAt)) + '</span></div>';
       (r.messages || []).forEach(function(m){
-        if(m.from === 'admin') msgs += '<div class="fbx-msg adm"><div class="fbx-who">管理员</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
+        if(m.from === 'admin') msgs += '<div class="fbx-msg adm"><div class="fbx-who">' + esc(admWho(m)) + '</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
         else msgs += '<div class="fbx-msg me">' + esc(m.body) + '<span class="fbx-mt">我 · ' + esc(fmtT(m.createdAt)) + '</span></div>';
       });
       mBody.innerHTML =
@@ -521,13 +538,13 @@
       }
       var msgs = '';
       (r.messages || []).forEach(function(m){
-        if(m.from === 'admin') msgs += '<div class="fbx-msg adm"><div class="fbx-who">管理员</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
+        if(m.from === 'admin') msgs += '<div class="fbx-msg adm"><div class="fbx-who">' + esc(admWho(m)) + '</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
         else msgs += '<div class="fbx-msg me"><div class="fbx-who">投稿人</div>' + esc(m.body) + '<span class="fbx-mt">' + esc(fmtT(m.createdAt)) + '</span></div>';
       });
       if(!msgs) msgs = '<div class="fbx-empty">还没有回复，在下面写第一条。</div>';
       slot2.innerHTML =
         '<div class="fbx-admthread">' + msgs + '</div>' +
-        '<div class="fbx-flabel">在线回复 · RESPONDER（署名「管理员」）</div>' +
+        '<div class="fbx-flabel">在线回复 · RESPONDER（署名「' + esc(mySig()) + '」）</div>' +
         '<textarea class="fbx-ta fbx-admreply" rows="3" maxlength="1000" placeholder="写回复…"></textarea>' +
         '<div class="fbx-err fbx-admerr"></div>' +
         '<div class="fbx-admitem-f"><button type="button" class="fbx-admbtn pri" data-adm-act="send">发送回复</button>' +
@@ -582,7 +599,7 @@
       var text = ta.value.trim();
       if(!text){ if(err){ err.textContent = ERR_MSG.FEEDBACK_EMPTY; err.classList.add('on'); } return; }
       btn.disabled = true; btn.textContent = '发送中…';
-      call('adminReplyFeedback', { id: id, body: text, clientRequestId: 'adm-' + newCrid() }).then(function(r){
+      call('adminReplyFeedback', { id: id, body: text, clientRequestId: 'adm-' + newCrid(), replierName: myName(), replierRole: (session() || {}).role || '' }).then(function(r){
         if(r && r.ok){
           admState.notice = '回复已发送。';
           loadAdminInbox(id);
