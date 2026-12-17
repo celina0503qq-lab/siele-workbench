@@ -1441,6 +1441,17 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="imgWmCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
   </div>
 
+  <div class="card" id="redDotPollCard" style="margin-top:13px">
+    <h3><span class="ic">🔴</span>红点轮询开关</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">群组/私聊/信箱红点靠定时轮询亮起：开着约 60 次云调用/分钟/人（页面可见时）。最近没什么用户就关掉省用量——关后红点不再自动亮，点开讨论/信箱照常刷新；重新打开后全站约 30 秒内跟随。管理员/站长可改，改动留审计。</div>
+    <fieldset id="redDotPollFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="rdpEnabled" type="checkbox" style="width:auto"> 启用红点轮询（关掉＝全站停查红点）</label></div>
+      <div class="fld"><label>轮询间隔</label><select id="rdpInterval"><option value="2">2 秒（红点 3 秒内亮）</option><option value="5">5 秒</option><option value="10">10 秒</option><option value="30">30 秒（省用量）</option><option value="60">60 秒（最省）</option></select></div>
+      <button class="btn blk" type="button" onclick="redDotPollSave()" style="margin-top:6px">保存开关</button>
+    </fieldset>
+    <div class="hint" id="redDotPollMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
+  </div>
+
   <div class="card" id="mediaUserLimitCard" style="margin-top:13px">
     <h3><span class="ic">🎚️</span>媒体签名 · 单用户覆盖</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">优先级：<b>单用户覆盖 ＞ 登录档 ＞ 游客档</b>。每日上限空＝继承登录档、0＝禁用该用户签发、正数＝个人上限；签名时长空＝继承登录档。两项都空保存＝清除覆盖。管理员/站长恒不限（覆盖可存不执法）。改动留痕进安全审计。</div>
@@ -3172,7 +3183,8 @@ window.addEventListener('message',function(ev){
         } else if(/^(community[A-Z]|weeklySnapshot)/.test(lAct)||lAct==='getBundleManifest'||lAct==='getDeleBundle'
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
-               'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode'].indexOf(lAct)>=0){
+               'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode',
+               'adminGetRedDotPoll','adminSetRedDotPoll'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
           // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
@@ -6433,6 +6445,7 @@ async function renderAsrPane(){
   try{ await gateCfgLoad(); }catch(e){}
   try{ await mediaSignCfgLoad(); }catch(e){}
   try{ await imgWmCfgLoad(); }catch(e){}
+  try{ await redDotPollLoad(); }catch(e){}
   try{ msRenderUserPick(); await msUserLimitListLoad(); }catch(e){}
 }
 function asrRenderStats(){
@@ -6747,6 +6760,39 @@ async function imgWmCfgSave(){
   try{
     var r = await callSieleAuth({ action:'adminSetImageWatermark', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ toast('图片水印配置已保存，全站下次进站跟随'); imgWmCfgLoad(); }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+/* ---------- 红点轮询管理员开关（siele-auth r48：adminGet/adminSetRedDotPoll，入参键 config；admin 读写） ---------- */
+async function redDotPollLoad(){
+  try{
+    var r = await callSieleAuth({ action:'adminGetRedDotPoll', sessionToken: aiuToken() });
+    if(r && r.ok && r.config){
+      $('rdpEnabled').checked = r.config.enabled !== false;
+      var iv = String(r.config.intervalSec || 2);
+      var sel = $('rdpInterval');
+      if(!Array.prototype.some.call(sel.options, function(o){ return o.value === iv; })){
+        var o = document.createElement('option'); o.value = iv; o.textContent = iv + ' 秒（当前值）'; sel.appendChild(o);
+      }
+      sel.value = iv;
+      $('redDotPollMeta').textContent = '当前生效：' + (r.config.enabled !== false ? '开 · 每 ' + (r.config.intervalSec || 2) + ' 秒一查' : '关 · 全站停查红点')
+        + ' · version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝内置默认开/2秒）';
+    } else { $('redDotPollMeta').textContent = '读取失败：' + ((r && r.code) || '未知') + '（云函数 r48 部署后可用）'; }
+  }catch(e){ $('redDotPollMeta').textContent = '读取失败：' + (e.message || String(e)); }
+}
+async function redDotPollSave(){
+  var patch = { enabled: $('rdpEnabled').checked, intervalSec: Number($('rdpInterval').value) || 2 };
+  try{
+    var r = await callSieleAuth({ action:'adminSetRedDotPoll', sessionToken: aiuToken(), config: patch });
+    if(r && r.ok){
+      toast(patch.enabled ? '红点轮询已打开，全站约 30 秒内跟随' : '红点轮询已关闭，全站约 30 秒内停查');
+      try{ if(window.parent && window.parent !== window){
+        window.parent.__animoRedDotPoll = { enabled: patch.enabled, intervalSec: patch.intervalSec, version: r.version || 0 };
+        if(window.parent.__animoLoadRedDotCfg) window.parent.__animoLoadRedDotCfg();
+      } }catch(e){}
+      redDotPollLoad();
+    }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }

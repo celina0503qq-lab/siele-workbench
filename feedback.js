@@ -431,9 +431,20 @@
      v101.77 提速：60 秒太慢，她要求 3 秒内，改可见页每 2 秒一查（在途防重入）。 */
   if(document.readyState === 'complete') setTimeout(refreshSummary, 800);
   else window.addEventListener('load', function(){ setTimeout(refreshSummary, 800); });
-  setInterval(function(){ if(!document.hidden) refreshSummary(); }, 2000);
-  window.addEventListener('focus', function(){ refreshSummary(); });
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) refreshSummary(); });
+  /* v101.80 红点轮询管理员开关：关＝信箱定时轮询停（点开信箱/回复等主动刷新不受影响）；
+     间隔跟随后台 intervalSec。开关状态由主站模块拉 getSiteConfig 维护。 */
+  var _fbPollLast = 0;
+  function fbPollTick(force){
+    var g = window.__animoRedDotPoll;
+    if(g && g.enabled === false) return;
+    if(!force && g && Date.now() - _fbPollLast < (g.intervalSec || 2) * 1000) return;
+    if(document.hidden) return;
+    _fbPollLast = Date.now();
+    refreshSummary();
+  }
+  setInterval(function(){ fbPollTick(false); }, 1000);
+  window.addEventListener('focus', function(){ fbPollTick(true); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) fbPollTick(true); });
 
   /* ---------------- 截图/外部控制钩子 ---------------- */
   window.__fbx = {

@@ -5368,7 +5368,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.79-20261217200639';
+window.swVer = 'v101.80-20261217201101';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33635,7 +33635,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.79-20261217200639"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.80-20261217201101"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -41376,7 +41376,27 @@ function bubble(size){return '<svg width="'+size+'" height="'+size+'" viewBox="0
 var unread=0;
 function paintBadges(){document.querySelectorAll('[data-animo-community-entry],.cm-land-entry').forEach(function(el){el.classList.add('vb-topbtn');var b=el.querySelector('.vb-badge');if(unread>0){if(!b){b=document.createElement('span');b.className='vb-badge';el.appendChild(b)}(function(){var _t=unread>99?'99+':String(unread);if(b.textContent!==_t)b.textContent=_t})()}else if(b)b.remove()});
  var d=document.getElementById('mpDrop');if(d&&!d.querySelector('[data-vb-drop-discuss]')){var row=document.createElement('button');row.type='button';row.className='mpd-row';row.setAttribute('data-vb-drop-discuss','1');row.innerHTML='<span>'+bubble(24)+' 学苑讨论</span><span class="mpd-chev">'+(unread?'<span class="vb-badge" style="position:static">'+unread+'</span> ':'')+'›</span>';row.onclick=function(){if(window.__mpDropClose)window.__mpDropClose();var e=document.querySelector('[data-animo-community-entry]');if(e)e.click()};var mem=d.querySelector('.mpd-member');if(mem&&mem.nextSibling)d.insertBefore(row,mem.nextSibling);else d.appendChild(row)}}
-var _vbPollBusy=false,_vbPollAt=0;function pollUnread(){if(document.hidden||!sess())return;if(_vbPollBusy&&Date.now()-_vbPollAt<4000)return;_vbPollBusy=true;_vbPollAt=Date.now();call('communityUnreadCount',{}).then(function(r){_vbPollBusy=false;if(r&&r.ok){unread=(typeof r.total==='number'?r.total:(r.dmUnread||0)+(r.replyUnread||0));paintBadges()}},function(){_vbPollBusy=false})}
+/* v101.80 红点轮询管理员开关（她 20:09 令说关就关，没用户别浪费）：
+   配置存云端 site_config/red_dot_poll，getSiteConfig 下发；后台改一处全站跟随。
+   关＝讨论未读/信箱/讨论内部三处定时轮询全停；用户主动操作触发的刷新不受影响。
+   开关状态本身每 30 秒可见时探一次（2 次/分钟，远低于开着的约 60 次/分钟/人），
+   回前台/focus 立即探；拉不到配置按开+2 秒兜底（旧云函数无此字段同口径）。 */
+window.__animoRedDotPoll=window.__animoRedDotPoll||{enabled:true,intervalSec:2,version:0};
+var _rdpCfgBusy=false,_rdpCfgAt=0;
+function loadRedDotCfg(){if(document.hidden)return;
+ if(_rdpCfgBusy&&Date.now()-_rdpCfgAt<5000)return;_rdpCfgBusy=true;_rdpCfgAt=Date.now();
+ call('getSiteConfig',{}).then(function(r){_rdpCfgBusy=false;
+  if(r&&r.ok&&r.redDotPoll){var c=r.redDotPoll;
+   window.__animoRedDotPoll={enabled:c.enabled!==false,
+    intervalSec:Math.min(300,Math.max(2,Math.round(Number(c.intervalSec)||2))),
+    version:Number(r.redDotPollVersion||0)}}},
+  function(){_rdpCfgBusy=false})}
+window.__animoLoadRedDotCfg=loadRedDotCfg;
+var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
+function pollUnread(force){var _g=window.__animoRedDotPoll;
+ if(_g&&_g.enabled===false)return;
+ if(!force&&_g&&Date.now()-_vbPollLast<(_g.intervalSec||2)*1000)return;
+ if(document.hidden||!sess())return;_vbPollLast=Date.now();if(_vbPollBusy&&Date.now()-_vbPollAt<4000)return;_vbPollBusy=true;_vbPollAt=Date.now();call('communityUnreadCount',{}).then(function(r){_vbPollBusy=false;if(r&&r.ok){unread=(typeof r.total==='number'?r.total:(r.dmUnread||0)+(r.replyUnread||0));paintBadges()}},function(){_vbPollBusy=false})}
 /* v101.77 红点提速：群组/私聊未读 15 秒一查太慢（她实测约十秒才亮），改可见页每 2 秒一查，云调用约 0.3-0.9 秒，红点 3 秒内亮；在途防重入、隐藏页不查省用量。 */
 
 /* 语音条渲染/播放/转写 */
@@ -41486,7 +41506,8 @@ window.__animoPollUnread=pollUnread;
 window.__animoSetUnread=function(n){if(typeof n==='number'&&n!==unread){unread=n;paintBadges()}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden)pollUnread()});
 window.addEventListener('focus',function(){pollUnread()});
-setInterval(tick,15000);setInterval(pollUnread,2000);tick();pollUnread();
+setInterval(tick,15000);setInterval(function(){pollUnread(false)},1000);
+setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
 })();
 
 </script>
@@ -42626,8 +42647,13 @@ setInterval(tick,15000);setInterval(pollUnread,2000);tick();pollUnread();
       ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) + ':' +
       ('0' + t.getSeconds()).slice(-2) + ' 已更新';
   }
-  function cmPollOnce() {
+  var cmRtLast = 0;
+  function cmPollOnce(force) {
+    var _g = window.__animoRedDotPoll;
+    if (_g && _g.enabled === false) return;
+    if (!force && _g && Date.now() - cmRtLast < (_g.intervalSec || 2) * 1000) return;
     if (cmRtBusy || document.hidden || !loggedIn() || !cmLayerOpen()) return;
+    cmRtLast = Date.now();
     cmRtBusy = true;
     var jobs = state.view === 'dm'
       ? [loadThreads(), refreshDmMsgs(), loadUnread()]
@@ -42637,9 +42663,9 @@ setInterval(tick,15000);setInterval(pollUnread,2000);tick();pollUnread();
   }
   function startCmRealtime() {
     if (cmRtTimer) return;
-    cmRtTimer = setInterval(cmPollOnce, 2000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) cmPollOnce(); });
-    window.addEventListener('focus', cmPollOnce);
+    cmRtTimer = setInterval(function () { cmPollOnce(false); }, 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) cmPollOnce(true); });
+    window.addEventListener('focus', function () { cmPollOnce(true); });
     window.addEventListener('pagehide', saveCmState);
   }
   function maybeRestoreCm() {
