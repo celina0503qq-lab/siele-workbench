@@ -2070,7 +2070,7 @@ body:has(.fc-cols){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 38%,#FFF
 .qside-prog{background:#EFF4E6;border-color:#C9DDB2}
 .qside-prog .qside-t{color:#3D6B22}
 .qside-prog .qside-pos b{color:#2E7D32}
-.qside-prog .qside-bar{background:#DCE9CB}
+.qside-prog .qside-bar{background:#EDE6D6}
 .qside-prog .qside-sub{color:#68804E}
 .qside-sc{background:#FBF0DA;border-color:#ECD29C}
 .qside-sc .qside-t{color:#A86E00}
@@ -2158,8 +2158,8 @@ body:has(.fc-cols){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 38%,#FFF
 .qside-prog{background:linear-gradient(135deg,rgba(158,208,138,.232),rgba(196,232,175,.152) 55%,rgba(233,246,220,.104));box-shadow:0 18px 36px rgba(110,160,80,.064),inset 0 1px 0 rgba(255,255,255,.5)}
 .qside-sc{background:linear-gradient(135deg,rgba(242,203,120,.22),rgba(250,228,170,.144) 55%,rgba(253,241,208,.096));box-shadow:0 18px 36px rgba(190,150,60,.06),inset 0 1px 0 rgba(255,255,255,.5)}
 .qside-wrong{background:linear-gradient(135deg,rgba(243,168,148,.232),rgba(250,205,190,.152) 55%,rgba(253,228,218,.104));box-shadow:0 18px 36px rgba(200,110,80,.064),inset 0 1px 0 rgba(255,255,255,.5)}
-.qside-bar>i{background:linear-gradient(90deg,rgba(133,183,102,.85),rgba(185,217,160,.55))}
-.qbar>i{background:linear-gradient(90deg,rgba(133,183,102,.85),rgba(185,217,160,.55))}
+.qside-bar>i{background:#5B8C4A}
+.qbar>i{background:#5B8C4A}
 #quizSide #quizTopic .qside-card, #quizTopicWide #quizTopic .qside-card{background:linear-gradient(135deg,rgba(255,253,248,.55),rgba(255,249,240,.35));backdrop-filter:blur(12px) saturate(1.5) brightness(1.03);-webkit-backdrop-filter:blur(12px) saturate(1.5) brightness(1.03);border:1px solid rgba(255,255,255,.55);border-radius:26px;box-shadow:0 18px 36px rgba(130,95,45,.12),inset 0 1px 0 rgba(255,255,255,.5)}
 #quizSide #quizTopic, #quizTopicWide #quizTopic{margin-top:0}
 #quizSide #quizTopic .qgp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -5372,7 +5372,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.86-20261217232726';
+window.swVer = 'v101.87-20261218005449';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7080,7 +7080,7 @@ function renderMain(){
         var _bank2 = (_deleBank[_lvl2] && _deleBank[_lvl2][_task2]) || [];
         var _label2 = ((window.DELE_TASKS || []).find(function(t){return t.key===_task2;}) || {}).label || _task2;
         var _subHtml;
-        if (_lvl2==='A1' && (_task2==='reading' || _task2==='listening' || _task2==='mock') && _bank2.length) {
+        if (_bank2.length) {
           _subHtml = _renderDeleA1Quiz(_lvl2, _task2, _label2, _bank2);
         } else {
           _subHtml = '<section>'+
@@ -9728,7 +9728,8 @@ function renderVocab(){
     const sel = document.getElementById('vocabTopic');
     // 防御：renderMain 快速重渲染时旧回调可能拿到已移除的 DOM，直接跳过
     if(!sel) return;
-    const topics = [...new Set(VDATA.map(v=>v.t))];
+    while(sel.options.length > 1) sel.remove(1);
+    const topics = [...new Set(VDATA.map(v=>v.t).filter(Boolean))];
     topics.forEach(t => { const o=document.createElement('option'); o.value=t; o.textContent=(typeof VOCAB_TOPIC_LABELS!=='undefined'&&VOCAB_TOPIC_LABELS[t])?VOCAB_TOPIC_LABELS[t]:t; sel.appendChild(o); });
     // v94.0: 恢复用户筛选（等级/主题/搜索词），页码不再强制重置——修复「切等级/主题后过一会儿自动闪回」
     try{
@@ -10687,24 +10688,29 @@ function renderQuiz(){
   let h = `<div class="tb"><div><h2>题库测验</h2><div class="d">${QDATA.length>=6000?'共 6,000 道题（全库）':'题库加载中… 全库 6,000 题 · 当前可用 '+QDATA.length+' 题'} · DELE & SIELE · A1-B2 · 即时反馈</div></div></div>`;
 
   // Filters（UI 预览·数据修 2：选项附题数、零题选项置灰不可选——不删项不藏项，去向待站长终裁）
-  var _qcEx = {}, _qcLvl = {}, _qcType = {};
-  QDATA.forEach(function(q){ _qcEx[q.ex] = (_qcEx[q.ex]||0)+1; _qcLvl[q.lvl] = (_qcLvl[q.lvl]||0)+1; _qcType[q.type] = (_qcType[q.type]||0)+1; });
+  var _qf0 = ST.quizFilter || {ex:'all',lvl:'all',type:'all'};
+  var _qcEx = {}, _qcLvl = {}, _qcType = {}, _qcAll = {ex:0,lvl:0,type:0};
+  QDATA.forEach(function(q){
+    if((_qf0.lvl==='all'||q.lvl===_qf0.lvl)&&(_qf0.type==='all'||q.type===_qf0.type)){ _qcEx[q.ex]=(_qcEx[q.ex]||0)+1; _qcAll.ex++; }
+    if((_qf0.ex==='all'||q.ex===_qf0.ex)&&(_qf0.type==='all'||q.type===_qf0.type)){ _qcLvl[q.lvl]=(_qcLvl[q.lvl]||0)+1; _qcAll.lvl++; }
+    if((_qf0.ex==='all'||q.ex===_qf0.ex)&&(_qf0.lvl==='all'||q.lvl===_qf0.lvl)){ _qcType[q.type]=(_qcType[q.type]||0)+1; _qcAll.type++; }
+  });
   var _qOpt = function(val, label, n){ var _n = n || 0; return '<option value="' + val + '"' + (_n === 0 ? ' disabled' : '') + '>' + label + '（' + _n + ' 题）</option>'; };
   /* 定稿拼装·精简筛选条：两行分组（下拉一行／钮＋搜索一行），六控件克制分色（见样式区 qf-row 段）；
      搜索框收进第二行右端、不再单独占行（v34 跳转式搜索逻辑零改动）。 */
   h += `<div class="sb quiz-fbar">
     <div class="qf-row1">
     <select id="qEx" onchange="resetQuiz()">
-      ${_qOpt('all', '全部考试', QDATA.length)}
+      ${_qOpt('all', '全部考试', _qcAll.ex)}
       ${_qOpt('dele', 'DELE', _qcEx.dele)}
       ${_qOpt('siele', 'SIELE', _qcEx.siele)}
     </select>
     <select id="qLvl" onchange="resetQuiz()">
-      ${_qOpt('all', '全部等级', QDATA.length)}
+      ${_qOpt('all', '全部等级', _qcAll.lvl)}
       ${_qOpt('A1', 'A1', _qcLvl.A1)}${_qOpt('A2', 'A2', _qcLvl.A2)}${_qOpt('B1', 'B1', _qcLvl.B1)}${_qOpt('B2', 'B2', _qcLvl.B2)}
     </select>
     <select id="qType" onchange="resetQuiz()">
-      ${_qOpt('all', '全部题型', QDATA.length)}
+      ${_qOpt('all', '全部题型', _qcAll.type)}
       ${_qOpt('reading', '阅读', _qcType.reading)}
       ${_qOpt('grammar', '语法', _qcType.grammar)}
       ${_qOpt('listening', '听力', _qcType.listening)}
@@ -10747,6 +10753,7 @@ function initQuiz(){
     return ((_qf.ex||'all')==='all' || q.ex===_qf.ex) && ((_qf.lvl||'all')==='all' || q.lvl===_qf.lvl) && ((_qf.type||'all')==='all' || q.type===_qf.type);
   }).length : -1;
   if(!ST.quizSession || ST.quizSession.length === 0 || (_qExpect >= 0 && ST.quizSession.length !== _qExpect && !window._quizTopic)){ ST.quizSession = []; buildQuizSession(); }
+  try{ window._quizGramLvl = (ST.quizFilter && ST.quizFilter.lvl) || 'all'; }catch(e){}
   renderQuizQuestion();
 }
 
@@ -10835,9 +10842,10 @@ function buildQuizSession(){
       var _snapFit = _restored.every(function(q){
         return (ex==='all' || q.ex===ex) && (lvl==='all' || q.lvl===lvl) && (type==='all' || q.type===type);
       });
-      if(!_snapFit){ delete ST.quizResume[_quizFilterKey()]; snap = null; _restored = []; }
+      var _expectN = QDATA.filter(function(q){ return (ex==='all'||q.ex===ex)&&(lvl==='all'||q.lvl===lvl)&&(type==='all'||q.type===type); }).length;
+      if(!_snapFit || _restored.length !== _expectN){ delete ST.quizResume[_quizFilterKey()]; snap = null; _restored = []; }
       var _keptN = _restored.length, _totalN = snap ? snap.order.length : 0;
-      if(_keptN === _totalN){
+      if(snap && _keptN > 0 && _keptN === _totalN){
         // 有快照：原位恢复（题目序列/位置/得分/作答状态）
         ST.quizSession = _restored;
         ST.quizIdx = snap.idx || 0;
@@ -10915,7 +10923,25 @@ function resetQuiz(){
   ST.quizSession = [];
   save();
   buildQuizSession();
+  try{ window._quizGramLvl = (ST.quizFilter && ST.quizFilter.lvl) || 'all'; if(typeof _quizTopicRender==='function') _quizTopicRender(); }catch(e){}
+  try{ _quizRefreshFilterCounts(); }catch(e){}
   renderQuizQuestion();
+}
+function _quizRefreshFilterCounts(){
+  var f = ST.quizFilter || {ex:'all',lvl:'all',type:'all'};
+  var cnt = function(dim, val){ return QDATA.filter(function(q){
+    if(dim!=='ex' && f.ex!=='all' && q.ex!==f.ex) return false;
+    if(dim!=='lvl' && f.lvl!=='all' && q.lvl!==f.lvl) return false;
+    if(dim!=='type' && f.type!=='all' && q.type!==f.type) return false;
+    return val==='all' || q[dim]===val;
+  }).length; };
+  [['qEx','ex'],['qLvl','lvl'],['qType','type']].forEach(function(pair){
+    var sel=document.getElementById(pair[0]); if(!sel) return;
+    Array.prototype.forEach.call(sel.options,function(o){
+      var n=cnt(pair[1],o.value); o.disabled=(n===0);
+      o.textContent=o.textContent.replace(/（\d+ 题）$/,'')+'（'+n+' 题）';
+    });
+  });
 }
 // "重新开始"：先走自绘确认弹窗（与全站口径一致）；顺序模式回第 1 题；随机模式清快照重洗牌
 function restartQuiz(){
@@ -17456,7 +17482,7 @@ function toggleSielePassageZh(){
   var z=document.getElementById('soPassageZh');
   if(z) z.style.display = z.style.display==='none' ? 'block' : 'none';
 }
-function _sieleT45StageUi(x){ // 题面区：T4 三问 chips / T5 立场 pills
+function _sieleT45StageUi(x, promptShown){ // 题面区：T4 三问 chips / T5 立场 pills（promptShown=false 时 T5 立场全文同隐藏）
   if(_sieleOralTarea===4){
     var sqs=_sieleT4SqsOf(x); if(!sqs) return '';
     var cur=(x.subqIdx!=null)?x.subqIdx:0;
@@ -17491,7 +17517,7 @@ function _sieleT45StageUi(x){ // 题面区：T4 三问 chips / T5 立场 pills
       var c=bc[k], on=sel===k;
       return '<div role="button" tabindex="0" onclick="_sieleT5PickStance(\''+k+'\')" style="flex:1 1 250px;min-width:230px;border:2px solid '+(on?c[0]:'#e2e8f0')+';border-radius:12px;padding:9px 11px;cursor:pointer;background:'+(on?c[1]:'#ffffff')+';transition:border-color .15s">'
         +'<div style="font-size:11px;font-weight:800;color:'+(on?c[0]:'#64748b')+'">'+(k==='a'?'Opción 1':'Opción 2')+(st.gen?' <span style="font-size:9px;opacity:.9">✎ AI</span>':'')+(on?' ✓ 已选':'')+'</div>'
-        +'<div style="font-size:12.5px;line-height:1.6;color:'+(on?c[2]:'#334155')+';margin-top:4px">'+esc(st.statement||st.q||'')+'</div>'
+        +'<div style="font-size:12.5px;line-height:1.6;color:'+(on?c[2]:'#334155')+';margin-top:4px">'+(promptShown===false?'🔒 文字已隐藏 · 点「显示文字」后查看并选择':esc(st.statement||st.q||''))+'</div>'
         +'</div>';
     }).join('');
     var _mockNow = (typeof _sieleMockActive==='function' && _sieleMockActive());
@@ -18902,7 +18928,7 @@ function renderSieleOralTrainer(){if(window._sieleOralOverview&&typeof isContent
     }catch(e){}
     topics+='<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:7px">'+_forder.map(function(g){var cnt=_b45.filter(function(q){return _g45Of(q)===g;}).length;return '<button class="so-topic '+(_fcur===g?'on':'')+'" style="font-size:11px" onclick="setSieleOralFilter(\''+g+'\')">'+g+' '+cnt+'</button>';}).join('')+'<button class="so-topic '+(!_fcur?'on':'')+'" style="font-size:11px" onclick="setSieleOralFilter(null)">全部 '+_b45.length+'</button><button class="so-topic '+(_sieleOralABOnly?'on':'')+'" style="font-size:11px" onclick="setSieleABOnly('+(!_sieleOralABOnly)+')">AB 双版本 '+_sieleABCountIn(_sieleOralTarea)+'</button></div><div style="margin-bottom:7px">'+(typeof _sieleRelBtnHtml==='function'?_sieleRelBtnHtml(x,_sieleOralTarea):'<button class="btn ol" style="font-size:12px;padding:5px 12px" onclick="_sieleT45RelClick('+(_sieleOralTarea===4?5:4)+')">'+(_sieleOralTarea===4?_sieleT45BtnLabel():'← 经验同题 (T4)')+'</button>')+(x&&x.topic?' <span class="sub" style="font-size:10px;color:#64748b">同题 '+esc(x.topic)+'</span>':'')+'</div>'+(_sieleOralTarea===4?_sieleT45ModeBar():_sieleT4T5Badge());}var stats=getOralPracticeStats(x.id);var statBadge='';if(stats&&stats.count>0){statBadge=' <span class="pr-badge">练过'+stats.count+'次 · '+stats.avgScore+'分</span>';}else{statBadge=' <span class="pr-badge new">新题</span>';}var _t4AudioOnly=(Number(_sieleOralTarea)===4 && typeof _sieleIsStrict==='function' && _sieleIsStrict());
   var _promptShown=(_sieleOralShown && _sieleShownKey===(_sieleOralTarea+':'+_sieleOralIdx+':'+(x.id||'')) && !_t4AudioOnly); /* v101.86 #10 标题/选项与题面同显隐 */
-  var prompt=_promptShown?'<div id="soPrompt" class="so-question">'+_sieleEscQ(x.q)+((x.zhExplain&&_sieleZhShown)?'<div class="so-zhexp" id="soZhExp">'+esc(x.zhExplain)+'</div>':'')+'</div>':'<div id="soPrompt" class="so-hidden">'+(Number(_sieleOralTarea)===4 ? '🎧 音频题：本问只听音频（官方 T4 不提供文字）。点上方「▶ 听第 N 问」开始，听完直接作答。' : '题目文字已隐藏。先听录音，准备好后再主动显示。')+'</div>';var score=saved?renderSieleScore(saved,x):'<div class="so-empty">完成录音后显示五维评分与改进建议。</div>';var photo=renderSielePhoto(x);var t45ui=((_sieleOralTarea===4)?_sieleT4PassageHtml(x):'')+_sieleT45StageUi(x);var history=saved?renderSieleHistory(saved):'';return '<section class="card" style="padding:12px">'+tabs+_wbMemoHtml(x)+mockui+themes+freqChips+mergeBtn+catList+((typeof _sieleABBarHtml==='function')?_sieleABBarHtml(x):'')+'<div class="so-stage"><div class="so-console" data-tarea="'+_sieleOralTarea+'"><div class="so-kicker">Tarea '+_sieleOralTarea+(getSieleOralFilterCat()?'（'+esc(getSieleOralFilterCat())+'）':'')+' · '+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos(),g=getSieleT2Groups();return '图 '+(a.gi+1)+' / '+g.length+(g[a.gi].items.length>1?'（'+g[a.gi].items.length+' 种解读）':'');})():((_sieleOralIdx+1)+' / '+bank.length))+((_sieleOralTarea===2&&typeof getT2Theme==='function')?' · <span style="color:var(--teal)">'+esc(getT2Theme(x))+'</span>':'')+'</div>'+_bankAdminTools()+'<h3>'+esc(_promptShown?(_sieleOralTarea===3?((x.esTitle||x.q||x.title)||'Pregunta oral'):(x.title||'Pregunta oral')):('Tarea '+_sieleOralTarea+' · 先听题再作答'))+(_sieleOralTarea===3?(' <span style="display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;vertical-align:2px;'+(window._sieleT3DomainOf(x.id)==='c'?'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc':'background:#fce7f3;color:#be185d;border:1px solid #f9a8d4')+'">'+(window._sieleT3DomainOf(x.id)==='c'?'公':'私')+'</span>'):'')+(x.abSrc?'<span class="so-ab-tag">'+esc(x.abSrc)+'</span>':'')+'</h3>'+(_promptShown&&_sieleOralTarea===3&&x.title?'<div class="so-zh-sub">'+esc(x.title)+'</div>':'')+'<div class="so-meta">'+(function(){try{var _om=window.__ORAL_TTS_MANIFEST;if(!_om)return '';var _ok=!!_om[(typeof _ttsMp3Key==='function')?_ttsMp3Key(x.q||''):''];return _ok?'<span class="so-cat" style="color:#059669;background:#ecfdf5;border:1px solid #a7f3d0">🎙 已生成</span> · ':'<span class="so-cat" style="color:#b45309;background:#fffbeb;border:1px solid #fde68a">🎙 待更新</span> · ';}catch(e){return '';}})()+(x.cat?'<span class="so-cat">'+esc(x.cat)+'</span> · ':'')+(x.freq?'<span class="so-cat" style="color:#b45309">'+_sieleFreqLabel(x.freq)+'</span> · ':'')+esc(getSieleTareas()[_sieleOralTarea-1].dur)+' · '+(saved?'已练 '+(saved.count||1)+' 次 · 最高 '+(saved.bestScore||saved.score)+'分':'尚未作答')+statBadge+'</div>'+(_promptShown?variants:'')+photo+t45ui+'<div class="so-prompt">'+prompt+'</div><div class="so-actions"><button class="btn ol" onclick="playSielePrompt()">播放题目</button>'+'<button class="btn ol" id="soAudioSrcBtn" onclick="toggleOralAudio()">'+(((Number(_sieleOralTarea)===4)?!(ST&&ST._t4AudioOff):!!(ST&&ST.oralAudioMp3))?'🎛 音源:Dalia':'🎛 音源:在线')+'</button>'+(_showPrep?'<button class="btn ol" id="soPrepBtn" onclick="startSielePrep()">⏱ 开始准备</button>':'')+(_showSkipPrep?'<button class="btn ol" style="font-size:11px" onclick="skipSielePrep()">跳过准备，直接录音</button>':'')+(_showReveal?'<button class="btn ol" id="soReveal" onclick="revealSielePrompt()">显示文字</button>':'')+(_showModel?'<button class="btn ol" id="soModelBtn" onclick="showSieleModel()">看范例</button>':'')+(_showZh?'<button class="btn ol" id="soZhBtn" onclick="toggleSieleZh()">看中文</button>':'')+'<button class="rb idle" id="soRecBtn" onclick="toggleSieleOralRecord()">录音回答</button>'+(_showSwap?'<button class="btn gh" onclick="smartSieleOral()">智能换题</button>':'')+'<span class="so-prep-hint" id="soPrepHint" style="font-size:10px;color:#7c3aed;flex-basis:100%"></span><span class="so-timer" id="soTimer">'+String(Math.floor(x.sec/60)).padStart(2,'0')+':'+String(x.sec%60).padStart(2,'0')+'</span></div>'+(window._wbAsrPickerHtml?window._wbAsrPickerHtml():'')+'<div class="so-recognized" id="soRecognized">识别文本将在录音时显示。</div></div><aside class="so-side">'+topics+'<div class="card so-history" id="soHistoryBox">'+history+_sieleLegacyHistNote(x)+'</div><div class="card" id="soScoreBox">'+score+'</div><div class="so-model" id="soModel"><b>参考答案 / Respuesta modelo</b>'+((x.modelSrc==='ai')?' <span style="font-size:10px;color:#7c3aed;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:0 6px;font-weight:700">✎ AI 参考范文</span>':'')+(x.outline&&x.outline.length?_sieleOutlineHtml(x.outline):'')+'<div style="margin-top:7px" id="soModelText">'+(function(){captureOriginalModel(x);var um=getUserT2Model(x.id);return um||(window._T4_MODEL_SEGMENTS&&window._T4_MODEL_SEGMENTS[x.id])||x.model;})()+'</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="speak(document.getElementById(\'soModelText\').innerText,this,\'es\')">朗读范例</button><button class="btn sm" id="soCopyModelBtn" onclick="copyT2Model(document.getElementById(\'soModelText\').innerText)">复制范文</button><button class="btn sm" onclick="editT2Model(\''+x.id+'\',\''+esc(x.model||'').replace(/'/g,"\\'")+'\')">编辑范文</button></div><div id="soModelEditBox" style="display:none"></div></div>' + '<div class="note so-score-note"><b>评分说明</b>当前为浏览器端训练评分，依据内容覆盖、词数、词汇多样度、连接词和任务时长给出即时反馈；正式 SIELE 成绩仍由认证评分员判定。</div></aside></div><div class="so-source">题源说明：本页为按考试任务类型整理的训练题，含场景练习与参考范文；非官方原题。</div><div class="so-nav"><button class="btn sm ol" onclick="prevSieleOral()">← '+(_mergeOn?'上一图':'上一题')+'</button><span class="so-nav-pos">'+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos();return '图 '+(a.gi+1)+' / '+getSieleT2Groups().length;})():((_sieleOralIdx+1)+' / '+bank.length))+'</span><button class="btn sm" onclick="nextSieleOral()">'+(_mergeOn?'下一图':'下一题')+' →</button></div></section>';
+  var prompt=_promptShown?'<div id="soPrompt" class="so-question">'+_sieleEscQ(x.q)+((x.zhExplain&&_sieleZhShown)?'<div class="so-zhexp" id="soZhExp">'+esc(x.zhExplain)+'</div>':'')+'</div>':'<div id="soPrompt" class="so-hidden">'+(Number(_sieleOralTarea)===4 ? '🎧 音频题：本问只听音频（官方 T4 不提供文字）。点上方「▶ 听第 N 问」开始，听完直接作答。' : '题目文字已隐藏。先听录音，准备好后再主动显示。')+'</div>';var score=saved?renderSieleScore(saved,x):'<div class="so-empty">完成录音后显示五维评分与改进建议。</div>';var photo=renderSielePhoto(x);var t45ui=((_sieleOralTarea===4)?_sieleT4PassageHtml(x):'')+_sieleT45StageUi(x,_promptShown);var history=saved?renderSieleHistory(saved):'';return '<section class="card" style="padding:12px">'+tabs+_wbMemoHtml(x)+mockui+themes+freqChips+mergeBtn+catList+((typeof _sieleABBarHtml==='function')?_sieleABBarHtml(x):'')+'<div class="so-stage"><div class="so-console" data-tarea="'+_sieleOralTarea+'"><div class="so-kicker">Tarea '+_sieleOralTarea+(getSieleOralFilterCat()?'（'+esc(getSieleOralFilterCat())+'）':'')+' · '+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos(),g=getSieleT2Groups();return '图 '+(a.gi+1)+' / '+g.length+(g[a.gi].items.length>1?'（'+g[a.gi].items.length+' 种解读）':'');})():((_sieleOralIdx+1)+' / '+bank.length))+((_sieleOralTarea===2&&typeof getT2Theme==='function')?' · <span style="color:var(--teal)">'+esc(getT2Theme(x))+'</span>':'')+'</div>'+_bankAdminTools()+'<h3>'+esc(_promptShown?(_sieleOralTarea===3?((x.esTitle||x.q||x.title)||'Pregunta oral'):(x.title||'Pregunta oral')):('Tarea '+_sieleOralTarea+' · 先听题再作答'))+(_sieleOralTarea===3?(' <span style="display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:8px;vertical-align:2px;'+(window._sieleT3DomainOf(x.id)==='c'?'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc':'background:#fce7f3;color:#be185d;border:1px solid #f9a8d4')+'">'+(window._sieleT3DomainOf(x.id)==='c'?'公':'私')+'</span>'):'')+(x.abSrc?'<span class="so-ab-tag">'+esc(x.abSrc)+'</span>':'')+'</h3>'+(_promptShown&&_sieleOralTarea===3&&x.title?'<div class="so-zh-sub">'+esc(x.title)+'</div>':'')+'<div class="so-meta">'+(function(){try{var _om=window.__ORAL_TTS_MANIFEST;if(!_om)return '';var _ok=!!_om[(typeof _ttsMp3Key==='function')?_ttsMp3Key(x.q||''):''];return _ok?'<span class="so-cat" style="color:#059669;background:#ecfdf5;border:1px solid #a7f3d0">🎙 已生成</span> · ':'<span class="so-cat" style="color:#b45309;background:#fffbeb;border:1px solid #fde68a">🎙 待更新</span> · ';}catch(e){return '';}})()+(x.cat?'<span class="so-cat">'+esc(x.cat)+'</span> · ':'')+(x.freq?'<span class="so-cat" style="color:#b45309">'+_sieleFreqLabel(x.freq)+'</span> · ':'')+esc(getSieleTareas()[_sieleOralTarea-1].dur)+' · '+(saved?'已练 '+(saved.count||1)+' 次 · 最高 '+(saved.bestScore||saved.score)+'分':'尚未作答')+statBadge+'</div>'+(_promptShown?variants:'')+photo+t45ui+'<div class="so-prompt">'+prompt+'</div><div class="so-actions"><button class="btn ol" onclick="playSielePrompt()">播放题目</button>'+'<button class="btn ol" id="soAudioSrcBtn" onclick="toggleOralAudio()">'+(((Number(_sieleOralTarea)===4)?!(ST&&ST._t4AudioOff):!!(ST&&ST.oralAudioMp3))?'🎛 音源:Dalia':'🎛 音源:在线')+'</button>'+(_showPrep?'<button class="btn ol" id="soPrepBtn" onclick="startSielePrep()">⏱ 开始准备</button>':'')+(_showSkipPrep?'<button class="btn ol" style="font-size:11px" onclick="skipSielePrep()">跳过准备，直接录音</button>':'')+(_showReveal?'<button class="btn ol" id="soReveal" onclick="revealSielePrompt()">显示文字</button>':'')+(_showModel?'<button class="btn ol" id="soModelBtn" onclick="showSieleModel()">看范例</button>':'')+(_showZh?'<button class="btn ol" id="soZhBtn" onclick="toggleSieleZh()">看中文</button>':'')+'<button class="rb idle" id="soRecBtn" onclick="toggleSieleOralRecord()">录音回答</button>'+(_showSwap?'<button class="btn gh" onclick="smartSieleOral()">智能换题</button>':'')+'<span class="so-prep-hint" id="soPrepHint" style="font-size:10px;color:#7c3aed;flex-basis:100%"></span><span class="so-timer" id="soTimer">'+String(Math.floor(x.sec/60)).padStart(2,'0')+':'+String(x.sec%60).padStart(2,'0')+'</span></div>'+(window._wbAsrPickerHtml?window._wbAsrPickerHtml():'')+'<div class="so-recognized" id="soRecognized">识别文本将在录音时显示。</div></div><aside class="so-side">'+topics+'<div class="card so-history" id="soHistoryBox">'+history+_sieleLegacyHistNote(x)+'</div><div class="card" id="soScoreBox">'+score+'</div><div class="so-model" id="soModel"><b>参考答案 / Respuesta modelo</b>'+((x.modelSrc==='ai')?' <span style="font-size:10px;color:#7c3aed;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:0 6px;font-weight:700">✎ AI 参考范文</span>':'')+(x.outline&&x.outline.length?_sieleOutlineHtml(x.outline):'')+'<div style="margin-top:7px" id="soModelText">'+(function(){captureOriginalModel(x);var um=getUserT2Model(x.id);return um||(window._T4_MODEL_SEGMENTS&&window._T4_MODEL_SEGMENTS[x.id])||x.model;})()+'</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="speak(document.getElementById(\'soModelText\').innerText,this,\'es\')">朗读范例</button><button class="btn sm" id="soCopyModelBtn" onclick="copyT2Model(document.getElementById(\'soModelText\').innerText)">复制范文</button><button class="btn sm" onclick="editT2Model(\''+x.id+'\',\''+esc(x.model||'').replace(/'/g,"\\'")+'\')">编辑范文</button></div><div id="soModelEditBox" style="display:none"></div></div>' + '<div class="note so-score-note"><b>评分说明</b>当前为浏览器端训练评分，依据内容覆盖、词数、词汇多样度、连接词和任务时长给出即时反馈；正式 SIELE 成绩仍由认证评分员判定。</div></aside></div><div class="so-source">题源说明：本页为按考试任务类型整理的训练题，含场景练习与参考范文；非官方原题。</div><div class="so-nav"><button class="btn sm ol" onclick="prevSieleOral()">← '+(_mergeOn?'上一图':'上一题')+'</button><span class="so-nav-pos">'+(_mergeOn&&typeof getSieleT2Groups==='function'?(function(){var a=getSieleT2GroupPos();return '图 '+(a.gi+1)+' / '+getSieleT2Groups().length;})():((_sieleOralIdx+1)+' / '+bank.length))+'</span><button class="btn sm" onclick="nextSieleOral()">'+(_mergeOn?'下一图':'下一题')+' →</button></div></section>';
 }
 
 // ===== PAGE: SIELE SPECIAL =====
@@ -25790,9 +25816,15 @@ function _renderDeleA1ModeloList(task, mid, items){
           var ansBtn = _deleAdminEditBtn(optsKey, 'answer', false);
           var parts = [];
           if (optBtn && q.options && q.options.length > 0) {
-            // 注入当前选项数据供编辑器读取
-            var optsJSON = JSON.stringify(q.options);
-            parts.push('<span data-opts="' + esc(optsJSON) + '">选项('+q.options.length+'个): '+optBtn+'</span>');
+            var _poolMap = {};
+            try{ ((_deleBank[window._deleA1CurrentLevel]||{})[window._deleA1CurrentTask]||[]).forEach(function(it){
+              if(it.modelo!==q.modelo||it.prueba!==q.prueba||it.tarea!==q.tarea) return;
+              (it.options||[]).forEach(function(o){ if(o&&o.key&&!_poolMap[o.key]) _poolMap[o.key]=o; });
+            }); }catch(e){}
+            var _poolOpts = Object.keys(_poolMap).sort().map(function(k){return _poolMap[k];});
+            var _effOpts = _poolOpts.length > q.options.length ? _poolOpts : q.options;
+            var optsJSON = JSON.stringify(_effOpts);
+            parts.push('<span data-opts="' + esc(optsJSON) + '">选项池('+_effOpts.length+'个'+(_effOpts.length!==q.options.length?' · 本题数据'+q.options.length+'个':'')+'): '+optBtn+'</span>');
           }
           if (ansBtn && q.answer) {
             // 答案明文 + 编辑按钮 (仅管理员"显示答案"模式)
@@ -33691,7 +33723,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.86-20261217232726"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.87-20261218005449"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -33766,8 +33798,8 @@ window._aiCommentMount = function(slot, payloadFn){
         '<div class="lb-msg" id="lbMsg"></div></div>';
     }
     var rankTx = (me.rank != null)
-      ? '<span class="lb-rk">第 ' + me.rank + ' 名</span><span class="lb-mytx">' + periodShort(state.period) + ' · 展示名 <b>' + esc(me.displayName || '') + '</b></span>'
-      : '<span class="lb-mytx"><b>已开启，还没有名次。</b><br>展示名 <b>' + esc(me.displayName || '') + '</b> · 先完成一点学习，名次就来啦。</span>';
+      ? '<span class="lb-rk">第 ' + me.rank + ' 名</span><span class="lb-mytx">' + periodShort(state.period) + ' · 展示名 <b>' + esc(maskName({name:me.displayName||''})) + '</b></span>'
+      : '<span class="lb-mytx"><b>已开启，还没有名次。</b><br>展示名 <b>' + esc(maskName({name:me.displayName||''})) + '</b> · 先完成一点学习，名次就来啦。</span>';
     var nick = state.nickEdit
       ? '<div class="lb-nick-row"><input class="lb-nick-input" id="lbNickInput" maxlength="12" placeholder="榜上昵称（2–12 字，留空恢复自动打码）" value="' + esc(me.nickname || '') + '">' +
         '<button type="button" class="lb-mini-btn" id="lbNickSave">保存</button>' +
@@ -33793,7 +33825,7 @@ window._aiCommentMount = function(slot, payloadFn){
     return '<div class="lb-list">' + list.map(function(r){
       var cls = 'lb-row' + (r.rank === 1 ? ' lb-top1' : r.rank === 2 ? ' lb-top2' : r.rank === 3 ? ' lb-top3' : '') + (r.isMe ? ' lb-me' : '');
       return '<div class="' + cls + '"><span class="lb-no">' + r.rank + '</span>' +
-        '<span class="lb-av">' + esc(String(r.name || '').charAt(0)) + '</span>' +
+        '<span class="lb-av">匿</span>' +
         '<span class="lb-nm">' + esc(maskName(r)) + (r.isMe ? '（我）' : '') + '<small>匿名展示</small></span>' +
         (ss && typeof r.points === 'number' ? '<span class="lb-sc">' + r.points + ' <small>分</small></span>' : '') +
         '</div>';
@@ -33874,13 +33906,20 @@ window._aiCommentMount = function(slot, payloadFn){
       }
     }).catch(function(){ state.busy = false; setMsg('网络异常，请稍后再试。', false); });
   }
+  var inflight = {};
   function loadBoard(period, force){
-    if(!force && cache[period]){ renderData(cache[period]); syncTopFromData(cache[period]); return; }
-    renderLoading();
+    if(cache[period]){ renderData(cache[period]); syncTopFromData(cache[period]); if(!force) return; }
+    else renderLoading();
+    if(inflight[period]) return;
+    inflight[period] = true;
+    var timedOut = false;
+    var timer = setTimeout(function(){ timedOut = true; inflight[period] = false; if(state.period===period && !cache[period]) renderError(); }, 8000);
     callLb('getPublicBoard', { periodType: period }).then(function(res){
-      if(res && res.ok){ cache[period] = res; renderData(res); syncTopFromData(res); }
-      else renderError();
-    }).catch(function(){ renderError(); });
+      clearTimeout(timer); inflight[period] = false;
+      if(timedOut) return;
+      if(res && res.ok){ cache[period] = res; if(state.period===period) renderData(res); syncTopFromData(res); }
+      else if(!cache[period]) renderError();
+    }).catch(function(){ clearTimeout(timer); inflight[period] = false; if(!timedOut && !cache[period]) renderError(); });
   }
 
   /* ---------- 顶栏钮（仅登录可见） ---------- */
