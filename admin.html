@@ -4810,9 +4810,22 @@ function _rdStatus(c){
   return 'unused';
 }
 function _rdRedeemer(c){
-  var r=c&&(c.redeemedByUsername||c.redeemedBy||c.usedByUsername||c.usedBy||c.redeemer||c.redeemedByName);
-  if(r&&typeof r==='object')r=r.username||r.name||r.uid||'';
-  return r?String(r):'';
+  /* v102.07：后端字段是 usedByName（旧版漏读落到 usedBy 的 usr_ 长串）；
+     优先用户名，uid 单独一行显示，不再拿 uid 当人名。 */
+  var r=c&&(c.usedByName||c.redeemedByName||c.usedByUsername||c.redeemedByUsername||c.redeemerName);
+  if(r&&typeof r==='object')r=r.username||r.name||'';
+  r=r?String(r):'';
+  if(/^usr_/.test(r))r='';
+  return r;
+}
+function _rdRedeemerEmail(c){
+  var e=c&&(c.usedByEmail||c.redeemedByEmail||c.redeemerEmail);
+  return e?String(e):'';
+}
+function _rdRedeemerUid(c){
+  var u=c&&(c.usedBy||c.redeemedBy);
+  if(u&&typeof u==='object')u=u.uid||'';
+  return u?String(u):'';
 }
 function _rdContent(c){
   var days=_rdDays(c);
@@ -4908,8 +4921,12 @@ function renderRedeemRows(){
   var td='padding:9px 10px;border-bottom:1px solid #f0e6d2;vertical-align:top';
   var rows=list.map(function(c){
     var st=_rdStatus(c),dl=_rdDeadline(c),who=_rdRedeemer(c);
+    var rdEmail=_rdRedeemerEmail(c),rdUid=_rdRedeemerUid(c),rdAt=c.redeemedAt||c.usedAt;
     var whoCell=st==='redeemed'
-      ?('<b>'+esc(who||'—')+'</b>'+(c.redeemedAt||c.usedAt?'<div style="font-size:11px;color:var(--soft)">'+fmtDT(c.redeemedAt||c.usedAt)+'</div>':''))
+      ?('<b>'+esc(who||'未知用户')+'</b>'
+        +(rdEmail?'<div style="font-size:11.5px;word-break:break-all">'+esc(rdEmail)+'</div>':'<div style="font-size:11px;color:var(--soft)">未绑定邮箱</div>')
+        +(rdUid?'<div style="font-size:10.5px;color:var(--soft);font-family:monospace;word-break:break-all">ID '+esc(rdUid)+'</div>':'')
+        +(rdAt?'<div style="font-size:11px;color:var(--soft)">兑换于 '+fmtDT(rdAt)+'</div>':'<div style="font-size:11px;color:var(--soft)">兑换时间未记录</div>'))
       :'<span style="color:var(--soft)">—</span>';
     var plain=_rdPlainOf(c);
     var ops=plain?('<button class="btn xs gh" onclick="copyRedeemCode(\''+esc(plain)+'\')">复制</button>')
@@ -4922,7 +4939,7 @@ function renderRedeemRows(){
       +'<td data-l="兑换截止" style="'+td+';font-size:11.5px;color:'+(st==='expired'?'#b45309':'var(--soft)')+';white-space:nowrap">'+(dl?fmtDT(dl):'不限')+'</td>'
       +'<td data-l="兑换人" style="'+td+'">'+whoCell+'</td>'
       +'<td data-l="备注" style="'+td+';font-size:11.5px;color:var(--soft)">'+esc(c.note||c.remark||'—')+'</td>'
-      +'<td data-l="生成" style="'+td+';font-size:11.5px;color:var(--soft);white-space:nowrap">'+fmtDT(c.createdAt) +(c.createdBy?'<div>'+esc(/^usr_/.test(String(c.createdBy))?'站长':c.createdBy)+'</div>':'')+'</td>'
+      +'<td data-l="生成" style="'+td+';font-size:11.5px;color:var(--soft);white-space:nowrap">'+fmtDT(c.createdAt) +((c.createdByName||c.createdBy)?'<div>'+esc(c.createdByName||(/^usr_/.test(String(c.createdBy))?'站长':c.createdBy))+'</div>':'')+'</td>'
       +'<td data-l="操作" style="'+td+';white-space:nowrap">'+ops+'</td>'
       +'</tr>';
   }).join('');
