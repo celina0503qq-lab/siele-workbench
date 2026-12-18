@@ -5454,7 +5454,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.98-20261218175253';
+window.swVer = 'v101.99-20261218180546';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33893,7 +33893,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.98-20261218175253"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.99-20261218180546"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -40609,6 +40609,7 @@ css.textContent=[
 ".pw-card::after{content:'';position:absolute;inset:1px;border-radius:29px;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.38),transparent 38%)}",
 ".pw-card:hover{transform:translateY(-4px)}.pw-card.rec{transform:translateY(-10px);background:linear-gradient(150deg,rgba(255,255,255,.46),rgba(242,237,248,.26) 45%,rgba(216,203,234,.32));box-shadow:0 34px 70px rgba(125,105,160,.26),0 6px 18px rgba(125,105,160,.13),inset 0 1px 0 #fff,inset 0 -20px 38px rgba(185,166,214,.20)}",
 ".pw-card.sel{border-color:rgba(207,194,226,.95);box-shadow:0 30px 64px rgba(125,105,160,.24),0 0 0 1px rgba(207,194,226,.55),inset 0 1px 0 #fff}",
+".pw-card.cur{border-color:rgba(138,90,100,.60);box-shadow:0 0 0 1.5px rgba(138,90,100,.32),0 24px 55px rgba(125,105,160,.18)}.pw-cur{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#8A5A64;color:#fff;font-size:11px;font-weight:800;vertical-align:2px}",
 ".pw-advtabs{display:flex;gap:18px;margin:10px 0 2px}.pw-advtabs button{border:none;background:none;padding:4px 1px;font-size:13.5px;font-weight:700;color:#9A8CAE;cursor:pointer;border-bottom:2px solid transparent}.pw-advtabs button.on{color:#4E4260;border-bottom-color:#CFC2E2}",
 ".pw-badge{color:#8A7AA5;font-size:11.5px;font-weight:800;letter-spacing:.08em;margin-bottom:7px}.pw-name{font-size:16px;font-weight:800}.pw-name span{font-size:12px;color:#9A8878;font-weight:500;margin-left:6px}",
 ".pw-price{margin:12px 0 2px;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}.pw-price small{font-size:13px;font-weight:500;color:#8A7460}",
@@ -40715,21 +40716,29 @@ if(typeof mergeWbSnapshot==='function'){var _merge0=mergeWbSnapshot;mergeWbSnaps
 
 /* ---------- 会员付费窗口 ---------- */
 window.openMemberPay=function(){
-  var w=document.getElementById('payWin');
-  if(w){w.style.display='block';return;}
-  w=document.createElement('div');w.id='payWin';
+  var curPlan='free';
+  try{var _s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+    if(_s){var _k=String(_s.plan||_s.tier||_s.membershipTier||_s.memberTier||'free').toLowerCase().replace(/[\s_-]/g,'');
+      if(_k==='pro+'||_k==='proplus')_k='proplus';
+      if(_k==='advanced'||_k==='avanzado')_k='pro';
+      if(['free','entry','plus','pro','proplus'].indexOf(_k)>=0)curPlan=_k;
+      var _admin=_s.role==='owner'||(_s.role==='admin'&&!(Number(_s.roleExpiresAt||0)&&Number(_s.roleExpiresAt)<=Date.now()));
+      if(_admin&&curPlan!=='proplus')curPlan='pro';}
+  }catch(e){}
+  var _old=document.getElementById('payWin');if(_old)_old.remove();
+  var w=document.createElement('div');w.id='payWin';
   w.innerHTML='<div class="pw-sheet" role="dialog" aria-label="会员付费窗口">'
   +'<div class="pw-head"><div class="pw-title">Ánimo 会员<small>Membresía · 按你的备考节奏选一档，随时可取消续费（预览，未开通收款）</small></div>'
   +'<button class="pw-close" aria-label="关闭">✕</button></div>'
   +'<div class="pw-toggle"><button class="on" data-bill="month">月付</button><button data-bill="year">年付 <span class="save">省约 17–30%</span></button></div>'
   +'<div class="pw-cards">'
-  +'<div class="pw-card" data-tier="free"><div class="pw-name">免费<span>Gratis</span></div><div class="pw-price">¥0<small> / 永久</small></div><div class="pw-per">先体验，不用绑卡</div>'
-  +'<ul class="pw-feats"><li>单词卡每日 50 词 · 拉美发音</li><li>题库测验每日 10 题</li><li>语法库条目浏览 · 练一练</li><li>跟读每日 10 次（谷歌识别）</li><li>基础错题集 · 学习记录 · 排行榜</li><li class="no">AI 语音测评（智能口语评分）</li><li class="no">严格模拟全真组卷 · 评分报告</li><li class="no">专四真题整卷 · 外刊精炼独立页</li></ul><button class="pw-cta">当前免费档</button></div>'
-  +'<div class="pw-card" data-tier="entry"><div class="pw-name">入门<span>Lite</span></div>'
+  +'<div class="pw-card'+(curPlan==='free'?' cur sel':'')+'" data-tier="free"><div class="pw-name">免费<span>Gratis</span>'+(curPlan==='free'?'<span class="pw-cur">当前</span>':'')+'</div><div class="pw-price">¥0<small> / 永久</small></div><div class="pw-per">先体验，不用绑卡</div>'
+  +'<ul class="pw-feats"><li>单词卡每日 50 词 · 拉美发音</li><li>题库测验每日 10 题</li><li>语法库条目浏览 · 练一练</li><li>跟读每日 10 次（谷歌识别）</li><li>基础错题集 · 学习记录 · 排行榜</li><li class="no">AI 语音测评（智能口语评分）</li><li class="no">严格模拟全真组卷 · 评分报告</li><li class="no">专四真题整卷 · 外刊精炼独立页</li></ul><button class="pw-cta">'+(curPlan==='free'?'当前档位 · 免费档':'选免费档')+'</button></div>'
+  +'<div class="pw-card'+(curPlan==='entry'?' cur sel':'')+'" data-tier="entry"><div class="pw-name">入门<span>Lite</span>'+(curPlan==='entry'?'<span class="pw-cur">当前</span>':'')+'</div>'
   +'<div class="pw-price" data-m="¥9.9" data-y="¥99">¥9.9<small data-m=" / 月" data-y=" / 年"> / 月</small></div>'
   +'<div class="pw-per" data-m="一杯奶茶钱，先把量练起来" data-y="折合 ¥8.25 / 月">一杯奶茶钱，先把量练起来</div>'
-  +'<ul class="pw-feats"><li>5523 词全量 · 例句 · 变位 56 动词</li><li>题库 6000 题 · 语法 103 条详解不限量</li><li>AI 语音测评每月 2 小时</li><li>严格模拟每月 4 次 · 五维评分</li><li>错题集完整题面 · 备忘录云同步 · CSV 导出</li><li>单词视频 · 听辨小练全量</li><li class="no">外刊精炼全量独立页下载</li></ul><button class="pw-cta">选入门档</button></div>'
-  +'<div class="pw-card rec sel" data-tier="adv"><div class="pw-badge" id="pwAdvBadge">推荐 · 备考主力</div><div class="pw-name">进阶<span>Avanzado</span></div>'
+  +'<ul class="pw-feats"><li>5523 词全量 · 例句 · 变位 56 动词</li><li>题库 6000 题 · 语法 103 条详解不限量</li><li>AI 语音测评每月 2 小时</li><li>严格模拟每月 4 次 · 五维评分</li><li>错题集完整题面 · 备忘录云同步 · CSV 导出</li><li>单词视频 · 听辨小练全量</li><li class="no">外刊精炼全量独立页下载</li></ul><button class="pw-cta">'+(curPlan==='entry'?'当前档位 · 入门 Lite':'选入门 Lite')+'</button></div>'
+  +'<div class="pw-card rec'+(['plus','pro','proplus'].indexOf(curPlan)>=0?' cur sel':'')+'" data-tier="adv"><div class="pw-badge" id="pwAdvBadge">推荐 · 备考主力</div><div class="pw-name">进阶<span>Avanzado</span><span class="pw-cur" id="pwAdvCur" style="display:none">当前</span></div>'
   +'<div class="pw-advtabs"><button data-adv="plus">Plus</button><button class="on" data-adv="pro">Pro</button><button data-adv="proplus">Pro+</button></div>'
   +'<div class="pw-price" id="pwAdvPrice">¥29.9<small> / 月</small></div>'
   +'<div class="pw-per" id="pwAdvPer">冲刺期口语 + 模考一起拉满</div>'
@@ -40748,19 +40757,20 @@ window.openMemberPay=function(){
     proplus:{label:'Pro+',badge:'考前冲刺 · 不主推日常',m:'¥49.9',y:'¥398',perM:'冲刺月额度拉满',perY:'折合 ¥33.2 / 月 · 比月付省 ¥200.8',
       feats:['Pro 全部权益','AI 语音测评每月 16 小时','专属备考路径 · 阶段复盘','语音测评加量包八折（¥7.9 / +3 小时）','新功能优先体验']}
   };
-  var pwBill='m',pwAdv='pro';
+  var pwBill='m',pwAdv=(['plus','pro','proplus'].indexOf(curPlan)>=0?curPlan:'pro');
   function pwRenderAdv(){
     var a=ADV[pwAdv];
     w.querySelector('#pwAdvBadge').textContent=a.badge;
     w.querySelector('#pwAdvPrice').innerHTML=a[pwBill]+'<small> / '+(pwBill==='y'?'年':'月')+'</small>';
     w.querySelector('#pwAdvPer').textContent=pwBill==='y'?a.perY:a.perM;
     w.querySelector('#pwAdvFeats').innerHTML=a.feats.map(function(f){return '<li>'+f+'</li>';}).join('');
-    w.querySelector('#pwAdvCta').textContent='选进阶 '+a.label;
-    w.querySelectorAll('.pw-advtabs button').forEach(function(x){x.classList.toggle('on',x.dataset.adv===pwAdv);});
+    w.querySelector('#pwAdvCta').textContent=(pwAdv===curPlan?'当前档位 · 进阶 ':'选进阶 ')+a.label;
+    var _cb=w.querySelector('#pwAdvCur');if(_cb)_cb.style.display=(pwAdv===curPlan?'inline-block':'none');
+    w.querySelectorAll('.pw-advtabs button').forEach(function(x){x.classList.toggle('on',x.dataset.adv===pwAdv);x.textContent=ADV[x.dataset.adv].label+(x.dataset.adv===curPlan?' · 当前':'');});
   }
   pwRenderAdv();
   w.querySelectorAll('.pw-advtabs button').forEach(function(b){b.onclick=function(e){e.stopPropagation();pwAdv=b.dataset.adv;pwRenderAdv();
-    toast('已选「进阶 '+ADV[pwAdv].label+'」档 · 预览未开通收款，不会扣费');};});
+    toast((pwAdv===curPlan?'当前档位「进阶 ':'已选「进阶 ')+ADV[pwAdv].label+'」档 · 预览未开通收款，不会扣费');};});
   w.querySelectorAll('.pw-toggle button').forEach(function(b){b.onclick=function(){
     w.querySelectorAll('.pw-toggle button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');
     var k=b.dataset.bill==='year'?'y':'m';pwBill=k;
@@ -40770,7 +40780,9 @@ window.openMemberPay=function(){
     pwRenderAdv();};});
   w.querySelectorAll('.pw-card').forEach(function(c){c.onclick=function(){
     w.querySelectorAll('.pw-card').forEach(function(x){x.classList.remove('sel');});c.classList.add('sel');
-    toast('已选「'+(c.dataset.tier==='adv'?'进阶 '+ADV[pwAdv].label:c.querySelector('.pw-name').firstChild.textContent)+'」档 · 预览未开通收款，不会扣费');};});
+    var _isCur=(c.dataset.tier==='adv'?pwAdv===curPlan:c.dataset.tier===curPlan);
+    var _nm=c.dataset.tier==='adv'?('进阶 '+ADV[pwAdv].label):(c.dataset.tier==='entry'?'入门 Lite':'免费档');
+    toast((_isCur?'当前档位「':'已选「')+_nm+'」档 · 预览未开通收款，不会扣费');};});
   w.querySelector('#pwAddon').onclick=function(e){e.target.classList.toggle('on');
     e.target.textContent=e.target.classList.contains('on')?'已加购加量包 ✓':'加购加量包';};
   w.querySelector('.pw-close').onclick=function(){w.style.display='none';};
@@ -41394,11 +41406,11 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 (function(){
   'use strict';
   var PLANS={
-    free:{label:'免费档',totalSec:600,reset:'natural'},
-    entry:{label:'入门 Lite',totalSec:7200,reset:'cycle'},
-    plus:{label:'进阶 Plus',totalSec:21600,reset:'cycle'},
-    pro:{label:'进阶 Pro',totalSec:36000,reset:'cycle'},
-    proplus:{label:'进阶 Pro+',totalSec:57600,reset:'cycle'}
+    free:{label:'免费档',totalSec:600,reset:'natural',price:'¥0',voice:'语音测评每月 10 分钟 · 自然月重置'},
+    entry:{label:'入门 Lite',totalSec:7200,reset:'cycle',price:'¥9.9/月 · ¥99/年',voice:'语音测评每月 2 小时'},
+    plus:{label:'进阶 Plus',totalSec:21600,reset:'cycle',price:'¥19.9/月 · ¥168/年',voice:'语音测评每月 6 小时'},
+    pro:{label:'进阶 Pro',totalSec:36000,reset:'cycle',price:'¥29.9/月 · ¥258/年',voice:'语音测评每月 10 小时'},
+    proplus:{label:'进阶 Pro+',totalSec:57600,reset:'cycle',price:'¥49.9/月 · ¥398/年',voice:'语音测评每月 16 小时'}
   };
   function sess(){try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){return null;}}
   function isAdmin(s){if(!s)return false;if(s.role==='owner')return true;
@@ -41500,6 +41512,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 '.ac-row .ic{width:22px;text-align:center;color:#8A5A64;font-size:18px;flex:none}',
 '.ac-row .t{font-size:15.5px;font-weight:700}.ac-row .d{font-size:12.5px;color:#A08B84;font-weight:600;margin-top:2px}',
 '.ac-row .v{margin-left:auto;color:#8A857D;font-size:13px;font-weight:700;white-space:nowrap}.ac-row .c{color:#C9C2B8;font-size:18px}.ac-row:not(:has(.v)) .c{margin-left:auto}',
+'.ac-row.cur{background:linear-gradient(135deg,rgba(168,120,110,.10),rgba(150,130,170,.10));border-radius:16px;padding-left:12px;padding-right:12px}.ac-cur{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#8A5A64;color:#fff;font-size:11px;font-weight:800;vertical-align:2px}.ac-price{margin-left:auto;color:#5A4A3E;font-size:13.5px;font-weight:800;white-space:nowrap;text-align:right}',
 '.ac-note{color:#A08B84;font-size:12.5px;font-weight:600;line-height:1.7;margin-top:18px}',
 '.ac-sec-title{font-size:20px;font-weight:800;margin:4px 0 6px}.ac-sec-sub{color:#8A857D;font-size:13px;font-weight:600;line-height:1.7}',
 '@media(max-width:899px){.ac-wrap{padding:18px 20px 110px}.ac-layout{display:block}.ac-nav{flex-direction:row;overflow-x:auto;gap:8px;padding:0 0 16px;scrollbar-width:none}.ac-nav button{flex:none;padding:9px 16px;border:1px solid #E3D9D2;background:#FEFBF8;border-radius:999px;font-size:14px}.ac-nav button small{display:none}.ac-top h1{font-size:22px}.ac-quota{padding:20px}.ac-quota .big{font-size:29px}.ac-quota .big small{display:block;margin-top:4px;font-size:13px}.ac-badge span{display:none}.ac-status span:last-child{margin-left:0}}'
@@ -41541,11 +41554,15 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     if(sec==='detail')return '<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">近 30 天语音测评记录将在这里按日汇总，含每次时长与结算状态。</p>'
       +'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">计量开放后显示</div><div class="d">影子计量对账完成前不展示估算数字，避免误导</div></div></div></section>'
       +'<p class="ac-note">本周期 '+fmtDur(sum.total)+' · 额度不结转</p>';
-    if(sec==='member')return '<div class="ac-sec-title">会员中心</div><p class="ac-sec-sub">'+sum.label+' · '+sum.expiry+'</p>'
+    if(sec==='member'){
+      var rows=['free','entry','plus','pro','proplus'].map(function(k){
+        var pl=PLANS[k],cur=(k===sum.key);
+        return '<div class="ac-row'+(cur?' cur':'')+'"><span class="ic">Á</span><div><div class="t">'+pl.label+(cur?'<span class="ac-cur">当前</span>':'')+'</div><div class="d">'+pl.voice+(k==='free'?'':' · 按开通日周期重置')+'</div></div><span class="ac-price">'+pl.price+'</span></div>';
+      }).join('');
+      return '<div class="ac-sec-title">会员中心</div><p class="ac-sec-sub">'+sum.label+' · '+sum.expiry+'</p>'
       +'<div class="ac-actions" style="margin-top:20px"><button class="ac-btn" type="button" data-ac-act="member">查看五档权益</button></div>'
-      +'<section class="ac-list">'
-      +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">免费档</div><div class="d">语音测评每月 10 分钟 · 自然月重置</div></div></div>'
-      +'<div class="ac-row"><span class="ic">Á</span><div><div class="t">入门 Lite / Plus / Pro / Pro+</div><div class="d">语音测评每月 2 / 6 / 10 / 16 小时 · 按开通日周期重置</div></div></div></section>';
+      +'<section class="ac-list">'+rows+'</section>';
+    }
     if(sec==='security'){
       var role=window.__wbRoleLabel(s);
       return '<div class="ac-sec-title">账号与安全</div><p class="ac-sec-sub">账号 '+esc(s.username)+' · '+role+' · 已登录云端账号。</p>'
