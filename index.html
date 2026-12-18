@@ -5602,7 +5602,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.16-20261219002430';
+window.swVer = 'v102.17-20261219003415';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -10686,7 +10686,7 @@ function renderShadow(){
         <button class="btn gh" onclick="speak('${cur.es.replace(/'/g,"\\'")}',this,null,0.6)" title="超慢速 0.6x 逐音节">${icf('snail')} 逐音节 0.6x</button>
         <button class="rb idle" id="recBtn" onclick="toggleRecord()">${icf('microphone')} 开始录音</button>
         <button class="btn gh" onclick="speak('${cur.es.replace(/'/g,"\\'")}',this)">🔁 再听一次</button>
-        <button class="btn ol" id="shAsrSrcBtn" onclick="_toggleShadowAsrSrc()" style="font-size:11px;padding:4px 10px" title="切换跟读识别音源：腾讯云（国内免代理，推荐）／在线（浏览器 Google Web Speech）">${_shadowAsrSrcBtnLabel()}</button>
+        <button class="btn ol" id="shAsrSrcBtn" onclick="_toggleShadowAsrSrc()" style="font-size:11px;padding:4px 10px" title="切换跟读识别引擎：谷歌／腾讯云／火山流式／火山录音（管理员开放范围内循环）">${_shadowAsrSrcBtnLabel()}</button>
       </div>
     </div>
     <div class="sh-res" id="shadowRes">
@@ -10728,11 +10728,13 @@ function _shadowAsrSrcCur(){
   try{ return (window._wbAsrPick && window._wbAsrPick()) || 'google'; }catch(e){ return 'google'; }
 }
 function _shadowAsrSrcBtnLabel(){
+  if(window._wbAsrFetchPolicy) window._wbAsrFetchPolicy();
   var cur = _shadowAsrSrcCur();
   if(cur !== 'google') return '🎙 识别：' + ({tencent:'☁️ 腾讯云',volcStream:'🌋 火山流式',volcFile:'🌋 火山录音'}[cur]||cur);
   return '🎙 识别：🌐 在线';
 }
 window._toggleShadowAsrSrc = function(){
+  if(!window.__asrPolicy && window._wbAsrEnsurePolicy){ window._wbAsrEnsurePolicy(function(){ window._toggleShadowAsrSrc(); }); return; }
   try{
     var cur = _shadowAsrSrcCur();
     var _open=['google','tencent','volcStream','volcFile'].filter(function(k){return window._wbAsrEngines&&window._wbAsrEngines()[k];}); if(_open.length<=1){ if(typeof toast==='function') toast('管理员只开放了一种识别引擎','ok'); return; } var next=_open[(_open.indexOf(cur)+1)%_open.length];
@@ -15215,7 +15217,7 @@ function renderSpeaking(){
         <div class="sh-ctrls">
           <button class="btn gh" onclick="speak(document.getElementById('speakTarget').textContent,this)">${icf('speaker-high-volume')} 听题目</button>
           <button class="rb idle" id="speakRecBtn" onclick="toggleSpeakRecord()">🎤 录音回答</button>
-          <button class="btn ol" id="spkAsrSrcBtn" onclick="_toggleSpeakAsrSrc()" style="font-size:11px;padding:4px 10px" title="切换录音识别音源：腾讯云（国内免代理，推荐）／在线（浏览器 Google Web Speech）">${_speakAsrSrcBtnLabel()}</button>
+          <button class="btn ol" id="spkAsrSrcBtn" onclick="_toggleSpeakAsrSrc()" style="font-size:11px;padding:4px 10px" title="切换录音识别引擎：谷歌／腾讯云／火山流式／火山录音（管理员开放范围内循环）">${_speakAsrSrcBtnLabel()}</button>
         </div>
         <div id="speakLive" style="display:none;margin-top:8px;font-size:13px;line-height:1.6;color:#1e293b;min-height:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px"></div>
       </div>
@@ -15296,11 +15298,13 @@ function _speakAsrSrcCur(){
   try{ return (window._wbAsrPick && window._wbAsrPick()) || 'google'; }catch(e){ return 'google'; }
 }
 function _speakAsrSrcBtnLabel(){
+  if(window._wbAsrFetchPolicy) window._wbAsrFetchPolicy();
   var cur = _speakAsrSrcCur();
   if(cur !== 'google') return '🎙 识别：' + ({tencent:'☁️ 腾讯云',volcStream:'🌋 火山流式',volcFile:'🌋 火山录音'}[cur]||cur);
   return '🎙 识别：🌐 在线';
 }
 window._toggleSpeakAsrSrc = function(){
+  if(!window.__asrPolicy && window._wbAsrEnsurePolicy){ window._wbAsrEnsurePolicy(function(){ window._toggleSpeakAsrSrc(); }); return; }
   try{
     var cur = _speakAsrSrcCur();
     var _open=['google','tencent','volcStream','volcFile'].filter(function(k){return window._wbAsrEngines&&window._wbAsrEngines()[k];}); if(_open.length<=1){ if(typeof toast==='function') toast('管理员只开放了一种识别引擎','ok'); return; } var next=_open[(_open.indexOf(cur)+1)%_open.length];
@@ -15473,14 +15477,28 @@ window._wbAsrEngines = function(){
   if(window.__asrPolicy && window.__asrPolicy.engines) return window.__asrPolicy.engines;
   return { google: true, tencent: window._wbAsrCloudOn(), volcStream: false, volcFile: false };
 };
-window._wbAsrFetchPolicy = function(){
-  if(window.__asrPolicy || window.__asrPolicyLoading) return;
-  if(typeof window._deleCloudCall !== 'function') return;
+window._wbAsrFetchPolicy = function(cb){
+  if(window.__asrPolicy){ if(cb) cb(); return; }
+  if(cb){ (window.__asrPolicyCbs = window.__asrPolicyCbs || []).push(cb); }
+  if(window.__asrPolicyLoading) return;
+  var done = function(){
+    window.__asrPolicyLoading = false;
+    var cbs = window.__asrPolicyCbs || []; window.__asrPolicyCbs = [];
+    cbs.forEach(function(f){ try{ f(); }catch(e){} });
+  };
+  if(typeof window._deleCloudCall !== 'function'){ window.__asrPolicyTriedAt = Date.now(); done(); return; }
   window.__asrPolicyLoading = true;
   window._deleCloudCall('getAsrPolicy', {}).then(function(r){
-    window.__asrPolicyLoading = false;
     if(r && r.ok && r.engines){ window.__asrPolicy = r; try{ renderMain(); }catch(e){} }
-  }).catch(function(){ window.__asrPolicyLoading = false; });
+    else window.__asrPolicyTriedAt = Date.now();
+    done();
+  }).catch(function(){ window.__asrPolicyTriedAt = Date.now(); done(); });
+};
+/* v102.17: 切换前确保策略已拉 (跟读/口语话题/外刊跟读共用); 拉不到也放行走默认两引擎 */
+window._wbAsrEnsurePolicy = function(cb){
+  if(window.__asrPolicy){ cb(); return; }
+  if(window.__asrPolicyTriedAt && Date.now() - window.__asrPolicyTriedAt < 60000){ cb(); return; }
+  window._wbAsrFetchPolicy(cb);
 };
 window._wbAsrPick = function(){
   var e = 'google';
@@ -19291,7 +19309,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.16-20261219002430';
+  sc.src='modelo0-data.js?v='+'v102.17-20261219003415';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -21684,7 +21702,7 @@ async function renderRefineBody(force){
         <span class="lbl">🎧 跟读模式：</span>
         <button class="play-all-btn" data-play-all="${lvKey}">▶ 通读全文</button>
         <button class="score-btn" data-score="${lvKey}">🎲 随机跟读</button>
-        <button class="asr-src-btn" data-asr-src="${lvKey}" title="切换跟读识别音源：腾讯云识别（国内免代理，推荐）／在线识别（浏览器 Google Web Speech）">${_refineAsrSrcBtnLabel()}</button>
+        <button class="asr-src-btn" data-asr-src="${lvKey}" title="切换跟读识别引擎：谷歌／腾讯云／火山流式／火山录音（管理员开放范围内循环）">${_refineAsrSrcBtnLabel()}</button>
         <span class="lbl" style="margin-left:8px">语速：</span>
         <button class="rate-btn on" data-rate="0.92" data-target="${lvKey}">1.0x</button>
         <button class="rate-btn" data-rate="0.7" data-target="${lvKey}">0.7x 慢速</button>
@@ -22847,11 +22865,13 @@ function _refineAsrSrcCur(){
   try{ return (window._wbAsrPick && window._wbAsrPick()) || 'google'; }catch(e){ return 'google'; }
 }
 function _refineAsrSrcBtnLabel(){
+  if(window._wbAsrFetchPolicy) window._wbAsrFetchPolicy();
   var cur = _refineAsrSrcCur();
   if(cur !== 'google') return '🎙 识别：' + ({tencent:'☁️ 腾讯云',volcStream:'🌋 火山流式',volcFile:'🌋 火山录音'}[cur]||cur);
   return '🎙 识别：🌐 在线';
 }
 window._toggleRefineAsrSrc = function(){
+  if(!window.__asrPolicy && window._wbAsrEnsurePolicy){ window._wbAsrEnsurePolicy(function(){ window._toggleRefineAsrSrc(); }); return; }
   try{
     var cur = _refineAsrSrcCur();
     var _open=['google','tencent','volcStream','volcFile'].filter(function(k){return window._wbAsrEngines&&window._wbAsrEngines()[k];}); if(_open.length<=1){ if(typeof toast==='function') toast('管理员只开放了一种识别引擎','ok'); return; } var next=_open[(_open.indexOf(cur)+1)%_open.length];
@@ -34353,7 +34373,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.16-20261219002430"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.17-20261219003415"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
