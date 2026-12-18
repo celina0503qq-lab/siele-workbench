@@ -5602,7 +5602,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.18-20261219004100';
+window.swVer = 'v102.19-20261219005201';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19309,7 +19309,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.18-20261219004100';
+  sc.src='modelo0-data.js?v='+'v102.19-20261219005201';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -32066,10 +32066,10 @@ window.wbLogout=wbLogout;
 // 也会在下次心跳时被发现并踢出。timeout 15s 拿不到响应就当作正常。
 // 注意：主站自身不加载 CloudBase SDK，云函数调用必须经由 admin iframe 的 callFunction
 // 转发。若 iframe 尚未打开，则临时打开一个隐藏 iframe 完成心跳后再关闭。
-// 心跳机制：每 20s + 首次 5s + 用户主动操作时(切页/点击/按键/回到标签页) 主动 ping 云端
+// 心跳机制：每 60s + 首次 5s + 用户主动操作时(切页/点击/按键/回到标签页, 60s 节流) 主动 ping 云端 (v102.19 降耗, 原 20s/10s; 隐藏页全停)
 // 确认当前用户仍处于 active 状态。
 // 覆盖三种踢出路径：(1) admin 改 DB 状态 → 下一次心跳或主动触发被发现;
-// (2) 不同浏览器/设备的 admin 改状态 → 主站 20s 内主动检查兜底;
+// (2) 不同浏览器/设备的 admin 改状态 → 主站 60s 内主动检查兜底;
 // (3) 用户的任何操作都触发一次实时检查，0 等待。
 // 主站自身不加载 CloudBase SDK，云函数调用必须经由 admin iframe 的 callFunction
 // 转发。若 iframe 尚未打开，则临时打开一个隐藏 iframe 完成心跳后再关闭。
@@ -32087,11 +32087,13 @@ function _wbStatusFrameReady(cb){
   _wbStatusPingFrame.onload=function(){try{cb(_wbStatusPingFrame);}catch(e){}};
   document.body.appendChild(_wbStatusPingFrame);
 }
-// 单次心跳触发。throttle 避免用户连点时洪水。10s 最小间隔（除定时器内的）。
+// 单次心跳触发。throttle 避免用户连点时洪水。60s 最小间隔（除定时器内的, 定时器本身 60s 一跳）。
+// v102.19 降耗: 隐藏页全停 (不更新 _wbLastPingAt, 回前台 visibilitychange 立即补查)。
 function triggerCloudKickCheck(reason){
+  if(document.hidden)return;
   if(_wbPingInFlight)return;
   var now=Date.now();
-  if(reason!=='timer' && now-_wbLastPingAt<10000)return;
+  if(reason!=='timer' && now-_wbLastPingAt<60000)return;
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
   /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
@@ -32130,15 +32132,15 @@ function triggerCloudKickCheck(reason){
 }
 function startWorkbenchStatusPing(){
   if(_wbStatusPingTimer)return;
-  // 启动 5s 后立即发一次（不等到第一个 20s 周期），把"已停用但漏过 broadcast"的用户快速踢出
+  // 启动 5s 后立即发一次（不等到第一个 60s 周期），把"已停用但漏过 broadcast"的用户快速踢出
   setTimeout(function(){triggerCloudKickCheck('first');},5000);
-  // 定时心跳 20s 一次
-  _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},20000);
+  // 定时心跳 60s 一次 (v102.19 降耗, 原 20s; 隐藏页在 triggerCloudKickCheck 入口跳过)
+  _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},60000);
   // 用户回到标签页时（visibilitychange→visible）立即检查一次，常发生在 admin 改完切回来看
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible')triggerCloudKickCheck('visible');
   });
-  // 用户在标签页内的任何点击/按键都触发一次（throttle 10s），保证活跃使用期间 < 10s 内必被发现
+  // 用户在标签页内的任何点击/按键都触发一次（throttle 60s），保证活跃使用期间 < 60s 内必被发现
   var _kickHandler=function(){triggerCloudKickCheck('user');};
   document.addEventListener('click',_kickHandler,true);
   document.addEventListener('keydown',_kickHandler,true);
@@ -32157,7 +32159,7 @@ go=function(p){
     return;
   }
   _go0(p);
-  // 每次切换页面/模块：触发一次云端状态检查（throttle 10s），
+  // 每次切换页面/模块：触发一次云端状态检查（throttle 60s），
   // 这样 admin 在用户浏览期间改状态，用户的下一个动作立刻被踢出。
   try{if(typeof window._wbGoTriggerPing==='function')window._wbGoTriggerPing();}catch(e){}
 };
@@ -34401,7 +34403,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.18-20261219004100"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.19-20261219005201"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -42300,13 +42302,14 @@ function paintBadges(){document.querySelectorAll('[data-animo-community-entry],.
 /* v101.80 红点轮询管理员开关（她 20:09 令说关就关，没用户别浪费）：
    配置存云端 site_config/red_dot_poll，getSiteConfig 下发；后台改一处全站跟随。
    关＝讨论未读/信箱/讨论内部三处定时轮询全停；用户主动操作触发的刷新不受影响。
-   开关状态本身每 30 秒可见时探一次（2 次/分钟，远低于开着的约 60 次/分钟/人），
-   回前台/focus 立即探；v101.98 兜底修正：拉不到配置按关+30 秒（绝不默认开+2 秒防烧点复发），
+   开关状态本身每 5 分钟可见时探一次（v102.19 降耗，原 30 秒），
+   回前台/focus 距上次探活满 60 秒立即探，后台改开关强制探；v101.98 兜底修正：拉不到配置按关+30 秒（绝不默认开+2 秒防烧点复发），
    上次成功配置存 localStorage，刷新后先按上次生效值、探到新配置再跟随。 */
 window.__animoRedDotPoll=window.__animoRedDotPoll||(function(){try{var c=JSON.parse(localStorage.getItem('animo_red_dot_poll_v1')||'null');if(c&&typeof c.enabled==='boolean')return{enabled:c.enabled,intervalSec:Math.min(300,Math.max(30,Math.round(Number(c.intervalSec)||30))),version:Number(c.version||0)}}catch(e){}return{enabled:false,intervalSec:30,version:0}})();
 var _rdpCfgBusy=false,_rdpCfgAt=0;
-function loadRedDotCfg(){if(document.hidden)return;
- if(_rdpCfgBusy&&Date.now()-_rdpCfgAt<5000)return;_rdpCfgBusy=true;_rdpCfgAt=Date.now();
+function loadRedDotCfg(force){if(document.hidden)return;
+ if(_rdpCfgBusy&&Date.now()-_rdpCfgAt<5000)return;
+ if(!force&&!_rdpCfgBusy&&_rdpCfgAt&&Date.now()-_rdpCfgAt<60000)return;_rdpCfgBusy=true;_rdpCfgAt=Date.now();
  call('getSiteConfig',{}).then(function(r){_rdpCfgBusy=false;
   if(r&&r.ok&&r.redDotPoll){var c=r.redDotPoll;
    window.__animoRedDotPoll={enabled:c.enabled!==false,
@@ -42314,7 +42317,7 @@ function loadRedDotCfg(){if(document.hidden)return;
     version:Number(r.redDotPollVersion||0)};
    try{localStorage.setItem('animo_red_dot_poll_v1',JSON.stringify(window.__animoRedDotPoll))}catch(e){}}},
   function(){_rdpCfgBusy=false})}
-window.__animoLoadRedDotCfg=loadRedDotCfg;
+window.__animoLoadRedDotCfg=function(){loadRedDotCfg(true)};
 var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
 function pollUnread(force){var _g=window.__animoRedDotPoll;
  if(_g&&_g.enabled===false)return;
@@ -42507,10 +42510,10 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 
 window.__animoPollUnread=pollUnread;
 window.__animoSetUnread=function(n){if(typeof n==='number'&&n!==unread){unread=n;paintBadges()}};
-document.addEventListener('visibilitychange',function(){if(!document.hidden)pollUnread()});
-window.addEventListener('focus',function(){pollUnread()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){loadRedDotCfg();pollUnread()}});
+window.addEventListener('focus',function(){loadRedDotCfg();pollUnread()});
 setInterval(tick,15000);setInterval(function(){pollUnread(false)},1000);
-setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
+setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
 })();
 
 </script>
