@@ -1139,7 +1139,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 <section class="page" id="pg-aiusage">
   <div class="tb">
     <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-bullseye"></use></svg> API 用量</h2><div class="d">站内 AI 答疑／析句与口语识别的调用账与管控：AI 答疑与口语识别用量可切换近 7／30／90 日（默认 7 日省资源点，30／90 日手动点才逐日查）；AI 按真实 token 记账、按模型价目折算成元，并管理可用模型、额度与封顶；口语识别页签管 ASR 用量与每日上限（配置仅站长可改）。</div></div>
-    <div class="acts"><button class="btn sm ol" onclick="renderAiUsagePage()">↻ 刷新</button></div>
+    <div class="acts"><button class="btn sm ol" id="aiuRefreshBtn" onclick="renderAiUsagePage(true)">↻ 刷新</button></div>
   </div>
 
   <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center">
@@ -5958,6 +5958,21 @@ var _aiCfg = null;        /* getAiConfig 回包 config */
 var _aiStats = null;      /* getAiStats 回包 */
 var _aiuDays = 7;         /* 用量范围：7/30/90，默认 7 省资源点 */
 var _aiStatsDays = 0, _asrStatsDays = 0; /* 两页签已查范围，切换页签时过期才补查 */
+/* v102.03 用量切换加载反馈：切换即禁用按钮+提示正在加载+统计区变淡，
+   旧数字不再冒充新范围；同范围 5 分钟内缓存秒切（省资源点，↻ 刷新强制重查）；
+   序号防竞态，慢回包不覆盖新选择。 */
+var _aiuSeq = 0, _aiuCache = { ai:{}, asr:{} }, _AIU_TTL = 5 * 60 * 1000;
+function aiuCacheGet(kind, days){ var c = _aiuCache[kind][days];
+  return (c && Date.now() - c.at < _AIU_TTL) ? c : null; }
+function aiuSetLoading(on, days){
+  [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); if(b) b.disabled = !!on; });
+  ['aiuTabAi','aiuTabAsr','aiuRefreshBtn'].forEach(function(id){ var b = $(id); if(b) b.disabled = !!on; });
+  ['aiuTotals','aiuDayTable','aiuUserTable','asrDayTable','asrUserTable','asrTCalls','asrTSec'].forEach(function(id){
+    var el = $(id); if(el){ el.style.opacity = on ? '.45' : ''; el.style.transition = 'opacity .15s'; } });
+  ['aiuPaneAi','aiuPaneAsr'].forEach(function(id){ var p = $(id); if(p) p.setAttribute('aria-busy', on ? 'true' : 'false'); });
+  if(on){ var note = $('aiuRangeNote');
+    if(note) note.textContent = '正在加载近 ' + days + ' 日用量，逐日查 ' + days + ' 天记录，只查当前页签…'; }
+}
 function aiuRangeLabel(){ return '近 ' + _aiuDays + ' 日'; }
 function aiuPaintRange(){
   [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); if(b){ b.className = 'btn sm' + (d === _aiuDays ? '' : ' ol'); b.setAttribute('aria-pressed', d === _aiuDays ? 'true' : 'false'); } });
@@ -5989,31 +6004,42 @@ function aiuModelName(id){
 function aiuFmtTok(n){ n = Number(n || 0); return n >= 10000 ? (Math.round(n / 100) / 10) + ' 万' : String(n); }
 function aiuFmtYuan(n){ return '¥' + (Math.round(Number(n || 0) * 1000) / 1000); }
 
-async function loadAiStats(){
+async function loadAiStats(force){
+  var days = _aiuDays, seq = ++_aiuSeq;
+  if(!force){ var hit = aiuCacheGet('ai', days);
+    if(hit){ _aiStats = hit.r; _aiStatsDays = days; aiuPaintRange(); aiuRenderStats();
+      aiuRangeMismatch(Number(hit.r.rangeDays || (hit.r.days || []).length || 0)); return; } }
+  aiuSetLoading(true, days);
   try{
-    var r = await callSieleAi({ action:'getAiStats', sessionToken: aiuToken(), days: _aiuDays });
-    if(r && r.ok){ _aiStats = r; _aiStatsDays = _aiuDays; aiuRenderStats(); aiuRangeMismatch(Number(r.rangeDays || (r.days || []).length || 0)); }
-    else { $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
-  }catch(e){ $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+    var r = await callSieleAi({ action:'getAiStats', sessionToken: aiuToken(), days: days });
+    if(seq !== _aiuSeq) return;
+    if(r && r.ok){ _aiStats = r; _aiStatsDays = days; _aiuCache.ai[days] = { r:r, at:Date.now() };
+      aiuPaintRange(); aiuRenderStats(); aiuRangeMismatch(Number(r.rangeDays || (r.days || []).length || 0)); }
+    else if(!_aiStats) { $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
+    else { var n1 = $('aiuRangeNote'); if(n1) n1.textContent = '近 ' + days + ' 日读取失败（' + ((r && r.code) || '未知') + '），仍显示上次数据，可点 ↻ 刷新重试。'; }
+  }catch(e){ if(seq === _aiuSeq && !_aiStats) $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+  finally{ if(seq === _aiuSeq) aiuSetLoading(false, days); }
 }
-async function renderAiUsagePage(){
+async function renderAiUsagePage(force){
   var tok = aiuToken();
   aiuPaintRange();
-  /* ---- 统计 ---- */
-  await loadAiStats();
-  /* ---- 配置（admin 可读；写仅 owner） ---- */
-  try{
-    var c = await callSieleAi({ action:'getAiConfig', sessionToken: tok });
-    if(c && c.ok && c.config){ _aiCfg = c.config; aiuRenderCfgForm(); if(_aiStats) aiuRenderStats(); }
-  }catch(e){}
   var owner = aiuIsOwner();
   var fs = $('aiuCfgFs'); if(fs) fs.disabled = !owner;
   var note = $('aiuCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
   var pfs = $('aiuPromptFs'); if(pfs) pfs.disabled = !owner;
   var pnote = $('aiuPromptOwnerNote'); if(pnote) pnote.style.display = owner ? 'none' : '';
-  /* 全员名单（甲）＋口语识别页签数据预加载（失败不挡 AI 页签） */
-  try{ await aiuLoadAllUsers(); aiuRenderUserPick(); }catch(e){}
-  try{ renderAsrPane(); }catch(e){}
+  /* v102.03 初载优化：统计/配置/全员名单三路并行（原串行）；
+     口语识别页签不再预加载十余路配置（原进 AI 页签就全查烧点），
+     点「口语识别」页签才懒加载。force=↻刷新，统计绕缓存、ASR 配置重查。 */
+  var jobs = [loadAiStats(!!force),
+    (async function(){ try{
+      var c = await callSieleAi({ action:'getAiConfig', sessionToken: tok });
+      if(c && c.ok && c.config){ _aiCfg = c.config; aiuRenderCfgForm(); if(_aiStats) aiuRenderStats(); }
+    }catch(e){} })(),
+    (async function(){ try{ await aiuLoadAllUsers(); aiuRenderUserPick(); }catch(e){} })()];
+  await Promise.all(jobs);
+  if(force){ _asrPaneInited = false;
+    var ap = $('aiuPaneAsr'); if(ap && !ap.hidden) renderAsrPane(true); }
 }
 function aiuRenderStats(){
   var r = _aiStats; if(!r) return;
@@ -6523,31 +6549,44 @@ function asrFmtDur(sec){
   if(sec >= 60) return Math.round(sec / 60) + ' 分钟';
   return sec + ' 秒';
 }
-async function loadAsrStats(){
+async function loadAsrStats(force){
+  var days = _aiuDays, seq = ++_aiuSeq;
+  if(!force){ var hit = aiuCacheGet('asr', days);
+    if(hit){ _asrStats = hit.r; _asrStatsDays = days; aiuPaintRange(); asrRenderStats();
+      aiuRangeMismatch(Number(hit.r.rangeDays || hit.r.days || 0)); return; } }
+  aiuSetLoading(true, days);
   try{
-    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken(), days: _aiuDays });
-    if(r && r.ok){ _asrStats = r; _asrStatsDays = _aiuDays; asrRenderStats(); aiuRangeMismatch(Number(r.rangeDays || r.days || 0)); }
-    else { $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
-  }catch(e){ $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken(), days: days });
+    if(seq !== _aiuSeq) return;
+    if(r && r.ok){ _asrStats = r; _asrStatsDays = days; _aiuCache.asr[days] = { r:r, at:Date.now() };
+      aiuPaintRange(); asrRenderStats(); aiuRangeMismatch(Number(r.rangeDays || r.days || 0)); }
+    else if(!_asrStats) { $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
+    else { var n2 = $('aiuRangeNote'); if(n2) n2.textContent = '近 ' + days + ' 日读取失败（' + ((r && r.code) || '未知') + '），仍显示上次数据，可点 ↻ 刷新重试。'; }
+  }catch(e){ if(seq === _aiuSeq && !_asrStats) $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+  finally{ if(seq === _aiuSeq) aiuSetLoading(false, days); }
 }
-async function renderAsrPane(){
+var _asrPaneInited = false;
+async function renderAsrPane(force){
   var owner = aiuIsOwner();
   aiuPaintRange();
-  await loadAsrStats();
-  try{
-    var c = await callSieleAuth({ action:'getAsrConfig', sessionToken: aiuToken() });
-    if(c && c.ok && c.config){ _asrCfg = c.config; asrRenderCfgForm(); }
-  }catch(e){}
   var fs = $('asrCfgFs'); if(fs) fs.disabled = !owner;
   var note = $('asrCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
-  try{ await aiuLoadAllUsers(); asrRenderUserPick(); }catch(e){}
-  try{ await gateCfgLoad(); }catch(e){}
-  try{ await mediaSignCfgLoad(); }catch(e){}
-  try{ await imgWmCfgLoad(); }catch(e){}
-  try{ await redDotPollLoad(); }catch(e){}
-  try{ await globalSwitchLoad(); }catch(e){}
-  try{ await cloudUsageLoad(false); }catch(e){}
-  try{ msRenderUserPick(); await msUserLimitListLoad(); }catch(e){}
+  /* v102.03：配置区只首进/强制刷新时查（原每次切页签十余路串行重查）；
+     再进只补统计（范围过期或缓存过期才查）；首进各路并行。 */
+  if(_asrPaneInited && !force){ await loadAsrStats(false); return; }
+  _asrPaneInited = true;
+  var wrap = function(fn){ return (async function(){ try{ await fn(); }catch(e){} })(); };
+  await Promise.all([
+    loadAsrStats(!!force),
+    wrap(async function(){
+      var c = await callSieleAuth({ action:'getAsrConfig', sessionToken: aiuToken() });
+      if(c && c.ok && c.config){ _asrCfg = c.config; asrRenderCfgForm(); } }),
+    wrap(async function(){ await aiuLoadAllUsers(); asrRenderUserPick(); }),
+    wrap(gateCfgLoad), wrap(mediaSignCfgLoad), wrap(imgWmCfgLoad),
+    wrap(redDotPollLoad), wrap(globalSwitchLoad),
+    wrap(function(){ return cloudUsageLoad(false); }),
+    wrap(async function(){ msRenderUserPick(); await msUserLimitListLoad(); })
+  ]);
 }
 function asrRenderStats(){
   var r = _asrStats; if(!r) return;

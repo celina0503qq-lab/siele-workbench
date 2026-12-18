@@ -5454,7 +5454,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.02-20261218183500';
+window.swVer = 'v102.03-20261218185500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33912,7 +33912,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.02-20261218183500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.03-20261218185500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -42747,7 +42747,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
 
   var state = { group: 'b1', view: 'groups', chip: '全部', groups: [], posts: [], threads: [], groupUnread: {}, dmUnread: 0,
                 dmWith: null, dmMsgs: [], dmUnlocked: false, me: null, profile: null, loaded: false,
-                postsSig: '', postTag: '' };
+                postsSig: '', postTag: '', loadedAt: 0, postsByGroup: {}, lastUnread: null };
   var POST_TAGS = ['语法', '听力', '口语', '备考'];
   function cmTime(o) {
     if (window.__animoCmTime) return window.__animoCmTime(o);
@@ -42854,17 +42854,45 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       try { localStorage.setItem('swa_cloud_session_v1', JSON.stringify(s)); } catch (e) {}
     }
   }
-  function load() {
-    return call('communityListGroups', {}).then(function (r) {
-      if (!r || !r.ok) { notice('main', errText(r && r.code)); return; }
+  /* v102.03 讨论初载优化：原串行 listGroups→pollMerged 两段等待；
+     后端 _cmGroup 认 slug，初载两路并行（群组名单与当前群帖子/未读/私聊
+     同时发），先到先画。30 秒内重开直接用缓存秒开不发请求；过期重开
+     保留旧帖后台刷新不白屏。force 供建群后刷新。 */
+  var cmLoadPromise = null;
+  function cmSkeleton() {
+    var pb = layer && layer.querySelector('[data-cm-posts]');
+    if (pb && !state.posts.length)
+      pb.innerHTML = '<div class="cm-skel" aria-label="讨论加载中"><i></i><i></i><i></i></div><p class="cm-dim">讨论加载中…</p>';
+    var tb = layer && layer.querySelector('[data-cm-threads]');
+    if (tb && !state.threads.length)
+      tb.innerHTML = '<div class="cm-skel"><i></i><i></i></div>';
+  }
+  function load(force) {
+    if (!force && state.loaded && Date.now() - state.loadedAt < 30000)
+      return Promise.resolve();
+    if (cmLoadPromise) return cmLoadPromise;
+    cmSkeleton();
+    var groupsP = call('communityListGroups', {}).then(function (r) {
+      if (!r || !r.ok) { notice('main', errText(r && r.code)); return false; }
       state.groups = r.groups || []; state.me = r.me || null;
       if (!state.groups.length) notice('main', '官方群组正在准备，正在自动重试…');
       state.profile = (r.me && r.me.profile) || null; state.loaded = true;
       syncSessionPlan(state.me);
       applyCloudProfile(state.profile);
-      renderProfileBits();
-      return pollMerged(true);
+      renderProfileBits(); render();
+      if (state.lastUnread) applyUnread(state.lastUnread);
+      if (state.posts.length) { state.postsSig = ''; renderPosts(); }
+      return true;
     });
+    var pollP = pollMerged(true, state.group);
+    cmLoadPromise = Promise.all([groupsP, pollP]).then(function (rs) {
+      cmLoadPromise = null;
+      state.loadedAt = Date.now();
+      /* 合并包失败/旧后端降级且当时群组未到、帖子没拉成时补拉一次 */
+      if (rs[0] && !(rs[1] && rs[1].ok) && serverGroup()) return pollMerged(true);
+      paintLive();
+    }, function () { cmLoadPromise = null; });
+    return cmLoadPromise;
   }
   function loadPosts() {
     var g = serverGroup();
@@ -42872,7 +42900,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     if (_pb && !state.posts.length) _pb.innerHTML = '<p class="cm-dim">讨论加载中…</p>';
     if (!g) return Promise.resolve();
     return call('communityListPosts', { groupId: g.id, limit: 30 }).then(function (r) {
-      if (r && r.ok) { state.posts = r.posts || []; renderPosts(); }
+      if (r && r.ok) { state.posts = r.posts || []; state.postsByGroup[state.group] = state.posts; renderPosts(); }
       else notice('main', errText(r && r.code));
     });
   }
@@ -42967,6 +42995,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
   }
   function applyUnread(r) {
     if (!r || !r.ok) return;
+    state.lastUnread = r; /* 初载并行时群组名单未到先存，名单到后重映射 */
     state.dmUnread = Number(r.dmUnread || 0);
     state.groupUnread = {};
     var byGroup = r.groupUnread || {};
@@ -42988,9 +43017,9 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
      me 只合并覆盖（canCreate/profile/voicePilot 等 listGroups 独有字段保留）。
      后端回 UNKNOWN_ACTION（旧版云函数）时本会话降级回旧三路、功能不变。 */
   var cmPollUnsupported = false;
-  function pollMerged(includePosts) {
+  function pollMerged(includePosts, groupKey) {
     cmRtLast = Date.now(); /* 初载/轮询同源记时，实时 tick 不紧跟重复一轮 */
-    var g = includePosts ? serverGroup() : null;
+    var g = includePosts ? (serverGroup() || (groupKey ? { id: groupKey } : null)) : null;
     if (cmPollUnsupported) {
       return Promise.all(g ? [loadPosts(), loadThreads(), loadUnread()]
                            : [loadThreads(), loadUnread()]);
@@ -42998,7 +43027,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     var params = g ? { groupId: g.id, limit: 30 } : {};
     return call('communityPoll', params).then(function (r) {
       if (r && r.ok) {
-        if (g) { state.posts = r.posts || []; renderPosts(); }
+        if (g) { state.posts = r.posts || []; state.postsByGroup[state.group] = state.posts; renderPosts(); }
         state.threads = r.dmThreads || []; renderThreads();
         if (r.unread) applyUnread(Object.assign({ ok: true }, r.unread));
         if (r.me) { state.me = Object.assign({}, state.me || {}, r.me); syncSessionPlan(r.me); }
@@ -43054,7 +43083,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
         return (m.voice && window.__animoVoiceBarHtml ? window.__animoVoiceBarHtml(m.voice, m.mine) : '') + (m.body ? '<p class="cm-msg' + (m.mine ? ' mine' : '') + '"><span>' + esc(m.body) + '</span></p>' : '');
       }).join('') || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
       box.scrollTop = box.scrollHeight;
-      loadThreads(); loadUnread();
+      pollMerged(false);
     });
   }
 
@@ -43356,7 +43385,9 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       '#animoCommunity .cm-posttags{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 2px}',
       '#animoCommunity .cm-posttags .cm-ptlab{font-size:13px;color:#96806f;font-weight:700}',
       '#animoCommunity .cm-posttag{border:1px solid #E7DCD4;background:rgba(255,252,248,.9);border-radius:999px;padding:7px 14px;font-size:13.5px;color:#6B5648;cursor:pointer;font-family:inherit;min-height:44px}',
-      '#animoCommunity .cm-posttag.cm-on{background:linear-gradient(135deg,#B98A76,#AA8FB4);color:#fff;font-weight:700}'
+      '#animoCommunity .cm-posttag.cm-on{background:linear-gradient(135deg,#B98A76,#AA8FB4);color:#fff;font-weight:700}',
+      '#animoCommunity .cm-skel i{display:block;height:54px;border-radius:14px;margin:10px 0;background:linear-gradient(100deg,rgba(185,138,118,.10),rgba(170,143,180,.20),rgba(185,138,118,.10));background-size:200% 100%;animation:cmSkel 1.2s infinite}',
+      '@keyframes cmSkel{0%{background-position:120% 0}100%{background-position:-80% 0}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -43443,11 +43474,15 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       var t = e.target;
       if (!t || !t.closest) return;
       var grp = t.closest('[data-cm-group]');
-      if (grp) { state.group = grp.getAttribute('data-cm-group'); state.view = 'groups'; delete state.groupUnread[state.group]; render(); saveCmState(); loadPosts().then(loadUnread); return; }
+      if (grp) { state.group = grp.getAttribute('data-cm-group'); state.view = 'groups'; delete state.groupUnread[state.group]; render(); saveCmState();
+        var _cached = state.postsByGroup[state.group];
+        if (_cached) { state.posts = _cached; state.postsSig = ''; renderPosts(); }
+        else { state.posts = []; state.postsSig = ''; cmSkeleton(); }
+        pollMerged(true); return; }
       var chip = t.closest('[data-cm-chip]');
       if (chip) { state.chip = chip.getAttribute('data-cm-chip'); render(); renderPosts(); return; }
       var view = t.closest('[data-cm-view]');
-      if (view) { state.view = view.getAttribute('data-cm-view'); render(); saveCmState(); loadUnread(); if (state.view === 'dm') loadThreads(); return; }
+      if (view) { state.view = view.getAttribute('data-cm-view'); render(); saveCmState(); pollMerged(false); return; }
       var ptag = t.closest('[data-cm-posttag]');
       if (ptag) { var pv = ptag.getAttribute('data-cm-posttag');
         state.postTag = state.postTag === pv ? '' : pv; paintPostTags(); return; }
@@ -43612,7 +43647,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       var name = window.prompt('讨论群组名称'); if (!name) return;
       var mode = window.prompt('加入方式：open 任何人 / approval 需同意 / invite 仅邀请', 'open') || 'open';
       call('communityCreateGroup', { name: name, joinMode: mode }).then(function (r) {
-        if (r && r.ok) { toast('已创建'); load(); } else notice('main', errText(r && r.code));
+        if (r && r.ok) { toast('已创建'); load(true); } else notice('main', errText(r && r.code));
       });
     } else if (act === 'search') {
       var q = layer.querySelector('[data-cm-search]').value.trim();
