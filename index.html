@@ -5602,7 +5602,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.19-20261219005201';
+window.swVer = 'v102.20-20261219005600';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6473,6 +6473,191 @@ function _ttsCandidates(accKey){
   });
   return out;
 }
+
+/* ===== v102.20 声音设置真接: wb_sound_v1 {master,tts,media,rate,autoWord,autoListen,autoVoice} ===== */
+window.__wbSoundGet = function(){
+  var d = { master:true, tts:80, media:100, rate:1, autoWord:true, autoListen:false, autoVoice:false };
+  try{ var v = JSON.parse(localStorage.getItem('wb_sound_v1') || 'null'); if(v) for(var k in d) if(v[k] !== undefined) d[k] = v[k]; }catch(e){}
+  return d;
+};
+window.__wbSoundSet = function(patch){
+  var cur = window.__wbSoundGet();
+  for(var k in patch) cur[k] = patch[k];
+  try{ localStorage.setItem('wb_sound_v1', JSON.stringify(cur)); }catch(e){}
+  if(patch.master === false) window.__wbSoundStopAll();
+  return cur;
+};
+window.__wbSoundVol = function(kind){ var c = window.__wbSoundGet(); return c.master ? Math.min(1, Math.max(0, (kind === 'media' ? c.media : c.tts) / 100)) : 0; };
+window.__wbSoundStopAll = function(){
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  [window._curTtsMp3, window._curOnlineAudio, window._refineQueueAudio].forEach(function(a){ try{ if(a) a.pause(); }catch(e){} });
+  try{ document.querySelectorAll('audio,video').forEach(function(m){ try{ m.pause(); }catch(e){} }); }catch(e){}
+};
+
+/* v102.20 声音设置页: 四分区无气泡平铺, 横双列竖单列, 全部真接 */
+window.__sndPanel = function(){
+  var c = window.__wbSoundGet();
+  var acc = (typeof ST !== 'undefined' && ST.globalAccent) || 'la';
+  var en = (typeof window._wbAsrEngines === 'function') ? window._wbAsrEngines() : { google:true };
+  var eng = (typeof window._wbAsrPick === 'function') ? window._wbAsrPick() : 'google';
+  var engLabel = { google:'谷歌', tencent:'腾讯云', volcStream:'火山流式', volcFile:'火山录音' };
+  var sw = function(id, on){ return '<button type="button" class="snd3-switch' + (on ? '' : ' off') + '" id="' + id + '" aria-label="开关"></button>'; };
+  var pick = function(id, items, cur){
+    return '<span class="snd3-pick snd3-grow" id="' + id + '">' + items.map(function(it){
+      return '<span data-v="' + it[0] + '"' + (String(it[0]) === String(cur) ? ' class="on"' : '') + (it[2] ? ' style="opacity:.35;pointer-events:none"' : '') + '>' + it[1] + '</span>';
+    }).join('') + '</span>';
+  };
+  var css = '<style>'
+    + '.snd3{max-width:1080px;margin:2px auto 0}'
+    + '.snd3-state{display:flex;flex-wrap:wrap;gap:8px 22px;padding:2px 2px 14px;font-size:13px;color:#a08a80}'
+    + '.snd3-state b{color:#c05a78;font-weight:800}'
+    + '.snd3-cols{display:grid;grid-template-columns:1fr;gap:0}'
+    + '@media(min-width:900px){.snd3-cols{grid-template-columns:1fr 1fr;column-gap:64px}'
+    + '.snd3-col + .snd3-col{border-left:1px solid rgba(190,160,150,.22);padding-left:64px;margin-left:-64px}'
+    + '.snd3-row{padding:15px 2px;min-height:52px}.snd3-sec{padding:22px 0 8px}.snd3-state{padding-bottom:20px}}'
+    + '.snd3-sec{padding:16px 0 6px}.snd3-sec + .snd3-sec{border-top:1px solid rgba(190,160,150,.20)}'
+    + '.snd3-h{font-size:12.5px;font-weight:800;letter-spacing:.14em;color:#b49a92;margin:0 0 6px}'
+    + '.snd3-row{display:flex;align-items:center;gap:14px;padding:11px 2px;min-height:44px;box-sizing:border-box}'
+    + '.snd3-row + .snd3-row{border-top:1px solid rgba(190,160,150,.13)}'
+    + '.snd3-nm{font-size:15.5px;font-weight:700;color:#3d2f2a}'
+    + '.snd3-sub{font-size:12.5px;color:#b09a90;margin-top:2px;font-weight:400}'
+    + '.snd3-grow{flex:1;min-width:0}'
+    + '.snd3-switch{flex:none;width:46px;height:26px;border-radius:99px;border:none;cursor:pointer;position:relative;background:linear-gradient(135deg,#e8a7b8,#d9a7c8);transition:background .2s;padding:0;min-height:26px}'
+    + '.snd3-switch::after{content:"";position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(120,80,90,.35);transition:left .2s}'
+    + '.snd3-switch.off{background:#ddd0c8}.snd3-switch.off::after{left:3px}'
+    + '.snd3-vol .snd3-nm{flex:none;width:104px;font-size:14.5px}'
+    + '.snd3-vol input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:5px;border-radius:99px;background:linear-gradient(90deg,#e8a7b8 var(--p,80%),#efe2da var(--p,80%));outline:none;cursor:pointer}'
+    + '.snd3-vol input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #e3a9bc;box-shadow:0 1px 5px rgba(160,110,130,.35);cursor:pointer}'
+    + '.snd3-vol input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #e3a9bc;cursor:pointer}'
+    + '.snd3-pct{flex:none;width:42px;text-align:right;font-size:13.5px;font-weight:800;color:#b06a7e}'
+    + '.snd3-try{flex:none;border:none;background:none;cursor:pointer;font-size:13px;font-weight:700;color:#c05a78;padding:6px 0;min-height:0;white-space:nowrap}'
+    + '.snd3-dim{opacity:.38;pointer-events:none;filter:saturate(.4)}'
+    + '.snd3-note{font-size:12.5px;color:#b09a90;padding:8px 2px 12px;line-height:1.6}'
+    + '.snd3-pick{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}'
+    + '.snd3-pick span{cursor:pointer;font-size:15px;font-weight:600;color:#b49a92;padding-bottom:3px;border-bottom:2px solid transparent;white-space:nowrap}'
+    + '.snd3-pick span.on{color:#c05a78;font-weight:800;border-bottom-color:#e8a7b8}'
+    + '</style>';
+  var body = css + '<div class="snd3">'
+    + '<div class="snd3-state"><span>口音 <b id="sndStAcc">' + (acc === 'es' ? '西班牙' : '拉美') + '</b></span>'
+    + '<span>默认语速 <b id="sndStRate">' + c.rate + '×</b></span>'
+    + '<span>识别引擎 <b id="sndStEng">' + engLabel[eng] + '</b></span>'
+    + '<span>站内声音 <b id="sndStMaster">' + (c.master ? '开' : '关') + '</b></span></div>'
+    + '<div class="snd3-cols"><div class="snd3-col">'
+    + '<div class="snd3-sec"><p class="snd3-h">播放控制</p>'
+    + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">站内声音</span><div class="snd3-sub">一键静音全部发音、听力与语音条</div></span>' + sw('sndMaster', c.master) + '</div>'
+    + '<div id="sndVols"' + (c.master ? '' : ' class="snd3-dim"') + '>'
+    + '<div class="snd3-row snd3-vol"><span class="snd3-nm">单词 · 例句</span><input type="range" id="sndVolTts" min="0" max="100" value="' + c.tts + '"><span class="snd3-pct" id="sndVolTtsPct">' + c.tts + '%</span><button type="button" class="snd3-try" id="sndTryTts">▶ 试听</button></div>'
+    + '<div class="snd3-row snd3-vol"><span class="snd3-nm">听力 · 视频</span><input type="range" id="sndVolMedia" min="0" max="100" value="' + c.media + '"><span class="snd3-pct" id="sndVolMediaPct">' + c.media + '%</span><button type="button" class="snd3-try" id="sndTryMedia">▶ 试听</button></div>'
+    + '</div><div class="snd3-note">总大小还是手机音量键管；这里管站内开 / 关，和两类声音谁响谁轻。</div></div>'
+    + '<div class="snd3-sec"><p class="snd3-h">发音</p>'
+    + '<div class="snd3-row"><span class="snd3-nm" style="flex:none;width:104px">发音口音</span>'
+    + pick('sndAcc', [['la','拉美'],['es','西班牙']], acc)
+    + '<button type="button" class="snd3-try" id="sndTryHola">▶ 试听 Hola</button></div>'
+    + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">默认语速</span><div class="snd3-sub">各页还能临时改</div></span>'
+    + pick('sndRate', [[0.7,'0.7×'],[0.85,'0.85×'],[1,'1.0×'],[1.15,'1.15×']], c.rate) + '</div></div>'
+    + '</div><div class="snd3-col">'
+    + '<div class="snd3-sec"><p class="snd3-h">录音识别</p>'
+    + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">默认识别引擎</span><div class="snd3-sub">跟读、口语、外刊共用；在管理员开放范围内</div></span></div>'
+    + '<div class="snd3-row">' + pick('sndEng', ['google','tencent','volcStream','volcFile'].map(function(k){ return [k, engLabel[k], !en[k]]; }), eng) + '</div></div>'
+    + '<div class="snd3-sec"><p class="snd3-h">播放习惯</p>'
+    + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">打开生词自动朗读</span></span>' + sw('sndAutoWord', c.autoWord) + '</div>'
+    + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">听力题自动播放</span><div class="snd3-sub">整卷模拟不受此项影响</div></span>' + sw('sndAutoListen', c.autoListen) + '</div>'
+    + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">语音条自动播放</span><div class="snd3-sub">讨论、私聊里的语音消息</div></span>' + sw('sndAutoVoice', c.autoVoice) + '</div>'
+    + '</div></div></div></div>';
+  window.__mpPanel('声音设置', body);
+  var $ = function(id){ return document.getElementById(id); };
+  var bindSwitch = function(id, key, after){
+    var el = $(id); if(!el) return;
+    el.addEventListener('click', function(){
+      var cur = window.__wbSoundGet(); var on = !cur[key];
+      window.__wbSoundSet((function(){ var p = {}; p[key] = on; return p; })());
+      el.classList.toggle('off', !on);
+      if(after) after(on);
+    });
+  };
+  bindSwitch('sndMaster', 'master', function(on){
+    $('sndVols').classList.toggle('snd3-dim', !on);
+    $('sndStMaster').textContent = on ? '开' : '关';
+    if(window.toast) toast(on ? '站内声音已开' : '站内声音已关，全部静音', 'ok');
+  });
+  bindSwitch('sndAutoWord', 'autoWord');
+  bindSwitch('sndAutoListen', 'autoListen');
+  bindSwitch('sndAutoVoice', 'autoVoice');
+  [['sndVolTts','sndVolTtsPct','tts'], ['sndVolMedia','sndVolMediaPct','media']].forEach(function(t){
+    var r = $(t[0]), p = $(t[1]); if(!r) return;
+    var paint = function(){ r.style.setProperty('--p', r.value + '%'); p.textContent = r.value + '%'; };
+    r.addEventListener('input', function(){ paint(); var patch = {}; patch[t[2]] = +r.value; window.__wbSoundSet(patch); });
+    paint();
+  });
+  var bindPick = function(id, fn){
+    var box = $(id); if(!box) return;
+    box.querySelectorAll('span').forEach(function(el){
+      el.addEventListener('click', function(){
+        box.querySelectorAll('span').forEach(function(x){ x.classList.remove('on'); });
+        el.classList.add('on'); fn(el.dataset.v);
+      });
+    });
+  };
+  bindPick('sndAcc', function(v){
+    if(typeof ST !== 'undefined'){ ST.globalAccent = v; if(typeof save === 'function') save(); }
+    $('sndStAcc').textContent = v === 'es' ? '西班牙' : '拉美';
+    if(window.toast) toast(v === 'es' ? '已切换西班牙口音' : '已切换拉美口音', 'ok');
+  });
+  bindPick('sndRate', function(v){ window.__wbSoundSet({ rate: parseFloat(v) }); $('sndStRate').textContent = v + '×'; });
+  bindPick('sndEng', function(v){
+    if(typeof window._wbAsrSetPick === 'function') window._wbAsrSetPick(v);
+    $('sndStEng').textContent = engLabel[v];
+    if(window.toast) toast('默认识别引擎：' + engLabel[v], 'ok');
+  });
+  var tryTts = function(){ if(typeof speak === 'function') speak('Hola, bienvenido a Ánimo', null); };
+  if($('sndTryTts')) $('sndTryTts').addEventListener('click', tryTts);
+  if($('sndTryHola')) $('sndTryHola').addEventListener('click', tryTts);
+  if($('sndTryMedia')) $('sndTryMedia').addEventListener('click', function(){
+    if(!window.__wbSoundGet().master){ if(window.toast) toast('站内声音已关，先打开总开关','warn'); return; }
+    var a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=es&q=' + encodeURIComponent('Hola, bienvenido a Ánimo'));
+    a.volume = window.__wbSoundVol('media');
+    window._curOnlineAudio = a;
+    var p = a.play(); if(p && p.catch) p.catch(function(){ tryTts(); });
+  });
+  /* 引擎开放范围未拉到时先拉, 回来若还停在本页就重渲染置灰状态 */
+  if(typeof window._wbAsrEnsurePolicy === 'function' && !window.__asrPolicy){
+    window._wbAsrEnsurePolicy(function(){ if(document.getElementById('sndEng')) window.__sndPanel(); });
+  }
+};
+
+/* DOM 内听力/视频/语音条: 播放时套媒体音量, 总关直接暂停 */
+document.addEventListener('play', function(e){
+  var t = e.target;
+  if(t && (t.tagName === 'AUDIO' || t.tagName === 'VIDEO')){
+    var c = window.__wbSoundGet();
+    if(!c.master){ try{ t.pause(); }catch(_e){} return; }
+    try{ t.volume = Math.min(1, Math.max(0, c.media / 100)); }catch(_e){}
+  }
+}, true);
+/* 语音条自动播放 (默认关): 新渲染的语音条只自动播每批第一条, 防打开讨论整页齐响 */
+(function(){
+  var lastAt = 0;
+  try{
+    new MutationObserver(function(muts){
+      if(!window.__wbSoundGet().autoVoice || document.hidden) return;
+      for(var i = 0; i < muts.length; i++){
+        var nodes = muts[i].addedNodes;
+        for(var j = 0; j < nodes.length; j++){
+          var n = nodes[j];
+          if(n.nodeType !== 1) continue;
+          var bar = (n.matches && n.matches('[data-vb-bar]')) ? n : (n.querySelector ? n.querySelector('[data-vb-bar]') : null);
+          if(bar && !bar._sndAuto && Date.now() - lastAt > 3000){
+            bar._sndAuto = 1; lastAt = Date.now();
+            var pb = bar.querySelector('[data-vb-play]');
+            if(pb) setTimeout(function(){ try{ pb.click(); }catch(e){} }, 350);
+            return;
+          }
+        }
+      }
+    }).observe(document.documentElement, { childList:true, subtree:true });
+  }catch(e){}
+})();
+
 var _ttsSession = 0;
 /* 播放单个候选语音：只有 onstart 才算成功；超时/报错返回失败以便降级 */
 function _ttsSpeakOne(text, voice, lang, rate){
@@ -6485,7 +6670,7 @@ function _ttsSpeakOne(text, voice, lang, rate){
       if(voice) u.voice = voice;
       u.lang = lang;
       u.rate = rate;
-      u.volume = 1.0;
+      u.volume = window.__wbSoundVol('tts');
       u.onstart = function(){ finish({ ok:true, u:u }); };
       u.onerror = function(e){ finish({ ok:false, why:(e && e.error) || 'error' }); };
       u.onend = function(){ window.__currentUtterance = null; };
@@ -6568,7 +6753,7 @@ window._ttsPlayMp3 = function(text, accent, rate){
       var _ourl = window.__ORAL_TTS_MANIFEST[k];
       if(_ourl){
         if(window._curTtsMp3){ try{ window._curTtsMp3.pause(); }catch(e){} }
-        var _a = new Audio(_ourl);
+        var _a = new Audio(_ourl); _a.volume = window.__wbSoundVol('tts');
         _a.playbackRate = Math.min(2, Math.max(0.5, (rate || 0.92) / 0.92));
         if('preservesPitch' in _a) _a.preservesPitch = true;
         window._curTtsMp3 = _a;
@@ -6599,7 +6784,7 @@ window._ttsPlayMp3 = function(text, accent, rate){
       if(_cloudOnly && _hasSession && window.__mediaSign && !window.__mediaSign.isDisabled()){
         var _fid = window.__mediaSign.fileHead + 'audio/tts/' + acc + '/' + k + '.mp3';
         var _sUrl = window.__mediaSign.peek(_fid);
-        var _sa = new Audio();
+        var _sa = new Audio(); _sa.volume = window.__wbSoundVol('tts');
         _sa.playbackRate = Math.min(2, Math.max(0.5, (rate || 0.92) / 0.92));
         if('preservesPitch' in _sa) _sa.preservesPitch = true;
         window._curTtsMp3 = _sa;
@@ -6620,7 +6805,7 @@ window._ttsPlayMp3 = function(text, accent, rate){
         return _sa;
       }
       var _useCloud = _cloudOnly || (!!window.__TTS_CLOUD_ENABLED && (_hasSession || window.__GUEST_AUDIO_CLOUD === true));
-      var a = new Audio(_useCloud ? (window.__TTS_CLOUD_BASE + acc + '/' + k + '.mp3') : _localSrc);
+      var a = new Audio(_useCloud ? (window.__TTS_CLOUD_BASE + acc + '/' + k + '.mp3') : _localSrc); a.volume = window.__wbSoundVol('tts');
       if(window.__mediaWmWatch) window.__mediaWmWatch(a);
       if(_useCloud && !_cloudOnly){
         a.addEventListener('error', function _ttsFb(){
@@ -6640,6 +6825,7 @@ window._ttsPlayMp3 = function(text, accent, rate){
 };
 async function speak(text, btn, accent, rate, _skipT0){
   if(!text) return;
+  if(!window.__wbSoundGet().master){ if(window.toast) toast('站内声音已关，在「我的 › 声音设置」打开','warn'); return; }
   if(btn){ _currentSpeakBtn = btn; btn.classList.add('playing'); }
   var clearBtn = function(){ if(btn) btn.classList.remove('playing'); };
   // 口音优先级：显式传入 > 模块覆盖 > 全局设定 > 默认拉美(es-MX) /* FEAT-3 */
@@ -6647,7 +6833,7 @@ async function speak(text, btn, accent, rate, _skipT0){
   var accKey = (effectiveAccent === 'es') ? 'es' : 'la';
   var spec = TTS_ACCENT_SPEC[accKey];
   // 语速 (P2-4): 默认 0.92,跟读模块可传 0.7 慢速
-  var playRate = (typeof rate === 'number' && rate > 0 && rate <= 2) ? rate : 0.92;
+  var playRate = (typeof rate === 'number' && rate > 0 && rate <= 2) ? rate : 0.92 * (window.__wbSoundGet().rate || 1);
   var session = ++_ttsSession;   // 新请求作废旧降级链，避免重复发声
 
   // v99.9：音频清单改云包异步到货——未到时短等（最多 800ms）再判 Tier 0，避免首播误落设备 TTS
@@ -6760,7 +6946,7 @@ window._ttsSpeakOnlineFallback = function(text, accKey, rate, btn){
     if(window._curOnlineAudio){ try{ window._curOnlineAudio.pause(); }catch(e){} }
     var url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob'
             + '&tl=es&q=' + encodeURIComponent(q);
-    var a = new Audio(url);
+    var a = new Audio(url); a.volume = window.__wbSoundVol('tts');
     a.playbackRate = Math.min(2, Math.max(0.5, (rate || 0.92) / 0.92));
     if('preservesPitch' in a) a.preservesPitch = true;
     window._curOnlineAudio = a;
@@ -8571,7 +8757,7 @@ function showDictationWord(){
   document.body.appendChild(overlay);
   setTimeout(()=>document.getElementById('dictInput')?.focus(),200);
   // Auto-speak the word
-  setTimeout(()=>speak(w.es,null),400);
+  if(window.__wbSoundGet().autoWord) setTimeout(()=>speak(w.es,null),400);
 }
 function checkDictation(){
   const input = document.getElementById('dictInput');
@@ -19309,7 +19495,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.19-20261219005201';
+  sc.src='modelo0-data.js?v='+'v102.20-20261219005600';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -22784,7 +22970,7 @@ function _bindRefinePlayAll(){
             if(esVoice) u.voice = esVoice;
             // lang 必须与所选语音一致，否则部分浏览器会静音（拉美模式下尤甚）
             u.lang = esVoice ? _ttsNormLang(esVoice.lang) : langCode;
-            u.rate = rate;
+            u.rate = rate; u.volume = window.__wbSoundVol('tts');
             u.onend = () => {
               window.__refineCurrentUtterance = null;
               if(!window.__refineSpeakQueue || window.__refineSpeakQueue !== queue) return;
@@ -22805,7 +22991,7 @@ function _bindRefinePlayAll(){
           const q = encodeURIComponent(text.slice(0, 200));
           const tlCode2 = accent==='es'?'es':'es-MX'; /* FEAT-3 */
           const url = 'https://translate.google.com/translate_tts?client=tw-ob&ie=UTF-8&tl='+tlCode2+'&q=' + q;
-          const audio = new Audio(url);
+          const audio = new Audio(url); audio.volume = window.__wbSoundVol('tts');
           audio.playbackRate = rate;
           window._refineQueueAudio = audio;
           audio.onended = () => {
@@ -24398,7 +24584,7 @@ window._deleTTPlay = function(storeId){
       var _durl = _dk ? window.__ORAL_TTS_MANIFEST[_dk] : null;
       if(_durl){
         if(window._curTtsMp3){ try{ window._curTtsMp3.pause(); }catch(e){} }
-        var _da = new Audio(_durl);
+        var _da = new Audio(_durl); _da.volume = window.__wbSoundVol('tts');
         _da.playbackRate = Math.min(2, Math.max(0.5, (window._deleTTSRate || 0.9) / 0.92));
         if('preservesPitch' in _da) _da.preservesPitch = true;
         window._curTtsMp3 = _da;
@@ -24461,7 +24647,7 @@ window._deleTTSpeakWithVoice = function(text, rate, accent, voice){
     var u = new SpeechSynthesisUtterance(text);
     u.lang = voice ? voice.lang : accent;
     u.rate = rate;
-    u.volume = 1.0;
+    u.volume = window.__wbSoundVol('tts');
     if (voice) u.voice = voice;
     window.__currentUtterance = u;
     u.onstart = function(){};
@@ -24483,7 +24669,7 @@ window._deleTTSpeakFallback = function(text, rate, lang){
     var u2 = new SpeechSynthesisUtterance(text);
     u2.lang = lang || 'es';
     u2.rate = rate || 0.9;
-    u2.volume = 1.0;
+    u2.volume = window.__wbSoundVol('tts');
     window.__currentUtterance = u2;
     u2.onend = function(){ window.__currentUtterance = null; };
     u2.onerror = function(){ window.__currentUtterance = null; };
@@ -24520,7 +24706,7 @@ window.speakDeleModelo = function(btn){
   window.speechSynthesis.cancel();
   var u = new SpeechSynthesisUtterance(ta.value);
   u.lang = 'es-ES';
-  u.rate = 0.85;
+  u.rate = 0.85; u.volume = window.__wbSoundVol('tts');
   window.__currentUtterance = u;
   u.onend = function(){ window.__currentUtterance = null; };
   u.onerror = function(){ window.__currentUtterance = null; };
@@ -28061,7 +28247,7 @@ function showConjPractice(){
     h += '<div class="dm-actions"><button class="btn sm ol" onclick="skipConjPractice()">跳过</button><button class="btn sm" onclick="checkConjPractice()">✓ 提交</button><button class="btn sm ol" onclick="closeConjPractice()">✕ 退出</button></div>';
     // 预填充待办：先存 target 供判对
     st._currentTarget = { verb: it.verb, tk: it.tk, dual: it.dual, label: it.label, person: person, target: target, hot: it.hot };
-    if(isListen) setTimeout(function(){ speak(target,null); }, 400);
+    if(isListen && window.__wbSoundGet().autoListen) setTimeout(function(){ speak(target,null); }, 400);
   }
   h += '</div>';
   overlay.innerHTML = h;
@@ -34403,7 +34589,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.19-20261219005201"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.20-20261219005600"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -36541,7 +36727,7 @@ window.__z4Pick=function(key,val,btn){
   refreshFoot();
 };
 var z4PendingAutoplay=false;
-window.__z4Sec=function(id,autoplay){var _au=document.getElementById('z4Audio');if(_au)_au.pause();SES.sec=id;z4PendingAutoplay=!!autoplay;saveDraftSoon();openFull(true);};
+window.__z4Sec=function(id,autoplay){var _au=document.getElementById('z4Audio');if(_au)_au.pause();SES.sec=id;z4PendingAutoplay=!!autoplay && window.__wbSoundGet().autoListen;saveDraftSoon();openFull(true);};
 /* 右下下一题钮：听力章=下一听力（自动换段并播放对应音频）；其余章=滚到下一题，末题后进下一章 */
 window.__z4Next=function(){
   var secs=sesSecs(),i=secs.indexOf(SES.sec);
@@ -36808,7 +36994,7 @@ window.__z4HwPop=function(el,ev){
 };
 window.__z4Speak=function(w,btn){
   try{if(typeof speak==='function'){speak(w,btn);return;}}catch(e){}
-  try{var u=new SpeechSynthesisUtterance(w);u.lang='es-ES';speechSynthesis.speak(u);}catch(e){}
+  try{if(window.__wbSoundGet().master){var u=new SpeechSynthesisUtterance(w);u.lang='es-ES';u.volume=window.__wbSoundVol('tts');speechSynthesis.speak(u);}}catch(e){}
 };
 window.__z4BookAdd=function(k,btn){
   var ent=(window.__z4HwMap||{})[k];if(!ent)return;
@@ -39053,7 +39239,7 @@ window.__v11Tag = function () {
   function playUrl(url,text){
     if(!url){ fallback(text); return; }
     if(window._curTtsMp3){ try{window._curTtsMp3.pause();}catch(e){} }
-    var a=new Audio(url); window._curTtsMp3=a;
+    var a=new Audio(url); a.volume=window.__wbSoundVol('tts'); window._curTtsMp3=a;
     if(window.__mediaWmWatch) window.__mediaWmWatch(a);
     var fell=false;
     a.onerror=function(){ if(!fell){fell=true; fallback(text);} };
@@ -40494,17 +40680,12 @@ setInterval(function(){
         +medals.map(m=>'<div><div style="width:58px;height:58px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;'+(m[1]?'background:linear-gradient(135deg,#F6C9A8,#F3A8B8);color:#fff;box-shadow:0 6px 16px rgba(214,150,168,.3)':'background:#F3ECE6;color:#C9B3AB')+'">★</div><div style="font-weight:700;font-size:13px;margin-top:7px">'+m[0]+'</div><div style="color:#A08B84;font-size:12px">'+(m[1]?'已解锁':m[2])+'</div></div>').join('')
         +'</div><p style="line-height:1.7;color:#A08B84;margin:16px 0 0">勋章按真实学习数据自动解锁，达成条件即可点亮。</p></div>'
         +'<div class="mp-card mp-list"><div class="row" data-act="leaderboard"><span class="e" style="background:#F6E8DE;color:#B06A4E">♛</span>查看排行榜<span class="c">›</span></div></div>');}
-      else if(act==='sound'){const acc=ST.globalAccent||'la';
-        window.__mpPanel('声音设置','<div class="mp-card"><div class="mp-sec">发音口音</div><div class="mp-mode">'
-        +'<div class="row" data-act="accent" data-acc="la"><span class="nm">拉美口音</span><span class="ds">es-MX · SIELE 主线</span><span class="mp-radio '+(acc==='la'?'on':'')+'">'+(acc==='la'?'✓':'')+'</span></div>'
-        +'<div class="row" data-act="accent" data-acc="es"><span class="nm">西班牙口音</span><span class="ds">es-ES</span><span class="mp-radio '+(acc==='es'?'on':'')+'">'+(acc==='es'?'✓':'')+'</span></div></div>'
-        +'<button class="mp-back" data-act="tts-test" style="margin-top:14px">▶ 试听 Hola</button></div>'
-        +'<div class="mp-card mp-list"><div class="row" data-act="pron"><span class="e" style="background:#E7EDF1;color:#5F7D8F">♪</span>发音训练<span class="c">›</span></div></div>');}
+      else if(act==='sound'){ window.__sndPanel(); }
       else if(act==='pron')go('pron');
       else if(act==='accent'){ST.globalAccent=el.dataset.acc; if(typeof save==='function')save();
         document.querySelectorAll('[data-act=accent] .mp-radio').forEach(r=>{const on=r.closest('[data-act]').dataset.acc===el.dataset.acc; r.classList.toggle('on',on); r.textContent=on?'✓':'';});
         if(window.toast)toast(el.dataset.acc==='la'?'已切换拉美口音':'已切换西班牙口音','ok');}
-      else if(act==='tts-test'){try{const u=new SpeechSynthesisUtterance('Hola, bienvenido a Ánimo'); u.lang=(ST.globalAccent==='es')?'es-ES':'es-MX'; speechSynthesis.speak(u);}catch(e){}
+      else if(act==='tts-test'){try{if(window.__wbSoundGet().master){const u=new SpeechSynthesisUtterance('Hola, bienvenido a Ánimo'); u.lang=(ST.globalAccent==='es')?'es-ES':'es-MX'; u.volume=window.__wbSoundVol('tts'); speechSynthesis.speak(u);}}catch(e){}
         if(window.toast)toast('试听播放中','ok');}
       else if(act==='settings'){go('dash'); setTimeout(()=>{const b=document.querySelector('.home-setbtn'); if(b&&document.getElementById('homeSetPanel')?.hidden)b.click(); const p=document.getElementById('homeSetPanel'); if(p)p.scrollIntoView();},900);}
       else if(act==='account'){const s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
@@ -42335,7 +42516,8 @@ window.__animoVoiceBarHtml=function(v,mine){if(!v)return'';var dur=Math.max(1,Ma
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
  var pb=t.closest('[data-vb-play]');if(pb){var bar=pb.closest('[data-vb-bar]');var url=bar.getAttribute('data-url');if(!url){toast('语音还在准备，稍后再听');return}
   if(bar._audio&&!bar._audio.paused){bar._audio.pause();pb.textContent='▶';return}
-  var a=bar._audio||new Audio(url);bar._audio=a;pb.textContent='⏸';a.play().catch(function(){pb.textContent='▶';toast('播放没起来，再点一次')});
+  if(!window.__wbSoundGet().master){toast('站内声音已关，在「我的 › 声音设置」打开');return}
+  var a=bar._audio||new Audio(url);bar._audio=a;a.volume=window.__wbSoundVol('media');pb.textContent='⏸';a.play().catch(function(){pb.textContent='▶';toast('播放没起来，再点一次')});
   a.ontimeupdate=function(){var bars=bar.querySelectorAll('.vb-wave i');var k=a.duration?a.currentTime/a.duration:0;bars.forEach(function(b,i){b.classList.toggle('on',i/bars.length<=k)})};
   a.onended=function(){pb.textContent='▶'};return}
  var tr=t.closest('[data-vb-tr]');if(tr){var wrap=tr.closest('[data-vb-wrap]');var box=wrap.querySelector('[data-vb-trtext]');
