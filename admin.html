@@ -1138,14 +1138,20 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 <!-- ===== API 用量（仅管理员，v98.71；数据与配置走云函数 siele-ai） ===== -->
 <section class="page" id="pg-aiusage">
   <div class="tb">
-    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-bullseye"></use></svg> API 用量</h2><div class="d">站内 AI 答疑／析句与口语识别的调用账与管控：AI 答疑页签看近 7 日用量（按真实 token 记账、按模型价目折算成元），并管理可用模型、额度与封顶；口语识别页签管 ASR 用量与每日上限（配置仅站长可改）。</div></div>
+    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-bullseye"></use></svg> API 用量</h2><div class="d">站内 AI 答疑／析句与口语识别的调用账与管控：AI 答疑与口语识别用量可切换近 7／30／90 日（默认 7 日省资源点，30／90 日手动点才逐日查）；AI 按真实 token 记账、按模型价目折算成元，并管理可用模型、额度与封顶；口语识别页签管 ASR 用量与每日上限（配置仅站长可改）。</div></div>
     <div class="acts"><button class="btn sm ol" onclick="renderAiUsagePage()">↻ 刷新</button></div>
   </div>
 
-  <div style="display:flex;gap:8px;margin-bottom:13px">
+  <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center">
     <button class="btn sm" id="aiuTabAi" type="button" onclick="aiuTab('ai')">AI 答疑</button>
     <button class="btn sm ol" id="aiuTabAsr" type="button" onclick="aiuTab('asr')">口语识别</button>
+    <span style="flex:1"></span>
+    <span style="font-size:12px;color:var(--soft)">用量范围</span>
+    <button class="btn sm" id="aiuRange7" type="button" aria-pressed="true" onclick="aiuSetRange(7)">近 7 日</button>
+    <button class="btn sm ol" id="aiuRange30" type="button" aria-pressed="false" onclick="aiuSetRange(30)">近 30 日</button>
+    <button class="btn sm ol" id="aiuRange90" type="button" aria-pressed="false" onclick="aiuSetRange(90)">近 90 日</button>
   </div>
+  <div class="hint" id="aiuRangeNote" style="font-size:11.5px;color:var(--soft);margin:-5px 0 13px;line-height:1.6">默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。</div>
 
   <div id="aiuPaneAi">
   <div class="card" id="glmOfficialNote" style="margin-bottom:13px">
@@ -1157,10 +1163,10 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     </div>
   </div>
   <div class="g g4" style="margin-bottom:13px" id="aiuTotals">
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="aiuTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总 token（入＋出）</div><div id="aiuTTokens" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(255,138,101,.18),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日折算金额</div><div id="aiuTCost" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(249,203,133,.22),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日游客调用</div><div id="aiuTGuests" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="aiuTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日总 token（入＋出）</div><div id="aiuTTokens" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(255,138,101,.18),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日折算金额</div><div id="aiuTCost" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(249,203,133,.22),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日游客调用</div><div id="aiuTGuests" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
   </div>
   <div class="g g2" style="margin-bottom:13px">
     <div class="card" style="text-align:center"><div style="font-size:12px;color:var(--soft)">今日全站（调用／金额）</div><div id="aiuGDay" style="font-size:20px;font-weight:800;margin-top:4px">–</div></div>
@@ -1168,13 +1174,13 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   </div>
 
   <div class="card" style="margin-bottom:13px">
-    <h3><span class="ic">📈</span>近 7 日 · 按天 × 按模型</h3>
+    <h3 class="aiuRangeText"><span class="ic">📈</span>近 7 日 · 按天 × 按模型</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="aiuDayTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">格内为「调用次数 · 折算元」。金额按模型池价目折算（先烧免费包时账面会比实际账单偏严，月末可对火山账单校准）。</div>
   </div>
 
   <div class="card" style="margin-bottom:13px">
-    <h3><span class="ic">👥</span>近 7 日 · 按用户</h3>
+    <h3 class="aiuRangeText"><span class="ic">👥</span>近 7 日 · 按用户</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="aiuUserTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">点某位注册用户行的「AI 设置」可单独给 ta 设可用模型、每日次数与每月封顶。<b>个人设置盖过全局</b>：给某人单独设到的项按 ta 个人的来，没设到的项才回落到下面档位默认值。</div>
   </div>
@@ -1186,7 +1192,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <select id="aiuUserPick" style="flex:2;min-width:180px"><option value="">正在读取用户列表…</option></select>
       <button class="btn sm" type="button" onclick="aiuOpenPickedUser()">打开 AI 设置</button>
     </div>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">上面用量表里只有近 7 日用过的人；没用过的人从这里选——选中点「打开 AI 设置」，在下方同一张卡里给 ta 设可用模型、每日次数与每月封顶。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">上面用量表里只有<span class="aiuRangeText">近 7 日</span>用过的人；没用过的人从这里选——选中点「打开 AI 设置」，在下方同一张卡里给 ta 设可用模型、每日次数与每月封顶。</div>
   </div>
 
   <div class="card" id="aiuUserCard" style="margin-bottom:13px;display:none">
@@ -1295,18 +1301,18 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 
   <div id="aiuPaneAsr" hidden>
   <div class="g g2" style="margin-bottom:13px">
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="asrTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div style="font-size:12px;color:var(--soft)">近 7 日总时长</div><div id="asrTSec" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="asrTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日总时长</div><div id="asrTSec" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
   </div>
 
   <div class="card" style="margin-bottom:13px">
-    <h3><span class="ic">📈</span>近 7 日 · 按天</h3>
+    <h3 class="aiuRangeText"><span class="ic">📈</span>近 7 日 · 按天</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="asrDayTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">格底色按当日调用量相对深浅（热力感），只作直观提示。</div>
   </div>
 
   <div class="card" style="margin-bottom:13px">
-    <h3><span class="ic">👥</span>近 7 日 · 按用户</h3>
+    <h3 class="aiuRangeText"><span class="ic">👥</span>近 7 日 · 按用户</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="asrUserTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">点某位注册用户行的「ASR 设置」可单独给 ta 设每日识别上限或禁用。<b>个人设置盖过全局</b>：设到的按个人的来，没设到的回落到下方全局默认每日上限。调用数按相对高低着色：高＝品牌红、中＝琥珀、低＝中性。</div>
   </div>
@@ -5950,6 +5956,27 @@ async function transferIn(code){
 /* ===== API 用量页（v98.71）：统计展示＋模型池/档位/全站配置＋单用户设置，数据走云函数 siele-ai ===== */
 var _aiCfg = null;        /* getAiConfig 回包 config */
 var _aiStats = null;      /* getAiStats 回包 */
+var _aiuDays = 7;         /* 用量范围：7/30/90，默认 7 省资源点 */
+var _aiStatsDays = 0, _asrStatsDays = 0; /* 两页签已查范围，切换页签时过期才补查 */
+function aiuRangeLabel(){ return '近 ' + _aiuDays + ' 日'; }
+function aiuPaintRange(){
+  [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); if(b){ b.className = 'btn sm' + (d === _aiuDays ? '' : ' ol'); b.setAttribute('aria-pressed', d === _aiuDays ? 'true' : 'false'); } });
+  document.querySelectorAll('.aiuRangeText').forEach(function(el){ el.innerHTML = el.innerHTML.replace(/近 \d+ 日/g, aiuRangeLabel()); });
+  var note = $('aiuRangeNote');
+  if(note) note.textContent = _aiuDays === 7 ? '默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。' : ('正在看' + aiuRangeLabel() + '：逐日查 ' + _aiuDays + ' 天记录，只查当前页签；切回 7 日更省资源点。');
+}
+function aiuRangeMismatch(actual){
+  if(!actual || actual === _aiuDays) return;
+  var note = $('aiuRangeNote');
+  if(note) note.textContent = '后端还没升级到 ' + _aiuDays + ' 日范围，本次实际返回近 ' + actual + ' 日；部署新版云函数后即可看全。';
+}
+async function aiuSetRange(days){
+  days = [7,30,90].indexOf(Number(days)) >= 0 ? Number(days) : 7;
+  if(days === _aiuDays){ aiuPaintRange(); return; }
+  _aiuDays = days; aiuPaintRange();
+  var asrPane = $('aiuPaneAsr');
+  if(asrPane && !asrPane.hidden) await loadAsrStats(); else await loadAiStats();
+}
 var _aiUserSel = null;    /* 当前编辑的用户 {uid, username} */
 var _aiUserChain = [];    /* 单用户自定义模型集（编辑态） */
 var AI_TIER_LABELS = { guest:'游客', user:'注册未满 7 天', user7d:'注册满 7 天' };
@@ -5962,14 +5989,18 @@ function aiuModelName(id){
 function aiuFmtTok(n){ n = Number(n || 0); return n >= 10000 ? (Math.round(n / 100) / 10) + ' 万' : String(n); }
 function aiuFmtYuan(n){ return '¥' + (Math.round(Number(n || 0) * 1000) / 1000); }
 
-async function renderAiUsagePage(){
-  var tok = aiuToken();
-  /* ---- 统计 ---- */
+async function loadAiStats(){
   try{
-    var r = await callSieleAi({ action:'getAiStats', sessionToken: tok });
-    if(r && r.ok){ _aiStats = r; aiuRenderStats(); }
+    var r = await callSieleAi({ action:'getAiStats', sessionToken: aiuToken(), days: _aiuDays });
+    if(r && r.ok){ _aiStats = r; _aiStatsDays = _aiuDays; aiuRenderStats(); aiuRangeMismatch(Number(r.rangeDays || (r.days || []).length || 0)); }
     else { $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
   }catch(e){ $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+}
+async function renderAiUsagePage(){
+  var tok = aiuToken();
+  aiuPaintRange();
+  /* ---- 统计 ---- */
+  await loadAiStats();
   /* ---- 配置（admin 可读；写仅 owner） ---- */
   try{
     var c = await callSieleAi({ action:'getAiConfig', sessionToken: tok });
@@ -6008,7 +6039,7 @@ function aiuRenderStats(){
     models.forEach(function(m){ if(dm[m]){ dc += dm[m].calls; dy += dm[m].costYuan; } });
     return '<tr><td>' + esc(d) + '</td>' + cells + '<td><b>' + dc + ' 次 · ' + aiuFmtYuan(dy) + '</b></td></tr>';
   }).join('');
-  $('aiuDayTable').innerHTML = head + '<tbody>' + (rows || '<tr><td>近 7 日暂无调用记录</td></tr>') + '</tbody>';
+  $('aiuDayTable').innerHTML = head + '<tbody>' + (rows || '<tr><td>' + aiuRangeLabel() + '暂无调用记录</td></tr>') + '</tbody>';
   /* 按用户 */
   var maxCost = 0;
   (r.byUser || []).forEach(function(u){ if((u.costYuan || 0) > maxCost) maxCost = u.costYuan || 0; });
@@ -6021,7 +6052,7 @@ function aiuRenderStats(){
     var rowStyle = ratio >= 0.66 ? ' style="background:rgba(194,65,12,.045)"' : '';
     return '<tr' + rowStyle + '><td>' + esc(who) + '</td><td>' + (u.type === 'guest' ? '游客' : '注册') + '</td><td' + tierStyle + '>' + u.calls + '</td><td>' + aiuFmtTok(u.inTokens) + '</td><td>' + aiuFmtTok(u.outTokens) + '</td><td' + tierStyle + '>' + aiuFmtYuan(u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
   }).join('');
-  $('aiuUserTable').innerHTML = '<thead><tr><th>用户</th><th>身份</th><th>调用</th><th>入 token</th><th>出 token</th><th>金额</th><th>模型分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="8">近 7 日暂无调用记录</td></tr>') + '</tbody>';
+  $('aiuUserTable').innerHTML = '<thead><tr><th>用户</th><th>身份</th><th>调用</th><th>入 token</th><th>出 token</th><th>金额</th><th>模型分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="8">' + aiuRangeLabel() + '暂无调用记录</td></tr>') + '</tbody>';
 }
 
 /* ---------- 模型链编辑器（档位与单用户共用） ---------- */
@@ -6481,6 +6512,7 @@ function aiuTab(name){
   $('aiuTabAi').className = 'btn sm' + (asr ? ' ol' : '');
   $('aiuTabAsr').className = 'btn sm' + (asr ? '' : ' ol');
   if(asr) renderAsrPane();
+  else if(_aiStatsDays !== _aiuDays) loadAiStats();
 }
 
 /* ---------- 口语识别（ASR）管控：数据走 siele-auth r16（联调后置）；三态口径与 AI 侧一致——dailyLimit：null=继承全局默认、0=禁用、正数=个人上限 ---------- */
@@ -6491,13 +6523,17 @@ function asrFmtDur(sec){
   if(sec >= 60) return Math.round(sec / 60) + ' 分钟';
   return sec + ' 秒';
 }
-async function renderAsrPane(){
-  var owner = aiuIsOwner();
+async function loadAsrStats(){
   try{
-    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken() });
-    if(r && r.ok){ _asrStats = r; asrRenderStats(); }
+    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken(), days: _aiuDays });
+    if(r && r.ok){ _asrStats = r; _asrStatsDays = _aiuDays; asrRenderStats(); aiuRangeMismatch(Number(r.rangeDays || r.days || 0)); }
     else { $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
   }catch(e){ $('asrDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
+}
+async function renderAsrPane(){
+  var owner = aiuIsOwner();
+  aiuPaintRange();
+  await loadAsrStats();
   try{
     var c = await callSieleAuth({ action:'getAsrConfig', sessionToken: aiuToken() });
     if(c && c.ok && c.config){ _asrCfg = c.config; asrRenderCfgForm(); }
@@ -6528,7 +6564,7 @@ function asrRenderStats(){
     var heat = maxC > 0 ? (' style="background:rgba(194,65,12,' + (0.04 + 0.18 * (d.calls / maxC)).toFixed(3) + ')"') : '';
     return '<tr><td>' + esc(d.date) + '</td><td' + heat + '>' + d.calls + ' 次</td><td>' + asrFmtDur(d.audioSec) + '</td></tr>';
   }).join('');
-  $('asrDayTable').innerHTML = '<thead><tr><th>日期</th><th>调用</th><th>总时长</th></tr></thead><tbody>' + (drows || '<tr><td colspan="3">近 7 日暂无识别记录</td></tr>') + '</tbody>';
+  $('asrDayTable').innerHTML = '<thead><tr><th>日期</th><th>调用</th><th>总时长</th></tr></thead><tbody>' + (drows || '<tr><td colspan="3">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
   var maxU = 0;
   (r.byUser || []).forEach(function(u){ if((u.calls || 0) > maxU) maxU = u.calls || 0; });
   var urows = (r.byUser || []).map(function(u){
@@ -6537,7 +6573,7 @@ function asrRenderStats(){
     var act = u.uid ? '<button class="btn sm ol" onclick="asrUserEdit(\'' + esc(u.uid) + '\',\'' + esc(u.username || '') + '\')">ASR 设置</button>' : '';
     return '<tr><td>' + esc(u.username || u.uid || '') + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.audioSec) + '</td><td>' + act + '</td></tr>';
   }).join('');
-  $('asrUserTable').innerHTML = '<thead><tr><th>用户</th><th>调用</th><th>总时长</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="4">近 7 日暂无识别记录</td></tr>') + '</tbody>';
+  $('asrUserTable').innerHTML = '<thead><tr><th>用户</th><th>调用</th><th>总时长</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="4">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
 }
 function asrRenderCfgForm(){
   if(!_asrCfg) return;
