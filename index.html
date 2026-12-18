@@ -1102,6 +1102,20 @@ body[data-page="vocab"] #main table.vt td:nth-child(5){white-space:nowrap}
 .refine-speak-btn:hover{background:linear-gradient(135deg,#fde68a,#fcd34d);transform:scale(1.1)}
 .refine-speak-btn.playing{background:linear-gradient(135deg,#34d399,#10b981);color:#fff;border-color:#059669;animation:pulse 1s infinite}
 .refine-speak-btn.sm{width:28px;height:28px;font-size:11px}
+/* v102.26 refine emoji no-bubble: capsule + speak/rec button chrome removed;
+   emoji text node, font and 11px .sm size unchanged; article card untouched.
+   Button box back to the coded 28x28 so the global button rule no longer
+   stretches it into a big oval. Playing state: no green bubble, pulse only. */
+.rf2-scope .rf2-pa-cell{background:transparent!important;border:none!important;box-shadow:none!important;border-radius:0!important}
+.rf2-scope .refine-speak-btn,.rf2-scope .refine-rec-btn{
+  background:transparent!important;border:none!important;box-shadow:none!important;border-radius:0!important;
+  width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+  max-width:28px!important;max-height:28px!important;padding:0!important;margin:0!important;
+  flex:0 0 28px!important;align-self:center!important;box-sizing:border-box!important}
+.rf2-scope .refine-speak-btn:hover,.rf2-scope .refine-rec-btn:hover{background:transparent!important;transform:none!important}
+.rf2-scope .refine-speak-btn.playing{background:transparent!important;border:none!important;box-shadow:none!important;color:inherit!important;animation:rf2EmojiPulse 1s ease-in-out infinite}
+@keyframes rf2EmojiPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+
 .refine-speak-btn.lg{width:34px;height:34px;font-size:16px}
 .refine-speak-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
 .refine-speak-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;background:linear-gradient(90deg,#fff7ed,#fff);border:1px solid #fed7aa;border-radius:8px;margin:8px 0;font-size:11.5px}
@@ -5720,7 +5734,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.25-20261219011500';
+window.swVer = 'v102.26-20261219012700';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19678,7 +19692,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.25-20261219011500';
+  sc.src='modelo0-data.js?v='+'v102.26-20261219012700';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -29742,7 +29756,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v101.76-20261217193743" defer></script>
+<script src="./refine_data.js?v=v102.26-20261219012700" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -30535,11 +30549,9 @@ window._wbLandingStatsLive = function(){
     if(vc) window._wbLandingStatsApply({vocab: (vc.A1||0)+(vc.A2||0)+(vc.B1||0)+(vc.B2||0)});
   }catch(e){}
   try{
-    var c = JSON.parse(localStorage.getItem('swa_refine_bundle_cache_v2') || '{}');
-    if(c.refine_index && c.refine_index.data){
-      var idx = JSON.parse(c.refine_index.data);
-      if(idx && Array.isArray(idx.issues) && idx.issues.length)
-        window._wbLandingStatsApply({refine: idx.issues.length});
+    if(window.REFINE_PACKS){
+      var _rn = Object.keys(window.REFINE_PACKS).length;
+      if(_rn > 0) window._wbLandingStatsApply({refine: _rn});
     }
   }catch(e){}
   var tries = 0;
@@ -34884,7 +34896,79 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.25-20261219011500"></script><script id="lbScript">
+
+<script>
+/* v102.26 storage slimming: LS water level >70% auto-removes only re-pullable
+   caches (bundle caches except vocab seeds, migrated daily legacy, old
+   timestamp backups, superseded v2 main) and slims backup copies in place
+   (quizSession fields, same semantics as admin rebuild). >85% additionally
+   prompts. NEVER touches swa_data_v1_*, dele_siele_wb_v3(+guest main),
+   swa_cloud_session_v1, vocab seeds, daily reading archive v3, or the
+   refine cache key (refine_data.js migrates it to IndexedDB first). */
+window._wbStorageSlim = function(force){
+  function kbOf(k){ try{ var v=localStorage.getItem(k)||''; return Math.round((k.length+v.length)*2/1024); }catch(e){ return 0; } }
+  function totalKB(){ var t=0; try{ for(var i=0;i<localStorage.length;i++) t+=kbOf(localStorage.key(i)); }catch(e){} return t; }
+  function safeKey(k){
+    if(!k) return false;
+    if(k.indexOf('swa_data_v1_')===0) return false;
+    if(k==='dele_siele_wb_v3'||k==='dele_siele_wb_v3_guest') return false;
+    if(k==='swa_cloud_session_v1') return false;
+    if(k==='swa_refine_bundle_cache_v2') return false;
+    if(k==='siele_daily_bilingual_reading_v3') return false;
+    if(/_vocab_[ab][12]$/.test(k)) return false;
+    if(k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0) return true;
+    if(k==='siele_bundle_v1_vocab'||k==='siele_guest_bundle_v1_vocab') return true;
+    if(k.indexOf('dele_siele_wb_v3_backup_')===0) return true;
+    if(k==='dele_siele_wb_v2') return true;
+    if(k==='siele_daily_bilingual_reading_v2'){
+      try{ return !!localStorage.getItem('siele_daily_bilingual_reading_v3'); }catch(e){ return false; }
+    }
+    return false;
+  }
+  var before = totalKB();
+  var pct = Math.min(100, Math.round(before/10240*100));
+  var removed = [], freed = 0;
+  if(force || pct > 70){
+    var keys = [];
+    try{ for(var i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){}
+    keys.forEach(function(k){
+      if(safeKey(k)){ freed += kbOf(k); try{ localStorage.removeItem(k); removed.push(k); }catch(e){} }
+    });
+    ['dele_siele_wb_v3_bak','dele_siele_wb_v3_guest_bak'].forEach(function(k){
+      try{
+        var raw = localStorage.getItem(k); if(!raw) return;
+        var obj = JSON.parse(raw); if(!obj || typeof obj!=='object') return;
+        if(!('quizSession' in obj) && !('quizQuestionState' in obj)) return;
+        delete obj.quizSession; delete obj.quizQuestionState;
+        var slim = JSON.stringify(obj);
+        localStorage.setItem(k, slim);
+        freed += Math.max(0, Math.round((raw.length-slim.length)*2/1024));
+        removed.push(k+'(slim)');
+      }catch(e){}
+    });
+  }
+  var after = totalKB();
+  var res = {beforeKB:before, afterKB:after, pctBefore:pct,
+             pctAfter:Math.min(100, Math.round(after/10240*100)),
+             freedKB:Math.max(0, before-after), removed:removed};
+  window._wbStorageSlimLast = res;
+  return res;
+};
+(function(){
+  function run(){
+    try{
+      var r = window._wbStorageSlim(false);
+      if(r.freedKB > 0 && typeof toast==='function')
+        toast('已自动瘦身本地存储，释放约 '+r.freedKB+' KB（只清可重拉缓存，学习数据未动）','ok');
+      else if(r.pctAfter > 85 && typeof toast==='function')
+        toast('本地存储已用 '+r.pctAfter+'%，请到后台「存储空间」一键安全瘦身','err');
+    }catch(e){}
+  }
+  if(document.readyState==='complete') setTimeout(run, 3000);
+  else window.addEventListener('load', function(){ setTimeout(run, 3000); });
+})();
+</script>
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.26-20261219012700"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名

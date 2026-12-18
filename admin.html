@@ -2109,7 +2109,7 @@ function openStoragePanel(){
   const rows=rep.items.map(it=>{
     const isCurData=(it.k==='swa_data_v1_'+cur);
     /* v98.92：账号数据（全部 swa_data_*）与主数据键直接不给删除按钮（站长 2026-12-08 定），不靠标签提醒防手滑 */
-    const protectedKey=(it.k==='swa_cloud_session_v1'||it.k.indexOf('swa_data_v1_')===0||it.k==='dele_siele_wb_v3'||it.k==='dele_siele_wb_v3_guest');
+    const protectedKey=(it.k==='swa_cloud_session_v1'||it.k.indexOf('swa_data_v1_')===0||it.k==='dele_siele_wb_v3'||it.k==='dele_siele_wb_v3_guest'||it.k==='siele_daily_bilingual_reading_v3');
     // 键用途说明标签（2026-09-21）：让用户一眼看懂哪些能删
     let tag='';
     if(it.k.indexOf('swa_data_v1_')===0) tag='<span style="font-size:10px;background:#e8f5ee;color:#0f6e56;border-radius:5px;padding:1px 6px;white-space:nowrap">账号数据</span>';
@@ -2118,12 +2118,14 @@ function openStoragePanel(){
     else if(it.k==='dele_siele_wb_v3_guest') tag='<span style="font-size:10px;background:#fde8e8;color:#c0392b;border-radius:5px;padding:1px 6px;white-space:nowrap;font-weight:700">⚠️ 游客主数据·勿删</span>';
     else if(it.k==='dele_siele_wb_v3_guest_bak') tag='<span style="font-size:10px;background:#e6f1fb;color:#185fa5;border-radius:5px;padding:1px 6px;white-space:nowrap">游客自动备份·可删</span>';
     else if(it.k.indexOf('siele_bundle_v1_')===0||it.k.indexOf('siele_guest_bundle_v1_')===0) tag='<span style="font-size:10px;background:#eef2e6;color:#4d6b1f;border-radius:5px;padding:1px 6px;white-space:nowrap">数据包缓存·可删（下次自动重拉）</span>';
-    else if(it.k.indexOf('siele_daily_bilingual_reading')===0) tag='<span style="font-size:10px;background:#f0e8fb;color:#6b46a8;border-radius:5px;padding:1px 6px;white-space:nowrap">外刊缓存</span>';
+    else if(it.k==='swa_refine_bundle_cache_v2') tag='<span style="font-size:10px;background:#f0e8fb;color:#6b46a8;border-radius:5px;padding:1px 6px;white-space:nowrap">外刊缓存·安全瘦身可删（自动重拉）</span>';
+    else if(it.k==='siele_daily_bilingual_reading_v3') tag='<span style="font-size:10px;background:#fde8e8;color:#c0392b;border-radius:5px;padding:1px 6px;white-space:nowrap;font-weight:700">双语阅读档案·勿删</span>';
+    else if(it.k.indexOf('siele_daily_bilingual_reading')===0) tag='<span style="font-size:10px;background:#f0e8fb;color:#6b46a8;border-radius:5px;padding:1px 6px;white-space:nowrap">外刊旧缓存</span>';
     const del=protectedKey
       ?'<span style="font-size:10px;color:#94a3b8;white-space:nowrap">保留中</span>'
       :'<button class="btn sm dgr" onclick="delLSKey(\''+String(it.k).replace(/'/g,"\\'")+'\')">删除</button>';
-    return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0e6d8;font-size:12px">'+
-      '<span style="flex:1;word-break:break-all;font-family:monospace">'+it.k+'</span>'+tag+
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #f0e6d8;font-size:12px">'+
+      '<span style="flex:1 1 170px;min-width:130px;word-break:break-all;font-family:monospace">'+it.k+'</span>'+tag+
       '<span style="min-width:64px;text-align:right;color:'+(it.kb>200?'#d35d3b':'#64748b')+';font-weight:700">'+it.kb+' KB</span>'+del+'</div>';
   }).join('');
   const overlay=document.createElement('div');
@@ -2137,7 +2139,8 @@ function openStoragePanel(){
     '<div style="height:10px;background:#f1e8da;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:'+barColor+';border-radius:5px;transition:width .4s"></i></div>'+
     '<div style="font-size:10.5px;color:'+barColor+';margin-top:4px;font-weight:600">'+levelMsg+'</div></div>'+
     '<div style="font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:8px 10px;margin:10px 0">⚠️ 存储空间不足会导致：登录后无法进入学苑、进度保存失败。建议先「一键清理旧账号数据」（只保留当前账号'+(cur?'「'+cur+'」':'')+'），或逐个删除不需要的大键。</div>'+
-    '<div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pr" onclick="cleanOtherAccountData()">🧹 一键清理旧账号数据</button><button class="btn sm" onclick="rebuildSlimBackups()">🗜 重建备份（瘦身）</button></div>'+
+    '<div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pr" onclick="safeSlimStorage()">✨ 一键安全瘦身</button><button class="btn sm" onclick="cleanOtherAccountData()">🧹 一键清理旧账号数据</button><button class="btn sm" onclick="rebuildSlimBackups()">🗜 重建备份（瘦身）</button></div>'+
+    '<div style="font-size:11px;color:#94a3b8;margin:2px 0 8px;line-height:1.6">口径：本面板只算 localStorage；页面缓存与 IndexedDB（数据包/外刊缓存已迁入）不在此列，清页面缓存不会改变这里的数字。安全瘦身只删可重新拉取的缓存并瘦身备份副本，不动账号数据、主数据、游客主数据、登录状态与双语阅读档案。</div>'+
     '<div style="overflow-y:auto;border:1px solid #f0e2c8;border-radius:10px;padding:4px 12px">'+rows+'</div></div>';
   document.body.appendChild(overlay);
 }
@@ -2175,8 +2178,62 @@ function rebuildSlimBackups(){
   toast(done?('已重建 '+done+' 份备份（瘦身），约释放 '+savedKB+' KB'):'备份已是瘦身版，无需重建', done?'ok':'info');
   if(done)openStoragePanel();
 }
+
+/* v102.26 一键安全瘦身：先预览可释放 KB，确认后只删可重拉缓存 +
+   备份副本瘦身；账号/主数据/游客主数据/登录态/阅读档案/词汇种子不动 */
+function safeSlimPlan(){
+  const rep=storageReport();
+  const del=[],slim=[];
+  let freedKB=0;
+  rep.items.forEach(function(it){
+    const k=it.k;
+    if(k.indexOf('swa_data_v1_')===0)return;
+    if(k==='dele_siele_wb_v3'||k==='dele_siele_wb_v3_guest')return;
+    if(k==='swa_cloud_session_v1')return;
+    if(k==='siele_daily_bilingual_reading_v3')return;
+    if(/_vocab_[ab][12]$/.test(k))return;
+    let hit=false;
+    if(k==='swa_refine_bundle_cache_v2')hit=true;
+    else if(k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0)hit=true;
+    else if(k.indexOf('dele_siele_wb_v3_backup_')===0)hit=true;
+    else if(k==='dele_siele_wb_v2')hit=true;
+    else if(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3'))hit=true;
+    if(hit){del.push(it);freedKB+=it.kb;}
+  });
+  ['dele_siele_wb_v3_bak','dele_siele_wb_v3_guest_bak'].forEach(function(k){
+    try{
+      const raw=localStorage.getItem(k);if(!raw)return;
+      const obj=JSON.parse(raw);if(!obj||typeof obj!=='object')return;
+      if(!('quizSession' in obj)&&!('quizQuestionState' in obj))return;
+      delete obj.quizSession;delete obj.quizQuestionState;
+      const kb=Math.max(0,Math.round((raw.length-JSON.stringify(obj).length)*2/1024));
+      if(kb>0){slim.push({k:k,kb:kb});freedKB+=kb;}
+    }catch(e){}
+  });
+  return {del:del,slim:slim,freedKB:freedKB,total:rep.total};
+}
+function safeSlimStorage(){
+  const plan=safeSlimPlan();
+  if(!plan.del.length&&!plan.slim.length){toast('没有可安全瘦身的缓存，当前已是瘦身状态','info');return;}
+  const lines=plan.del.map(function(it){return '· '+it.k+'（'+it.kb+' KB）';})
+    .concat(plan.slim.map(function(it){return '· '+it.k+' 备份瘦身（约 '+it.kb+' KB）';}));
+  if(!confirm('一键安全瘦身将释放约 '+plan.freedKB+' KB：\n\n'+lines.join('\n')+
+    '\n\n只删可重新拉取的缓存，账号数据、主数据、游客主数据、登录状态与双语阅读档案不动。继续吗？'))return;
+  plan.del.forEach(function(it){try{localStorage.removeItem(it.k);}catch(e){}});
+  rebuildSlimBackups();
+  const after=storageReport().total;
+  toast('安全瘦身完成，约释放 '+Math.max(0,plan.total-after)+' KB（'+plan.total+' → '+after+' KB）','ok');
+  openStoragePanel();
+}
 function cleanOtherAccountData(){
   const cur=CUR||(cloudSession()&&cloudSession().username)||'';
+  const others=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.indexOf('swa_data_v1_')===0&&k.slice('swa_data_v1_'.length)!==cur)others.push(k.slice('swa_data_v1_'.length));
+  }
+  if(!others.length){toast('没有需要清理的旧账号数据','info');return;}
+  if(!confirm('将删除 '+others.length+' 个旧账号的本地数据（'+others.join('、')+'），当前账号「'+cur+'」不动。此操作不可恢复，继续吗？'))return;
   let n=0; const removed=[];
   for(let i=localStorage.length-1;i>=0;i--){
     const k=localStorage.key(i);
@@ -2202,6 +2259,14 @@ function postLoginLocalPrepare(result){
 }
 // 存储水位检查：>=85% 红色警告，70-85% 黄色提醒
 function checkStorageWaterLevel(){
+  try{
+    const pre=storageReport();
+    if(Math.round(pre.total/10240*100)>70){
+      const plan=safeSlimPlan();
+      plan.del.forEach(function(it){try{localStorage.removeItem(it.k);}catch(e){}});
+      if(plan.slim.length)rebuildSlimBackups();
+    }
+  }catch(e){}
   const rep=storageReport();
   const pct=Math.min(100,Math.round(rep.total/10240*100));
   if(pct>=85){

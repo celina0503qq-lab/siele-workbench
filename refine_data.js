@@ -1,4 +1,4 @@
-/* refine_data.js — 云端版（v101.14 外刊音频 manifest v5 接入：缓存键升 v2 强制重拉清单与单期包；原 v99.9，替代仓内索引直载版；旧索引改名 refine_data.legacy.js 仅作过渡回落）
+/* refine_data.js — 云端版（v102.26 缓存迁 IndexedDB，旧 LS 键迁移后删除；v101.14 外刊音频 manifest v5 接入：缓存键升 v2 强制重拉清单与单期包；原 v99.9，替代仓内索引直载版；旧索引改名 refine_data.legacy.js 仅作过渡回落）
  * 期目索引与单期数据改走 content_bundles 云包：
  *   refine_index（期目）/ refine_YYYY_MM_DD（单期）/ refine_tts_manifest（音频清单）
  * 登录 getDataBundle、游客 getGuestBundle，均带 knownUpdatedAt：
@@ -13,8 +13,92 @@
   'use strict';
   var LS='swa_refine_bundle_cache_v2';
   window.__REFINE_CLOUD_FALLBACK = true;
-  function cache(){ try{return JSON.parse(localStorage.getItem(LS)||'{}');}catch(e){return {};} }
-  function saveCache(c){ try{localStorage.setItem(LS,JSON.stringify(c));}catch(e){} }
+  /* v102.26: bundle cache lives in IndexedDB (siele-refine-cache/bundles),
+     not localStorage -- the LS copy alone was ~1.1MB of the ~10MB quota.
+     Legacy LS entries are read once into memory, merged into IDB (newer
+     updatedAt wins per key), then the LS key is removed. IDB unavailable:
+     fall back to a pruned LS copy (index + manifest + latest 2 issues). */
+  var mem={};
+  try{ var _legacy=JSON.parse(localStorage.getItem(LS)||'{}');
+       if(_legacy&&typeof _legacy==='object') mem=_legacy; }catch(e){}
+  var _db=null,_dbFailed=false,_migrated=false;
+  function openDb(){
+    return new Promise(function(resolve){
+      if(_db){resolve(_db);return;}
+      if(_dbFailed||!window.indexedDB){_dbFailed=true;resolve(null);return;}
+      var req=null;
+      try{req=indexedDB.open('siele-refine-cache',1);}catch(e){_dbFailed=true;resolve(null);return;}
+      req.onupgradeneeded=function(){try{req.result.createObjectStore('bundles',{keyPath:'k'});}catch(e){}};
+      req.onsuccess=function(){_db=req.result;resolve(_db);};
+      req.onerror=function(){_dbFailed=true;resolve(null);};
+      req.onblocked=function(){_dbFailed=true;resolve(null);};
+    });
+  }
+  function idbPut(k,ent){
+    return openDb().then(function(d){
+      if(!d)return false;
+      return new Promise(function(resolve){
+        try{
+          var tx=d.transaction('bundles','readwrite').objectStore('bundles')
+                 .put({k:k,data:ent.data,updatedAt:ent.updatedAt||''});
+          tx.onsuccess=function(){resolve(true);};
+          tx.onerror=function(){resolve(false);};
+        }catch(e){resolve(false);}
+      });
+    });
+  }
+  function pruneLsFallback(){
+    try{
+      var keep={},issues=[];
+      Object.keys(mem).forEach(function(k){
+        if(k==='refine_index'||k==='refine_tts_manifest')keep[k]=mem[k];
+        else if(/^refine_\d{4}_\d{2}_\d{2}$/.test(k))issues.push(k);
+      });
+      issues.sort().reverse().slice(0,2).forEach(function(k){keep[k]=mem[k];});
+      localStorage.setItem(LS,JSON.stringify(keep));
+    }catch(e){}
+  }
+  function saveEntry(k,ent){
+    mem[k]=ent;
+    idbPut(k,ent).then(function(ok){
+      if(ok){ try{localStorage.removeItem(LS);}catch(e){} }
+      else pruneLsFallback();
+    });
+  }
+  var idbReady=openDb().then(function(d){
+    if(!d){pruneLsFallback();return false;}
+    return new Promise(function(resolve){
+      var out={};
+      try{
+        var cur=d.transaction('bundles','readonly').objectStore('bundles').openCursor();
+        cur.onsuccess=function(){
+          var c=cur.result;
+          if(c){out[c.key]={data:c.value.data,updatedAt:c.value.updatedAt||''};c.continue();}
+          else{
+            Object.keys(out).forEach(function(k){
+              var cur2=mem[k];
+              if(!cur2||String(out[k].updatedAt||'')>=String(cur2.updatedAt||''))mem[k]=out[k];
+            });
+            var puts=Object.keys(mem).map(function(k){return idbPut(k,mem[k]);});
+            Promise.all(puts).then(function(oks){
+              if(oks.every(Boolean)){
+                _migrated=true;
+                try{localStorage.removeItem(LS);}catch(e){}
+              }
+              resolve(_migrated);
+            });
+          }
+        };
+        cur.onerror=function(){resolve(false);};
+      }catch(e){resolve(false);}
+    });
+  }).catch(function(){return false;});
+  window.__REFINE_CACHE_STORE__={
+    ready:idbReady,
+    migrated:function(){return _migrated;},
+    keys:function(){return Object.keys(mem);}
+  };
+  function cache(){return mem;}
   function hasSession(){ try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return !!(s&&s.sessionToken);}catch(e){return false;} }
   /* 游客 anon：优先 GuestMode.anon()（ensureRec 生成并落 siele_guest_v1，
      同一设备稳定）；guest-mode 未就绪时直读同一记录（与 aiAnon 同口径）。
@@ -31,8 +115,7 @@
     return window._deleCloudCall(action,params).then(function(r){
       if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'&&cur) return JSON.parse(cur.data);
       if(r&&r.ok&&typeof r.data==='string'){
-        /* 索引/清单并发拉包：落缓存前重读合并，防后到者用旧快照覆盖先到者的键 */
-        var merged=cache(); merged[key]={data:r.data,updatedAt:r.updatedAt}; saveCache(merged);
+        saveEntry(key,{data:r.data,updatedAt:r.updatedAt});
         return JSON.parse(r.data);
       }
       var err=new Error((r&&r.code)||'BUNDLE_FETCH_FAILED'); err.code=r&&r.code; throw err;
@@ -73,7 +156,18 @@
       }
     });
   }
-  window.__REFINE_INDEX_READY__ = (__idxCached ? Promise.resolve(window.REFINE_PACKS) : fetchBundle('refine_index').then(function(p){
+  window.__REFINE_INDEX_READY__ = (__idxCached ? Promise.resolve(window.REFINE_PACKS) : idbReady.then(function(){
+    var c2=cachedBundle('refine_index');
+    if(c2&&c2.data){
+      window.REFINE_PACKS={};
+      (c2.data.issues||[]).forEach(function(it){window.REFINE_PACKS[it.date]=it;});
+      refreshBundleBg('refine_index',function(){});
+      rerenderRefineIfShowing();
+      return window.REFINE_PACKS;
+    }
+    return fetchBundle('refine_index');
+  }).then(function(p){
+    if(window.REFINE_PACKS&&Object.keys(window.REFINE_PACKS).length&&p===window.REFINE_PACKS)return p;
     window.REFINE_PACKS={};
     (p.issues||[]).forEach(function(it){ window.REFINE_PACKS[it.date]=it; });
     rerenderRefineIfShowing();
@@ -108,11 +202,21 @@
       });
       return Promise.resolve(__payload);
     }
-    window.__REFINE_INFLIGHT[dateKey]=fetchBundle(key).then(function(p){
+    window.__REFINE_INFLIGHT[dateKey]=idbReady.then(function(){
+      var c3=cachedBundle(key);
+      if(c3&&c3.data){
+        var pl={WORDS:c3.data.WORDS||[],ARTICLES:c3.data.ARTICLES||{},orderVer:(c3.data.orderVer!=null?c3.data.orderVer:null)};
+        window.__REFINE_CACHE[dateKey]=pl;
+        delete window.__REFINE_INFLIGHT[dateKey];
+        refreshBundleBg(key,function(){});
+        return pl;
+      }
+      return fetchBundle(key).then(function(p){
       var payload={WORDS:p.WORDS||[],ARTICLES:p.ARTICLES||{},orderVer:(p.orderVer!=null?p.orderVer:null)};
       window.__REFINE_CACHE[dateKey]=payload;
       delete window.__REFINE_INFLIGHT[dateKey];
       return payload;
+      });
     }).catch(function(e){
       delete window.__REFINE_INFLIGHT[dateKey];
       if(window.__REFINE_CLOUD_FALLBACK&&typeof document!=='undefined'&&e.code!=='GUEST_LIMIT_REACHED'&&e.code!=='REFINE_NOT_ENABLED'){
@@ -129,8 +233,16 @@
   };
   /* 音频清单云包：替代 audio/manifest.js 直载（index 已撤该 script 标签）；全条目 'c'（云端签名播放）。
      过渡回落开关开时云端失败回落旧清单文件，观察窗满随开关一并删。 */
-  window.__TTS_MANIFEST_READY__ = fetchBundle('refine_tts_manifest').then(function(p){
+  window.__TTS_MANIFEST_READY__ = idbReady.then(function(){
+    var cm=cachedBundle('refine_tts_manifest');
+    if(cm&&cm.data&&cm.data.manifest){
+      window.__TTS_MANIFEST=cm.data.manifest;
+      refreshBundleBg('refine_tts_manifest',function(p){if(p&&p.manifest)window.__TTS_MANIFEST=p.manifest;});
+      return cm.data.manifest;
+    }
+    return fetchBundle('refine_tts_manifest').then(function(p){
     window.__TTS_MANIFEST=p.manifest; return p.manifest;
+    });
   }).catch(function(){
     if(window.__REFINE_CLOUD_FALLBACK&&typeof document!=='undefined'){
       return new Promise(function(res){
