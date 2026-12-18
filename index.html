@@ -5454,7 +5454,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.05-20261218211052';
+window.swVer = 'v102.06-20261218212258';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33920,7 +33920,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.05-20261218211052"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.06-20261218212258"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -44183,13 +44183,85 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     ];
     skills.forEach(function (sk) { if (sk.value !== null) sk.value = Math.max(0, Math.min(100, sk.value)); });
     var range = days[0].dateLabel + ' – ' + days[6].dateLabel;
+    /* A 单页加量：带时间戳的本周聚合（只出数字，无题干答案；无源记录显 —） */
+    var weekStartStr = dayStr(addDays(today, -6));
+    var qh = st.quizHistory || {}, qhKeys = Object.keys(qh);
+    var quizWeekDone = null, quizWeekAcc = null;
+    if (qhKeys.length) {
+      var doneW = 0, corrW = 0;
+      qhKeys.forEach(function (k) {
+        var h = qh[k] || {};
+        if (h.ts >= weekStart) { doneW++; if (h.correct) corrW++; }
+      });
+      quizWeekDone = doneW;
+      quizWeekAcc = doneW ? Math.round(corrW / doneW * 100) : null;
+    }
+    var writingWeekCount = null, writingWeekAvg = null, writingWeekScores = [];
+    var writingTotal = 0;
+    Object.keys(st.writingScores || {}).forEach(function (k) {
+      ((st.writingScores[k] || {}).history || []).forEach(function (h) {
+        writingTotal++;
+        if (h && h.ts >= weekStart && typeof h.score === 'number') writingWeekScores.push(h.score);
+      });
+    });
+    if (writingTotal) {
+      writingWeekCount = writingWeekScores.length;
+      writingWeekAvg = avg(writingWeekScores);
+    }
+    /* 跟读只存每句最高分那次的日期，口径为本周新高句数 */
+    var shadowWeekCount = null, shadowWeekAvg = null, shadowWeekScores = [], shadowTotal = 0;
+    [st.shadowScores || {}, st.refineShadowScores || {}].forEach(function (pool) {
+      Object.keys(pool).forEach(function (k) {
+        var r = pool[k] || {};
+        shadowTotal++;
+        if (typeof r.score === 'number' && r.date && r.date >= weekStartStr)
+          shadowWeekScores.push(Math.round(r.score));
+      });
+    });
+    if (shadowTotal) {
+      shadowWeekCount = shadowWeekScores.length;
+      shadowWeekAvg = avg(shadowWeekScores);
+    }
+    var errorsClearedWeek = null, errorsNewWeek = null;
+    if ((st.errors || []).length) {
+      errorsClearedWeek = 0; errorsNewWeek = 0;
+      (st.errors || []).forEach(function (e) {
+        if (!e) return;
+        if (e.reviewed && e.reviewedAt && e.reviewedAt >= weekStartStr) errorsClearedWeek++;
+        if (e.ts >= weekStart) errorsNewWeek++;
+      });
+    }
+    var examDaysLeft = null;
+    if (st.examDate)
+      examDaysLeft = Math.ceil((new Date(st.examDate) - new Date(dayStr(today))) / 86400000);
+    var goal = '';
+    try { goal = localStorage.getItem(GOAL_KEY) || ''; } catch (e) {}
+    if (!goal) goal = '打卡 5 天 · 清掉一部分错题 · 口语练 3 次。';
+    var oralBest = oralScores.length ? Math.max.apply(null, oralScores) : null;
+    var highlights = [];
+    if (cur.streak > 0) highlights.push(['flame', '连续学习 ' + cur.streak + ' 天', '打卡环 ' + checkDays + '/7']);
+    if (oralBest !== null) highlights.push(['mic', '口语最高 ' + oralBest + ' 分', '本周练习 ' + oralCount + ' 次']);
+    if (newMastered !== null && newMastered > 0) highlights.push(['book', '新掌握 ' + newMastered + ' 个单词', '累计掌握 ' + cur.mastered + ' 个']);
+    else if (cur.mastered > 0) highlights.push(['book', '累计掌握 ' + cur.mastered + ' 个单词', '已学 ' + cur.learned + ' 个']);
+    if (quizAvg !== null) highlights.push(['star', '测验平均 ' + quizAvg + ' 分', quizWeek.length ? '本周 ' + quizWeek.length + ' 次测验' : '累计口径']);
+    if (!highlights.length) highlights.push(['star', '数据采集中', '学起来之后，高光会自动出现在这里']);
+    var username = '';
+    var session = sess();
+    if (session && session.username) username = String(session.username);
     return { days: days, weekMinutes: weekMinutes, prevMinutes: prevMinutes,
              knownDays: known.length, checkDays: checkDays, streak: cur.streak,
              newMastered: newMastered, mastered: cur.mastered, learned: cur.learned,
              quizAvg: quizAvg, quizWeekCount: quizWeek.length, oralCount: oralCount,
-             oralBest: oralScores.length ? Math.max.apply(null, oralScores) : null,
+             oralBest: oralBest,
              errors: cur.errors, skills: skills, range: range,
-             collecting: known.length < 7 };
+             collecting: known.length < 7,
+             quizWeekDone: quizWeekDone, quizWeekAcc: quizWeekAcc,
+             writingWeekCount: writingWeekCount, writingWeekAvg: writingWeekAvg,
+             shadowWeekCount: shadowWeekCount, shadowWeekAvg: shadowWeekAvg,
+             errorsClearedWeek: errorsClearedWeek, errorsNewWeek: errorsNewWeek,
+             targetLevel: st.targetLevel || '', examDaysLeft: examDaysLeft,
+             examType: String(st.examType || 'siele').toUpperCase(),
+             highlights: highlights.slice(0, 3), goal: goal, username: username };
   }
 
   function ensureStyle() {
@@ -44278,13 +44350,8 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     return '<p class="wrverdict">' + line + '</p><p class="wrnote">' + note + '</p>';
   }
   function highlightsHtml(d) {
-    var items = [];
-    if (d.streak > 0) items.push(['flame', '连续学习 ' + d.streak + ' 天', '打卡环 ' + d.checkDays + '/7']);
-    if (d.oralBest !== null) items.push(['mic', '口语最高 ' + d.oralBest + ' 分', '本周练习 ' + d.oralCount + ' 次']);
-    if (d.newMastered !== null && d.newMastered > 0) items.push(['book', '新掌握 ' + d.newMastered + ' 个单词', '累计掌握 ' + d.mastered + ' 个']);
-    else if (d.mastered > 0) items.push(['book', '累计掌握 ' + d.mastered + ' 个单词', '已学 ' + d.learned + ' 个']);
-    if (d.quizAvg !== null) items.push(['star', '测验平均 ' + d.quizAvg + ' 分', d.quizWeekCount ? '本周 ' + d.quizWeekCount + ' 次测验' : '累计口径']);
-    if (!items.length) items.push(['star', '数据采集中', '学起来之后，高光会自动出现在这里']);
+    var items = (d.highlights && d.highlights.length) ? d.highlights
+      : [['star', '数据采集中', '学起来之后，高光会自动出现在这里']];
     return items.slice(0, 3).map(function (it) {
       return '<div class="wrhl">' + emo(it[0], 38) + '<div><b>' + esc(it[1]) + '</b><br><span class="wrnote">' + esc(it[2]) + '</span></div></div>';
     }).join('');
@@ -44393,7 +44460,9 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     document.body.style.overflow = prevOverflow;
   }
 
-  /* ---- 海报 canvas（PNG/PDF 共用，带水印） ---- */
+  /* ---- 海报 canvas（PNG/PDF 共用，带水印；v102.06 A 单页加量：
+         hero+目标倒计时+打卡圆环+8 KPI 两行+逐日柱+能力条+高光/下周目标，
+         仍一页，内容补全不编数，无数据显「—」，本周/累计逐项标注） ---- */
   function posterCanvas() {
     var d = lastData || buildData();
     var W = 1080, H = 1440;
@@ -44401,87 +44470,192 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     cv.width = W; cv.height = H;
     var x = cv.getContext('2d');
     var bg = x.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#FBF6F1'); bg.addColorStop(0.52, '#FAF4F6'); bg.addColorStop(1, '#F6F3FA');
+    bg.addColorStop(0, '#FDF8F2'); bg.addColorStop(0.45, '#FBF2F0'); bg.addColorStop(1, '#F5F1FA');
     x.fillStyle = bg; x.fillRect(0, 0, W, H);
     function glow(cx, cy, r, color) {
       var g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
       g.addColorStop(0, color); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.fillRect(0, 0, W, H);
     }
-    glow(90, 0, 560, 'rgba(220,180,140,.20)');
-    glow(1000, 40, 620, 'rgba(205,150,170,.18)');
-    glow(600, 1440, 700, 'rgba(150,130,190,.16)');
-    x.fillStyle = '#3d2f2a';
-    x.font = '800 64px sans-serif';
-    x.fillText('上一周周报', 72, 130);
-    x.font = '400 32px sans-serif'; x.fillStyle = '#8a7468';
-    x.fillText('Informe semanal · ' + d.range, 72, 186);
-    x.fillStyle = '#3d2f2a'; x.font = '700 40px sans-serif';
-    var verdict = '打卡 ' + d.checkDays + ' 天' +
-      (d.weekMinutes !== null ? ' · 学了 ' + d.weekMinutes + ' 分钟' : ' · 逐日数据采集中') +
-      ' · 连续 ' + d.streak + ' 天';
-    x.fillText(verdict, 72, 272);
-    /* 逐日柱 */
-    x.font = '700 34px sans-serif'; x.fillStyle = '#6B5648';
-    x.fillText('每天学了多久（分钟）', 72, 372);
-    var maxMin = Math.max.apply(null, d.days.map(function (v) { return v.minutes || 0; }).concat([30]));
-    var bw = 104, gap = 28, baseY = 700;
-    d.days.forEach(function (v, i) {
-      var bx = 72 + i * (bw + gap);
-      var h = v.minutes === null ? 24 : Math.max(20, Math.round(v.minutes / maxMin * 240));
-      var grad = x.createLinearGradient(0, baseY - h, 0, baseY);
-      grad.addColorStop(0, '#AA8FB4'); grad.addColorStop(1, '#B98A76');
-      x.fillStyle = v.minutes ? grad : 'rgba(201,179,171,.4)';
+    glow(1010, 0, 560, 'rgba(232,190,190,.35)');
+    glow(40, 1440, 520, 'rgba(205,195,235,.35)');
+    function rr(a, b, w, h, r) {
       x.beginPath();
-      if (x.roundRect) x.roundRect(bx, baseY - h, bw, h, 14); else x.rect(bx, baseY - h, bw, h);
-      x.fill();
-      x.fillStyle = '#7C4A56'; x.font = '700 30px sans-serif'; x.textAlign = 'center';
-      x.fillText(v.minutes === null ? '采集中' : String(v.minutes), bx + bw / 2, baseY - h - 16);
-      x.fillStyle = '#96806f'; x.font = '400 28px sans-serif';
-      x.fillText(v.label, bx + bw / 2, baseY + 44);
+      if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h);
+    }
+    function card(a, b, w, h) {
+      x.save();
+      x.shadowColor = 'rgba(150,110,140,.12)'; x.shadowBlur = 24; x.shadowOffsetY = 8;
+      x.fillStyle = 'rgba(255,255,255,.74)'; rr(a, b, w, h, 28); x.fill();
+      x.restore();
+      x.strokeStyle = 'rgba(255,255,255,.92)'; x.lineWidth = 1.5; rr(a, b, w, h, 28); x.stroke();
+    }
+    function track(a, b, w, pct) {
+      x.fillStyle = '#EFE3DC'; rr(a, b, w, 13, 7); x.fill();
+      if (pct > 0) {
+        var g = x.createLinearGradient(a, 0, a + w, 0);
+        g.addColorStop(0, '#C08A76'); g.addColorStop(0.55, '#B57F9D'); g.addColorStop(1, '#9A86BD');
+        x.fillStyle = g; rr(a, b, Math.max(13, w * Math.min(100, pct) / 100), 13, 7); x.fill();
+      }
+    }
+    function fit(text, maxW) {
+      var t = String(text == null ? '' : text);
+      if (x.measureText(t).width <= maxW) return t;
+      while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      return t + '…';
+    }
+    var INK = '#3D2F2A', MUT = '#96786C', ROSE = '#A85D78', DASH = '#B7A49B';
+    x.textAlign = 'left';
+    x.fillStyle = '#A5838F'; x.font = '700 19px sans-serif';
+    x.fillText('Á N I M O · I N F O R M E   S E M A N A L', 64, 70);
+    x.fillStyle = INK; x.font = '800 60px sans-serif';
+    x.fillText('上一周周报', 64, 140);
+    x.fillStyle = MUT; x.font = '400 22px sans-serif';
+    x.fillText(fit(d.range + (d.username ? ' · ' + d.username : '') + ' · Ánimo 西班牙语学苑', 952), 64, 182);
+    /* hero：左结论卡（含目标等级+考试倒计时）+ 右打卡圆环 */
+    card(64, 206, 596, 214);
+    x.fillStyle = INK; x.font = '800 32px sans-serif';
+    x.fillText('这一周打卡 ', 96, 272);
+    var w1 = x.measureText('这一周打卡 ').width;
+    x.fillStyle = ROSE; x.fillText(d.checkDays + ' 天', 96 + w1, 272);
+    x.fillStyle = INK;
+    x.fillText(d.weekMinutes !== null ? '学了 ' : '逐日分钟', 96, 320);
+    var w2 = x.measureText(d.weekMinutes !== null ? '学了 ' : '逐日分钟').width;
+    x.fillStyle = ROSE;
+    x.fillText(d.weekMinutes !== null ? d.weekMinutes + ' 分钟' : '数据采集中', 96 + w2, 320);
+    x.fillStyle = MUT; x.font = '400 20px sans-serif';
+    var note = '连续学习 ' + d.streak + ' 天';
+    if (d.weekMinutes !== null && d.prevMinutes) {
+      var pctW = Math.round((d.weekMinutes - d.prevMinutes) / d.prevMinutes * 100);
+      note += pctW > 0 ? ' · 比上一周多 ' + pctW + '%' : pctW < 0 ? ' · 比上一周少 ' + (-pctW) + '%' : ' · 与上一周持平';
+    } else if (d.collecting) note += ' · 已采集 ' + d.knownDays + ' 天逐日数据';
+    x.fillText(fit(note, 532), 96, 362);
+    var goalLine = '目标等级 ' + (d.targetLevel || '—');
+    if (d.examDaysLeft !== null && d.examDaysLeft !== undefined)
+      goalLine += d.examDaysLeft > 0 ? ' · 距 ' + d.examType + ' 考试还有 ' + d.examDaysLeft + ' 天'
+        : d.examDaysLeft === 0 ? ' · 今天就是 ' + d.examType + ' 考试日'
+        : ' · 考试日期已过，可在设置里更新';
+    else goalLine += ' · 考试日期未设置';
+    x.fillStyle = '#7C4A56'; x.font = '700 20px sans-serif';
+    x.fillText(fit(goalLine, 532), 96, 398);
+    card(684, 206, 332, 214);
+    var cx = 850, cy = 300, R = 74;
+    x.lineWidth = 19; x.strokeStyle = '#EFE3DC';
+    x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+    if (d.checkDays > 0) {
+      x.strokeStyle = '#C08A76'; x.lineCap = 'round';
+      x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.checkDays / 7); x.stroke();
+      x.lineCap = 'butt';
+    }
+    x.textAlign = 'center';
+    x.fillStyle = INK; x.font = '800 42px sans-serif';
+    x.fillText(d.checkDays + '/7', cx, cy + 6);
+    x.fillStyle = MUT; x.font = '400 18px sans-serif';
+    x.fillText('本周打卡', cx, cy + 38);
+    x.textAlign = 'left';
+    /* 8 KPI 两行：上行原四项带小字口径，下行本周做题/写作/跟读/清错题 */
+    function num(v) { return v === null || v === undefined ? '—' : String(v); }
+    var kpis = [
+      [num(d.newMastered), '新掌握单词', d.newMastered === null ? '数据采集中' : '累计掌握 ' + d.mastered],
+      [num(d.quizAvg), '测验平均分', d.quizWeekCount ? '本周 ' + d.quizWeekCount + ' 次' : '累计口径'],
+      [String(d.oralCount), '口语练习（次）', d.oralBest !== null ? '本周 · 最高 ' + d.oralBest + ' 分' : '本周'],
+      [String(d.errors), '错题待复盘', '累计未清 · 建议本周清'],
+      [num(d.quizWeekDone), '本周做题（道）', d.quizWeekAcc !== null ? '正确率 ' + d.quizWeekAcc + '%' : '正确率 —'],
+      [num(d.writingWeekCount), '本周写作（篇）', d.writingWeekAvg !== null ? '均分 ' + d.writingWeekAvg : '均分 —'],
+      [num(d.shadowWeekCount), '跟读新高（句）', d.shadowWeekAvg !== null ? '本周 · 均分 ' + d.shadowWeekAvg : '本周'],
+      [num(d.errorsClearedWeek), '本周清掉错题', d.errorsNewWeek !== null ? '本周新增 ' + d.errorsNewWeek : '本周新增 —']
+    ];
+    kpis.forEach(function (k, i) {
+      var a = 64 + (i % 4) * (224 + 18);
+      var b = i < 4 ? 436 : 574;
+      card(a, b, 224, 124);
+      x.textAlign = 'center';
+      x.fillStyle = k[0] === '—' ? DASH : ROSE; x.font = '800 42px sans-serif';
+      x.fillText(k[0], a + 112, b + 52);
+      x.fillStyle = MUT; x.font = '400 20px sans-serif';
+      x.fillText(k[1], a + 112, b + 86);
+      x.fillStyle = '#A58A7D'; x.font = '400 17px sans-serif';
+      x.fillText(fit(k[2], 204), a + 112, b + 112);
       x.textAlign = 'left';
     });
-    /* 能力条 */
-    x.font = '700 34px sans-serif'; x.fillStyle = '#6B5648';
-    x.fillText('能力分布（满分 100）', 72, 840);
-    d.skills.forEach(function (sk, i) {
-      var y = 892 + i * 62;
-      x.font = '400 32px sans-serif'; x.fillStyle = '#3d2f2a';
-      x.fillText(sk.name, 72, y);
-      x.fillStyle = 'rgba(231,220,212,.8)';
-      x.beginPath();
-      if (x.roundRect) x.roundRect(190, y - 26, 720, 22, 11); else x.rect(190, y - 26, 720, 22);
-      x.fill();
-      if (sk.value !== null) {
-        var g2 = x.createLinearGradient(190, 0, 910, 0);
-        g2.addColorStop(0, '#B98A76'); g2.addColorStop(1, '#AA8FB4');
-        x.fillStyle = g2;
-        x.beginPath();
-        if (x.roundRect) x.roundRect(190, y - 26, Math.max(22, 720 * sk.value / 100), 22, 11);
-        else x.rect(190, y - 26, 720 * sk.value / 100, 22);
-        x.fill();
-      }
-      x.fillStyle = '#3d2f2a'; x.font = '700 32px sans-serif';
-      x.fillText(sk.value === null ? '—' : String(sk.value), 940, y);
+    /* 逐日柱（略压缩） */
+    card(64, 714, 952, 226);
+    x.fillStyle = '#6B5648'; x.font = '700 24px sans-serif';
+    x.fillText('每天学了多久 · 分钟', 96, 758);
+    var maxMin = Math.max.apply(null, d.days.map(function (v) { return v.minutes || 0; }).concat([30]));
+    var bw = 96, gap = 30, baseY = 884;
+    d.days.forEach(function (v, i) {
+      var bx = 96 + i * (bw + gap);
+      var h = v.minutes === null ? 20 : Math.max(18, Math.round(v.minutes / maxMin * 84));
+      if (v.minutes) {
+        var grad = x.createLinearGradient(0, baseY - h, 0, baseY);
+        grad.addColorStop(0, '#9A86BD'); grad.addColorStop(1, '#C08A76');
+        x.fillStyle = grad;
+      } else x.fillStyle = 'rgba(201,179,171,.38)';
+      rr(bx, baseY - h, bw, h, 12); x.fill();
+      x.textAlign = 'center';
+      x.fillStyle = v.minutes === null ? DASH : '#7C4A56'; x.font = '700 20px sans-serif';
+      x.fillText(v.minutes === null ? '采集中' : String(v.minutes), bx + bw / 2, baseY - h - 10);
+      x.fillStyle = MUT; x.font = '400 19px sans-serif';
+      x.fillText(v.label + (v.checkIn ? ' ✓' : ''), bx + bw / 2, baseY + 34);
+      x.textAlign = 'left';
     });
-    /* KPI 行 */
-    x.font = '700 36px sans-serif'; x.fillStyle = '#8A5A7A';
-    x.fillText('新掌握 ' + (d.newMastered === null ? '—' : d.newMastered) +
-      ' · 测验平均 ' + (d.quizAvg === null ? '—' : d.quizAvg) +
-      ' · 口语 ' + d.oralCount + ' 次 · 错题 ' + d.errors, 72, 1300);
-    /* 水印：斜纹 + 页脚品牌 */
+    /* 能力条（略压缩，累计口径标注） */
+    card(64, 956, 952, 216);
+    x.fillStyle = '#6B5648'; x.font = '700 24px sans-serif';
+    x.fillText('能力分布 · 满分 100（累计口径）', 96, 996);
+    d.skills.forEach(function (sk, i) {
+      var y = 1030 + i * 26;
+      x.fillStyle = INK; x.font = '400 21px sans-serif';
+      x.fillText(sk.name, 96, y);
+      track(186, y - 14, 704, sk.value === null ? 0 : sk.value);
+      x.fillStyle = sk.value === null ? DASH : INK; x.font = '700 21px sans-serif';
+      x.fillText(sk.value === null ? '—' : String(sk.value), 922, y);
+    });
+    /* 本周高光 + 下周小目标（站内周报页同源，导出不再丢） */
+    card(64, 1188, 952, 150);
+    x.fillStyle = '#6B5648'; x.font = '700 23px sans-serif';
+    x.fillText('本周高光', 96, 1226);
+    x.fillText('下周小目标', 692, 1226);
+    x.strokeStyle = 'rgba(201,179,171,.45)'; x.lineWidth = 1.5;
+    x.beginPath(); x.moveTo(668, 1212); x.lineTo(668, 1316); x.stroke();
+    x.font = '400 20px sans-serif';
+    (d.highlights || []).slice(0, 3).forEach(function (it, i) {
+      var y = 1258 + i * 28;
+      x.fillStyle = ROSE; x.fillText('✦', 96, y);
+      x.fillStyle = INK;
+      x.fillText(fit(it[1] + (it[2] ? ' · ' + it[2] : ''), 516), 128, y);
+    });
+    if (!(d.highlights || []).length) {
+      x.fillStyle = MUT; x.fillText('数据采集中，学起来后高光会出现在这里', 96, 1258);
+    }
+    x.fillStyle = INK;
+    var goalText = String(d.goal || '');
+    var lines = [], rest = goalText;
+    while (rest && lines.length < 2) {
+      var take = rest.length;
+      while (take > 1 && x.measureText(rest.slice(0, take)).width > 292) take--;
+      lines.push(rest.slice(0, take));
+      rest = rest.slice(take);
+    }
+    if (rest && lines.length) lines[lines.length - 1] = fit(lines[lines.length - 1] + rest, 292);
+    lines.forEach(function (ln, i) { x.fillText(ln, 692, 1258 + i * 28); });
+    /* 水印 + 页脚 */
     x.save();
     x.translate(W / 2, H / 2); x.rotate(-0.42);
-    x.font = '800 54px sans-serif'; x.fillStyle = 'rgba(138,90,122,.10)';
+    x.font = '800 64px sans-serif'; x.fillStyle = 'rgba(168,93,120,.07)';
     x.textAlign = 'center';
-    for (var wy = -640; wy <= 640; wy += 260) x.fillText('Ánimo 西班牙语学苑', 0, wy);
+    x.fillText('Ánimo 西班牙语学苑', 0, 20);
     x.restore();
     x.textAlign = 'center';
-    x.font = '700 34px sans-serif'; x.fillStyle = '#8A5A7A';
-    x.fillText('Ánimo · Academia de Español', W / 2, 1388);
+    x.font = '700 21px sans-serif'; x.fillStyle = ROSE;
+    x.fillText('Ánimo · Academia de Español', W / 2, 1378);
+    x.font = '400 18px sans-serif'; x.fillStyle = '#A58A7D';
+    x.fillText('PNG 与 PDF 同一版式 · 数字按真实记录生成', W / 2, 1408);
     x.textAlign = 'left';
     return cv;
   }
+
   function saveBlob(blob, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -44501,7 +44675,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       if (!blob) return;
       blob.arrayBuffer().then(function (ab) {
         var jpg = new Uint8Array(ab);
-        /* 最小 A4 单页 PDF：海报 JPEG 全页嵌入 */
+        /* 最小 A4 单页 PDF：海报 JPEG 按比例留边嵌入 */
         var enc = function (str) { return new TextEncoder().encode(str); };
         var parts = [], offsets = [], len = 0;
         function push(bytes) { parts.push(bytes); len += bytes.length; }
@@ -44515,7 +44689,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
           ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n'));
         push(jpg);
         push(enc('\nendstream\nendobj\n'));
-        var content = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+        var content = 'q 523 0 0 697 36 72 cm /Im0 Do Q'; /* v102.06 海报比例留边居中，不拉伸 */
         obj(5, enc('<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'));
         var xrefAt = len;
         var xref = 'xref\n0 6\n0000000000 65535 f \n';
@@ -44959,7 +45133,7 @@ function buildReport(st, username){
   var oral = _keys(st.sieleOralScores).map(function(k){ var v=st.sieleOralScores[k]; return _num(v && (v.bestScore!=null?v.bestScore:v.score)); }).filter(function(x){ return x>0; });
   var writing = _keys(st.writingScores).length;
   var speak = _keys(st.speakScores).length;
-  return {
+  var _rep = {
     username: String(username || ''),
     date: _today(),
     examType: String(st.examType || 'siele').toUpperCase(),
@@ -44986,9 +45160,41 @@ function buildReport(st, username){
     oralAvg: _avg(oral),
     writingCount: writing,
     speakCount: speak,
-    mockCount: Array.isArray(st.sieleMockHistory) ? st.sieleMockHistory.length : 0
+    mockCount: Array.isArray(st.sieleMockHistory) ? st.sieleMockHistory.length : 0,
+    levels: (function(){
+      var totals = { A1:608, A2:1315, B1:1980, B2:1620 };
+      var prog = st.flashProgressByLevel || {};
+      return ['A1','A2','B1','B2'].map(function(k){
+        return { name:k, done: Math.min(totals[k], _num(prog[k])), total: totals[k] };
+      });
+    })(),
+    planLabel: '', voiceHours: null, roleLabel: '', memberUntilText: ''
   };
+  try{
+    var _s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null');
+    if (_s){
+      var _plans = { free:['免费档', null], lite:['入门 Lite', 2], plus:['进阶 Plus', 6],
+                     pro:['进阶 Pro', 10], proplus:['进阶 Pro+', 16] };
+      var _k = String(_s.plan || _s.tier || _s.membershipTier || _s.memberTier || 'free')
+        .toLowerCase().replace(/[\s_-]/g, '');
+      if (_k === 'pro+' ) _k = 'proplus';
+      if (_k === 'advanced' || _k === 'avanzado') _k = 'pro';
+      if (_s.role === 'owner' || _s.role === 'admin') { if (!_plans[_k] || _k === 'free') _k = 'pro'; }
+      var _p = _plans[_k] || _plans.free;
+      _rep.planLabel = _p[0]; _rep.voiceHours = _p[1];
+      _rep.roleLabel = _s.role === 'owner' ? '站长' : _s.role === 'admin' ? '管理员' : '';
+      var _u = Number(_s.memberUntil != null ? _s.memberUntil : _s.planExpiresAt || 0);
+      if (_u > 0 && _u < 1e12) _u *= 1000;
+      if (_s.role === 'owner') _rep.memberUntilText = '永久有效';
+      else if (_u > 0){
+        var _d = new Date(_u);
+        _rep.memberUntilText = '会员至 ' + _d.getFullYear() + ' 年 ' + (_d.getMonth() + 1) + ' 月 ' + _d.getDate() + ' 日';
+      }
+    }
+  }catch(e){}
+  return _rep;
 }
+
 
 function reportLines(r){
   function v(x, suffix){ return (x==null ? '—' : x + (suffix||'')); }
@@ -45148,44 +45354,201 @@ function _username(){
 }
 function _toast(msg, kind){ if(root.toast) root.toast(msg, kind || 'ok'); }
 
-/* ---- 学习报告 PDF：Canvas 绘制聚合数字 ---- */
+/* ---- 学习报告 PDF：2 页 A4 卡片版（v102.06 按美化预览重绘，内容补全） ---- */
+function _reportPage(r, pageNo){
+  var W = 1240, H = 1754;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  var bg = x.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#FDF8F2'); bg.addColorStop(0.45, '#FBF2F0'); bg.addColorStop(1, '#F5F1FA');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  function glow(cx, cy, rad, color){
+    var g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    g.addColorStop(0, color); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+  glow(1160, 0, 640, 'rgba(232,190,190,.32)');
+  glow(60, H, 600, 'rgba(205,195,235,.30)');
+  function rr(a, b, w, h, rad){ x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, rad); else x.rect(a, b, w, h); }
+  function card(a, b, w, h, fill){
+    x.save(); x.shadowColor = 'rgba(150,110,140,.11)'; x.shadowBlur = 26; x.shadowOffsetY = 9;
+    x.fillStyle = fill || 'rgba(255,255,255,.74)'; rr(a, b, w, h, 28); x.fill(); x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.92)'; x.lineWidth = 1.5; rr(a, b, w, h, 28); x.stroke();
+  }
+  function track(a, b, w, pct){
+    x.fillStyle = '#EFE3DC'; rr(a, b, w, 14, 7); x.fill();
+    if (pct > 0){
+      var g = x.createLinearGradient(a, 0, a + w, 0);
+      g.addColorStop(0, '#C08A76'); g.addColorStop(0.55, '#B57F9D'); g.addColorStop(1, '#9A86BD');
+      x.fillStyle = g; rr(a, b, Math.max(14, w * Math.min(100, pct) / 100), 14, 7); x.fill();
+    }
+  }
+  function lab(a, b, t){ x.fillStyle = '#A5838F'; x.font = '700 19px sans-serif'; x.fillText(t, a, b); }
+  function row(a, b, w, k, v, last){
+    x.fillStyle = '#3D2F2A'; x.font = '400 23px sans-serif'; x.fillText(k, a, b);
+    x.font = '700 23px sans-serif'; x.textAlign = 'right'; x.fillText(v, a + w, b); x.textAlign = 'left';
+    if (!last){ x.strokeStyle = '#F0E2DA'; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b + 22); x.lineTo(a + w, b + 22); x.stroke(); }
+  }
+  function foot(){
+    x.fillStyle = '#A58A7D'; x.font = '400 18px sans-serif';
+    x.fillText('Ánimo 西班牙语学苑 · 学习报告', 84, H - 56);
+    x.textAlign = 'right'; x.fillText('第 ' + pageNo + ' 页 / 共 2 页', W - 84, H - 56); x.textAlign = 'left';
+  }
+  var INK = '#3D2F2A', MUT = '#96786C', ROSE = '#A85D78';
+  function v(n, suf){ return n == null ? '—' : n + (suf || ''); }
+  if (pageNo === 1){
+    x.fillStyle = '#A5838F'; x.font = '700 19px sans-serif';
+    x.fillText('Á N I M O · A C A D E M I A   D E   E S P A Ñ O L', 84, 120);
+    x.fillStyle = INK; x.font = '800 72px sans-serif';
+    x.fillText('我的学习报告', 84, 212);
+    x.fillStyle = ROSE; x.font = '800 56px sans-serif';
+    x.fillText('Informe de aprendizaje', 84, 288);
+    x.fillStyle = MUT; x.font = '400 23px sans-serif';
+    x.fillText('只汇总学习成果，不带出题干、选项、答案与词条原文。', 84, 344);
+    /* 身份行 */
+    var ag = x.createLinearGradient(84, 380, 176, 472);
+    ag.addColorStop(0, '#C08A76'); ag.addColorStop(1, '#9A86BD');
+    x.fillStyle = ag; x.beginPath(); x.arc(130, 426, 46, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#FFFFFF'; x.lineWidth = 5; x.stroke();
+    x.fillStyle = '#FFFFFF'; x.font = '800 42px sans-serif'; x.textAlign = 'center';
+    x.fillText((r.username || 'Á').slice(0, 1).toUpperCase(), 130, 442); x.textAlign = 'left';
+    x.fillStyle = INK; x.font = '800 40px sans-serif';
+    x.fillText(r.username || '学习者', 204, 424);
+    x.fillStyle = MUT; x.font = '400 21px sans-serif';
+    x.fillText((r.roleLabel ? r.roleLabel + ' · ' : '') + '报告生成于 ' + r.date +
+      ' · 目标 ' + r.examType + ' ' + r.targetLevel + (r.examDate ? ' · 考试日 ' + r.examDate : ''), 204, 462);
+    if (r.planLabel){
+      x.font = '700 20px sans-serif';
+      var pw = x.measureText(r.planLabel).width + 44;
+      var pg = x.createLinearGradient(W - 84 - pw, 0, W - 84, 0);
+      pg.addColorStop(0, '#C08A76'); pg.addColorStop(1, '#9A86BD');
+      x.fillStyle = pg; rr(W - 84 - pw, 398, pw, 48, 24); x.fill();
+      x.fillStyle = '#FFFFFF'; x.textAlign = 'center';
+      x.fillText(r.planLabel, W - 84 - pw / 2, 430); x.textAlign = 'left';
+    }
+    /* 四卡 */
+    var cw = (W - 168 - 22) / 2;
+    card(84, 510, cw, 232);
+    lab(116, 562, '语音测评额度 · VOZ');
+    x.fillStyle = INK; x.font = '800 58px sans-serif';
+    x.fillText(r.voiceHours == null ? '—' : String(r.voiceHours), 116, 640);
+    var vw = x.measureText(r.voiceHours == null ? '—' : String(r.voiceHours)).width;
+    x.fillStyle = ROSE; x.font = '700 25px sans-serif';
+    x.fillText(' 小时 / 本周期', 116 + vw, 640);
+    track(116, 672, cw - 64, 0);
+    x.fillStyle = MUT; x.font = '400 19px sans-serif';
+    x.fillText('已用：计量开放后显示 · 额度不结转', 116, 716);
+    card(84 + cw + 22, 510, cw, 232);
+    lab(116 + cw + 22, 562, '连续学习');
+    x.fillStyle = INK; x.font = '800 58px sans-serif';
+    x.fillText(r.streak + ' 天', 116 + cw + 22, 640);
+    x.fillStyle = MUT; x.font = '400 19px sans-serif';
+    x.fillText('累计签到 ' + r.checkInDays + ' 天 · 累计学习 ' + r.totalStudyMin + ' 分钟', 116 + cw + 22, 692);
+    x.fillText('按真实学习记录汇总', 116 + cw + 22, 724);
+    card(84, 764, cw, 232);
+    lab(116, 816, '掌握词汇');
+    x.fillStyle = INK; x.font = '800 58px sans-serif';
+    x.fillText(r.vocabMastered + ' 词', 116, 894);
+    x.fillStyle = MUT; x.font = '400 19px sans-serif';
+    x.fillText('三星掌握 ' + r.vocabMastered + ' 词 · 已学 ' + r.vocabLearned + ' 词', 116, 946);
+    x.fillText('语法已完成 ' + r.grammarDone + ' 条', 116, 978);
+    card(84 + cw + 22, 764, cw, 232);
+    lab(116 + cw + 22, 816, '刷题');
+    x.fillStyle = INK; x.font = '800 58px sans-serif';
+    x.fillText('均分 ' + v(r.quizAvg), 116 + cw + 22, 894);
+    x.fillStyle = MUT; x.font = '400 19px sans-serif';
+    x.fillText('累计做题 ' + r.quizDoneTotal + ' 题 · 测验 ' + r.quizCount + ' 次 · 最高 ' + v(r.quizBest), 116 + cw + 22, 946);
+    x.fillText('SIELE 模考 ' + r.mockCount + ' 次', 116 + cw + 22, 978);
+    /* 词汇分级 */
+    card(84, 1018, W - 168, 318);
+    x.fillStyle = '#6B5648'; x.font = '700 27px sans-serif';
+    x.fillText('词汇分级进度', 116, 1078);
+    (r.levels || []).forEach(function (lv, i){
+      var y = 1136 + i * 52;
+      x.fillStyle = ROSE; x.font = '800 23px sans-serif'; x.fillText(lv.name, 116, y);
+      track(196, y - 16, 620, lv.total ? lv.done / lv.total * 100 : 0);
+      x.fillStyle = MUT; x.font = '400 20px sans-serif'; x.textAlign = 'right';
+      x.fillText('已学进度 ' + lv.done + ' / 总词数 ' + lv.total, W - 116, y); x.textAlign = 'left';
+    });
+    /* 明细行 */
+    card(84, 1358, W - 168, 292);
+    row(116, 1422, W - 232, '错题集', '共 ' + r.errorsTotal + ' 条 · 已掌握 ' + r.errorsMastered + ' 条');
+    row(116, 1486, W - 232, '错词池', '词汇 ' + r.vocabErrCount + ' · 变位 ' + r.conjErrCount + ' · 默写 ' + r.dictErrCount);
+    row(116, 1550, W - 232, '跟读 / SIELE 口语', r.shadowCount + ' 句 · 均分 ' + v(r.shadowAvg) + ' / ' + r.oralCount + ' 题 · 均分 ' + v(r.oralAvg));
+    row(116, 1614, W - 232, '写作 / 口语话题', r.writingCount + ' 篇 / ' + r.speakCount + ' 题', true);
+  } else {
+    x.fillStyle = '#A5838F'; x.font = '700 19px sans-serif';
+    x.fillText('V O Z   Y   M E M B R E S Í A', 84, 120);
+    x.fillStyle = INK; x.font = '800 62px sans-serif';
+    x.fillText('语音额度与会员', 84, 204);
+    x.fillStyle = MUT; x.font = '400 23px sans-serif';
+    x.fillText('额度、档位与到期一页看清；备份恢复走加密文件，与报告分开。', 84, 258);
+    card(84, 300, W - 168, 420);
+    lab(116, 356, '语音测评额度 · VOZ');
+    x.fillStyle = INK; x.font = '800 76px sans-serif';
+    x.fillText(r.voiceHours == null ? '—' : String(r.voiceHours), 116, 452);
+    var vw2 = x.measureText(r.voiceHours == null ? '—' : String(r.voiceHours)).width;
+    x.fillStyle = ROSE; x.font = '700 27px sans-serif';
+    x.fillText(' 小时 / 本周期 ' + (r.voiceHours == null ? '—' : r.voiceHours) + ' 小时', 116 + vw2, 452);
+    track(116, 492, W - 232, 0);
+    row(116, 566, W - 232, '已用', '计量开放后显示');
+    x.fillStyle = INK; x.font = '400 23px sans-serif'; x.fillText('额度保护', 116, 630);
+    x.fillStyle = '#4C7A5D'; x.font = '700 23px sans-serif'; x.textAlign = 'right';
+    x.fillText('已开启 · 到限自动切免费识别', W - 116, 630); x.textAlign = 'left';
+    x.strokeStyle = '#F0E2DA'; x.beginPath(); x.moveTo(116, 652); x.lineTo(W - 116, 652); x.stroke();
+    row(116, 694, W - 232, '结转', '额度不结转 · 加量包 +3 小时', true);
+    var cw2 = (W - 168 - 22) / 2;
+    card(84, 744, cw2, 232);
+    lab(116, 796, '当前档位');
+    x.fillStyle = INK; x.font = '800 52px sans-serif';
+    x.fillText(r.planLabel || '免费档', 116, 870);
+    x.fillStyle = MUT; x.font = '400 19px sans-serif';
+    x.fillText((r.roleLabel ? r.roleLabel + '账号 · ' : '') + (r.memberUntilText || '到期时间以账户页为准'), 116, 922);
+    card(84 + cw2 + 22, 744, cw2, 232);
+    lab(116 + cw2 + 22, 796, '近 30 天语音用量');
+    x.fillStyle = '#B7A49B'; x.font = '800 52px sans-serif';
+    x.fillText('— 分钟', 116 + cw2 + 22, 870);
+    x.fillStyle = MUT; x.font = '400 19px sans-serif';
+    x.fillText('按日汇总，计量开放后显示', 116 + cw2 + 22, 922);
+    card(84, 998, W - 168, 224, 'rgba(220,238,226,.78)');
+    x.fillStyle = '#35604A'; x.font = '700 28px sans-serif';
+    x.fillText('这份报告为什么安全', 116, 1062);
+    x.fillStyle = '#41614F'; x.font = '400 22px sans-serif';
+    x.fillText('报告只出现「多少」：词数、百分比、天数、次数。题干、选项、', 116, 1116);
+    x.fillText('正确答案、解析、词条释义原文一律不进报告——分享出去也拼不出题库。', 116, 1158);
+    card(84, 1244, W - 168, 292);
+    x.fillStyle = '#6B5648'; x.font = '700 28px sans-serif';
+    x.fillText('报告与备份，双轨分开', 116, 1308);
+    row(116, 1372, W - 232, '学习报告（本 PDF）', '人看的聚合汇总，可存档可分享');
+    row(116, 1436, W - 232, '加密备份（.animo）', '设口令加密，换机导入恢复');
+    row(116, 1500, W - 232, '明文 JSON', '已下线，不再一键带出原始数据', true);
+    x.fillStyle = ROSE; x.font = '700 27px sans-serif'; x.textAlign = 'center';
+    x.fillText('¡Ánimo, que tú puedes!', W / 2, 1600); x.textAlign = 'left';
+  }
+  foot();
+  return cv;
+}
 function downloadReport(){
   try{
     var st = (typeof ST !== 'undefined') ? ST : {};
     var r = buildReport(st, _username());
-    var lines = reportLines(r);
-    var W = 1240, H = 1754;
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var ctx = cv.getContext('2d');
-    ctx.fillStyle = '#FFFDF8'; ctx.fillRect(0, 0, W, H);
-    var grad = ctx.createLinearGradient(0, 0, W, 0);
-    grad.addColorStop(0, '#C2410C'); grad.addColorStop(1, '#E11D63');
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, 14);
-    ctx.fillStyle = '#9E3A54'; ctx.font = '700 34px sans-serif';
-    ctx.fillText('Ánimo 西班牙语学苑 · Academia de Español', 90, 120);
-    ctx.fillStyle = '#232A26'; ctx.font = '800 64px sans-serif';
-    ctx.fillText('学习报告', 90, 205);
-    ctx.fillStyle = '#8A857D'; ctx.font = '400 30px sans-serif';
-    ctx.fillText((r.username ? r.username + ' · ' : '') + r.date + ' · 本报告只含学习聚合数据', 90, 262);
-    var y = 360;
-    lines.forEach(function(pair, i){
-      if(i % 2 === 0){ ctx.fillStyle = '#FBF3EC'; ctx.fillRect(70, y - 44, W - 140, 78); }
-      ctx.fillStyle = '#9E3A54'; ctx.font = '700 31px sans-serif';
-      ctx.fillText(pair[0], 100, y + 8);
-      ctx.fillStyle = '#232A26'; ctx.font = '500 31px sans-serif';
-      ctx.fillText(pair[1], 430, y + 8);
-      y += 86;
-    });
-    ctx.fillStyle = '#B9AFA4'; ctx.font = '400 25px sans-serif';
-    ctx.fillText('¡Ánimo, que tú puedes! · 报告由 Ánimo 站内生成，不含题库与课程原文', 90, H - 90);
-    cv.toBlob(function(blob){
-      if(!blob){ _toast('报告生成失败，请稍后再试', 'err'); return; }
-      blob.arrayBuffer().then(function(buf){
-        var pdf = buildPdfFromJpegs([{ bytes:new Uint8Array(buf), w:W, h:H }]);
+    var pages = [_reportPage(r, 1), _reportPage(r, 2)];
+    var imgs = [];
+    (function next(i){
+      if (i >= pages.length){
+        var pdf = buildPdfFromJpegs(imgs);
         _download(new Blob([pdf], { type:'application/pdf' }), 'animo-learning-report-' + r.date + '.pdf');
         _toast('学习报告 PDF 已导出', 'ok');
-      }).catch(function(){ _toast('报告生成失败，请稍后再试', 'err'); });
-    }, 'image/jpeg', 0.92);
+        return;
+      }
+      pages[i].toBlob(function(blob){
+        if (!blob){ _toast('报告生成失败，请稍后再试', 'err'); return; }
+        blob.arrayBuffer().then(function(buf){
+          imgs.push({ bytes:new Uint8Array(buf), w:pages[i].width, h:pages[i].height });
+          next(i + 1);
+        }).catch(function(){ _toast('报告生成失败，请稍后再试', 'err'); });
+      }, 'image/jpeg', 0.92);
+    })(0);
   }catch(e){ _toast('报告生成失败，请稍后再试', 'err'); }
 }
 
