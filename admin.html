@@ -1482,6 +1482,22 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="redDotPollMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
   </div>
 
+
+  <div class="card" id="globalSwitchCard" style="margin-top:13px">
+    <h3><span class="ic">🎛️</span>全站开关</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">事故一键停：讨论三档（全开/只读/全关）、信箱轮询、语音条、AI 全站熔断、排行榜。管理员/站长豁免讨论与语音限制，改动留审计，全站约 60 秒内跟随。</div>
+    <fieldset id="globalSwitchFs" style="border:0;padding:0;margin:0;min-width:0">
+      <div class="fld"><label>讨论/私聊</label><select id="gswCommunity"><option value="open">全开</option><option value="readonly">只读（禁发帖/私聊/语音）</option><option value="off">全关</option></select></div>
+      <div class="fld"><label>信箱轮询</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswMailbox" type="checkbox" style="width:auto"> 启用信箱红点轮询</label></div>
+      <div class="fld"><label>信箱轮询间隔</label><select id="gswMailboxIv"><option value="30">30 秒</option><option value="60">60 秒</option><option value="120">120 秒</option><option value="300">300 秒</option></select></div>
+      <div class="fld"><label>语音条</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswVoice" type="checkbox" style="width:auto"> 启用语音条发送</label></div>
+      <div class="fld"><label>AI 答疑/写作/口语</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswAi" type="checkbox" style="width:auto"> 启用 AI（关＝全站熔断）</label></div>
+      <div class="fld"><label>排行榜</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswBoard" type="checkbox" style="width:auto"> 启用排行榜</label></div>
+      <button class="btn blk" type="button" onclick="globalSwitchSave()" style="margin-top:6px">保存全站开关</button>
+    </fieldset>
+    <div class="hint" id="globalSwitchMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
+  </div>
+
   <div class="card" id="mediaUserLimitCard" style="margin-top:13px">
     <h3><span class="ic">🎚️</span>媒体签名 · 单用户覆盖</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">优先级：<b>单用户覆盖 ＞ 登录档 ＞ 游客档</b>。每日上限空＝继承登录档、0＝禁用该用户签发、正数＝个人上限；签名时长空＝继承登录档。两项都空保存＝清除覆盖。管理员/站长恒不限（覆盖可存不执法）。改动留痕进安全审计。</div>
@@ -6484,6 +6500,7 @@ async function renderAsrPane(){
   try{ await mediaSignCfgLoad(); }catch(e){}
   try{ await imgWmCfgLoad(); }catch(e){}
   try{ await redDotPollLoad(); }catch(e){}
+  try{ await globalSwitchLoad(); }catch(e){}
   try{ msRenderUserPick(); await msUserLimitListLoad(); }catch(e){}
 }
 function asrRenderStats(){
@@ -7015,6 +7032,34 @@ async function redDotPollSave(){
       } }catch(e){}
       redDotPollLoad();
     }
+    else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
+  }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+
+/* ---------- 全站开关（r53：adminGet/adminSetGlobalSwitches） ---------- */
+async function globalSwitchLoad(){
+  try{
+    var r = await callSieleAuth({ action:'adminGetGlobalSwitches', sessionToken: aiuToken() });
+    if(r && r.ok && r.config){
+      $('gswCommunity').value = r.config.community || 'open';
+      $('gswMailbox').checked = r.config.mailboxPollEnabled !== false;
+      $('gswMailboxIv').value = String(r.config.mailboxPollIntervalSec || 30);
+      $('gswVoice').checked = r.config.voiceEnabled !== false;
+      $('gswAi').checked = r.config.aiEnabled !== false;
+      $('gswBoard').checked = r.config.leaderboardEnabled !== false;
+      $('globalSwitchMeta').textContent = '当前生效：讨论=' + r.config.community + ' · 信箱轮询=' + (r.config.mailboxPollEnabled!==false?'开/'+r.config.mailboxPollIntervalSec+'秒':'关') + ' · 语音=' + (r.config.voiceEnabled!==false?'开':'关') + ' · AI=' + (r.config.aiEnabled!==false?'开':'关') + ' · 排行榜=' + (r.config.leaderboardEnabled!==false?'开':'关') + ' · version ' + (r.version!=null?r.version:'—') + ' · 来源 ' + (r.source||'—');
+    } else { $('globalSwitchMeta').textContent = '读取失败：' + ((r && r.code) || '未知') + '（云函数 r53 部署后可用）'; }
+  }catch(e){ $('globalSwitchMeta').textContent = '读取失败：' + (e.message || String(e)); }
+}
+async function globalSwitchSave(){
+  var patch = { community: $('gswCommunity').value, mailboxPollEnabled: $('gswMailbox').checked,
+    mailboxPollIntervalSec: Number($('gswMailboxIv').value) || 30, voiceEnabled: $('gswVoice').checked,
+    aiEnabled: $('gswAi').checked, leaderboardEnabled: $('gswBoard').checked };
+  if(patch.community === 'off' && !confirm('确定全关讨论/私聊？普通用户将无法进入，管理员仍可进。')) return;
+  try{
+    var r = await callSieleAuth({ action:'adminSetGlobalSwitches', sessionToken: aiuToken(), config: patch });
+    if(r && r.ok){ toast('全站开关已保存，全站约 60 秒内跟随'); globalSwitchLoad(); }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }
