@@ -705,7 +705,7 @@
   function fbPollTick(force){
     var g = window.__animoRedDotPoll;
     if(g && g.enabled === false) return;
-    if(!force && g && Date.now() - _fbPollLast < (g.intervalSec || 2) * 1000) return;
+    if(!force && g && Date.now() - _fbPollLast < Math.max(30, g.intervalSec || 30) * 1000) return;
     if(document.hidden) return;
     _fbPollLast = Date.now();
     refreshSummary();
