@@ -5602,7 +5602,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.17-20261219003415';
+window.swVer = 'v102.18-20261219004100';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19309,7 +19309,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.17-20261219003415';
+  sc.src='modelo0-data.js?v='+'v102.18-20261219004100';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30657,6 +30657,7 @@ var chip=null;
 function hasConfirmedCloudSync(){
   return !!(ADB&&ADB.syncCfg&&ADB.meta&&ADB.meta.lastSync);
 }
+window.__animoLastSync=function(){try{return Number((ADB&&ADB.meta&&(ADB.meta.lastSync||ADB.meta.lastPushTs))||0);}catch(e){return 0;}};
 window._wbChipClick=function(){
   var alive=false;
   try{ alive=!!(window._deleGetSessionToken&&window._deleGetSessionToken()); }catch(e){}
@@ -31679,6 +31680,33 @@ async function cloudSync(silent){
 }
 
 window.cloudSync=cloudSync; /* v101.44:我的页/底栏经 window.cloudSync 调用,此前未挂恒报不可用 */
+/* v102.18 云同步子页：竖屏我的行/横屏下拉行直达，状态与立即同步结果可见 */
+window.__mpSyncPanel=function(){
+  var sess=null; try{sess=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){}
+  var last=window.__animoLastSync?window.__animoLastSync():0;
+  var lastStr=last?new Date(last).toLocaleString('zh-CN'):'尚未同步';
+  var body='<div class="mp-card mp-list">'
+    +'<div class="row"><span class="e" style="background:#E7EDF1;color:#5F7D8F">☁</span>云同步<span class="v" id="mpSyncState">'+(sess?'已开启':'登录后开启')+'</span></div>'
+    +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>同步账号<span class="v">'+(sess?sess.username:'未登录')+'</span></div>'
+    +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">◷</span>上次同步<span class="v" id="mpSyncLast">'+lastStr+'</span></div></div>'
+    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">学习进度、错题、收藏与做题记录会随账号跨设备同步。点下面按钮可立即同步一次。</p>'
+    +'<button type="button" class="mp-sync-now" id="mpSyncNow" style="border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;box-shadow:0 4px 14px rgba(160,120,110,.14);cursor:pointer" '+(sess?'':'disabled style="opacity:.5"')+'>立即同步</button>'
+    +'<div id="mpSyncMsg" style="margin-top:12px;color:#8A857D;font-size:13px;line-height:1.7"></div></div>';
+  if(typeof window.__mpPanel==='function'){window.__mpPanel('云同步',body);}
+  else if(window.toast){toast('云同步页打开失败，请刷新后重试','err');return;}
+  var btn=document.getElementById('mpSyncNow'), msg=document.getElementById('mpSyncMsg');
+  if(btn)btn.addEventListener('click',async function(){
+    if(btn.disabled)return; btn.disabled=true; btn.textContent='同步中…'; if(msg)msg.textContent='正在与云端同步，请稍候。';
+    var before=window.__animoLastSync?window.__animoLastSync():0;
+    try{ await window.cloudSync(false); }catch(e){}
+    var after=window.__animoLastSync?window.__animoLastSync():0;
+    btn.disabled=false; btn.textContent='立即同步';
+    if(after>before){var l=document.getElementById('mpSyncLast'); if(l)l.textContent=new Date(after).toLocaleString('zh-CN');
+      if(msg)msg.textContent='同步完成 · '+new Date(after).toLocaleTimeString('zh-CN'); if(window.toast)toast('云同步完成','ok');}
+    else if(msg)msg.textContent='这次没有完成同步，数据仍保存在本机，稍后可再点一次。';
+  });
+};
+
 /* v98.65 P1-3：加载态兜底——首轮同步 8 秒未回则先按本地数据渲染，避免仪表盘永久停在加载态 */
 try{ setTimeout(function(){ if(!window._wbSyncReady){ window._wbSyncReady=true; try{ if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); }catch(e){} } }, 8000); }catch(e){}
 
@@ -34373,7 +34401,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.17-20261219003415"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.18-20261219004100"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -34796,7 +34824,7 @@ if(p){
 p.addEventListener('click', function(e){ if(e.target === p) window.__navBMe(false); });
 var lb = document.getElementById('navBMeLb'); if(lb) lb.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.__lbOpen === 'function') window.__lbOpen(); });
 var fb = document.getElementById('navBMeFb'); if(fb) fb.addEventListener('click', function(){ window.__navBMe(false); if(typeof window._fbxOpen === 'function') window._fbxOpen(); });
-var sy = document.getElementById('navBMeSync'); if(sy) sy.addEventListener('click', function(){ if(typeof window.cloudSync === 'function') window.cloudSync(false); });
+var sy = document.getElementById('navBMeSync'); if(sy) sy.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.__mpOpen==='function')window.__mpOpen(); setTimeout(function(){ if(typeof window.__mpSyncPanel==='function')window.__mpSyncPanel(); },80); });
 var ad2 = document.getElementById('navBMeAdmin'); if(ad2) ad2.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.go === 'function') window.go('admin'); else if(typeof window.openAdminPanel === 'function') window.openAdminPanel(); });
 var us2 = document.getElementById('navBMeUsers'); if(us2) us2.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.go === 'function') window.go('admin-users'); });
 var ou = document.getElementById('navBMeOut'); if(ou) ou.addEventListener('click', function(){ window.__navBMe(false); if(typeof window.wbLogout === 'function') window.wbLogout(); });
@@ -40486,7 +40514,7 @@ setInterval(function(){
           +'<div class="row danger" data-act="logout"><span class="e" style="background:#F7E6E2;color:#B4554D">↩</span>退出登录<span class="c">›</span></div></div>');}
       else if(act==='admin')go('admin');
       else if(act==='users')go('admin-users');
-      else if(act==='sync'){ if(typeof window.cloudSync==='function')window.cloudSync(false);
+      else if(act==='sync'){ if(typeof window.__mpSyncPanel==='function')window.__mpSyncPanel();
         else if(window.toast)toast('云同步不可用，请稍后再试','err'); }
       else if(act==='feedback'||act==='service'){ if(typeof window._fbxOpen==='function')window._fbxOpen();
         else window.__mpPanel('意见与建议','<div class="mp-card"><p style="line-height:1.7">意见先存本机草稿，联网后经站内意见入口提交。</p><textarea id="mpFbText" rows="5" style="width:100%;border:1.5px solid #EFE0D6;border-radius:14px;padding:12px" placeholder="写下你的意见…"></textarea><button class="mp-back" data-act="fb-save" style="margin-top:12px">保存草稿</button></div>'); }
@@ -40870,7 +40898,7 @@ setInterval(function(){
      +row('errors','错题集')+row('fav','收藏')+row('book','生词本')+sep
      +row('medal','勋章馆')+row('detail','学习详情')+sep
      +row('settings','学习设置')+row('sound','声音设置')+row('account','账号设置')
-     +row('privacy','隐私设置')+row('about','关于我们')
+     +row('privacy','隐私设置')+row('sync','云同步')+row('about','关于我们')
      +(isAdmin?row('admin','用户管理 / 后台'):'')+sep
      +'<div class="mpd-font"><span>字号</span><input id="mpDropFont" type="range" min="75" max="200" step="25" value="'+val+'" aria-label="全站字号">'
      +'<span class="mpd-fontv" id="mpDropFontV">'+val+'%</span></div>'
