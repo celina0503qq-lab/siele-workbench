@@ -93,12 +93,17 @@
   /* v101.75 信箱小红点双向：普通用户＝管理员新回复未读（totalUnseen）；
      管理员/站长＝新投稿与用户追问未读（adminListFeedback.unreadCount）。
      两数合并挂横栏邮箱角标；点开分流见 _fbxOpen。 */
-  var _fbSumBusy = false, _fbSumAt = 0;
+  var _fbSumBusy = false, _fbSumAt = 0, _fbSumQueued = null, _fbSumQueuedRes = null;
   function refreshSummary(){
-    if(_fbSumBusy && Date.now() - _fbSumAt < 4000) return Promise.resolve();
+    if(_fbSumBusy){
+      /* 忙碌时排队补跑一轮，不吞掉 markSeen/关闭弹层后的刷新（旧版直接 resolve，
+         角标停在旧值看完不消） */
+      if(!_fbSumQueued) _fbSumQueued = new Promise(function(res){ _fbSumQueuedRes = res; });
+      return _fbSumQueued;
+    }
     _fbSumBusy = true; _fbSumAt = Date.now();
     var tokens = loadThreads().map(function(x){ return x.token; });
-    if(!tokens.length && !loggedIn()){ _fbSumBusy = false; summary = { threads: [], totalUnseen: 0, adminUnseen: 0, adminPending: 0, adminTotal: 0, loaded: true }; renderSummary(); return Promise.resolve(); }
+    if(!tokens.length && !loggedIn()){ _fbSumBusy = false; summary = { threads: [], totalUnseen: 0, adminUnseen: 0, adminPending: 0, adminTotal: 0, loaded: true }; renderSummary(); _fbSumDrain(); return Promise.resolve(); }
     var jobs = [call('checkFeedbackReplies', { tokens: tokens })];
     if(isAdminSes()) jobs.push(call('adminListFeedback', { page: 1, pageSize: 1 }));
     return Promise.all(jobs).then(function(rs){
@@ -109,7 +114,13 @@
       else if(!isAdminSes()){ summary.adminUnseen = 0; summary.adminPending = 0; summary.adminTotal = 0; }
       summary.loaded = true;
       renderSummary();
-    });
+      _fbSumDrain();
+    }, function(){ _fbSumBusy = false; _fbSumDrain(); });
+  }
+  function _fbSumDrain(){
+    if(!_fbSumQueued) return;
+    var res = _fbSumQueuedRes; _fbSumQueued = null; _fbSumQueuedRes = null;
+    refreshSummary().then(res, res);
   }
   function unseenTotal(){ return (summary.totalUnseen || 0) + (summary.adminUnseen || 0); }
   function renderSummary(){
@@ -140,6 +151,10 @@
         mine.innerHTML = '📁 <span>我的意见（<b>' + cnt + ' 帖</b>' + ((summary.totalUnseen || 0) > 0 ? ' · <span class="fbx-new">' + summary.totalUnseen + ' 条新回复</span>' : '') + '）</span><span>查看并追问 →</span>';
       } else mine.style.display = 'none';
     }
+    var admMine = document.getElementById('fbxAdmMineRow');
+    if(admMine) admMine.innerHTML = admMineText();
+    var admCounts = document.getElementById('fbxAdmCounts');
+    if(admCounts && admState.loaded) admCounts.textContent = admCountsText();
     renderBadges(n);
   }
   /* 入口红角标（v5）：卡头、页脚直达链、顶栏信箱钮（v5.1）与落地页顶栏信箱钮（v5.2）
@@ -398,7 +413,12 @@
       });
       var box = mBody.querySelector('.fbx-thread');
       if(box) box.scrollTop = box.scrollHeight;
-      if(Number(th.unseenReplies || 0) > 0){
+      var _unseenHere = Math.max(Number(th.unseenReplies || 0),
+        (summary.threads.filter(function(x){ return x.threadId === threadId; })[0] || {}).unseenReplies || 0);
+      if(_unseenHere > 0){
+        summary.threads.forEach(function(x){ if(x.threadId === threadId) x.unseenReplies = 0; });
+        summary.totalUnseen = Math.max(0, (summary.totalUnseen || 0) - _unseenHere);
+        renderSummary();
         call('markFeedbackSeen', { threadId: threadId, threadToken: token }).then(refreshSummary);
       }
       var fin = document.getElementById('fbxFollowIn');
@@ -428,7 +448,7 @@
      adminReplyFeedback/adminMarkFeedbackRead/adminDeleteFeedback
      （桥白名单在 admin.html 同批补齐，权限仍全在云函数侧执法）。 */
   var admState = { onlyPending: false, expandedId: '', notice: '',
-                   counts: { unread: 0, pending: 0, total: 0 }, items: [] };
+                   counts: { unread: 0, pending: 0, total: 0 }, items: [], loaded: false };
   function isOwnerSes(){ var s = session(); return !!(s && s.role === 'owner'); }
   function admAuthor(it){
     if(it.displayName) return esc(it.displayName);
@@ -438,7 +458,13 @@
   }
   function admCountsText(){
     return '未读 ' + admState.counts.unread + ' · 待回复 ' + admState.counts.pending +
-           ' · 共 ' + admState.counts.total + ' 帖';
+           ' · 共 ' + admState.counts.total + ' 帖' +
+           ((summary.totalUnseen || 0) > 0 ? ' · 我的新回复 ' + summary.totalUnseen : '');
+  }
+  function admMineText(){
+    return (summary.totalUnseen || 0) > 0
+      ? '📁 我的意见 · <span class="fbx-new">' + summary.totalUnseen + ' 条新回复</span> →'
+      : '📁 我的意见（查看回复 / 追问）→';
   }
   function showAdminInbox(){
     if(!isAdminSes()){ showForm(); return; }
@@ -455,7 +481,7 @@
       '<div id="fbxAdmList"><div class="fbx-empty">正在加载意见…</div></div>' +
       '<div class="fbx-hint">随手回复在这里就能发；分类筛选、分页、批量处理等完整管理进后台意见箱。</div>' +
       '<div class="fbx-linkrow" data-adm-act="test-form">✍️ 我也要提意见（测试投稿）→</div>' +
-      '<div class="fbx-linkrow" data-adm-act="mine">📁 我的意见（查看回复 / 追问）→</div>';
+      '<div class="fbx-linkrow" data-adm-act="mine" id="fbxAdmMineRow">' + admMineText() + '</div>';
     overlay.classList.add('on');
     if(!mBody.dataset.admWired){
       mBody.dataset.admWired = '1';
@@ -498,7 +524,7 @@
         return;
       }
       admState.counts = { unread: r.unreadCount || 0, pending: r.pendingCount || 0, total: r.allTotal || 0 };
-      admState.items = r.items || [];
+      admState.items = r.items || []; admState.loaded = true;
       summary.adminUnseen = admState.counts.unread;
       summary.adminPending = admState.counts.pending;
       summary.adminTotal = admState.counts.total;
