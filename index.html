@@ -5821,7 +5821,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.27-20261219014000';
+window.swVer = 'v102.28-20261219014700';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19779,7 +19779,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.27-20261219014000';
+  sc.src='modelo0-data.js?v='+'v102.28-20261219014700';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -29843,7 +29843,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.27-20261219014000" defer></script>
+<script src="./refine_data.js?v=v102.28-20261219014700" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33234,7 +33234,7 @@ window.addEventListener('beforeunload',function(){if(AU){clearTimeout(pushT);doP
       var nowM=window.matchMedia('(max-width:1080px)').matches;
       if(nowM===_hsWasMobile)return;
       _hsWasMobile=nowM;
-      try{ if(typeof currentPage!=='undefined'&&currentPage!=='dash')return; if(typeof renderMain==='function')renderMain(); }catch(e){}
+      try{ if(typeof currentPage!=='undefined'&&currentPage!=='dash')return; if(window.__hvBusy&&window.__hvBusy())return; if(typeof renderMain==='function')renderMain(); }catch(e){}
     });
   }
   function wb4Stage(){
@@ -35055,7 +35055,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.27-20261219014000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.28-20261219014700"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -47371,6 +47371,100 @@ root.__animoExport = {
     if (k === 'sub') { openRootNoPush(); panelStack = lastPanel ? [lastPanel] : []; renderPanelNoPush(lastPanel); return; }
     if (k === 'account') { openAcctNoPush(); return; }
   });
+})();
+</script>
+
+<style id="v10228-hvsync1">
+/* v102.28 手机横屏（宽<900 且横向）顶栏补「我的」入口：此前按钮只>=900 显示、
+   底栏横屏隐藏、点头像只是换头像，入口真消失。竖屏仍走底栏，不显。 */
+@media (orientation:landscape) and (max-width:899px){
+  #mpTopBtn{display:inline-flex!important;align-items:center;min-height:40px}
+}
+</style>
+<script>
+/* v102.28 横竖功能同步第一批：下拉补项 + 断点跨越重渲染 */
+(function(){
+  if(window.__hvSync1)return; window.__hvSync1=true;
+
+  /* ---- 1) 横屏下拉补齐竖屏「我的」已有项（字号滑杆下拉原有，不重复） ---- */
+  var EXTRA=[['banner','学习计划'],['feedback','信箱 · 意见与建议'],
+             ['vocab','我的词汇量'],['cache','清理缓存'],['update','检查更新']];
+  function dispatch(act){
+    window.__mpLastAct=act;
+    if(typeof window.__mpOpen==='function')window.__mpOpen();
+    setTimeout(function(){
+      var host=document.querySelector('.mp')||document.getElementById('main');
+      if(!host)return;
+      var el=host.querySelector('[data-act="'+act+'"]');
+      if(!el){el=document.createElement('div');el.dataset.act=act;el.style.display='none';host.appendChild(el);}
+      el.click();
+    },350);
+  }
+  function paintDropExtra(){
+    var d=document.getElementById('mpDrop');
+    if(!d||d.querySelector('[data-hv-drop]'))return;
+    var font=d.querySelector('.mpd-font');
+    var anchor=d.querySelector('[data-mpd="detail"]');
+    EXTRA.forEach(function(it,idx){
+      if(d.querySelector('[data-mpd="'+it[0]+'"]'))return;
+      var row=document.createElement('button');
+      row.type='button'; row.className='mpd-row';
+      row.setAttribute('data-mpd',it[0]); row.setAttribute('data-hv-drop',it[0]);
+      row.innerHTML='<span>'+it[1]+'</span><span class="mpd-chev">›</span>';
+      row.onclick=function(){
+        if(window.__mpDropClose)window.__mpDropClose();
+        dispatch(it[0]);
+      };
+      if(idx<3&&anchor&&anchor.nextSibling){d.insertBefore(row,anchor.nextSibling);anchor=row;}
+      else if(font)d.insertBefore(row,font);
+      else d.appendChild(row);
+    });
+  }
+  var pend=false;
+  new MutationObserver(function(){
+    if(pend)return; pend=true;
+    requestAnimationFrame(function(){pend=false; try{paintDropExtra();}catch(e){}});
+  }).observe(document.documentElement,{childList:true,subtree:true});
+
+  /* ---- 2) 断点带跨越重渲染当前页（旋转不刷新对齐 JS 按宽度渲染的内容） ---- */
+  function band(){var w=innerWidth; return w<900?0:(w<1080?1:2);}
+  var lastBand=band(), timer=null, retry=null, tries=0;
+  window.__hvBand=lastBand; window.__hvRerenderCount=0;
+  var SAFE={dash:1,grammar:1,quiz:1};
+  function busy(){
+    if(document.hidden)return true;
+    if(document.querySelector('.mp,.mp-sub,#mpDrop'))return true;
+    var a=document.activeElement;
+    if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))return true;
+    /* 旋转时焦点可能先丢：页内有非空输入一律顺延，不冲掉已打的字 */
+    var fields=document.querySelectorAll('#main input,#main textarea');
+    for(var i=0;i<fields.length;i++){
+      var f=fields[i], t=(f.type||'').toLowerCase();
+      if(t==='range'||t==='checkbox'||t==='radio'||t==='hidden')continue;
+      if(f.value&&String(f.value).trim())return true;
+    }
+    return false;
+  }
+  window.__hvBusy=busy;
+  function attempt(){
+    var b=band();
+    if(b===lastBand)return;
+    var page=''; try{page=String(currentPage||'');}catch(e){}
+    if(!SAFE[page]){lastBand=b; window.__hvBand=b; return;}
+    if(busy()){
+      if(++tries<=20){clearTimeout(retry); retry=setTimeout(attempt,1500);}
+      return;
+    }
+    tries=0; lastBand=b; window.__hvBand=b;
+    try{
+      if(typeof renderNav==='function')renderNav();
+      if(typeof renderMain==='function')renderMain();
+      window.__hvRerenderCount++;
+    }catch(e){}
+  }
+  function schedule(){clearTimeout(timer); timer=setTimeout(attempt,250);}
+  window.addEventListener('resize',schedule);
+  window.addEventListener('orientationchange',schedule);
 })();
 </script>
 </body>
