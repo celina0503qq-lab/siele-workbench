@@ -1498,6 +1498,15 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="hint" id="globalSwitchMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
   </div>
 
+
+  <div class="card" id="cloudUsageCard" style="margin-top:13px">
+    <h3><span class="ic">📊</span>腾讯云用量（四万点）</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">本计费周期资源点：数据库/云函数/云存储/静态托管/日志/环境调用分项。已结算用量，延迟约 1 小时、数据库按天结算，不是秒级实时；每日控制线约 1333 点。密钥只在云函数环境变量，后台不显示。</div>
+    <div id="cloudUsageBody" style="font-size:13px;line-height:1.7">尚未读取。</div>
+    <button class="btn blk" type="button" onclick="cloudUsageLoad(true)" style="margin-top:6px">刷新用量</button>
+    <div class="hint" id="cloudUsageMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6"></div>
+  </div>
+
   <div class="card" id="mediaUserLimitCard" style="margin-top:13px">
     <h3><span class="ic">🎚️</span>媒体签名 · 单用户覆盖</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">优先级：<b>单用户覆盖 ＞ 登录档 ＞ 游客档</b>。每日上限空＝继承登录档、0＝禁用该用户签发、正数＝个人上限；签名时长空＝继承登录档。两项都空保存＝清除覆盖。管理员/站长恒不限（覆盖可存不执法）。改动留痕进安全审计。</div>
@@ -3212,7 +3221,7 @@ window.addEventListener('message',function(ev){
           // v99 WP3 学习事件流水上报（fnbatch-r21 配套）：业务参数走 payload 键透传；必须登录（函数侧 session 守卫，游客不产生计分流水）
           lResult = await callSieleAuth({action:'reportStudyEvents', sessionToken: lToken,
             payload: (ev.data.params && ev.data.params.payload) || {}});
-        } else if(lAct==='submitFeedback'||lAct==='followUpFeedback'||lAct==='checkFeedbackReplies'||lAct==='getFeedbackThread'||lAct==='markFeedbackSeen'||lAct==='lookupFeedbackByCode'||lAct==='adminListFeedback'||lAct==='adminGetFeedbackThread'||lAct==='adminReplyFeedback'||lAct==='adminMarkFeedbackRead'||lAct==='adminDeleteFeedback'){
+        } else if(lAct==='submitFeedback'||lAct==='followUpFeedback'||lAct==='checkFeedbackReplies'||lAct==='getFeedbackThread'||lAct==='markFeedbackSeen'||lAct==='lookupFeedbackByCode'||lAct==='adminListFeedback'||lAct==='adminGetFeedbackThread'||lAct==='adminReplyFeedback'||lAct==='adminMarkFeedbackRead'||lAct==='adminDeleteFeedback'||lAct==='deleteMyFeedback'){
           // 意见投稿用户侧 6 动作（fnbatch-r20 配套）+ v101.84 管理员弹层在线回复 4 动作：业务参数走 payload 键透传；
           // 管理员动作权限（admin/owner）全在云函数侧执法，桥只附登录 token 转发；
           // 游客免 token（函数侧靠 threadToken 认领），登录态桥自动附 lToken
@@ -6501,6 +6510,7 @@ async function renderAsrPane(){
   try{ await imgWmCfgLoad(); }catch(e){}
   try{ await redDotPollLoad(); }catch(e){}
   try{ await globalSwitchLoad(); }catch(e){}
+  try{ await cloudUsageLoad(false); }catch(e){}
   try{ msRenderUserPick(); await msUserLimitListLoad(); }catch(e){}
 }
 function asrRenderStats(){
@@ -7062,6 +7072,31 @@ async function globalSwitchSave(){
     if(r && r.ok){ toast('全站开关已保存，全站约 60 秒内跟随'); globalSwitchLoad(); }
     else toast('保存失败：' + ((r && r.code) || '未知'), 'err');
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
+}
+
+
+/* ---------- 腾讯云用量卡（r54：adminGetCloudUsage，只读环境变量密钥） ---------- */
+async function cloudUsageLoad(force){
+  var body = $('cloudUsageBody'), meta = $('cloudUsageMeta');
+  if(body) body.textContent = '读取中…';
+  try{
+    var r = await callSieleAuth({ action:'adminGetCloudUsage', sessionToken: aiuToken(), refresh: !!force });
+    if(r && r.ok){
+      var pct = Math.min(100, Number(r.percentUsed || 0));
+      var barColor = r.alertLevel === 'over' ? '#c0392b' : r.alertLevel === '80' ? '#e67e22' : r.alertLevel === '50' ? '#d4a017' : '#2e9e6b';
+      var rows = (r.modules || []).map(function(m){
+        return '<tr><td>' + esc(m.label) + '</td><td style="text-align:right">' + esc(String(m.credits)) + ' 点</td><td style="text-align:right">套餐内 ' + esc(String(m.deduct)) + '</td><td style="text-align:right">按量 ' + esc(String(m.report)) + '</td></tr>';
+      }).join('');
+      body.innerHTML = '<div style="font-size:20px;font-weight:700">' + esc(String(r.totalCredits)) + ' / ' + esc(String(r.quotaCredits)) + ' 点（' + esc(String(r.percentUsed)) + '%）</div>'
+        + '<div style="height:10px;background:rgba(0,0,0,.08);border-radius:6px;overflow:hidden;margin:6px 0"><div style="height:100%;width:' + pct + '%;background:' + barColor + '"></div></div>'
+        + '<div>剩余 ' + esc(String(r.remainingCredits)) + ' 点 · 套餐内 ' + esc(String(r.deductCredits)) + ' · 资源包 ' + esc(String(r.packageCredits)) + ' · 按量 ' + esc(String(r.reportCredits)) + ' 点</div>'
+        + (rows ? '<table style="width:100%;border-collapse:collapse;margin-top:6px">' + rows + '</table>' : '<div>暂无分项用量。</div>');
+      meta.textContent = '周期 ' + (r.startDate || '—') + ' ~ ' + (r.endDate || '—') + '（' + (r.periodSource === 'billing-circle' ? '计费周期' : '自然月兜底') + '）· ' + (r.cached ? '缓存 ' + r.cacheAgeSec + ' 秒前' : '刚刷新') + ' · ' + (r.note || '');
+    } else if(r && r.code === 'USAGE_NOT_CONFIGURED'){
+      body.textContent = '未配置：' + (r.hint || '云函数环境变量未填用量密钥');
+      meta.textContent = '填好环境变量并部署 r54 后点刷新。';
+    } else { body.textContent = '读取失败：' + ((r && (r.message || r.code)) || '未知'); }
+  }catch(e){ if(body) body.textContent = '读取失败：' + (e.message || String(e)); }
 }
 
 /* ---------- 媒体签名单用户覆盖（siele-auth r30：get/set/listMediaUserLimit） ---------- */

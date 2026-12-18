@@ -49,6 +49,9 @@
     a.unshift({ token: token, threadId: threadId, savedAt: Date.now() });
     try { localStorage.setItem(LS_THREADS, JSON.stringify(a.slice(0, 30))); } catch(e){}
   }
+  function dropThread(threadId){
+    try { localStorage.setItem(LS_THREADS, JSON.stringify(loadThreads().filter(function(x){ return x.threadId !== threadId; }))); } catch(e){}
+  }
   function tokenFor(threadId){
     var a = loadThreads();
     for(var i = 0; i < a.length; i++) if(a[i].threadId === threadId) return a[i].token;
@@ -382,8 +385,17 @@
         '<div class="fbx-thread">' + msgs + '</div>' +
         '<div class="fbx-follow"><input class="fbx-in" id="fbxFollowIn" maxlength="1000" placeholder="就这条继续追问…"><button id="fbxFollowGo">发送</button></div>' +
         '<div class="fbx-err" id="fbxFollowErr"></div>' +
-        '<div class="fbx-hint">一帖一线程：追问会回到管理员的待回复列表里，不用重新投稿。追问与投稿合并计数。</div>';
+        '<div class="fbx-hint">一帖一线程：追问会回到管理员的待回复列表里，不用重新投稿。追问与投稿合并计数。</div>' +
+        '<div style="margin-top:10px"><button type="button" class="fbx-admbtn danger" id="fbxThDel">删除这条意见</button></div>';
       document.getElementById('fbxThBack2').addEventListener('click', showMine);
+      document.getElementById('fbxThDel').addEventListener('click', function(){
+        if(!window.confirm('删除这条意见？帖子和全部对话一起删，不可恢复。')) return;
+        var dbtn = document.getElementById('fbxThDel'); dbtn.disabled = true;
+        call('deleteMyFeedback', { threadId: threadId, threadToken: tokenFor(threadId) }).then(function(rr){
+          if(rr && rr.ok){ dropThread(threadId); refreshSummary().then(showMine); }
+          else { dbtn.disabled = false; ferr.textContent = errText(rr); ferr.classList.add('on'); }
+        });
+      });
       var box = mBody.querySelector('.fbx-thread');
       if(box) box.scrollTop = box.scrollHeight;
       if(Number(th.unseenReplies || 0) > 0){

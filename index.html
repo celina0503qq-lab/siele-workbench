@@ -5454,7 +5454,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v101.95-20261218135209';
+window.swVer = 'v101.97-20261218135945';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33864,7 +33864,7 @@ window._aiCommentMount = function(slot, payloadFn){
 })();
 </script>
 
-<script src="guest-mode.js"></script><script src="feedback.js?v=v101.95-20261218135209"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v101.97-20261218135945"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -42742,7 +42742,7 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       DAILY_LIMIT: '今天发得有点多，明天再继续。', BLOCKED: '对方已拉黑或被拉黑，不能私聊。',
       RATE_LIMITED: '搜得有点频繁，稍等一下再搜。',
       RETENTION_EXPIRED: '这条删帖已超过保留期，不能恢复了。',
-      UNAUTHORIZED: '登录已过期，请重新登录。', EMPTY_POST: '写一句再发布。', PLAN_REQUIRED: '转文字为 Plus 权益，语音条照常可听。' })[code] || '暂时没通，稍后再试。';
+      UNAUTHORIZED: '登录已过期，请重新登录。', EMPTY_POST: '写一句再发布。', PLAN_REQUIRED: '转文字为 Plus 权益，语音条照常可听。', OWNER_CANNOT_LEAVE: '你是这个讨论的创建人，不能直接退群。', REMOVED_FROM_GROUP: '你已被移出这个群组，不能直接重新加入。', NO_INCOMING_DM: '对方还没发过消息，没法标未读。', NOT_MEMBER: '先加入这个群组。', FORBIDDEN: '你没有这个操作权限。', CANNOT_MANAGE_OWNER: '不能管理群主。', USE_LEAVE_GROUP: '退出群组请用「退群」。' })[code] || '暂时没通，稍后再试。';
   }
 
   /* v101.71 统一头像：真实优先，无则C版三变体哈希随机(同mp-ava)，站长Ñ，状态角标 */
@@ -42819,9 +42819,14 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
     }
     if (head && g) {
       head.innerHTML = '<b>' + esc(g.name) + '</b><span>' + esc(g.desc || '') + '</span>' +
-        (g.memberStatus === 'active' ? '<em>已加入</em>'
-          : g.memberStatus === 'pending' ? '<em>待同意</em>'
-          : '<button type="button" class="cm-btn-ghost" data-cm-act="join">加入群组</button>');
+        (g.memberStatus === 'active' ? '<em>已加入</em>' +
+            '<button type="button" class="cm-btn-ghost" data-cm-act="members">群成员</button>' +
+            '<button type="button" class="cm-btn-ghost" data-cm-act="markgroupunread">标未读</button>' +
+            '<button type="button" class="cm-btn-ghost" data-cm-act="leave">退群</button>'
+          : g.memberStatus === 'pending' ? '<em>待同意</em>' +
+            '<button type="button" class="cm-btn-ghost" data-cm-act="leave">撤回申请</button>'
+          : '<button type="button" class="cm-btn-ghost" data-cm-act="join">加入群组</button>') +
+        '<div data-cm-members style="flex-basis:100%"></div>';
     }
     /* v101.85 已解决按 resolved 字段过滤（旧 tag='已解决' 兼容），不再占用归属 tag */
     var list = state.posts.filter(function (p) {
@@ -42913,12 +42918,14 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
           ? ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)
           : (d.getMonth() + 1) + '/' + d.getDate(); }
       var on = state.dmWith && state.dmWith.uid === t.withUid;
-      return '<button type="button" class="cm-thread' + (on ? ' cm-on' : '') + '" data-cm-thread="' + esc(t.withUid) + '" data-cm-thread-name="' + esc(t.withName) + '">' +
+      return '<div style="display:flex;align-items:center;gap:2px"><button type="button" class="cm-thread' + (on ? ' cm-on' : '') + '" style="flex:1;min-width:0" data-cm-thread="' + esc(t.withUid) + '" data-cm-thread-name="' + esc(t.withName) + '">' +
         cmAvatar({name:t.withName,avatar:t.withAvatar,statusKey:t.withStatusKey,role:t.withRole,size:46}) + '<span class="mid">' +
         '<span class="top"><span class="nm">' + esc(t.withName) + '</span><span class="tm' + (t.unread ? ' hot' : '') + '">' + esc(tm) + '</span></span>' +
         '<span class="last"><span class="msg">' + esc(t.lastBody || '') + '</span>' +
         (t.unread ? '<span class="unread">' + (t.unread > 99 ? '99+' : t.unread) + '</span>' : '') +
-        '</span></span></button>';
+        '</span></span></button>' +
+        '<button type="button" class="cm-btn-ghost" title="标为未读" data-cm-markunread="' + esc(t.withUid) + '">标未读</button>' +
+        '<button type="button" class="cm-btn-ghost" title="删除会话（仅自己）" data-cm-deldm="' + esc(t.withUid) + '" data-cm-deldm-name="' + esc(t.withName) + '">删</button></div>';
     }).join('');
   }
   function openDm(withUid, withName) {
@@ -42933,6 +42940,8 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       var who = layer.querySelector('[data-cm-dmwho]');
       var _th = null; for (var _ti = 0; _ti < state.threads.length; _ti++) if (state.threads[_ti].withUid === withUid) _th = state.threads[_ti];
       if (who) who.innerHTML = cmAvatar({name:withName,avatar:_th&&_th.withAvatar,statusKey:_th&&_th.withStatusKey,role:_th&&_th.withRole,size:38}) + '<span>与 <b>' + esc(withName) + '</b> 私聊</span> ' +
+        '<button type="button" class="cm-btn-ghost" data-cm-act="markunread">标未读</button> ' +
+        '<button type="button" class="cm-btn-ghost" data-cm-act="deldm">删除会话</button> ' +
         '<button type="button" class="cm-btn-ghost" data-cm-act="block">拉黑</button> ' +
         '<button type="button" class="cm-btn-ghost" data-cm-act="reportuser">举报</button>';
       box.innerHTML = state.dmMsgs.map(function (m) {
@@ -43055,6 +43064,33 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       cmLastSig = '';
     }
     saveCmState();
+  }
+  function loadMembers() {
+    var g = serverGroup(); var box = layer && layer.querySelector('[data-cm-members]');
+    if (!g || !box) return Promise.resolve();
+    box.innerHTML = '<p class="cm-dim">成员加载中…</p>';
+    return call('communityListGroupMembers', { groupId: g.id }).then(function (r) {
+      var box2 = layer && layer.querySelector('[data-cm-members]'); if (!box2) return;
+      if (!r || !r.ok) { box2.innerHTML = '<p class="cm-dim">' + esc(errText(r && r.code)) + '</p>'; return; }
+      var roleName = { owner: '群主', admin: '管理员', member: '成员' };
+      box2.innerHTML = '<div style="border-top:1px solid rgba(185,150,160,.3);margin-top:8px;padding-top:8px">' +
+        '<b style="font-size:14px">群成员 · ' + (r.members || []).filter(function(m){return m.status==='active'}).length + ' 人</b>' +
+        (r.members || []).map(function (m) {
+          var ops = '';
+          if (r.canManage && !m.isGroupOwner && !m.mine) {
+            if (m.status === 'pending') ops = '<button type="button" class="cm-btn-ghost" data-cm-member-op="approve" data-cm-member-uid="' + esc(m.uid) + '">同意</button>' +
+              '<button type="button" class="cm-btn-ghost" data-cm-member-op="reject" data-cm-member-uid="' + esc(m.uid) + '">拒绝</button>';
+            else ops = (m.role === 'admin'
+                ? '<button type="button" class="cm-btn-ghost" data-cm-member-op="setMember" data-cm-member-uid="' + esc(m.uid) + '">取消管理员</button>'
+                : '<button type="button" class="cm-btn-ghost" data-cm-member-op="setAdmin" data-cm-member-uid="' + esc(m.uid) + '">设管理员</button>') +
+              '<button type="button" class="cm-btn-ghost" data-cm-member-op="remove" data-cm-member-uid="' + esc(m.uid) + '">移出</button>';
+          }
+          return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:120px"><b>' + esc(m.username) + '</b>' +
+            (m.mine ? '（我）' : '') + ' <span class="cm-dim">' + esc(m.isGroupOwner ? '群主' : (roleName[m.role] || '成员')) +
+            (m.status === 'pending' ? ' · 待同意' : '') + '</span></span>' + ops + '</div>';
+        }).join('') +
+        '<button type="button" class="cm-btn-ghost" data-cm-act="members-close">收起成员</button></div>';
+    });
   }
   function renderProfileBits() {
     if (!layer) return;
@@ -43328,6 +43364,21 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       if (rep) { call('communityReport', { kind: 'post', targetId: rep.getAttribute('data-cm-report'), reason: 'user_report' }).then(function () { toast('已举报，管理员会看'); }); return; }
       var dmu = t.closest('[data-cm-dmuser]');
       if (dmu) { openDm(dmu.getAttribute('data-cm-dmuser'), dmu.getAttribute('data-cm-dmname')); return; }
+      var mu = t.closest('[data-cm-markunread]');
+      if (mu) { call('communityMarkDmUnread', { withUid: mu.getAttribute('data-cm-markunread') }).then(function (r) {
+        toast(r && r.ok ? (r.marked ? '已标为未读' : '已经是未读了') : errText(r && r.code)); loadThreads(); loadUnread(); }); return; }
+      var dd = t.closest('[data-cm-deldm]');
+      if (dd) { if (!window.confirm('删除与 ' + dd.getAttribute('data-cm-deldm-name') + ' 的会话？只删你这边，对方不受影响；对方再发新消息会重新出现。')) return;
+        call('communityDeleteDmThread', { withUid: dd.getAttribute('data-cm-deldm') }).then(function (r) {
+          toast(r && r.ok ? '会话已删除' : errText(r && r.code));
+          if (r && r.ok && state.dmWith && state.dmWith.uid === dd.getAttribute('data-cm-deldm')) { state.dmWith = null; state.dmMsgs = []; render(); }
+          loadThreads(); loadUnread(); }); return; }
+      var mo = t.closest('[data-cm-member-op]');
+      if (mo) { var mop = mo.getAttribute('data-cm-member-op');
+        if ((mop === 'remove' || mop === 'reject') && !window.confirm('确认' + (mop === 'remove' ? '移出该成员' : '拒绝该申请') + '？')) return;
+        var sg = serverGroup(); if (!sg) return;
+        call('communitySetGroupMember', { groupId: sg.id, userId: mo.getAttribute('data-cm-member-uid'), op: mop }).then(function (r) {
+          toast(r && r.ok ? '已处理' : errText(r && r.code)); if (r && r.ok) loadMembers(); }); return; }
       var th = t.closest('[data-cm-thread]');
       if (th) { openDm(th.getAttribute('data-cm-thread'), th.getAttribute('data-cm-thread-name')); return; }
       var su = t.closest('[data-cm-searchuser]');
@@ -43490,6 +43541,35 @@ setInterval(loadRedDotCfg,30000);tick();loadRedDotCfg();pollUnread();
       if (!state.dmWith) return;
       call('communityReport', { kind: 'user', targetId: state.dmWith.uid, reason: 'user_report' })
         .then(function () { toast('已举报，管理员会看'); });
+    } else if (act === 'leave') {
+      var lg = serverGroup(); if (!lg) return;
+      if (!window.confirm('退出「' + lg.name + '」？退群后不再收到该群新帖提醒，可以重新加入。')) return;
+      call('communityLeaveGroup', { groupId: lg.id }).then(function (r) {
+        if (r && r.ok) { lg.memberStatus = null; toast('已退群'); state.postsSig = ''; renderPosts(); loadUnread(); }
+        else toast(errText(r && r.code));
+      });
+    } else if (act === 'members') { loadMembers();
+    } else if (act === 'members-close') {
+      var mb = layer.querySelector('[data-cm-members]'); if (mb) mb.innerHTML = '';
+    } else if (act === 'markgroupunread') {
+      var mg = serverGroup(); if (!mg) return;
+      call('communityMarkGroupUnread', { groupId: mg.id }).then(function (r) {
+        toast(r && r.ok ? (r.marked ? '已标为未读' : '已经是未读了') : errText(r && r.code)); loadUnread(); });
+    } else if (act === 'markunread') {
+      if (!state.dmWith) return;
+      var muw = state.dmWith;
+      call('communityMarkDmUnread', { withUid: muw.uid }).then(function (r) {
+        toast(r && r.ok ? (r.marked ? '已标为未读' : '已经是未读了') : errText(r && r.code));
+        if (r && r.ok) { state.dmWith = null; state.dmMsgs = []; cmLastSig = ''; render(); saveCmState(); }
+        loadThreads(); loadUnread(); });
+    } else if (act === 'deldm') {
+      if (!state.dmWith) return;
+      if (!window.confirm('删除与 ' + state.dmWith.name + ' 的会话？只删你这边，对方不受影响；对方再发新消息会重新出现。')) return;
+      var dw = state.dmWith;
+      call('communityDeleteDmThread', { withUid: dw.uid }).then(function (r) {
+        toast(r && r.ok ? '会话已删除' : errText(r && r.code));
+        if (r && r.ok) { state.dmWith = null; state.dmMsgs = []; cmLastSig = ''; render(); saveCmState(); }
+        loadThreads(); loadUnread(); });
     } else if (act === 'restore') {
       var pid = window.prompt('输入要恢复的删帖 ID（保留期内可恢复）');
       if (!pid) return;
