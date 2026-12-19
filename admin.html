@@ -1106,6 +1106,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm gh" id="tabQEditsBtn" onclick="switchAdminTab('qedits')">📝 题库编辑</button>
     <button class="btn sm gh" id="tabAuditBtn" onclick="switchAdminTab('audit')">🕘 编辑留痕</button>
     <button class="btn sm gh" id="tabAntibrushBtn" onclick="switchAdminTab('antibrush')">🛡️ 防刷调控</button>
+    <button class="btn sm gh" id="tabQuotaBtn" onclick="switchAdminTab('quota')">🎙️ 语音额度</button>
   </div>
   <div id="adminUsersContent"></div>
   <div id="adminInvitesContent" style="display:none"></div>
@@ -1114,6 +1115,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminQEditsContent" style="display:none"></div>
   <div id="adminAuditContent" style="display:none"></div>
   <div id="adminAntibrushContent" style="display:none"></div>
+  <div id="adminQuotaContent" style="display:none"></div>
 </section>
 
 <!-- ===== 游客数据（仅管理员，v98.23） ===== -->
@@ -5224,7 +5226,8 @@ function switchAdminTab(tab){
     security:['adminSecurityContent','tabSecurityBtn',function(){renderAdminSecurityLogs();}],
     qedits:['adminQEditsContent','tabQEditsBtn',function(){renderAdminQEdits();}],
     audit:['adminAuditContent','tabAuditBtn',function(){renderAdminAudit();}],
-    antibrush:['adminAntibrushContent','tabAntibrushBtn',function(){renderAntibrush();}]};
+    antibrush:['adminAntibrushContent','tabAntibrushBtn',function(){renderAntibrush();}],
+    quota:['adminQuotaContent','tabQuotaBtn',function(){renderAdminQuota(false);}]};
   if(!tabs[tab])tab='invites';
   Object.keys(tabs).forEach(function(k){
     var c=$(tabs[k][0]),b=$(tabs[k][1]),on=(k===tab);
@@ -5233,6 +5236,184 @@ function switchAdminTab(tab){
   });
   tabs[tab][2]();
 }
+
+/* ===== r95 全用户语音额度（2026-12-19 22:45 她令）：站长/管理员实时看
+   所有用户最新额度。打开页签才拉、手动刷新，不轮询；列表一次聚合，
+   点单用户拉同款明细（概览+按日期/按识别方式）。只读，无写口。 ===== */
+var _aqState={list:null,at:0,loading:false,detail:null,detailAt:0,detailLoading:false,group:'day',q:'',sort:'used',page:1};
+function aqFmtDur(sec){
+  sec=Math.max(0,Number(sec||0));
+  if(sec<60)return Math.round(sec)+' 秒';
+  var m=Math.floor(sec/60),s=Math.round(sec%60);
+  if(m<60)return s?(m+' 分钟 '+s+' 秒'):(m+' 分钟');
+  var h=Math.floor(m/60),mm=m%60;
+  return mm?(h+' 小时 '+mm+' 分钟'):(h+' 小时');
+}
+function aqFmtDT(ts){
+  if(!ts)return '—';
+  var d=new Date(Number(ts));if(isNaN(d))return '—';
+  var p=function(n){return String(n).padStart(2,'0');};
+  return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function aqRoleTxt(u){
+  if(u.role==='owner')return '<span style="color:#d97706;font-weight:700">站长</span>';
+  if(u.role==='admin')return '<span style="color:#8b5cf6;font-weight:700">'+(u.roleExpiresAt?'临时管理员':'管理员')+'</span>';
+  return '<span style="color:var(--soft)">学习者</span>';
+}
+async function renderAdminQuota(force){
+  var el=$('adminQuotaContent');if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){
+    el.innerHTML='<div class="note err">仅站长和管理员可看全用户语音额度。</div>';return;
+  }
+  if(!force&&_aqState.list){aqPaint();return;}
+  if(_aqState.loading)return;
+  _aqState.loading=true;
+  el.innerHTML='<div class="empty">正在读取全用户语音额度（实时拉账本）…</div>';
+  try{
+    var r=await callSieleAuth({action:'adminVoiceQuotaList',sessionToken:ses.sessionToken});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    _aqState.list=r;_aqState.at=Date.now();_aqState.page=1;
+    aqPaint();
+  }catch(e){
+    el.innerHTML='<div class="note err">读取失败：'+esc(e.message||e)+'</div>'
+      +'<button class="btn sm ol" type="button" onclick="renderAdminQuota(true)" style="margin-top:8px">⟳ 重试</button>';
+  }finally{_aqState.loading=false;}
+}
+function aqPaint(){
+  var el=$('adminQuotaContent');if(!el||!_aqState.list)return;
+  var d=_aqState.list,users=(d.users||[]).slice();
+  var q=String(_aqState.q||'').trim().toLowerCase();
+  if(q)users=users.filter(function(u){return String(u.username||'').toLowerCase().indexOf(q)>=0;});
+  var sort=_aqState.sort;
+  users.sort(function(a,b){
+    if(sort==='calls')return (b.voiceCalls-a.voiceCalls)||(b.voiceUsedSec-a.voiceUsedSec);
+    if(sort==='recent')return (Number(b.lastUsedAt||0)-Number(a.lastUsedAt||0))||(b.voiceUsedSec-a.voiceUsedSec);
+    if(sort==='name')return String(a.username||'').localeCompare(String(b.username||''));
+    return (b.voiceUsedSec-a.voiceUsedSec)||(b.voiceCalls-a.voiceCalls);
+  });
+  var pageSize=20,pageCount=Math.max(1,Math.ceil(users.length/pageSize));
+  var page=Math.min(Math.max(1,_aqState.page||1),pageCount);_aqState.page=page;
+  var upd=new Date(_aqState.at);
+  var updTxt=String(upd.getHours()).padStart(2,'0')+':'+String(upd.getMinutes()).padStart(2,'0')+':'+String(upd.getSeconds()).padStart(2,'0');
+  var rows=users.slice((page-1)*pageSize,page*pageSize).map(function(u){
+    var quota=u.voiceExempt
+      ? '<b>不限额</b><div style="font-size:11px;color:var(--soft)">'+(u.role==='owner'?'站长权益':'管理员权益')+'</div>'
+      : '<b>'+aqFmtDur(u.voiceTotalSec)+'</b><div style="font-size:11px;color:var(--soft)">剩余 '+aqFmtDur(u.voiceRemainSec)
+        +(u.voiceBonusSec?' · 含加量池 '+aqFmtDur(u.voiceBonusSec):'')+'</div>';
+    return '<tr>'
+      +'<td style="padding:9px 10px"><b>'+esc(u.username)+'</b><div style="font-size:11px">'+aqRoleTxt(u)
+      +(u.status==='disabled'?' <span style="color:var(--bad)">已停用</span>':'')+'</div></td>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+esc(u.planLabel||u.plan||'')+'</td>'
+      +'<td style="padding:9px 10px;white-space:nowrap"><b>'+aqFmtDur(u.voiceUsedSec)+'</b>'
+      +'<div style="font-size:11px;color:var(--soft)">实际录音 '+aqFmtDur(u.voiceRawSec)+'</div></td>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+u.voiceCalls+' 次</td>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+quota+'</td>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+aqFmtDT(u.lastUsedAt)+'</td>'
+      +'<td style="padding:9px 10px;white-space:nowrap"><button class="btn xs t" type="button" onclick="aqOpenDetail(\''+esc(u.uid)+'\')">额度明细</button></td>'
+      +'</tr>';
+  }).join('');
+  el.innerHTML=''
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🎙️</span>全用户语音测评额度 · '+esc(d.periodMonth||'')+'</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">站长和管理员可见全部用户本月最新额度（与用户自己账户页同源账本）。打开时实时拉取、不自动轮询；要看最新点「刷新」。更新于 '+updTxt
+    +' · 共 '+(d.total||0)+' 人 · 本月 '+(d.activeUsers||0)+' 人用过 · 合计已用 '+aqFmtDur(d.monthUsedSec)+' · '+(d.monthCalls||0)+' 次'
+    +(d.truncated?' · <span style="color:var(--warn)">账本行数超上限，本表为部分数据</span>':'')+'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">'
+    +'<input id="aqSearch" type="search" placeholder="搜用户名" value="'+esc(_aqState.q||'')+'" oninput="aqSearch(this.value)" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:12.5px;min-width:150px">'
+    +'<select onchange="aqSort(this.value)" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:12.5px">'
+    +[['used','按本月已用'],['calls','按次数'],['recent','按最近使用'],['name','按用户名']].map(function(o){
+        return '<option value="'+o[0]+'"'+(sort===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')
+    +'</select>'
+    +'<button class="btn sm ol" type="button" onclick="renderAdminQuota(true)">⟳ 刷新（实时）</button>'
+    +'<span style="font-size:11.5px;color:var(--soft)">'+users.length+' 人 · 第 '+page+'/'+pageCount+' 页</span>'
+    +(page>1?'<button class="btn xs gh" type="button" onclick="aqPage('+(page-1)+')">‹ 上一页</button>':'')
+    +(page<pageCount?'<button class="btn xs gh" type="button" onclick="aqPage('+(page+1)+')">下一页 ›</button>':'')
+    +'</div>'
+    +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse">'
+    +'<thead><tr>'
+    +['用户','档位','本月已用','次数','额度','最近使用',''].map(function(h){
+        return '<th style="text-align:left;padding:9px 10px;white-space:nowrap">'+h+'</th>';}).join('')
+    +'</tr></thead><tbody>'
+    +(rows||'<tr><td colspan="7" style="padding:14px;color:var(--soft)">没有符合的用户</td></tr>')
+    +'</tbody></table></div></div></div>'
+    +'<div id="aqDetail">'+aqDetailHtml()+'</div>';
+  var si=$('aqSearch');
+  if(si&&_aqState.q){si.focus();try{si.setSelectionRange(si.value.length,si.value.length);}catch(e){}}
+}
+function aqSearch(v){_aqState.q=v;_aqState.page=1;aqPaint();}
+function aqSort(v){_aqState.sort=v;_aqState.page=1;aqPaint();}
+function aqPage(p){_aqState.page=p;aqPaint();}
+async function aqOpenDetail(uid){
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||_aqState.detailLoading)return;
+  _aqState.detailLoading=true;
+  var host=$('aqDetail');
+  if(host)host.innerHTML='<div class="card"><div class="empty">正在读取该用户额度明细…</div></div>';
+  try{
+    var r=await callSieleAuth({action:'adminVoiceQuotaDetail',sessionToken:ses.sessionToken,targetUid:uid});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    _aqState.detail=r;_aqState.detailAt=Date.now();
+    aqPaint();
+    var h2=$('aqDetail');if(h2)h2.scrollIntoView({block:'start'});
+  }catch(e){
+    if(host)host.innerHTML='<div class="note err">明细读取失败：'+esc(e.message||e)+'</div>';
+  }finally{_aqState.detailLoading=false;}
+}
+function aqGroup(g){_aqState.group=g;aqPaint();}
+function aqDetailHtml(){
+  var d=_aqState.detail;if(!d)return '';
+  var engName={tencent:'腾讯一句话',volcStream:'火山流式',volcFile:'火山录音文件',unknown:'其他识别'};
+  var upd=new Date(_aqState.detailAt);
+  var updTxt=String(upd.getHours()).padStart(2,'0')+':'+String(upd.getMinutes()).padStart(2,'0')+':'+String(upd.getSeconds()).padStart(2,'0');
+  var head=d.voiceExempt
+    ? '<b style="font-size:22px">不限额</b> · 本月已用 <b>'+aqFmtDur(d.voiceUsedSec)+'</b> · '+d.voiceCalls+' 次'
+    : '本月额度 <b>'+aqFmtDur(d.voiceTotalSec)+'</b>'+(d.voiceBonusSec?'（含加量池 '+aqFmtDur(d.voiceBonusSec)+'）':'')
+      +' · 已用 <b>'+aqFmtDur(d.voiceUsedSec)+'</b> · 剩余 <b>'+aqFmtDur(d.voiceRemainSec)+'</b> · '+d.voiceCalls+' 次';
+  var grp=_aqState.group==='engine'?'engine':'day';
+  var bar='<div style="display:flex;gap:8px;margin:12px 0">'
+    +'<button class="btn sm '+(grp==='day'?'':'gh')+'" type="button" onclick="aqGroup(\'day\')">按日期</button>'
+    +'<button class="btn sm '+(grp==='engine'?'':'gh')+'" type="button" onclick="aqGroup(\'engine\')">按识别方式</button></div>';
+  var body;
+  if(grp==='engine'){
+    var er=(d.byEngine||[]).map(function(x){
+      return '<tr><td style="padding:8px 10px">'+esc(engName[x.engine]||'其他识别')+'</td>'
+        +'<td style="padding:8px 10px">本月 '+x.calls+' 次 · 实际录音 '+aqFmtDur(x.rawSec)+'</td>'
+        +'<td style="padding:8px 10px;text-align:right"><b>扣 '+aqFmtDur(x.billedSec)+'</b></td></tr>';
+    }).join('');
+    body='<div style="font-weight:700;margin-bottom:6px">本月 · 按识别方式汇总</div>'
+      +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse"><tbody>'
+      +(er||'<tr><td style="padding:12px;color:var(--soft)">本月暂无记录</td></tr>')+'</tbody></table></div></div>';
+  }else{
+    var shNow=new Date(Date.now()+8*3600000);
+    var todayStr=shNow.toISOString().slice(0,10);
+    var yestStr=new Date(shNow.getTime()-86400000).toISOString().slice(0,10);
+    var dayLabel=function(day){
+      var p=String(day||'').split('-');if(p.length!==3)return String(day||'');
+      var t=(+p[1])+'月'+(+p[2])+'日';
+      if(day===todayStr)t+=' · 今天';else if(day===yestStr)t+=' · 昨天';
+      else if(p[0]!==todayStr.slice(0,4))t=p[0]+'年'+t;
+      return t;
+    };
+    var dr=(d.byDay||[]).map(function(x){
+      return '<tr><td style="padding:8px 10px">'+esc(dayLabel(x.day))+'</td>'
+        +'<td style="padding:8px 10px">'+x.calls+' 次 · 实际录音 '+aqFmtDur(x.rawSec)+'</td>'
+        +'<td style="padding:8px 10px;text-align:right"><b>扣 '+aqFmtDur(x.billedSec)+'</b></td></tr>';
+    }).join('');
+    body='<div style="font-weight:700;margin-bottom:6px">近 30 天 · 按日期汇总</div>'
+      +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse"><tbody>'
+      +(dr||'<tr><td style="padding:12px;color:var(--soft)">近 30 天暂无记录</td></tr>')+'</tbody></table></div></div>';
+  }
+  return '<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🎙️</span>'+esc(d.username)+' 的额度明细</h3>'
+    +'<div style="font-size:13px;line-height:1.8">'+aqRoleTxt(d)+' · '+esc(d.planLabel||d.plan||'')+' · '+head+'</div>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">腾讯不足1分钟按1分钟扣，火山与语音转写按实际时长扣。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
+    +bar+body
+    +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
+    +'<button class="btn sm ol" type="button" onclick="aqOpenDetail(\''+esc(d.uid)+'\')">⟳ 刷新明细</button>'
+    +'<button class="btn sm gh" type="button" onclick="_aqState.detail=null;aqPaint()">关闭明细</button></div></div>';
+}
+
 async function renderAdminInvites(){
   var el=$('adminInvitesContent');
   if(!el)return;
