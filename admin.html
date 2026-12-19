@@ -6142,14 +6142,18 @@ async function renderAdminUsers(){
       }else if(isAdmin&&!(_storedActive&&_planRank[_storedPlan]>=3)){
         // 生效 Pro 来自管理员身份本身（存储档低于 Pro 或已过期）
         _planLines.push('来源：管理员默认'+(_roleUntil?'（随管理员任期）':'（长期管理员）'));
-        if(_storedActive)_planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+(_storedUntil?(' 到期 '+fmtDT(_storedUntil)):' 永久')+'，任期结束后按此档生效');
+        if(_storedActive&&!(u.planQueue&&u.planQueue.length))_planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+(_storedUntil?(' 到期 '+fmtDT(_storedUntil)):' 永久')+'，任期结束后按此档生效');
       }else if(isAdmin&&_roleUntil&&_storedUntil&&_storedUntil<=_roleUntil){
         // 单独会员不比任期久：任期内靠管理员默认保底，单独会员先到期
         _planLines.push('来源：管理员默认保底（随管理员任期）');
-        _planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+' 到期 '+fmtDT(_storedUntil)+'，早于管理员任期');
+        if(!(u.planQueue&&u.planQueue.length))_planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+' 到期 '+fmtDT(_storedUntil)+'，早于管理员任期');
       }else{
         _planLines.push('来源：'+_storedSrc);
       }
+      (u.planQueue||[]).forEach(function(q){
+        var _qd=q.endsAt&&q.startsAt?Math.round((q.endsAt-q.startsAt)/864e5):0;
+        _planLines.push('排队：'+(_planLabels[q.plan]||q.label||q.plan)+(q.permanent?'永久':(_qd?_qd+'天':''))+'，'+fmtDT(q.startsAt)+' 生效'+(q.endsAt?'至 '+fmtDT(q.endsAt):''));
+      });
       if(isAdmin&&_roleUntil&&_effPlan!=='free'){
         if(u.planPermanent)_planLines.push('与管理员任期不一致：会员永久，任期到期后仍有效');
         else if(_effUntil&&_effUntil>_roleUntil)_planLines.push('与管理员任期不一致：会员比任期久，任期到期后仍有效');
