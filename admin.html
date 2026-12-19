@@ -89,7 +89,7 @@ a{color:var(--tr);text-decoration:none}
 .fld .hint{font-size:11px;color:var(--soft);margin-top:4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--tr);color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:700;transition:.15s;white-space:nowrap}
 .btn:hover{background:var(--trd)}
-.btn.blk{width:100%;padding:11px;font-size:14.5px}
+.btn.blk{width:100%;padding:11px;font-size:14.5px;box-sizing:border-box;white-space:normal;line-height:1.45;text-align:center;overflow-wrap:anywhere}
 .btn.t{background:var(--teal)}.btn.t:hover{background:#175544}
 .btn.a{background:var(--am)}.btn.a:hover{background:#c67c08}
 .btn.ol{background:var(--paper);color:var(--tr);border:1.5px solid var(--tr)}.btn.ol:hover{background:#fbeae6}
@@ -508,7 +508,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="auth-card">
     <div class="auth-logo">Ñ</div>
     <h1>Ánimo 西班牙语学苑</h1>
-    <div class="sub">DELE · SIELE · 多设备云同步学习数据中心</div>
+    <div class="sub">DELE · SIELE · 学习进度云同步</div>
     <div class="auth-tabs">
       <button id="tabLogin" class="on" onclick="authTab('login')">登 录</button>
       <button id="tabReg" onclick="authTab('reg')">注 册</button>
@@ -526,7 +526,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       </div>
       <button class="btn blk" type="submit">登录并进入学苑</button>
     </form>
-    <div style="margin-top:8px;text-align:center">
+    <div id="claimEntryWrap" style="margin-top:8px;text-align:center">
       <button class="btn-link" type="button" id="claimEntryBtn" onclick="openClaimView('create')" style="border:1px solid #DCCFB4;border-radius:10px;color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;padding:7px 12px;background:#fff">老账号迁移 / 认领平台账号</button>
     </div>
     <form id="regForm" class="hide" onsubmit="return doRegisterEntry(event)">
@@ -550,7 +550,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       </div>
       <div id="emojiVerify" style="margin:12px 0;padding:14px 12px;border-radius:16px;background:linear-gradient(150deg,rgba(255,240,246,.85),rgba(243,238,252,.85));border:1px solid #F3DCE6;text-align:center">
         <div style="font-size:13.5px;font-weight:800;color:#7a4a5e">🐾 真人小验证</div>
-        <div id="emojiPrompt" style="font-size:12.5px;color:#a07a8a;margin:4px 0 8px">先填邮箱，再点一点小动物证明你不是机器人～</div>
+        <div id="emojiPrompt" style="font-size:12.5px;color:#a07a8a;margin:4px 0 8px">填好邮箱后，小动物验证会自动出现，点一点证明你不是机器人～</div>
         <div id="emojiOptions" style="display:flex;justify-content:center;gap:2px;flex-wrap:wrap;min-height:44px"></div>
         <div id="emojiStatus" style="font-size:12px;color:#a07a8a;margin-top:6px"></div>
       </div>
@@ -577,14 +577,12 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="btn blk t" type="submit">注册账号</button>
       <div class="hint" style="font-size:11px;color:var(--soft);margin-top:8px;text-align:center">注册后自动登录 · 免费注册</div>
     </form>
-    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
-      <button class="btn blk gh" type="button" onclick="openTransferIn()">换设备登录？点此用传输码迁入账号</button>
+    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:8px;align-items:center;justify-content:space-between">
+      <button class="btn-link" type="button" id="btnForgotPwdLogin" onclick="openPwdResetFromLogin()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">忘记密码？</button>
+      <button class="btn-link" type="button" onclick="openTransferIn()" style="background:none;border:0;color:var(--soft);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">传输码迁入</button>
     </div>
-    <div style="margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between">
-      <button class="btn-link" type="button" id="btnForgotPwdLogin" onclick="openPwdResetFromLogin()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">忘记密码？点此重置</button>
-    </div>
-    <div style="margin-top:10px"><button class="btn blk gh" type="button" onclick="returnToWorkbench()">先去Ánimo 学苑逛逛（未登录时进度仅存本机）</button></div>
-    <div class="auth-foot">免费注册 · 邮箱验证码验证 · 学习进度多设备云同步</div>
+    <div style="margin-top:10px"><button class="btn blk gh" type="button" onclick="returnToWorkbench()">先逛逛</button></div>
+    <div class="auth-foot">免费注册 · 云同步</div>
   </div>
 </div>
 
@@ -2303,7 +2301,27 @@ try{
     var _ac=document.querySelector('#authView .auth-card');
     if(_ac&&!_ac.querySelector('.wb-auth-main')){
       var _brand=document.createElement('div');_brand.className='wb-auth-brand';
-      _brand.innerHTML='<div class="wb-brand-logo">Ñ</div><div class="wb-brand-name">Ánimo</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b>5,523</b><span>分级词汇</span></div><div><b>6,000</b><span>分级题库</span></div><div><b>30 期</b><span>外刊已更新</span></div></div>';
+      _brand.innerHTML='<div class="wb-brand-logo">Ñ</div><div class="wb-brand-name">Ánimo</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b data-ln-key="vocab">5,523</b><span>分级词汇</span></div><div><b data-ln-key="qbank">6,000</b><span>分级题库</span></div><div><b data-ln-key="refine" data-ln-suffix=" 期">32 期</b><span>外刊已更新</span></div></div>';
+      /* 左侧三数据实时同步主站：读父页 __COUNTS + 落地页实时数（data-ln-count），本地 DOM 读取零云调用；主站 _wbLandingStatsApply 也会主动推送进来 */
+      window.__wbBrandStatsSync=function(){
+        try{
+          var vals={},pc=(window.parent&&window.parent!==window)?window.parent.__COUNTS:null;
+          if(pc){ if(pc.vocab)vals.vocab=pc.vocab; if(pc.quiz)vals.qbank=pc.quiz; if(pc.refineIssues)vals.refine=pc.refineIssues; }
+          if(window.parent&&window.parent!==window&&window.parent.document){
+            window.parent.document.querySelectorAll('b[data-ln-key][data-ln-count]').forEach(function(b){
+              var v=parseInt(b.getAttribute('data-ln-count'),10); if(v>0)vals[b.getAttribute('data-ln-key')]=v;
+            });
+          }
+          Object.keys(vals).forEach(function(k){
+            var v=parseInt(vals[k],10); if(!(v>0))return;
+            document.querySelectorAll('.wb-brand-stats b[data-ln-key="'+k+'"]').forEach(function(b){
+              b.textContent=(v>=1000?v.toLocaleString('en-US'):String(v))+(b.getAttribute('data-ln-suffix')||'');
+            });
+          });
+        }catch(e){}
+      };
+      window.__wbBrandStatsSync();
+      setInterval(window.__wbBrandStatsSync,2000);
       var _main=document.createElement('div');_main.className='wb-auth-main';
       while(_ac.firstChild)_main.appendChild(_ac.firstChild);
       _ac.appendChild(_brand);_ac.appendChild(_main);
@@ -2312,9 +2330,12 @@ try{
   }
 }catch(e){}
 function authTab(t){
+  if(t==='login')window._authLoginAt=Date.now();
   $('tabLogin').classList.toggle('on',t==='login');$('tabReg').classList.toggle('on',t==='reg');
   $('loginForm').classList.toggle('hide',t!=='login');$('regForm').classList.toggle('hide',t!=='reg');
+  try{var _ce=$('claimEntryBtn');if(_ce){_ce.style.display=(t==='reg'?'none':'inline-block');if(_ce.parentElement)_ce.parentElement.style.display=(t==='reg'?'none':'block');}}catch(e){}
   try{ var ri=$('regInvite'); if(ri)ri.value=''; }catch(e){}
+  if(t==='reg'){ try{ var _re=$('regEmail'); if(_re&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_re.value.trim())&&typeof _emojiLoad==='function')_emojiLoad(); }catch(e){} }
   if(t==='login'){ [300,1000].forEach(function(ms){ setTimeout(function(){ try{ var lu=$('loginUser'),lp=$('loginPass'); if(lu&&lp&&lp.value&&lp.value===lu.value.trim()&&/@/.test(lp.value))lp.value=''; }catch(e){} },ms); }); }
 }
 /* 残留串号修复：主站游客/未登录点「免费注册」，本页可能已凭后台独立键的旧账号
@@ -2322,6 +2343,7 @@ function authTab(t){
    注册意图明确且主站无会话时，清孤儿后台会话、退回登录卡片并切注册 tab；
    主站已登录（真开后台）不拦。 */
 window.__showRegAuth=function(){
+  if(window._authLoginAt&&Date.now()-window._authLoginAt<10000)return; /* 用户已切登录，排队的注册意图不再弹回 */
   try{
     var w=lsGet(WORKBENCH_SESSION_KEY,null);
     if(!(w&&w.sessionToken&&__sieleTokenAlive(w.sessionToken))){
@@ -2782,6 +2804,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(_emojiState.email && em.value.trim().toLowerCase() !== _emojiState.email){ _emojiState.grant=''; _emojiState.email=''; _emojiSetSendBtn(); }
     scheduleLoad();
   }); }
+  setInterval(function(){ try{ var rf=$('regForm'); if(rf&&!rf.classList.contains('hide')&&em&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())&&!_emojiState.challenge&&!_emojiState.grant)_emojiLoad(); }catch(e){} },1500);
   var card = $('emojiVerify');
   if(card) card.addEventListener('click', function(){ if(!_emojiState.challenge && !_emojiState.grant) _emojiLoad(); });
 });

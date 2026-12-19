@@ -5838,7 +5838,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.54-20261219190000';
+window.swVer = 'v102.55-20261219193000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19885,7 +19885,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.54-20261219190000';
+  sc.src='modelo0-data.js?v='+'v102.55-20261219193000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30026,7 +30026,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.54-20261219190000" defer></script>
+<script src="./refine_data.js?v=v102.55-20261219193000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -30812,6 +30812,18 @@ window._wbLandingStatsApply = function(vals){
         }
       });
     });
+    /* 同步进登录/注册覆盖页左侧三数据（admin iframe 同源直写） */
+    try{
+      var _af=document.getElementById('wbAdminFrame');
+      if(_af&&_af.contentDocument){
+        Object.keys(vals).forEach(function(k){
+          var v=parseInt(vals[k],10); if(!(v>0))return;
+          _af.contentDocument.querySelectorAll('.wb-brand-stats b[data-ln-key="'+k+'"]').forEach(function(b){
+            b.textContent=(v>=1000?v.toLocaleString('en-US'):String(v))+(b.getAttribute('data-ln-suffix')||'');
+          });
+        });
+      }
+    }catch(e){}
   }catch(e){}
 };
 window._wbLandingStatsLive = function(){
@@ -32483,10 +32495,13 @@ window.__mpSyncPanel=function(){
     +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">◷</span>上次同步<span class="v" id="mpSyncLast">'+lastStr+'</span></div></div>'
     +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">学习进度、错题、收藏与做题记录会在做题或数据变化时自动同步到账号，并每 5 分钟自动同步一次作监管兜底；30 分钟没有操作会自动暂停监管同步，回来操作即恢复。点右下角云朵或下面按钮可立即同步一次，手动同步 1 分钟内只记一次，连点不会重复烧点。</p>'
     +'<button type="button" class="mp-sync-now" id="mpSyncNow" style="border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;box-shadow:0 4px 14px rgba(160,120,110,.14);cursor:pointer" '+(sess?'':'disabled style="opacity:.5"')+'>立即同步</button>'
-    +'<div id="mpSyncMsg" style="margin-top:12px;color:#8A857D;font-size:13px;line-height:1.7"></div></div>';
+    +'<div id="mpSyncMsg" style="margin-top:12px;color:#8A857D;font-size:13px;line-height:1.7"></div>'
+    +((sess&&sess.role!=='admin'&&sess.role!=='owner')?'<div style="margin-top:14px;border-top:1px solid rgba(0,0,0,.06);padding-top:14px"><p style="line-height:1.8;margin:0 0 10px">换新设备？生成 24 小时有效的传输码，在新设备登录页输入即可整体搬家。</p><button type="button" id="mpTransferBtn" style="border:1px solid #DCCFB4;background:#fff;border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;cursor:pointer">设备迁移 · 生成传输码</button></div>':'')
+    +'</div>';
   if(typeof window.__mpPanel==='function'){window.__mpPanel('云同步',body);}
   else if(window.toast){toast('云同步页打开失败，请刷新后重试','err');return;}
   var btn=document.getElementById('mpSyncNow'), msg=document.getElementById('mpSyncMsg');
+  var _tb=document.getElementById('mpTransferBtn'); if(_tb)_tb.addEventListener('click',function(){ if(typeof window.openAdminPanel==='function')window.openAdminPanel('sync'); });
   if(btn)btn.addEventListener('click',async function(){
     if(btn.disabled)return;
     var before=window.__animoLastSync?window.__animoLastSync():0;
@@ -32541,6 +32556,10 @@ function openAdminPanel(targetPage){
     panel.innerHTML='<div class="wb-admin-bar"><b>Ánimo 西班牙语学苑</b><button type="button" onclick="closeAdminPanel()">← 返回学习平台</button></div><iframe id="wbAdminFrame" title="西语学习后台管理" src="admin.html?embed=panel" scrolling="yes" allow="fullscreen"></iframe>';
     document.body.appendChild(panel);
   }
+  /* 登录注册直达覆盖页：无管理员会话或明确注册/找回时不露后台壳（藏横幅条、iframe 全屏）；
+     管理员从我的页进后台/用户管理才显示后台壳。 */
+  var _authOverlay=(targetPage==='reg'||targetPage==='passwd'||!isMainAdmin());
+  panel.classList.toggle('auth-overlay',_authOverlay);
   panel.classList.add('show');
   document.body.style.overflow='hidden';
   var frame=document.getElementById('wbAdminFrame');
@@ -32577,6 +32596,9 @@ function openAdminPanel(targetPage){
         var d=frame.contentDocument;
         var sec=d&&d.getElementById('pg-'+targetPage);
         if(sec&&sec.classList.contains('on')){clearInterval(_iv);return;}
+        /* reg 是登录卡 tab 无 pg-reg 页：注册表单已显示即停重试，
+           否则 6 秒内用户切登录/点迁移会被反复弹回注册。 */
+        if(targetPage==='reg'){var _rf=d&&d.getElementById('regForm');if(_rf&&!_rf.classList.contains('hide')){clearInterval(_iv);return;}}
         goto();
       }catch(e){}
       if(_tries>30)clearInterval(_iv);
@@ -32983,11 +33005,11 @@ function startWorkbenchStatusPing(){
   window._wbGoTriggerPing=function(){triggerCloudKickCheck('nav');};
 }
 var _adminPanelStyle=document.createElement('style');
-_adminPanelStyle.textContent='#wbAdminPanel{display:none;position:fixed;inset:0;z-index:999999;background:#f3ebdd;flex-direction:column;padding-top:env(safe-area-inset-top)}#wbAdminPanel.show{display:flex}.wb-admin-bar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(255,253,248,.82);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border-bottom:1px solid #ECE3DA;box-shadow:0 6px 18px rgba(120,60,40,.08);color:#3d2b1f;font-family:system-ui,sans-serif}.wb-admin-bar button{border:1px solid rgba(120,60,40,.35);border-radius:999px;background:rgba(255,255,255,.5);color:#3d2b1f;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px;min-height:36px}#wbAdminFrame{width:100%;height:calc(100% - 48px);border:0;background:#f3ebdd;-webkit-overflow-scrolling:touch}@media(max-width:600px){.wb-admin-bar{padding:0 12px;font-size:14px}.wb-admin-bar button{padding:8px 10px;font-size:12px}}';
+_adminPanelStyle.textContent='#wbAdminPanel{display:none;position:fixed;inset:0;z-index:999999;background:#f3ebdd;flex-direction:column;padding-top:env(safe-area-inset-top)}#wbAdminPanel.show{display:flex}.wb-admin-bar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(255,253,248,.82);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border-bottom:1px solid #ECE3DA;box-shadow:0 6px 18px rgba(120,60,40,.08);color:#3d2b1f;font-family:system-ui,sans-serif}.wb-admin-bar button{border:1px solid rgba(120,60,40,.35);border-radius:999px;background:rgba(255,255,255,.5);color:#3d2b1f;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px;min-height:36px}#wbAdminPanel.auth-overlay .wb-admin-bar{display:none}#wbAdminPanel.auth-overlay #wbAdminFrame{height:100%}#wbAdminFrame{width:100%;height:calc(100% - 48px);border:0;background:#f3ebdd;-webkit-overflow-scrolling:touch}@media(max-width:600px){.wb-admin-bar{padding:0 12px;font-size:14px}.wb-admin-bar button{padding:8px 10px;font-size:12px}}';
 document.head.appendChild(_adminPanelStyle);
 var _go0=go;
 go=function(p){
-  if(p==='admin'){openAdminPanel();return;}
+  if(p==='admin'){if(!isMainAdmin()){if(typeof toast==='function')toast('后台管理仅管理员可见','err');return;}openAdminPanel();return;}
   if(p==='admin-users'){
     if(!isMainAdmin()){alert('仅管理员可访问用户管理。');return;}
     openAdminPanel('users');
@@ -35344,7 +35366,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.54-20261219190000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.55-20261219193000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -35761,7 +35783,7 @@ var av = document.getElementById('navBMeAva'); if(av) av.textContent = (name || 
 var sb = document.getElementById('navBMeSub'); if(sb) sb.textContent = s ? window.__wbRoleLabel(s) : '游客模式';
 var st = document.getElementById('navBMeSyncSt');
 if(st){ if(s){ var lt = ''; try{ if(typeof ADB !== 'undefined' && ADB && ADB.meta && ADB.meta.lastSync){ lt = new Date(ADB.meta.lastSync).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}); } }catch(e){} st.textContent = lt ? ('已开启 · ' + lt) : '已开启 · 点此立即同步'; } else { st.textContent = '注册后开启'; } }
-var ad = document.getElementById('navBMeAdmin'); if(ad) ad.style.display = s ? '' : 'none';
+var ad = document.getElementById('navBMeAdmin'); if(ad) ad.style.display = (s && (s.role === 'admin' || s.role === 'owner')) ? '' : 'none';
 var us = document.getElementById('navBMeUsers'); if(us) us.style.display = (s && (s.role === 'admin' || s.role === 'owner')) ? '' : 'none';
 var out = document.getElementById('navBMeOut'); if(out) out.style.display = s ? '' : 'none';
 p.classList.add('open'); p.setAttribute('aria-hidden', 'false');
@@ -40792,13 +40814,15 @@ window.openAdminPanel = function(target){
     try{
       var f = document.getElementById('wbAdminFrame');
       if(f && f.contentWindow){
-        f.contentWindow.postMessage({type:'siele-open-reg'}, location.origin);
-        if(typeof f.contentWindow.authTab === 'function') f.contentWindow.authTab('reg');
         var d = f.contentDocument;
         if(d){
-          var reg = d.getElementById('regForm'), tab = d.getElementById('tabReg');
-          if(reg && !reg.classList.contains('hide') && tab && tab.classList.contains('on')){ clearInterval(iv); return; }
+          var reg = d.getElementById('regForm');
+          /* 先查后发：注册已直达即停守卫，绝不再发 reg 意图，
+             否则用户切登录/点迁移会被下一拍弹回注册。 */
+          if(reg && !reg.classList.contains('hide')){ clearInterval(iv); return; }
         }
+        f.contentWindow.postMessage({type:'siele-open-reg'}, location.origin);
+        if(typeof f.contentWindow.authTab === 'function') f.contentWindow.authTab('reg');
       }
     }catch(e){}
     if(tries > 25) clearInterval(iv);
@@ -41776,7 +41800,7 @@ setInterval(function(){
     if(label==='云同步'){const v=r.querySelector('.v'); if(v)v.textContent=sess?'已开启':'注册后开启';}
     if(label==='检查更新'){const v=r.querySelector('.v'); if(v)v.textContent=window.swVer||'';}
     if(label==='清理缓存'){const v=r.querySelector('.v'); if(v)v.textContent='计算中'; window.__mpRefreshCacheRow(r);}
-    if(label==='后台管理'&&role==='guest')r.style.display='none';
+    if(label==='后台管理'&&role!=='admin')r.style.display='none';
     if(label==='用户管理'&&role!=='admin'&&role!=='owner')r.style.display='none';
     if(label==='退出登录'&&role==='guest')r.style.display='none';
   });
@@ -41847,7 +41871,7 @@ setInterval(function(){
         if(!s){if(!(window.__guestRegGate&&window.__guestRegGate('account'))&&typeof window.showLoginOverlay==='function')window.showLoginOverlay();}
         else window.__mpPanel('账号设置','<div class="mp-card mp-list">'
           +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>'+s.username+'<span class="v">'+window.__wbRoleLabel(s)+'</span></div>'
-          +'<div class="row" data-act="admin"><span class="e" style="background:#EFE9F4;color:#7D6A96">⚙</span>后台管理<span class="c">›</span></div>'
+          +((s.role==='owner'||s.role==='admin')?'<div class="row" data-act="admin"><span class="e" style="background:#EFE9F4;color:#7D6A96">⚙</span>后台管理<span class="c">›</span></div>':'')
           +((s.role==='owner'||s.role==='admin')?'<div class="row" data-act="users"><span class="e" style="background:#E4F0ED;color:#4F857B">♟</span>用户管理<span class="c">›</span></div>':'')
           +'<div class="row danger" data-act="logout"><span class="e" style="background:#F7E6E2;color:#B4554D">↩</span>退出登录<span class="c">›</span></div></div>');}
       else if(act==='admin')go('admin');
