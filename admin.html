@@ -530,10 +530,10 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="btn-link" type="button" id="claimEntryBtn" onclick="openClaimView('create')" style="border:1px solid #DCCFB4;border-radius:10px;color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;padding:7px 12px;background:#fff">老账号迁移 / 认领平台账号</button>
     </div>
     <form id="regForm" class="hide" onsubmit="return doRegisterEntry(event)">
-      <div class="reg-steps"><span class="rs done">✓ 第 1 步 · 邀请确认</span><span class="rs-arrow">→</span><span class="rs on">第 2 步 · 填写注册</span></div>
-      <div class="reg-group-t">邀请码</div>
-      <div class="fld" id="f_ri">
-        <label>邀请码 <span class="req">*</span></label>
+      <div class="reg-steps"><span class="rs done">✓ 第 1 步 · 真人小验证</span><span class="rs-arrow">→</span><span class="rs on">第 2 步 · 填写注册</span></div>
+      <div class="reg-group-t" style="display:none">邀请码（可选）</div>
+      <div class="fld" id="f_ri" style="display:none">
+        <label>邀请码（可选）</label>
         <input id="regInvite" autocomplete="off" placeholder="请输入邀请码" maxlength="50">
         <div class="err-msg">邀请码无效或已被使用</div>
       </div>
@@ -548,11 +548,18 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         <input id="regEmail" autocomplete="email" placeholder="用于登录与找回密码" maxlength="80">
         <div class="err-msg">请输入有效邮箱</div>
       </div>
+      <div id="emojiVerify" style="margin:12px 0;padding:14px 12px;border-radius:16px;background:linear-gradient(150deg,rgba(255,240,246,.85),rgba(243,238,252,.85));border:1px solid #F3DCE6;text-align:center">
+        <div style="font-size:13.5px;font-weight:800;color:#7a4a5e">🐾 真人小验证</div>
+        <div id="emojiPrompt" style="font-size:12.5px;color:#a07a8a;margin:4px 0 8px">先填邮箱，再点一点小动物证明你不是机器人～</div>
+        <div id="emojiOptions" style="display:flex;justify-content:center;gap:2px;flex-wrap:wrap;min-height:44px"></div>
+        <div id="emojiStatus" style="font-size:12px;color:#a07a8a;margin-top:6px"></div>
+      </div>
+      <input id="regWebsite" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <div class="fld" id="f_rc">
         <label>邮箱验证码 <span class="req">*</span></label>
         <div style="display:flex;gap:8px">
           <input id="regCode" autocomplete="one-time-code" placeholder="6 位验证码" maxlength="6" style="flex:1">
-          <button class="btn gh" type="button" id="regSendBtn" onclick="doSendRegCode()">发送验证码</button>
+          <button class="btn gh" type="button" id="regSendBtn" onclick="doSendRegCode()" disabled>先完成验证</button>
         </div>
         <div class="err-msg">请输入 6 位验证码</div>
       </div>
@@ -568,7 +575,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         <div class="err-msg">两次输入的密码不一致</div>
       </div>
       <button class="btn blk t" type="submit">注册账号</button>
-      <div class="hint" style="font-size:11px;color:var(--soft);margin-top:8px;text-align:center">注册后自动登录 · 首次注册需邀请码</div>
+      <div class="hint" style="font-size:11px;color:var(--soft);margin-top:8px;text-align:center">注册后自动登录 · 免费注册</div>
     </form>
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       <button class="btn blk gh" type="button" onclick="openTransferIn()">换设备登录？点此用传输码迁入账号</button>
@@ -577,7 +584,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="btn-link" type="button" id="btnForgotPwdLogin" onclick="openPwdResetFromLogin()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">忘记密码？点此重置</button>
     </div>
     <div style="margin-top:10px"><button class="btn blk gh" type="button" onclick="returnToWorkbench()">先去Ánimo 学苑逛逛（未登录时进度仅存本机）</button></div>
-    <div class="auth-foot">本系统需要邀请码才能注册<br>账号与邀请码状态由云端安全保存，可在任意设备用账号密码登录<br>学习进度仍可在「云同步」中配置独立同步令牌，不复用登录密码<br>忘记密码？已登录用户可在后台「密码修改」入口用原密码、邀请码或绑定邮箱验证码重置</div>
+    <div class="auth-foot">免费注册 · 发验证码前先完成真人小验证<br>账号与邀请码状态由云端安全保存，可在任意设备用账号密码登录<br>学习进度仍可在「云同步」中配置独立同步令牌，不复用登录密码<br>忘记密码？已登录用户可在后台「密码修改」入口用原密码、邀请码或绑定邮箱验证码重置</div>
   </div>
 </div>
 
@@ -2312,7 +2319,7 @@ async function doRegister(e){
   const u=$('regUser').value.trim(),p=$('regPass').value,p2=$('regPass2').value,iv=$('regInvite').value.trim().toUpperCase();
   const isEmail=/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(u);
   const isUser=/^[\w\u4e00-\u9fa5]{2,20}$/.test(u);
-  let ok=fldErr('f_ri',!iv,'请输入邀请码');
+  let ok=true;
   ok=fldErr('f_ru',!(isEmail||isUser),'请输入有效邮箱或 2-20 位用户名')&&ok;
   ok=fldErr('f_rp',!isStrongPwd(p),'密码至少 8 位，且需同时包含字母和数字')&&ok;
   ok=fldErr('f_rp2',p!==p2)&&ok;
@@ -2663,24 +2670,122 @@ async function doClaimSubmit(e){
     return false;
   }catch(err){ toast('无法连接账号服务，请检查网络或稍后再试','err'); return false; }
 }
+
+// ---- r62 防刷：emoji 真人小验证（后端签名出题，B/C/D 轮换，小动物不套气泡）----
+var _emojiState = { challenge:null, picked:[], grant:'', registerGrant:'', email:'', cooldownTimer:null };
+function _abDeviceId(){
+  try{
+    var id = localStorage.getItem('wb_device_id_v1');
+    if(!id){ id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('wb_device_id_v1', id); }
+    return id;
+  }catch(e){ return 'dev_ephemeral'; }
+}
+function _emojiSetSendBtn(){
+  var btn = $('regSendBtn'); if(!btn) return;
+  if(_emojiState.grant){ btn.disabled = false; btn.textContent = '发送验证码'; }
+  else { btn.disabled = true; btn.textContent = '先完成验证'; }
+}
+function _emojiRender(ch, statusText){
+  _emojiState.challenge = ch; _emojiState.picked = [];
+  var pr = $('emojiPrompt'), box = $('emojiOptions'), st = $('emojiStatus');
+  if(pr) pr.textContent = ch.prompt;
+  if(st) st.textContent = statusText || '';
+  if(!box) return;
+  box.innerHTML = '';
+  ch.options.forEach(function(o){
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = o.emoji; b.dataset.oid = o.id;
+    b.setAttribute('aria-label', '选择 ' + o.emoji);
+    b.style.cssText = 'background:none;border:0;box-shadow:none;font-size:30px;line-height:1.25;padding:4px 6px;cursor:pointer;position:relative;transition:transform .15s';
+    b.onclick = function(){ _emojiPick(b, o.id); };
+    box.appendChild(b);
+  });
+}
+async function _emojiLoad(){
+  var email = (($('regEmail')||{}).value || '').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+  if(_emojiState.email === email && _emojiState.grant) return;
+  _emojiState.email = email; _emojiState.grant = ''; _emojiSetSendBtn();
+  var st = $('emojiStatus'); if(st) st.textContent = '小动物赶来中…';
+  try{
+    var r = await callSieleAuth({action:'getEmojiChallenge', email:email, deviceId:_abDeviceId()});
+    if(r && r.ok && r.challenge) _emojiRender(r, '');
+    else if(st) st.textContent = '验证加载失败，改一下邮箱或稍后再试';
+  }catch(e){ if(st) st.textContent = '验证加载失败，请检查网络后重试'; }
+}
+async function _emojiPick(btn, oid){
+  var ch = _emojiState.challenge; if(!ch || _emojiState.grant) return;
+  if(_emojiState.picked.indexOf(oid) >= 0) return;
+  _emojiState.picked.push(oid);
+  btn.style.transform = 'scale(1.25)';
+  var dot = document.createElement('span');
+  dot.textContent = '●'; dot.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:-4px;font-size:8px;color:#3fae6a';
+  btn.appendChild(dot);
+  var st = $('emojiStatus');
+  if(_emojiState.picked.length < ch.need){
+    if(st) st.textContent = '✓ 还差 ' + (ch.need - _emojiState.picked.length) + ' 个';
+    return;
+  }
+  try{
+    var r = await callSieleAuth({action:'verifyEmojiChallenge', email:_emojiState.email, deviceId:_abDeviceId(),
+      challenge:ch.challenge, answers:_emojiState.picked});
+    if(r && r.ok && r.grant){
+      _emojiState.grant = r.grant;
+      if(st){ st.textContent = '✅ 验证通过，可以发验证码啦'; st.style.color = '#3fae6a'; }
+      _emojiSetSendBtn(); return;
+    }
+    if(r && r.code === 'EMOJI_COOLDOWN'){
+      var box = $('emojiOptions'); if(box) box.style.opacity = '.45';
+      var n = Math.ceil((r.retryAfterMs || 60000) / 1000);
+      if(st) st.textContent = '点错太多次啦，' + n + ' 秒后再试';
+      clearInterval(_emojiState.cooldownTimer);
+      _emojiState.cooldownTimer = setInterval(function(){
+        n--;
+        if(n <= 0){ clearInterval(_emojiState.cooldownTimer); if(box) box.style.opacity = '1'; _emojiLoad(); }
+        else if(st) st.textContent = '点错太多次啦，' + n + ' 秒后再试';
+      }, 1000);
+      if(r.challenge) _emojiRender(r.challenge, st ? st.textContent : '');
+      if(box) box.style.opacity = '.45';
+      return;
+    }
+    if(r && r.challenge) _emojiRender(r.challenge, '哎呀点错啦，换一题再找找～');
+    else if(st) st.textContent = '验证过期啦，重新来一次';
+  }catch(e){ if(st) st.textContent = '网络异常，再点一次试试'; _emojiState.picked = []; }
+}
+document.addEventListener('DOMContentLoaded', function(){
+  var em = $('regEmail');
+  if(em){ em.addEventListener('blur', _emojiLoad); em.addEventListener('input', function(){
+    if(_emojiState.email && em.value.trim().toLowerCase() !== _emojiState.email){ _emojiState.grant=''; _emojiState.email=''; _emojiSetSendBtn(); }
+  }); }
+});
+
 // ---- 平台注册（新用户；v98.20 起为唯一注册方式，旧版注册入口已下线，doRegister 仅留作回滚备件） ----
 var _regVerificationId='';
 async function doSendRegCode(){
-  const email=($('regEmail').value||'').trim();
+  const email=($('regEmail').value||'').trim().toLowerCase();
   if(!fldErr('f_re',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'邮箱格式不正确'))return;
-  const iv=($('regInvite').value||'').trim().toUpperCase();
-  if(!fldErr('f_ri',!iv,'请输入邀请码'))return;
+  if(!_emojiState.grant || _emojiState.email!==email){ toast('请先完成真人小验证','info'); _emojiLoad(); return; }
   const btn=$('regSendBtn'); if(btn)btn.disabled=true;
   try{
-    try{
-      const pre=await callSieleAuth({action:'checkInvite',inviteCode:iv});
-      if(pre&&pre.ok&&pre.valid===false){ fldErr('f_ri',true,'邀请码无效、已被使用或已过期，请联系管理员获取新邀请码'); if(btn)btn.disabled=false; return; }
-      if(pre&&pre.ok===false&&pre.code==='RATE_LIMITED'){ toast('尝试次数过多，请稍后再试','err'); if(btn)btn.disabled=false; return; }
-      /* 旧后端 UNKNOWN_ACTION 或预检异常：放行走原流程，注册提交时事务内仍权威校验 */
-    }catch(_preErr){}
-    const r=await _sendEmailCode(email);
-    if(!r.body||!r.body.verification_id){ toast('验证码发送失败，请稍后重试','err'); if(btn)btn.disabled=false; return; }
-    _regVerificationId=r.body.verification_id;
+    var payload={action:'sendRegisterCode',email:email,deviceId:_abDeviceId(),grant:_emojiState.grant,
+      honeypot:($('regWebsite')||{}).value||''};
+    var r=await callSieleAuth(payload);
+    if(r&&!r.ok&&r.code==='CAPTCHA_REQUIRED'){
+      var ct=await _promptImageCaptcha();
+      if(!ct){ if(btn)btn.disabled=false; return; }
+      payload.captchaToken=ct; r=await callSieleAuth(payload);
+    }
+    if(!r||!r.ok||!r.verificationId){
+      var msg='验证码发送失败，请稍后重试';
+      if(r&&r.code==='RESEND_TOO_SOON')msg='发送太频繁，请 60 秒后再试';
+      else if(r&&r.code==='EMAIL_DAILY_LIMIT')msg='这个邮箱今天发送次数已达上限，明天再来';
+      else if(r&&r.code==='SEND_FUSE_OPEN')msg='今天发送已达安全上限，明天再来或联系站长';
+      else if(r&&r.code==='GRANT_REQUIRED'){ msg='验证已过期，请重新点小动物'; _emojiState.grant=''; _emojiSetSendBtn(); _emojiLoad(); }
+      toast(msg,'err'); if(btn&&_emojiState.grant)btn.disabled=false; return;
+    }
+    _regVerificationId=r.verificationId;
+    _emojiState.registerGrant=r.registerGrant||'';
+    _emojiState.grant='';
     toast('验证码已发送到该邮箱，10 分钟内有效','ok');
     if(btn)_startSendCountdown(btn);
   }catch(e){ toast('无法连接账号服务，请检查网络或稍后再试','err'); if(btn)btn.disabled=false; }
@@ -2709,7 +2814,7 @@ async function doRegisterEntry(e){
     if(/^[a-z][0-9a-z_-]{5,24}$/.test(u))body.username=u;
     const su=await platformApi('/signup',body);
     if(!su.body||!su.body.access_token){ toast('平台账号创建失败：'+((su.body&&(su.body.error_description||su.body.error))||'请稍后重试'),'err'); return false; }
-    const result=await callSieleAuth({action:'platformRegister',platformAccessToken:su.body.access_token,username:u,inviteCode:iv});
+    const result=await callSieleAuth({action:'platformRegister',platformAccessToken:su.body.access_token,username:u,inviteCode:iv,registerGrant:_emojiState.registerGrant,deviceId:_abDeviceId()});
     if(!result.ok){
       if(result.code==='USERNAME_TAKEN')fldErr('f_ru',true,cloudAuthMessage(result.code));
       else if(result.code==='EMAIL_TAKEN')fldErr('f_re',true,'该邮箱已绑定站内账号，请直接登录或走账号认领');
