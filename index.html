@@ -5825,7 +5825,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.38-20261219141000';
+window.swVer = 'v102.42-20261219152000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9464,12 +9464,13 @@ function renderFlash(){
   if(_needRateWords.length){
     h += '<div class="note" style="margin:0 0 8px;border-left:1px solid #E9DFCC;background:#fffbeb;font-size:11.5px">'
       + '⚠️ 有 <b>'+_needRateWords.length+'</b> 个词「评过级但星级记录丢失」（旧版本同步缺陷所致，现已修复、不会再丢），'
-      + '所以仪表盘「已学」比实际评级数少。重新给它们评一次级即可恢复：'
+      + '所以仪表盘「已学」比实际评级数少。可一键保守恢复为 1 星（只补回「已学」，不假造「掌握」），或逐个重评：'
       + '<div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center">'
       + _needRateWords.slice(0,12).map(function(w){
           return '<span style="background:#fff;border:1px solid #fde68a;border-radius:8px;padding:1px 8px;font-family:var(--serif)">'+esc(w)+'</span>';
         }).join('')
       + (_needRateWords.length>12 ? '<span class="sub">…另 '+( _needRateWords.length-12)+' 个</span>' : '')
+      + '<button class="btn xs pr" style="font-size:10.5px" onclick="_restoreLostMastery()">一键恢复 1 星</button>'
       + '<button class="btn xs ol" style="font-size:10.5px" onclick="_jumpToWordRate()">去重评第一个</button>'
       + '</div></div>';
   }
@@ -13331,6 +13332,39 @@ window._jumpToWordRate = function(){
     if(window.toast) toast('已定位到「'+target+'」——重新评一次级即可恢复','ok');
   }catch(e){ if(window.toast) toast('定位失败：'+String(e && e.message || e).slice(0,50),'err'); }
 };
+/* v102.41（她 2026-12-19 点选「6词星级恢复」）：旧同步缺陷丢星的词一键保守恢复。
+   只恢复 flipRated 有记录、vocabMastery<1、且不在重置水线之前的词，统一补 1 星
+   （评级最低档=没记住 1 星；原星级已丢、无法推断，不假造 2/3 星掌握）。
+   同步写 flashMastery、ADB.words 镜像与 _wbMirrorMastery，保存后走数据变化自动云同步。 */
+window._restoreLostMastery = function(){
+  try{
+    var _fr = ST.flipRated || {}, _vm = ST.vocabMastery || {};
+    var _fl = Number(ST.vocabResetAt || 0);
+    try{ var _f = Number(localStorage.getItem('swa_vocab_reset_floor_v1') || 0); if(_f > _fl) _fl = _f; }catch(e){}
+    var lost = [];
+    Object.keys(_fr).forEach(function(k){
+      var ts = Number(_fr[k]) || 0;
+      if(ts <= 0) return;
+      if(_fl && ts <= _fl) return;
+      if((Number(_vm[k]) || 0) < 1) lost.push(k);
+    });
+    if(!lost.length){ if(window.toast) toast('没有待恢复的词','ok'); return 0; }
+    if(typeof confirm === 'function' && !confirm('把 '+lost.length+' 个丢星的词（'+lost.slice(0,12).join('、')+'）恢复为 1 星？\n只补回「已学」，不假造「掌握」；之后可再逐个重评升星。')) return 0;
+    if(!ST.vocabMastery) ST.vocabMastery = {};
+    if(!ST.flashMastery) ST.flashMastery = {};
+    lost.forEach(function(k){
+      ST.vocabMastery[k] = 1;
+      ST.flashMastery[k] = 1;
+      try{ if(typeof ADB !== 'undefined' && ADB && ADB.words){ var _aw = ADB.words.find(function(x){ return x && x.es === k; }); if(_aw){ _aw.mastery = 1; _aw.updatedAt = Date.now(); } } }catch(e){}
+      try{ if(typeof window._wbMirrorMastery === 'function') window._wbMirrorMastery(k, 1); }catch(e){}
+    });
+    save();
+    if(typeof renderMain === 'function') renderMain();
+    if(window.toast) toast('已恢复 '+lost.length+' 个词为 1 星，正在云同步','ok');
+    try{ if(typeof window.cloudSync === 'function'){ var _p = window.cloudSync(true); if(_p && _p.catch) _p.catch(function(){}); } }catch(e){}
+    return lost.length;
+  }catch(e){ if(window.toast) toast('恢复失败：'+String(e && e.message || e).slice(0,50),'err'); return 0; }
+};
 window._wExamOpenResult = function(){
   try{
     /* v95.71: 本端没有结果时，回退到跨设备快照（此前只读本端 ST.wexam.result，
@@ -16000,7 +16034,7 @@ window._wbCloudAsrRun = async function(blob, opts){
     if(r && r.ok){ texts.push(String((r.data && r.data.text) || r.text || '').trim()); var _bs=Number((r.data&&r.data.billedSec)||r.billedSec||0); if(_bs) window._wbAsrLastBilledSec=(window._wbAsrLastBilledSec||0)+_bs; }
     else{
       var code = (r && r.code) || 'ASR_ERROR';
-      var msg = { ASR_DAILY_LIMIT: '今日跟读识别次数已用完，明天再来', ASR_FREE_TOO_LONG: '免费档单次录音限60秒以内，请缩短后重试', ASR_FREE_LIMIT: '免费档腾讯识别每月10次已用完', ASR_DISABLED_BY_ADMIN: '口语识别已被管理员关闭，去问问管理员', ASR_NOT_ENABLED: '云识别未开通，请联系管理员', ASR_NOT_CONFIGURED: '服务端密钥未配置', ASR_VOLC_CAP: '火山用量已达上限', ASR_ENGINE_OFF: '该识别引擎已被管理员关闭', ASR_GLOBAL_CAP: '全站识别用量已达上限', ASR_AUDIO_TOO_LARGE: '音频过大', NET_CLIENT_ERROR: '无法连接云端——若开启了加速器/代理，请关闭后重试（代理会干扰国内云服务连接）' }[code] || ('云识别失败（' + code + '）');
+      var msg = { ASR_DAILY_LIMIT: '今日跟读识别次数已用完，明天再来', ASR_FREE_TOO_LONG: '免费档单次录音限60秒以内，请缩短后重试', ASR_FREE_LIMIT: '免费档腾讯识别每月10次已用完', VOICE_QUOTA_EXCEEDED: '本月语音测评额度已用完，可切免费识别或加量', ASR_DISABLED_BY_ADMIN: '口语识别已被管理员关闭，去问问管理员', ASR_NOT_ENABLED: '云识别未开通，请联系管理员', ASR_NOT_CONFIGURED: '服务端密钥未配置', ASR_VOLC_CAP: '火山用量已达上限', ASR_ENGINE_OFF: '该识别引擎已被管理员关闭', ASR_GLOBAL_CAP: '全站识别用量已达上限', ASR_AUDIO_TOO_LARGE: '音频过大', NET_CLIENT_ERROR: '无法连接云端——若开启了加速器/代理，请关闭后重试（代理会干扰国内云服务连接）' }[code] || ('云识别失败（' + code + '）');
       throw new Error(msg);
     }
   }
@@ -19124,13 +19158,18 @@ function scoreSieleOral(text){
   var must=(typeof _sieleMustDo==='function')?_sieleMustDo(x,norm):{items:[],covered:0,total:0,ratio:0};
   var task=must.total?Math.round(100*must.ratio):content;
   var total=Math.round(content*0.22+fluency*0.25+vocab*0.16+grammar*0.17+task*0.20);
-  var attempt={score:total,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,ts:Date.now()};
+  /* 官方两维（2026-12-19 她定版）：Uso de la lengua / Cumplimiento de la tarea 各0-5，250估分；内部五维保留诊断，旧总分影子双算 */
+  var _uso100=Math.round(fluency*0.43+vocab*0.28+grammar*0.29);
+  var _cum100=Math.round(content*0.52+task*0.48);
+  var uso=Math.round(_uso100/20*10)/10, cumplimiento=Math.round(_cum100/20*10)/10;
+  var score250=Math.round((uso+cumplimiento)/2*50);
+  var attempt={score:total,score250:score250,uso:uso,cumplimiento:cumplimiento,shadowDiff:Math.round(score250/2.5)-total,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,ts:Date.now()};
   if(!ST.sieleOralScores)ST.sieleOralScores={};
   var prev=ST.sieleOralScores[x.id];var history=prev&&prev.history?prev.history.slice():[];
   if(prev&&!prev.history&&prev.score){history=[{score:prev.score,content:prev.content,fluency:prev.fluency,vocab:prev.vocab,grammar:prev.grammar,task:prev.task,words:prev.words,text:prev.text,date:prev.date}];}
   history.push(attempt);if(history.length>20)history=history.slice(-20);
   var bestScore=history.reduce(function(m,a){return Math.max(m,a.score);},0);
-  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,ts:attempt.ts};
+  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,ts:attempt.ts};
   _sieleOralLogLow(x,total,text,'SIELE口语评分 '+total+' 分 · 必答覆盖 '+must.covered+'/'+must.total+' · '+wc+'词');
   save();
   var box=document.getElementById('soScoreBox');if(box){box.dataset.done='1';box.innerHTML=renderSieleScore(attempt,x);_v65GrowBars(box);}
@@ -19164,7 +19203,11 @@ function renderSieleScore(r,x){
     if(miss.length)improve.push('补齐缺失的必答项：'+miss.join('、'));
   }
   if(!improve.length)improve.push('结构完整；下一次尝试加入更具体的例子和自我修正。');
-  return '<div class="so-score"><div class="total">'+r.score+'</div><div class="so-bars">'+oralBar('内容',r.content)+oralBar('流利',r.fluency)+oralBar('词汇',r.vocab)+oralBar('语法',r.grammar)+oralBar('完成度',r.task)+'</div></div>'
+  var _uso=(r.uso!=null?r.uso:Math.round((r.fluency*0.43+r.vocab*0.28+r.grammar*0.29)/20*10)/10);
+  var _cum=(r.cumplimiento!=null?r.cumplimiento:Math.round((r.content*0.52+r.task*0.48)/20*10)/10);
+  var _s250=(r.score250!=null?r.score250:Math.round((_uso+_cum)/2*50));
+  return '<div class="so-score"><div class="total">'+_s250+'<small style="font-size:12px;color:#64748b"> /250</small></div><div class="so-bars">'+oralBar('语言运用 Uso '+_uso.toFixed(1)+'/5',Math.round(_uso*20))+oralBar('任务完成 Cumplimiento '+_cum.toFixed(1)+'/5',Math.round(_cum*20))+'</div></div>'
+    +'<div class="sub" style="font-size:11px;color:#64748b;margin:4px 0">内部诊断：内容 '+r.content+' · 流利 '+r.fluency+' · 词汇 '+r.vocab+' · 语法 '+r.grammar+' · 完成度 '+r.task+'（旧制 '+r.score+'/100 影子双算）</div>'
     +mustHtml
     +'<div class="so-feedback"><b>识别：</b>'+esc(r.text||'未识别到有效西语')+'<br><b>改进：</b>'+improve.join('；')+'</div><button class="btn sm ol" style="margin-top:8px" onclick="showSieleModel()">显示范例与重点</button>';
 }
@@ -19784,7 +19827,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.38-20261219141000';
+  sc.src='modelo0-data.js?v='+'v102.42-20261219152000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -29848,7 +29891,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.38-20261219141000" defer></script>
+<script src="./refine_data.js?v=v102.42-20261219152000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35153,7 +35196,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.38-20261219141000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.42-20261219152000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -41611,11 +41654,21 @@ setInterval(function(){
       else if(act==='wipe'){const ok=typeof window._wbConfirm==='function'?await window._wbConfirm('删除本机学习数据？账号与云端数据不受影响。'):confirm('删除本机学习数据？');
         if(ok){Object.keys(localStorage).filter(k=>/siele|swa_|dele/.test(k)&&k!=='swa_cloud_session_v1').forEach(k=>localStorage.removeItem(k));
           if(window.toast)toast('本机学习数据已删除','ok');}}
-      else if(act==='about'){window.__mpPanel('关于我们','<div class="mp-card"><p style="line-height:1.8;margin:0"><b>Ánimo 西班牙语学苑</b> · Academia de Español<br>为 SIELE 与 DELE 备考而建，按 A1–B2 分级，陪你练到走进考场。¡Ánimo, que tú puedes!</p></div>'
+      else if(act==='about'){window.__mpPanel('关于我们','<div class="mp-card"><p style="line-height:1.8;margin:0"><b>Ánimo 西班牙语学苑</b> · Academia de Español<br>为西班牙语学习者而建，按 A1–B2 分级备考 SIELE 与 DELE：从背单词、学语法，到专项模考与口语跟读，陪你一步步练到走进考场。¡Ánimo, que tú puedes!</p></div>'
+        +'<div class="mp-card"><p style="margin:0 0 10px;font-weight:700">你能在这里练什么</p><div class="mp-list">'
+        +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">Aa</span>分级词汇<span class="v">5,523 词 · 例句跟读</span></div>'
+        +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">§</span>语法讲解<span class="v">111 条 · A1–B2</span></div>'
+        +'<div class="row"><span class="e" style="background:#E7EDF1;color:#5F7D8F">◎</span>SIELE 专项<span class="v">阅读 · 听力 · 写作 · 口语</span></div>'
+        +'<div class="row"><span class="e" style="background:#EFE9F4;color:#7D6A96">✎</span>真题与题库<span class="v">专四真题 · 分级练习</span></div>'
+        +'<div class="row"><span class="e" style="background:#F6E7EC;color:#A96A80">☰</span>外刊精炼<span class="v">双语精读 · 朗读</span></div>'
+        +'<div class="row"><span class="e" style="background:#F7E6E2;color:#B4554D">♪</span>口语跟读<span class="v">录音评分 · 逐句纠音</span></div>'
+        +'</div></div>'
+        +'<div class="mp-card"><p style="margin:0 0 10px;font-weight:700">学习方式</p><p style="line-height:1.8;margin:0">按你的等级与目标排学习计划，错题与生词自动回收复习；登录后进度云同步，手机与电脑接着学。游客可先试看部分内容，注册后解锁完整练习与学习记录。</p></div>'
         +'<div class="mp-card mp-list"><div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">i</span>版本<span class="v">'+(window.swVer||'')+'</span></div>'
         +'<div class="row" data-act="license"><span class="e" style="background:#EFE9F4;color:#7D6A96">§</span>许可与署名<span class="c">›</span></div>'
         +'<div class="row" data-act="feedback"><span class="e" style="background:#F6E7EC;color:#A96A80">✉</span>意见与建议<span class="c">›</span></div></div>'
-        +'<div class="mp-card" id="mpLicense" style="display:none"><p style="line-height:1.8;margin:0">本站自有代码以 MIT License 开源；第三方素材按其各自许可证使用，站内学习内容仅供本站学员学习。完整署名见页脚「许可与署名」。</p></div>');}
+        +'<div class="mp-card" id="mpLicense" style="display:none"><p style="line-height:1.8;margin:0">本站自有代码以 MIT License 开源；第三方素材按其各自许可证使用：Daniela by larcanio（Piper 语音音色，CC BY-SA 4.0）、Sharvard（Piper 语音音色，CC BY 3.0）、Microsoft Fluent Emoji（界面图标，MIT License）。站内学习内容仅供本站学员学习。</p></div>'
+        +'<div class="mp-card"><p style="line-height:1.8;margin:0;color:#8a7466;font-size:13.5px">本站为独立的西班牙语学习工具，与 SIELE、DELE 等考试主办及认证机构无隶属或授权关系，相关名称仅用于说明备考方向。本站原创讲解与练习未经许可不得转载或商用。学习记录仅用于提供本站学习服务。© 2026 Ánimo 西班牙语学苑</p></div>');}
       else if(act==='license'){const p=document.getElementById('mpLicense'); if(p)p.style.display=p.style.display==='none'?'':'none';}
       else if(act==='cache'){
         if(el.dataset.busy==='1')return; el.dataset.busy='1';
@@ -43066,7 +43119,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 /* ---------- 我的账户（普通用户后台一期·只读，2026-12-17 她点选推荐落码） ----------
    口径：中间亮度；名称「我的账户」；付费档按开通日周期、免费档按自然月重置；
    改档位/调额度初期只 owner 可改（服务端二期落地，前端不提供改档入口）。
-   数据诚实：后端 getMyAccount/影子计量未建，已用额度不假造，显「计量开放后显示」。 */
+   数据诚实：已用额度经 getMyAccount 读 asr_usage_log 真账（沪月），
+   读不到显读取中/暂时读不到，不假造 0。 */
 (function(){
   'use strict';
   var PLANS={
@@ -43091,8 +43145,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     return k;
   }
   function fmtDur(sec){
-    sec=Math.max(0,Math.round(Number(sec)||0));
-    if(sec<3600)return Math.round(sec/60)+' 分钟';
+    sec=Math.max(0,Number(sec)||0);
+    if(sec<60)return Math.round(sec)+' 秒';
+    if(sec<3600){var mm=Math.floor(sec/60),ss=Math.round(sec%60);
+      if(ss===60){mm++;ss=0;}
+      return mm+' 分钟'+(ss?' '+ss+' 秒':'');}
+    sec=Math.round(sec);
     var h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);
     if(m===60){h++;m=0;}
     return h+' 小时'+(m?' '+m+' 分':'');
@@ -43136,13 +43194,62 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     var v=s&&(s.asrUsedSec!=null?s.asrUsedSec:(s.voiceUsedSec!=null?s.voiceUsedSec:s.quotaUsedSec));
     return (v==null||isNaN(Number(v)))?null:Number(v);
   }
+  var acctState={data:null,at:0,loading:false,error:'',uid:''};
   function summary(s){
     var key=planOf(s),p=PLANS[key],used=usedSec(s);
-    return {key:key,label:p.label,total:p.totalSec,used:used,
-      remain:used==null?null:Math.max(0,p.totalSec-used),permanent:(s&&s.role==='owner'),
-      expiry:expiryText(s,key),
-      reset:(s&&s.role==='owner')?'站长权益 · 永久有效'
-        :isAdmin(s)?'管理员权益':resetText(s,key)};
+    var d=(acctState.data&&s&&acctState.uid===String(s.uid||''))?acctState.data:null;
+    if(d&&d.plan&&PLANS[d.plan])key=d.plan;
+    var total=d?Number(d.voiceTotalSec||0):p.totalSec;
+    if(d&&d.voiceUsedSec!=null)used=Number(d.voiceUsedSec);
+    var remain=d?(d.voiceExempt?null:Number(d.voiceRemainSec))
+      :(used==null?null:Math.max(0,total-used));
+    var reset=(s&&s.role==='owner')?'站长权益 · 永久有效'
+      :isAdmin(s)?'管理员权益 · 不限额':resetText(s,key);
+    if(d&&d.resetAt&&!isAdmin(s)){
+      var rd=new Date(Number(d.resetAt));
+      if(!isNaN(rd))reset=(rd.getMonth()+1)+' 月 '+rd.getDate()+' 日重置 · 本月已用按真实账本';
+    }
+    return {key:key,label:PLANS[key].label,total:total,used:used,remain:remain,
+      quota:d?Number(d.voiceQuotaSec||0):p.totalSec,
+      bonus:d?Number(d.voiceBonusSec||0):0,
+      exempt:!!(d&&d.voiceExempt),calls:d?Number(d.voiceCalls||0):null,
+      tencentCalls:d?Number(d.tencentCalls||0):null,
+      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],
+      detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,
+      loading:acctState.loading,error:acctState.error,server:!!d,
+      permanent:(s&&s.role==='owner'),expiry:expiryText(s,key),reset:reset};
+  }
+  function fetchAccount(force){
+    var s=sess();
+    if(!s||!s.sessionToken||typeof window._deleCloudCall!=='function')return;
+    var uid=String(s.uid||'');
+    if(acctState.loading)return;
+    if(!force&&acctState.data&&acctState.uid===uid&&Date.now()-acctState.at<300000)return;
+    acctState.loading=true;acctState.error='';
+    window._deleCloudCall('getMyAccount',{sessionToken:s.sessionToken}).then(function(r){
+      acctState.loading=false;
+      if(r&&r.ok){
+        acctState.data=r;acctState.at=Date.now();acctState.uid=uid;acctState.error='';
+        try{
+          var cur=sess();
+          if(cur&&String(cur.uid||'')===uid){
+            cur.plan=r.plan;cur.memberUntil=r.memberUntil;cur.voiceQuotaSec=r.voiceQuotaSec;
+            cur.asrUsedSec=r.voiceUsedSec;cur.voiceBonusSec=r.voiceBonusSec;cur.voiceDetailSec=r.detailSec;
+            localStorage.setItem('swa_cloud_session_v1',JSON.stringify(cur));
+          }
+        }catch(e){}
+      }else{
+        acctState.error=(r&&r.code)||'NETWORK';
+      }
+      try{apply();}catch(e){}
+      var page=document.getElementById('acctPage');
+      if(page&&page.style.display!=='none'&&window.__acctSec)window.openMyAccount(window.__acctSec,true);
+    }).catch(function(e){
+      acctState.loading=false;acctState.error=(e&&e.code)||'NETWORK';
+      try{apply();}catch(_e){}
+      var page=document.getElementById('acctPage');
+      if(page&&page.style.display!=='none'&&window.__acctSec)window.openMyAccount(window.__acctSec,true);
+    });
   }
   var CSS=[
 '#acctPage{position:fixed;inset:0;z-index:99980;overflow:auto;background:radial-gradient(640px 360px at 92% 0%,rgba(205,150,170,.085),transparent 65%),radial-gradient(560px 320px at 8% -4%,rgba(220,180,140,.085),transparent 65%),linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);color:#2B2118;font-family:inherit}',
@@ -43190,9 +43297,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   }
   function overviewHtml(s,sum){
     var role=window.__wbRoleLabel(s);
-    var pct=sum.used==null?0:Math.min(100,Math.round(sum.used/sum.total*100));
-    var big=sum.remain==null?fmtDur(sum.total):('剩余 '+fmtDur(sum.remain));
-    var usedTxt=sum.used==null?'计量开放后显示':fmtDur(sum.used);
+    var pct=(sum.used==null||!sum.total)?0:Math.min(100,Math.round(sum.used/sum.total*100));
+    var big=sum.exempt?'不限额':(sum.remain==null?fmtDur(sum.total):('剩余 '+fmtDur(sum.remain)));
+    var usedTxt=sum.used==null?(sum.loading?'计量读取中…':'计量暂时读不到'):fmtDur(sum.used);
     var now=new Date();
     var upd=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
     return '<section class="ac-id"><div class="ac-ava">'+esc(String(s.username||'?').charAt(0).toUpperCase())+'</div>'
@@ -43201,9 +43308,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<section class="ac-quota"><div class="lab">语音测评额度 · VOZ</div>'
       +'<div class="big">'+big+' <small>/ 本周期 '+fmtDur(sum.total)+'</small></div>'
       +'<div class="ac-bar"><i style="width:'+pct+'%"></i></div>'
-      +'<div class="ac-qmeta"><span>已用 <b>'+usedTxt+'</b></span><span>额度不结转</span></div>'
+      +'<div class="ac-qmeta"><span>本月已用 <b>'+usedTxt+'</b></span>'
+      +(sum.bonus?'<span>含加量池 <b>'+fmtDur(sum.bonus)+'</b></span>':'')
+      +(sum.calls!=null?'<span>本月 <b>'+sum.calls+'</b> 次</span>':'')
+      +'<span>'+esc(sum.reset)+'</span><span>额度不结转</span></div>'
       +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span><b>'+sum.expiry+'</b></span></div>'
-      +'<div class="ac-status"><span>● 额度保护已开启</span><span>到限自动切免费识别，不超额扣费</span><span>更新于 '+upd+'</span></div></section>'
+      +'<div class="ac-status"><span>● 额度保护已开启</span><span>腾讯不足1分钟按1分钟扣，火山按实际时长扣</span><span>更新于 '+upd+'</span></div></section>'
       +'<div class="ac-actions"><button class="ac-btn" type="button" data-ac-act="member">管理会员</button>'
       +'<button class="ac-btn ghost" type="button" data-ac-act="member">加量包 +3 小时</button></div>'
       +'<section class="ac-list">'
@@ -43215,9 +43325,32 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<p class="ac-note">普通用户只看自己的档位与额度；用户列表、全站用量与管理员配置不在这里。管理员的「用户管理 / 后台」仍独立保留。</p>';
   }
   function sectionHtml(sec,s,sum){
-    if(sec==='detail')return '<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">近 30 天语音测评记录将在这里按日汇总，含每次时长与结算状态。</p>'
-      +'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">计量开放后显示</div><div class="d">影子计量对账完成前不展示估算数字，避免误导</div></div></div></section>'
-      +'<p class="ac-note">本周期 '+fmtDur(sum.total)+' · 额度不结转</p>';
+    if(sec==='detail'){
+      var engName={tencent:'腾讯一句话',volcStream:'火山流式',volcFile:'火山录音文件'};
+      var head='<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">近 30 天按日汇总真实账本；本月已用 '
+        +(sum.used==null?(sum.loading?'读取中…':'暂时读不到'):fmtDur(sum.used))
+        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。腾讯不足1分钟按1分钟扣，火山与语音转写按实际时长扣。</p>';
+      if(!sum.server)return head+'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">'
+        +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
+        +'<p class="ac-note">本月额度 '+fmtDur(sum.total)+' · 额度不结转</p>';
+      var engRows=(sum.byEngine||[]).map(function(x){
+        return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engName[x.engine]||x.engine)
+          +'</div><div class="d">本月 '+x.calls+' 次 · 实际录音 '+fmtDur(x.rawSec)+'</div></div>'
+          +'<span class="v">扣 '+fmtDur(x.billedSec)+'</span></div>';
+      }).join('');
+      var dayRows=(sum.byDay||[]).map(function(x){
+        return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(x.day)
+          +'</div><div class="d">'+x.calls+' 次 · 实际录音 '+fmtDur(x.rawSec)+'</div></div>'
+          +'<span class="v">扣 '+fmtDur(x.billedSec)+'</span></div>';
+      }).join('');
+      return head
+        +(engRows?'<section class="ac-list">'+engRows+'</section>':'')
+        +'<section class="ac-list">'
+        +(dayRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 30 天暂无记录</div><div class="d">用云端语音测评后会在这里出现</div></div></div>')
+        +'</section><p class="ac-note">本月额度 '+fmtDur(sum.total)
+        +(sum.bonus?'（含加量池 '+fmtDur(sum.bonus)+'）':'')
+        +' · '+esc(sum.reset)+' · 额度不结转</p>';
+    }
     if(sec==='member'){
       var rows=['free','entry','plus','pro','proplus'].map(function(k){
         var pl=PLANS[k],cur=(k===sum.key);
@@ -43241,7 +43374,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<div class="ac-row" data-ac-act="wipe" role="button" tabindex="0"><span class="ic">⌫</span><div><div class="t">删除本机学习数据</div><div class="d">只清本机，不删账号与云端</div></div><span class="c">›</span></div></section>';
     return overviewHtml(s,sum);
   }
-  window.openMyAccount=function(sec){
+  window.openMyAccount=function(sec,fromFetch){
+    window.__acctSec=sec||'overview';
+    if(!fromFetch)fetchAccount(false);
     var s=sess();
     if(!s){if(typeof window.showLoginOverlay==='function')window.showLoginOverlay();return;}
     ensureStyle();
@@ -43280,11 +43415,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   };
   function entryHtml(s,sum){
     if(!s)return '<span class="mi">Á</span><span><span class="mt">我的账户</span><span class="ms">登录后查看账户 · 免费体验</span></span><span class="mc">›</span>';
-    var quota=sum.remain==null?('语音测评 '+fmtDur(sum.total)+' / 周期'):('剩余 '+fmtDur(sum.remain));
+    var quota=sum.exempt?'语音测评不限额':(sum.remain==null?('语音测评 '+fmtDur(sum.total)+' / 月'):('剩余 '+fmtDur(sum.remain)));
     return '<span class="mi">Á</span><span><span class="mt">我的账户 · '+sum.label+'</span><span class="ms">'+quota+' · '+sum.expiry+'</span></span><span class="mc">›</span>';
   }
   function apply(){
-    var s=sess(),sum=s?summary(s):null,admin=isAdmin(s);
+    var s=sess();if(s)fetchAccount(false);
+    var sum=s?summary(s):null,admin=isAdmin(s);
     document.querySelectorAll('.mp-member-row:not(.st-row),.mpd-member').forEach(function(row){
       var html=entryHtml(s,sum);
       if(row.dataset.acctHtml!==html){row.innerHTML=html;row.dataset.acctHtml=html;}
@@ -46851,7 +46987,8 @@ function buildReport(st, username){
         return { name:k, done: Math.min(totals[k], _num(prog[k])), total: totals[k] };
       });
     })(),
-    planLabel: '', voiceHours: null, roleLabel: '', memberUntilText: ''
+    planLabel: '', voiceHours: null, voiceUsedMin: null, voiceRemainMin: null,
+    voiceDetailMin: null, voicePct: 0, roleLabel: '', memberUntilText: ''
   };
   try{
     var _s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null');
@@ -46865,6 +47002,14 @@ function buildReport(st, username){
       if (_s.role === 'owner' || _s.role === 'admin') { if (!_plans[_k] || _k === 'free') _k = 'pro'; }
       var _p = _plans[_k] || _plans.free;
       _rep.planLabel = _p[0]; _rep.voiceHours = _p[1];
+      if (_s.asrUsedSec != null && _s.voiceQuotaSec != null){
+        var _tot = Number(_s.voiceQuotaSec || 0) + Number(_s.voiceBonusSec || 0);
+        var _used = Number(_s.asrUsedSec || 0);
+        _rep.voiceUsedMin = Math.round(_used / 60 * 10) / 10;
+        _rep.voiceRemainMin = Math.max(0, Math.round((_tot - _used) / 60 * 10) / 10);
+        _rep.voicePct = _tot > 0 ? Math.min(100, Math.round(_used / _tot * 100)) : 0;
+        if (_s.voiceDetailSec != null) _rep.voiceDetailMin = Math.round(Number(_s.voiceDetailSec || 0) / 60 * 10) / 10;
+      }
       _rep.roleLabel = _s.role === 'owner' ? '站长' : _s.role === 'admin' ? '管理员' : '';
       var _u = Number(_s.memberUntil != null ? _s.memberUntil : _s.planExpiresAt || 0);
       if (_u > 0 && _u < 1e12) _u *= 1000;
@@ -47118,9 +47263,10 @@ function _reportPage(r, pageNo){
     var vw = x.measureText(r.voiceHours == null ? '—' : String(r.voiceHours)).width;
     x.fillStyle = ROSE; x.font = '700 25px sans-serif';
     x.fillText(' 小时 / 本周期', 116 + vw, 640);
-    track(116, 672, cw - 64, 0);
+    track(116, 672, cw - 64, r.voicePct || 0);
     x.fillStyle = MUT; x.font = '400 19px sans-serif';
-    x.fillText('已用：计量开放后显示 · 额度不结转', 116, 716);
+    x.fillText(r.voiceUsedMin == null ? '已用：暂时读不到 · 额度不结转'
+      : '本月已用 ' + r.voiceUsedMin + ' 分钟 · 剩余 ' + r.voiceRemainMin + ' 分钟', 116, 716);
     card(84 + cw + 22, 510, cw, 232);
     lab(116 + cw + 22, 562, '连续学习');
     x.fillStyle = INK; x.font = '800 58px sans-serif';
@@ -47173,8 +47319,9 @@ function _reportPage(r, pageNo){
     var vw2 = x.measureText(r.voiceHours == null ? '—' : String(r.voiceHours)).width;
     x.fillStyle = ROSE; x.font = '700 27px sans-serif';
     x.fillText(' 小时 / 本周期 ' + (r.voiceHours == null ? '—' : r.voiceHours) + ' 小时', 116 + vw2, 452);
-    track(116, 492, W - 232, 0);
-    row(116, 566, W - 232, '已用', '计量开放后显示');
+    track(116, 492, W - 232, r.voicePct || 0);
+    row(116, 566, W - 232, '本月已用', r.voiceUsedMin == null ? '暂时读不到'
+      : r.voiceUsedMin + ' 分钟 · 剩余 ' + r.voiceRemainMin + ' 分钟');
     x.fillStyle = INK; x.font = '400 23px sans-serif'; x.fillText('额度保护', 116, 630);
     x.fillStyle = '#4C7A5D'; x.font = '700 23px sans-serif'; x.textAlign = 'right';
     x.fillText('已开启 · 到限自动切免费识别', W - 116, 630); x.textAlign = 'left';
@@ -47190,9 +47337,9 @@ function _reportPage(r, pageNo){
     card(84 + cw2 + 22, 744, cw2, 232);
     lab(116 + cw2 + 22, 796, '近 30 天语音用量');
     x.fillStyle = '#B7A49B'; x.font = '800 52px sans-serif';
-    x.fillText('— 分钟', 116 + cw2 + 22, 870);
+    x.fillText(r.voiceDetailMin == null ? '— 分钟' : r.voiceDetailMin + ' 分钟', 116 + cw2 + 22, 870);
     x.fillStyle = MUT; x.font = '400 19px sans-serif';
-    x.fillText('按日汇总，计量开放后显示', 116 + cw2 + 22, 922);
+    x.fillText(r.voiceDetailMin == null ? '按日汇总，暂时读不到' : '近30天真实账本汇总', 116 + cw2 + 22, 922);
     card(84, 998, W - 168, 224, 'rgba(220,238,226,.78)');
     x.fillStyle = '#35604A'; x.font = '700 28px sans-serif';
     x.fillText('这份报告为什么安全', 116, 1062);

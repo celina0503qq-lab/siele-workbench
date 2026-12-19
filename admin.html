@@ -3418,6 +3418,9 @@ window.addEventListener('message',function(ev){
         } else if(lAct==='getUserFlags'){
           // v36 用户功能授权：学苑登录用户自查 背题/DELE专项/外刊精炼 授权
           lResult = await callSieleAuth({action:'getUserFlags', sessionToken: lToken});
+        } else if(lAct==='getMyAccount'){
+          // v102.40 个人语音计量：本人档位/额度/已用/近30天明细（函数侧 session 守卫，只回本人）
+          lResult = await callSieleAuth({action:'getMyAccount', sessionToken: lToken});
         } else if(lAct==='checkStatus'){
           // v98.18 身份自愈：学苑开页核对云端有效身份（临时管理员到期按函数侧有效身份回落）
           lResult = await callSieleAuth({action:'checkStatus', sessionToken: lToken});
@@ -3425,7 +3428,10 @@ window.addEventListener('message',function(ev){
           // v94.19 R4 云识别：一句话识别转发（siele-auth asrSentence）
           lResult = await callSieleAuth({action:'asrSentence', sessionToken: lToken,
             audioBase64: (ev.data.params && ev.data.params.audioBase64) || '',
-            voiceFormat: (ev.data.params && ev.data.params.voiceFormat) || 'wav'});
+            voiceFormat: (ev.data.params && ev.data.params.voiceFormat) || 'wav',
+            durationSec: Number((ev.data.params && ev.data.params.durationSec) || 0),
+            totalDurationSec: Number((ev.data.params && ev.data.params.totalDurationSec) || 0),
+            segmentCount: Number((ev.data.params && ev.data.params.segmentCount) || 1)});
         } else if(lAct==='health'){
           lResult = await callSieleAuth({action:'health'});
         } else if(lAct==='getAsrPolicy'){
@@ -3433,7 +3439,8 @@ window.addEventListener('message',function(ev){
         } else if(lAct==='asrVolcStream'||lAct==='asrVolcFile'){
           lResult = await callSieleAuth({action:lAct, sessionToken: lToken,
             audioBase64: (ev.data.params && ev.data.params.audioBase64) || '',
-            voiceFormat: (ev.data.params && ev.data.params.voiceFormat) || 'wav'});
+            voiceFormat: (ev.data.params && ev.data.params.voiceFormat) || 'wav',
+            durationSec: Number((ev.data.params && ev.data.params.durationSec) || 0)});
         } else if(lAct==='getSiteConfig'){
           // v95.76: 站点公开配置（免 token）——邀请制引导所需联系方式（不在公开仓库）
           lResult = await callSieleAuth({action:'getSiteConfig'});
