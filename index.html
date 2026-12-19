@@ -5838,7 +5838,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.47-20261219163000';
+window.swVer = 'v102.48-20261219164000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19736,6 +19736,36 @@ function _smStartWhole(mod){
   if(typeof _sieleMockStartRandom==='function')_sieleMockStartRandom();
 }
 function _smStartFull(){try{toast('整卷模拟待四模块题库齐备后开放（CL/CA/EIE 建设中）');}catch(e){}}
+
+/* ===== 生词本四入口同一本（2026-12-19 她定：专四/DELE/SIELE/我的）=====
+   数据只有一本 ST.zhuan4.book（随账号云同步）；三考试页+我的页入口都进同一页，
+   每词 from 标来源（siele/dele/zhuan4/refine），存量无 from 按 sec/src/year 推断。 */
+window.__wbBookSrc=function(b){
+  if(!b)return 'zhuan4';
+  var f=String(b.from||'').toLowerCase();
+  if(f==='siele'||f==='dele'||f==='zhuan4'||f==='refine')return f;
+  var sec=String(b.sec||'').toLowerCase(),src=String(b.src||'');
+  if(sec==='siele'||/^SIELE/i.test(src))return 'siele';
+  if(sec.indexOf('dele')===0||/^DELE/i.test(src))return 'dele';
+  if(sec==='refine'||/外刊/.test(src))return 'refine';
+  return 'zhuan4';
+};
+window.__wbBookSrcLabel=function(k){return {siele:'SIELE',dele:'DELE',zhuan4:'专四',refine:'外刊'}[k]||'专四';};
+window.__wbBookCount=function(){try{var bk=(typeof ST!=='undefined'&&ST&&ST.zhuan4&&ST.zhuan4.book)||{};return Object.keys(bk).filter(function(k){return bk[k]&&bk[k].book!==false;}).length;}catch(e){return 0;}};
+window.__wbGoWordBook=function(from){
+  if(typeof window.__z4GoBookFrom==='function'){window.__z4GoBookFrom(from||'zhuan4');return;}
+  if(typeof window.__z4GoBook==='function')window.__z4GoBook();
+};
+window.__wbBookEntryHtml=function(from){
+  var n=window.__wbBookCount();
+  return '<button type="button" class="wb-book-entry" data-book-entry="'+from+'" onclick="__wbGoWordBook(\''+from+'\')" '
+    +'style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;margin:0 0 14px;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.9);background:linear-gradient(135deg,rgba(255,243,247,.92),rgba(243,240,255,.88));box-shadow:0 10px 28px rgba(150,90,110,.10),inset 0 1px 0 rgba(255,255,255,.95);color:#4A2E38">'
+    +'<span style="font-size:24px;line-height:1">📒</span>'
+    +'<span style="flex:1;min-width:0"><b style="font-size:16px">生词本'+(n?' · '+n+' 词':'')+'</b>'
+    +'<small style="display:block;margin-top:3px;font-size:13px;line-height:1.55;color:#8A6B74">专四 / DELE / SIELE / 我的四处同一本，每词标来源，可按来源筛选复习。</small></span>'
+    +'<span style="font-weight:800;color:#B05C7A">打开 ›</span></button>';
+};
+
 function _renderSieleSimple(){
   var m=_SM_MODS.filter(function(x){return x.id===_smMod;})[0]||_SM_MODS[0];
   var way=_SM_WAYS.filter(function(w){return w.id===_smWay;})[0]||_SM_WAYS[0];
@@ -19759,6 +19789,7 @@ function _renderSieleSimple(){
     ?'<div class="sm-admin"><button class="sm-back" onclick="renderTareasAdmin()">管理员编辑五项任务 ›</button></div>':'';
   return '<div class="sm">'
     +'<div class="sm-head"><div><div class="sm-kicker">ÁNIMO · SIELE GLOBAL</div><h1>SIELE 专项</h1><div class="sm-sub">三步开始：选模块、选练法、点开始。功能和标准版一样。</div></div>'+_smSwitchHtml()+'</div>'
+    +window.__wbBookEntryHtml('siele')
     +'<section class="sm-step"><div class="sm-steplab"><span class="n">①</span><b>选模块</b><span>这次练哪一科</span></div>'
     +'<div class="sm-mods">'+_SM_MODS.map(function(x){
         return '<button class="sm-mod sm-mod-'+x.id+' '+(x.id===_smMod?'on':'')+'" onclick="_smSetMod(\''+x.id+'\')"><div class="sm-code">'+x.code+'<i></i></div><h2>'+x.name+'</h2><div class="sm-meta">'+x.meta+' · '+x.mins+' 分钟</div></button>';
@@ -19816,6 +19847,7 @@ function _renderSieleStandard(){
     +'<nav class="s4-menu">'+menu.map(function(it,i){
         return '<button class="s4-mi '+(_s4MenuOn===i?'on':'')+'" onclick="_s4MenuGo('+i+')"><span class="no">'+it[0]+'</span><b><i></i>'+it[1]+'</b><small>'+it[2]+'</small></button>';
       }).join('')+'</nav>'
+    +window.__wbBookEntryHtml('siele')
     +'<div class="s4-mods">'+_SM_MODS.map(function(x){
         var xm=_S4_META[x.id];
         return '<button class="s4-mod s4-mod-'+x.id+' '+(x.id===_smMod?'on':'')+'" onclick="_smSetMod(\''+x.id+'\')">'
@@ -19847,7 +19879,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.47-20261219163000';
+  sc.src='modelo0-data.js?v='+'v102.48-20261219164000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -19932,17 +19964,20 @@ function _md0Mark(qid){
 }
 var _md0SelWord='',_md0SelTarea=0;
 function _md0SelClose(){var m=document.getElementById('md0SelMenu');if(m)m.remove();}
+document.addEventListener('pointerdown',function(e){var m=document.getElementById('md0SelMenu');if(m&&!m.contains(e.target))_md0SelClose();},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')_md0SelClose();});
 function _md0SelAct(act){
   var w=_md0SelWord;_md0SelClose();
   if(!w)return;
-  if(act==='speak'){try{if(typeof speak==='function')speak(w);}catch(e){}return;}
+  if(act==='speak'){try{if(typeof speak==='function')speak(w,null,'es',0.92,true);else toast('朗读不可用','err');}catch(e){try{toast('朗读失败：'+e.message,'err');}catch(_){}}return;}
   if(act==='book'){
     try{
       if(typeof ST!=='undefined'&&ST){
         if(!ST.zhuan4||typeof ST.zhuan4!=='object')ST.zhuan4={v:1,_ts:0,papers:{},modules:{},errors:{},errorsDel:{},book:{},bookDel:{},bookNoteDel:{}};
         var z=ST.zhuan4;z.book=z.book||{};z.bookDel=z.bookDel||{};z.bookNoteDel=z.bookNoteDel||{};
         var k='siele-'+w.toLowerCase();
-        z.book[k]={w:w,ipa:'',pos:'',m:'',ex:'',src:'SIELE '+_md0.mod.toUpperCase(),year:'',sec:'siele',ts:Date.now(),state:(z.book[k]&&z.book[k].state)||'new'};
+        var _old=z.book[k]||{};
+        z.book[k]={w:w,ipa:_old.ipa||'',pos:_old.pos||'',m:_old.m||'',ex:_old.ex||'',from:'siele',src:'SIELE '+_md0.mod.toUpperCase(),year:'',sec:'siele',ts:Date.now(),state:_old.state||'new',book:true,note:_old.note||'',ctx:_old.ctx||'',noteTs:_old.noteTs||0};
         delete z.bookDel[k];z._ts=Date.now();
         if(typeof save==='function')save();
       }
@@ -19952,8 +19987,9 @@ function _md0SelAct(act){
   }
   if(act==='note'){
     var menu=document.createElement('div');menu.className='md0-selmenu';menu.id='md0SelMenu';
-    menu.innerHTML='<input id="md0NoteInput" placeholder="给 '+esc(w)+' 加备注"><button onclick="_md0NoteSave()">保存备注</button>';
-    menu.style.left='12px';menu.style.top=(window.scrollY+80)+'px';
+    var ex=(_md0.notes||[]).filter(function(n){return n.word===w;}).pop();
+    menu.innerHTML='<input id="md0NoteInput" placeholder="给 '+esc(w)+' 加备注" value="'+esc(ex?ex.note:'')+'"><button onclick="_md0NoteSave()">保存备注</button><button onclick="_md0SelClose()">取消</button>';
+    menu.style.left='12px';menu.style.top=(window.scrollY+80)+'px';menu.style.maxWidth='calc(100vw - 24px)';menu.style.flexWrap='wrap';
     document.body.appendChild(menu);
     var inp=document.getElementById('md0NoteInput');if(inp)inp.focus();
   }
@@ -19996,7 +20032,6 @@ function _splitDrag(ev){
 }
 function _md0HlToggle(){if(_md0){_md0.hl=!_md0.hl;if(typeof renderMain==='function')renderMain();}}
 function _md0SelMenuShow(word,rect,tareaN){
-  if(document.getElementById('md0SelMenu')&&_md0SelWord===word)return;
   _md0SelWord=word;_md0SelTarea=tareaN||(_md0.tarea>0?_md0.tarea:1);
   _md0SelClose();
   var menu=document.createElement('div');
@@ -20028,7 +20063,7 @@ document.addEventListener('selectionchange',function(){
   if(!_md0)return;
   clearTimeout(_md0SelDeb);
   _md0SelDeb=setTimeout(function(){
-    var sel=window.getSelection();if(!sel||sel.isCollapsed)return;
+    var sel=window.getSelection();if(!sel||sel.isCollapsed){if(!document.getElementById('md0NoteInput'))_md0SelClose();return;}
     var host=document.querySelector('.md0-left');if(!host)return;
     var range;try{range=sel.getRangeAt(0);}catch(e){return;}
     if(!host.contains(range.commonAncestorContainer))return;
@@ -20037,8 +20072,10 @@ document.addEventListener('selectionchange',function(){
 });
 function _md0NoteSave(){
   var inp=document.getElementById('md0NoteInput');if(!inp)return;
-  var note=String(inp.value||'').trim();if(!note)return;
+  var note=String(inp.value||'').trim();if(!note){try{toast('备注是空的，写点什么再保存','warn');}catch(e){}inp.focus();return;}
+  _md0.notes=(_md0.notes||[]).filter(function(n){return !(n.word===_md0SelWord&&n.mod===_md0.mod);});
   _md0.notes.push({mod:_md0.mod,tarea:_md0SelTarea,word:_md0SelWord,note:note,ts:Date.now()});
+  try{toast('备注已保存：'+_md0SelWord,'ok');}catch(e){}
   try{localStorage.setItem('wb_modelo0_notes_v1',JSON.stringify(_md0.notes));}catch(e){}
   _md0SelClose();
   if(typeof renderMain==='function')renderMain();
@@ -20231,6 +20268,7 @@ function renderSiele(){
   if(isContentAdmin()){
     h += `<div class="card" style="padding:8px 12px;margin-bottom:10px"><span class="sub" style="font-size:11px">题库增删改请用每题卡片上方的管理工具条（➕加题 / ✕删题 / ✎ 编辑各字段）；完整题库编辑器待后续版本。</span></div>`;
   }
+  h += window.__wbBookEntryHtml('siele');
   h += '<div class="md0-eiobar"><span class="md0-chip md0-chip-eio">EIO</span>'
     +getSieleTareas().map(function(t){
         return '<button class="'+(Number(_sieleOralTarea)===t.num?'on':'')+'" onclick="selectSieleTarea('+t.num+')">T'+t.num+' '+esc(t.name.replace(/^TAREA \d+ · /,''))+'</button>';
@@ -26721,7 +26759,7 @@ function renderDeleHub(level){
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
       '<span style="font-size:12px;font-weight:700;color:var(--soft)">级别切换：</span>'+tabs+
     '</div>'+
-  '</div>';
+  '</div>'+window.__wbBookEntryHtml('dele');
   return '<section>'+tabBar+renderDeleLevel(level)+'</section>';
 }
 // 5 个专项卡片点击后进的具体练习页
@@ -29981,7 +30019,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.47-20261219163000" defer></script>
+<script src="./refine_data.js?v=v102.48-20261219164000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35286,7 +35324,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.47-20261219163000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.48-20261219164000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -37074,7 +37112,7 @@ function z4QuickHtml(){
     +'<div class="z4quick-grid">'
     +modBtns
     +'<button class="z4fill-entry" onclick="__z4Tab(\'words\')"><b>🃏 高频词 '+z4WordCount()+'</b><small>'+(guest?'游客可用，每日限额 50，进度存本机。':'同一份掌握进度，跨设备云同步。')+'</small></button>'
-    +'<button class="z4fill-entry" onclick="__z4Tab(\'book\')"><b>📒 生词本'+(bookN?' · '+bookN:'')+'</b><small>'+(guest?'生词收在本机，翻卡复习。':'真题生词收词、翻卡复习。')+'</small></button>'
+    +'<button class="z4fill-entry" onclick="__z4Tab(\'book\')"><b>📒 生词本'+(bookN?' · '+bookN:'')+'</b><small>'+(guest?'生词收在本机，翻卡复习。':'与 DELE / SIELE / 我的同一本，翻卡复习。')+'</small></button>'
     +'<button class="z4fill-entry" onclick="__z4Tab(\'essays\')"><b>📝 作文范文</b><small>议论文 / 应用文范文与模板，待上架。</small></button>'
     +'</div></div>';
 }
@@ -37353,12 +37391,14 @@ window.renderZhuan4=function(){
   if(!DATA&&(logged()||preview()))window.__z4EnsureData();
   var body=Z4_TAB==='words'?z4WordsHtml():Z4_TAB==='essays'?z4EssaysHtml():Z4_TAB==='book'?z4BookHtml():z4PapersHtml();
   var _bookMe=(Z4_TAB==='book'&&window.__z4FromMe);
+  var _bookFrom=Z4_TAB==='book'?(window.__wbBookFrom||(_bookMe?'me':'zhuan4')):'';
+  var _bookBack={me:'← 返回我的',siele:'← 返回 SIELE',dele:'← 返回 DELE',zhuan4:'← 返回专四主页'}[_bookFrom]||'← 返回专四主页';
   return '<div id="z4page"><div class="z4wrap">'
-  +'<div class="z4head"><div><div class="z4h">'+(_bookMe?'生词本':'西语专四')+'</div><div class="z4sub">'+(_bookMe?'真题生词收词 · 翻卡复习':'2025 / 2019 两套真题')+'</div></div>'+z4SyncHtml()+'</div>'
-  +(_bookMe?'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="window.__mpBackToMe&&window.__mpBackToMe()">← 返回我的</button></div>'
+  +'<div class="z4head"><div><div class="z4h">'+(Z4_TAB==='book'?'生词本':'西语专四')+'</div><div class="z4sub">'+(Z4_TAB==='book'?'专四 / DELE / SIELE / 我的同一本 · 每词标来源':'2025 / 2019 两套真题')+'</div></div>'+z4SyncHtml()+'</div>'
+  +(Z4_TAB==='book'?'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__wbBookBack()">'+_bookBack+'</button></div>'
     :(Z4_TAB==='papers'||Z4_TAB==='modules'?'':'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__z4Tab(\'papers\')">← 返回专四主页</button></div>'))+body+'</div></div>';
 };
-window.__z4Tab=function(t){if(t!=='book')window.__z4FromMe=false;Z4_TAB=(t==='modules'?'papers':t);if(typeof renderMain==='function')renderMain();};
+window.__z4Tab=function(t){if(t!=='book'){window.__z4FromMe=false;window.__wbBookFrom='zhuan4';}else if(!window.__wbBookFrom)window.__wbBookFrom='zhuan4';Z4_TAB=(t==='modules'?'papers':t);if(typeof renderMain==='function')renderMain();};
 window.__z4Year=function(y){window.__z4ManualYear=y;if(Z4_YEAR===y)return;Z4_YEAR=y;DATA=null;DATA_STATE='idle';DATA_ERR='';audioUrl='';audioState='idle';audioSegId='';if(typeof renderMain==='function')renderMain();};
 window.__z4PickYear=function(y){
   window.__z4Year(y);
@@ -37595,7 +37635,7 @@ function bindAudio(){
    词源：本节 vocab/hardWords + 全站词库 VDATA 中 tag=专四 的词（释义用已洗正本，不编义）。
    生词本：专四子菜单第五栏 + 顶栏专四下拉直达；记录存 ST.zhuan4.book 随账号云同步，
    下行合并逐词 ts 取新 + bookDel 墓碑（见 _mergeZhuan4 补丁）。 */
-var Z4_BOOK_Q='', Z4_BOOK_F='all', Z4_REVIEW=null;
+var Z4_BOOK_Q='', Z4_BOOK_F='all', Z4_BOOK_SRC='all', Z4_REVIEW=null;
 function z4BookSt(){var z=z4st();z.book=z.book||{};z.bookDel=z.bookDel||{};z.bookNoteDel=z.bookNoteDel||{};return z;}
 function z4BookList(){var z=z4BookSt();return Object.keys(z.book).map(function(k){return z.book[k];}).filter(function(b){return b&&b.book!==false;}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});}
 function z4NormTok(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ]/g,'');}
@@ -37776,21 +37816,32 @@ window.__z4BookAdd=function(k,btn){
   var z=z4BookSt(),s=SES?secById(SES.sec):null;
   var _old=z.book[k]||{};
   z.book[k]={w:ent.w,ipa:ent.ipa||_old.ipa||'',pos:ent.pos||_old.pos||'',m:ent.m||_old.m||'',ex:ent.ex||_old.ex||'',
-    src:(s?s.title.replace(/^PRUEBA \d+ /,''):''),year:Z4_YEAR,sec:SES?SES.sec:'',ts:Date.now(),state:_old.state||'new',
+    src:(s?s.title.replace(/^PRUEBA \d+ /,''):''),year:Z4_YEAR,sec:SES?SES.sec:'',from:'zhuan4',ts:Date.now(),state:_old.state||'new',
     book:true,note:_old.note||'',ctx:_old.ctx||'',noteTs:_old.noteTs||0};
   delete z.bookDel[k];
   z4save();
   if(btn){btn.textContent='✓ 已在生词本';btn.classList.add('done');}
   if(typeof toast==='function')toast('已加入生词本','ok');
 };
-window.__z4GoBook=function(){
-  window.__z4FromMe=true; window.__mpFromMe='zhuan4';
+window.__z4GoBookFrom=function(from){
+  window.__wbBookFrom=from||'zhuan4';
+  window.__z4FromMe=(window.__wbBookFrom==='me');
+  if(window.__z4FromMe)window.__mpFromMe='zhuan4';
   Z4_TAB='book';
   if(typeof currentPage!=='undefined'&&currentPage==='zhuan4'){if(typeof renderMain==='function')renderMain();}
   else if(typeof go==='function')go('zhuan4');
 };
+window.__z4GoBook=function(){window.__z4GoBookFrom('me');};
+window.__wbBookBack=function(){
+  var f=window.__wbBookFrom||'zhuan4';
+  if(f==='me'){if(window.__mpBackToMe)window.__mpBackToMe();return;}
+  if(f==='siele'){if(typeof go==='function')go('siele');return;}
+  if(f==='dele'){if(typeof go==='function')go('dele'+(window._deleHubLevel||'A1'));return;}
+  window.__z4Tab('papers');
+};
 window.__z4BookSearch=function(v){Z4_BOOK_Q=String(v||'');var el=document.getElementById('z4BookList');if(el)el.innerHTML=z4BookListHtml();};
 window.__z4BookFilter=function(f){Z4_BOOK_F=f;if(typeof renderMain==='function')renderMain();};
+window.__z4BookSrcFilter=function(f){Z4_BOOK_SRC=f;if(typeof renderMain==='function')renderMain();};
 window.__z4BookState=function(k){
   var z=z4BookSt(),b=z.book[k];if(!b)return;
   b.state=b.state==='new'?'learning':(b.state==='learning'?'done':'new');b.ts=Date.now();z4save();
@@ -37807,6 +37858,7 @@ window.__z4BookRemove=function(k){
 function z4BookFiltered(){
   var q=Z4_BOOK_Q.trim().toLowerCase();
   return z4BookList().filter(function(b){
+    if(Z4_BOOK_SRC!=='all'&&window.__wbBookSrc(b)!==Z4_BOOK_SRC)return false;
     if(Z4_BOOK_F==='due'&&b.state==='done')return false;
     if(Z4_BOOK_F==='done'&&b.state!=='done')return false;
     if(q&&((b.w||'')+' '+(b.m||'')+' '+(b.note||'')).toLowerCase().indexOf(q)<0)return false;
@@ -37815,7 +37867,7 @@ function z4BookFiltered(){
 }
 function z4BookListHtml(){
   var list=z4BookFiltered();
-  if(!list.length)return '<div class="z4book-empty"><div class="big">📖</div><b>还没有生词</b><p>在分模块训练的练习专项里打开生词模式，点正文里带点线下划的难词，<br>在词卡里点「＋加入生词本」就会收进来；也可以在原文里选中任意词，点「✎ 添加备注」自己写备注。整卷作答中不收词，交卷后可选词备注。</p></div>';
+  if(!list.length)return '<div class="z4book-empty"><div class="big">📖</div><b>还没有生词</b><p>专四练习点词、SIELE 选词加入的生词都收进同一本；也可以在原文里选中任意词，点「✎ 添加备注」自己写备注。整卷作答中不收词，交卷后可选词备注。</p></div>';
   var stateName={new:'待复习',learning:'复习中',done:'已掌握'};
   return '<div class="z4book-list">'+list.map(function(b){
     var k=z4NormTok(b.w);
@@ -37828,7 +37880,7 @@ function z4BookListHtml(){
       +(b.ex?'<div class="ex">'+esc(b.ex)+'</div>':'')
       +(b.note?'<div class="note-txt"><b>✎ 我的备注</b>\n'+esc(b.note)+'</div>':'')
       +(b.note&&b.ctx?'<div class="note-ctx">出处句：'+esc(b.ctx)+'</div>':'')
-      +'<div class="src">'+(b.src?'<span class="from">'+esc((b.year?b.year+' · ':'')+b.src)+'</span>':'')
+      +'<div class="src"><span class="from wb-src-tag" data-src="'+window.__wbBookSrc(b)+'">来源：'+window.__wbBookSrcLabel(window.__wbBookSrc(b))+'</span>'+(b.src?'<span class="from">'+esc((b.year?b.year+' · ':'')+b.src)+'</span>':'')
       +'<span>'+new Date(b.ts||Date.now()).toLocaleDateString()+' 加入</span></div>'
       +'<div class="row"><button class="act main" onclick="__z4BookState(\''+esc(k)+'\')">'+(b.state==='done'?'标为待复习':(b.state==='learning'?'标记掌握':'开始复习'))+'</button>'
       +'<button class="act" onclick="__z4NoteEditBook(\''+esc(k)+'\')">'+(b.note?'✎ 编辑备注':'✎ 添加备注')+'</button>'
@@ -37841,16 +37893,19 @@ function z4BookHtml(){
   var nDue=all.filter(function(b){return b.state!=='done';}).length;
   var nDone=all.filter(function(b){return b.state==='done';}).length;
   function chip(f,label){return '<button class="z4book-chip'+(Z4_BOOK_F===f?' on':'')+'" onclick="__z4BookFilter(\''+f+'\')">'+label+'</button>';}
+  function schip(f,label){var c=f==='all'?all.length:all.filter(function(b){return window.__wbBookSrc(b)===f;}).length;return '<button class="z4book-chip wb-src-chip'+(Z4_BOOK_SRC===f?' on':'')+'" data-src-filter="'+f+'" onclick="__z4BookSrcFilter(\''+f+'\')">'+label+' '+c+'</button>';}
   return '<div class="z4book-stats">'
     +'<div class="z4book-stat"><b>'+all.length+'</b><span>生词总数</span></div>'
     +'<div class="z4book-stat"><b>'+nToday+'</b><span>今日新增</span></div>'
     +'<div class="z4book-stat"><b>'+nDue+'</b><span><i class="dot" style="background:#F2B8C6"></i>待复习</span></div>'
     +'<div class="z4book-stat"><b>'+nDone+'</b><span><i class="dot" style="background:#7FB98A"></i>已掌握</span></div></div>'
     +'<div class="z4book-tools"><label class="z4book-search">🔍<input placeholder="搜生词或释义" value="'+esc(Z4_BOOK_Q)+'" oninput="__z4BookSearch(this.value)"></label>'
-    +chip('all','全部')+chip('due','待复习')+chip('done','已掌握')
-    +'<button class="z4book-review" onclick="__z4ReviewStart()">开始复习</button></div>'
+    +chip('all','全部')+chip('due','待复习')+chip('done','已掌握')+'<button class="z4book-review" onclick="__z4ReviewStart()">开始复习</button>'
+    +'<span style="flex-basis:100%;height:0"></span><span style="font-size:13px;font-weight:700;color:#8A6B74">来源</span>'
+    +schip('all','全部来源')+schip('siele','SIELE')+schip('dele','DELE')+schip('zhuan4','专四')
+    +'</div>'
     +'<div id="z4BookList">'+z4BookListHtml()+'</div>'
-    +'<p class="z4book-note">生词来自练习专项点词加入或选词备注，带出处（哪年哪篇）与你的备注；整卷作答中不收词，交卷后可选词备注。记录随账号云同步，游客存本机。</p>';
+    +'<p class="z4book-note">专四 / DELE / SIELE / 我的四处入口是同一本，每词标来源，可按来源筛选；带出处与你的备注，整卷作答中不收词。记录随账号云同步，游客存本机。</p>';
 }
 window.__z4ReviewStart=function(){
   var due=z4BookList().filter(function(b){return b.state!=='done';});
@@ -38222,7 +38277,7 @@ function z4NotePersist(note,bookFlag,noteTouched){
   var s=SES?secById(SES.sec):null;
   z.book[k]={w:Z4_NOTE_CUR.word,ipa:(ent&&ent.ipa)||old.ipa||'',pos:(ent&&ent.pos)||old.pos||'',
     m:(ent&&ent.m)||old.m||'',ex:(ent&&ent.ex)||old.ex||'',
-    src:Z4_NOTE_CUR.src||old.src||'',year:Z4_NOTE_CUR.year||old.year||Z4_YEAR,
+    from:old.from||'zhuan4',src:Z4_NOTE_CUR.src||old.src||'',year:Z4_NOTE_CUR.year||old.year||Z4_YEAR,
     sec:Z4_NOTE_CUR.sec||old.sec||(SES?SES.sec:''),
     ts:now,state:old.state||'new',book:bookFlag!==false,
     note:noteTouched?note:(old.note||''),
