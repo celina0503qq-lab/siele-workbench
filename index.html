@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.87-20261220003500';
+window.swVer = 'v102.88-20261220004500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9625,6 +9625,118 @@ function renderFlash(){
   return h + _fcPeekLineHTML() + '</div></div>' + _fcVideoSlotHTML('fc-video-slot-m'); /* 预览八：竖屏视频位页底 */
 }
 
+
+/* ===== 跟读录音回放（本地内存版）=====
+   录音只保存在页面内存 objectURL：不上云、不写 localStorage/IndexedDB、不占存储；
+   重录覆盖上一遍并 revoke 旧 URL，刷新页面即消失。评分后在逐词分析下方出现
+   「回放我的录音 / 听原音对比」两钮，方便逐词对照听差异。 */
+window.__wbRecPlay = window.__wbRecPlay || {};
+window.__wbRecPlayCap = window.__wbRecPlayCap || {};
+window._wbRecPlaySet = function(scope, blob, target){
+  try{
+    if(!scope || !blob || !blob.size) return false;
+    var old = window.__wbRecPlay[scope];
+    if(old){
+      if(old.audio){ try{ old.audio.pause(); }catch(e){} }
+      if(old.url){ try{ URL.revokeObjectURL(old.url); }catch(e){} }
+    }
+    window.__wbRecPlay[scope] = { url: URL.createObjectURL(blob), target: String(target || ''), ts: Date.now(), audio: null };
+    /* 评分面板可能先于录音 blob 就绪渲染（谷歌并行录制）——回填已在屏的占位槽 */
+    try{
+      document.querySelectorAll('[data-recplay-slot="' + scope + '"]').forEach(function(slot){
+        var want = slot.getAttribute('data-recplay-target') || '';
+        var wantText = want ? decodeURIComponent(want) : '';
+        slot.innerHTML = window._wbRecPlayHtml(scope, wantText);
+      });
+    }catch(e){}
+    return true;
+  }catch(e){ return false; }
+};
+window._wbRecPlayHtml = function(scope, expectedTarget){
+  var r = window.__wbRecPlay[scope];
+  if(!r) return '';
+  if(expectedTarget && r.target && r.target !== String(expectedTarget)) return '';
+  return '<div class="wb-recplay" style="margin-top:9px;padding:9px 10px;background:#fdf6ec;border:1px solid #f0dfc2;border-radius:8px">'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+    + '<button class="btn sm ol" onclick="_wbRecPlayToggle(\'' + scope + '\',this)">▶ 回放我的录音</button>'
+    + '<button class="btn sm ol" onclick="_wbRecPlayOriginal(\'' + scope + '\',this)">🔊 听原音对比</button>'
+    + '<span style="font-size:10.5px;color:var(--soft)">录音仅留在本机内存，刷新或重录即消失，不上云</span></div>'
+    + '<div style="height:4px;background:#efe3cd;border-radius:2px;margin-top:8px;overflow:hidden"><div data-recplay-bar style="height:100%;width:0%;background:#d97706;border-radius:2px"></div></div>'
+    + '</div>';
+};
+window._wbRecPlaySlot = function(scope, target){
+  return '<div data-recplay-slot="' + scope + '" data-recplay-target="' + encodeURIComponent(String(target || '')) + '">'
+    + window._wbRecPlayHtml(scope, target) + '</div>';
+};
+window._wbRecPlayToggle = function(scope, btn){
+  var r = window.__wbRecPlay[scope];
+  if(!r){ if(window.toast) toast('这一遍录音已释放，请重新录音', 'warn'); return; }
+  try{ if(window.__wbSoundStopAll) window.__wbSoundStopAll(); }catch(e){}
+  if(!r.audio){
+    r.audio = new Audio(r.url);
+    r.audio.addEventListener('timeupdate', function(){
+      try{
+        var box = btn && btn.closest ? btn.closest('.wb-recplay') : null;
+        var bar = box ? box.querySelector('[data-recplay-bar]') : null;
+        if(bar && r.audio.duration && isFinite(r.audio.duration)) bar.style.width = Math.min(100, r.audio.currentTime / r.audio.duration * 100) + '%';
+      }catch(e){}
+    });
+    r.audio.addEventListener('ended', function(){
+      if(btn) btn.textContent = '▶ 回放我的录音';
+      try{
+        var box = btn && btn.closest ? btn.closest('.wb-recplay') : null;
+        var bar = box ? box.querySelector('[data-recplay-bar]') : null;
+        if(bar) bar.style.width = '0%';
+      }catch(e){}
+    });
+  }
+  if(r.audio.paused){
+    r.audio.play().then(function(){ if(btn) btn.textContent = '⏸ 暂停回放'; })
+      .catch(function(){ if(window.toast) toast('回放没起来，再点一次', 'warn'); });
+  }else{
+    r.audio.pause();
+    if(btn) btn.textContent = '▶ 回放我的录音';
+  }
+};
+window._wbRecPlayOriginal = function(scope, btn){
+  var r = window.__wbRecPlay[scope];
+  if(r && r.audio && !r.audio.paused){ r.audio.pause(); }
+  if(r && r.target && typeof speak === 'function') speak(r.target, btn);
+};
+/* 谷歌识别路径并行本地录制：与 SpeechRecognition 同时开麦，失败静默（回放缺席，评分照常） */
+window._wbRecPlayCaptureStart = function(scope, target){
+  try{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return;
+    var prev = window.__wbRecPlayCap[scope];
+    if(prev){ prev.discard = true; try{ if(prev.mr && prev.mr.state !== 'inactive') prev.mr.stop(); }catch(e){} }
+    var cap = { mr: null, stream: null, chunks: [], stopPending: false, discard: false, target: String(target || '') };
+    window.__wbRecPlayCap[scope] = cap;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      cap.stream = stream;
+      if(cap.discard){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+      var mr;
+      try{ mr = new MediaRecorder(stream); }catch(e){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+      cap.mr = mr;
+      mr.ondataavailable = function(ev){ if(ev.data && ev.data.size) cap.chunks.push(ev.data); };
+      mr.onstop = function(){
+        try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+        if(cap.discard) return;
+        if(cap.chunks.length) window._wbRecPlaySet(scope, new Blob(cap.chunks, { type: mr.mimeType || 'audio/webm' }), cap.target);
+      };
+      mr.start(250);
+      if(cap.stopPending){ try{ mr.stop(); }catch(e){} }
+    }).catch(function(){});
+  }catch(e){}
+};
+window._wbRecPlayCaptureStop = function(scope){
+  try{
+    var cap = window.__wbRecPlayCap[scope];
+    if(!cap) return;
+    if(cap.mr && cap.mr.state !== 'inactive'){ try{ cap.mr.stop(); }catch(e){} }
+    else if(!cap.mr){ cap.stopPending = true; }
+  }catch(e){}
+};
+
 function renderFlashPronunciation(v){
   var key=encodeURIComponent(v.es), score=(ST.flashPronunciation&&ST.flashPronunciation[v.es])||null;
   var _eng=(window._wbAsrEngineName?window._wbAsrEngineName():'谷歌');
@@ -9653,7 +9765,7 @@ function renderFlashPronResult(result){
     chips+='<span style="display:inline-block;margin:2px 4px;padding:2px 6px;border-radius:4px;font-size:11px;'+(hit?'background:#10b98115;border:1px solid #10b98140':'background:#ef444415;border:1px solid #ef444440;color:#dc2626')+'">'+(hit?'✓':'✗')+' <b>'+esc(label)+'</b></span>';
   });
   var extra=pool.length?'<div style="font-size:11px;color:var(--soft);margin-top:2px">多读：'+esc(pool.join(' '))+'</div>':'';
-  return head+'<div style="margin-top:8px;padding:8px;background:#fafafa;border-radius:6px;font-size:11px;line-height:2"><b>逐词分析：</b><br>'+chips+extra+'</div>';
+  return head+'<div style="margin-top:8px;padding:8px;background:#fafafa;border-radius:6px;font-size:11px;line-height:2"><b>逐词分析：</b><br>'+chips+extra+'</div>'+(window._wbRecPlaySlot?window._wbRecPlaySlot('flash',result.target):'');
 }
 let _flashRecognition=null,_flashRecording=false,_flashRecordTarget='';
 var _flashRecSession=0,_flashRecStopping=false,_flashRecGot=false,_flashRecError=false;
@@ -9670,6 +9782,7 @@ function _flashRecBtnReset(){
 }
 function _flashRecFinish(session){
   if(session!==_flashRecSession)return false;
+  if(window._wbRecPlayCaptureStop)window._wbRecPlayCaptureStop('flash');
   _flashRecording=false;_flashRecStopping=false;_flashRecognition=null;
   _flashRecBtnReset();
   return true;
@@ -9708,6 +9821,7 @@ function startFlashRecord(target,_retry){
   var rec=new SR();
   _flashRecognition=rec;
   rec.lang='es-ES';rec.continuous=false;rec.interimResults=false;
+  if(window._wbRecPlayCaptureStart)window._wbRecPlayCaptureStart('flash',target);
   _flashRecording=true;_flashRecStopping=false;_flashRecGot=false;_flashRecError=false;
   var btn=document.getElementById('flashRecBtn');
   if(btn){btn.textContent='停止录音';btn.className='btn sm t';btn.disabled=false;}
@@ -11369,6 +11483,7 @@ function startRecord(btn){
   _recognition = new SR();
   _recognition.lang = 'es-ES';
   _recognition.continuous = false;
+  if(window._wbRecPlayCaptureStart)window._wbRecPlayCaptureStart('shadow',SHADOW_SENTENCES[_shadowIdx].es);
   _recognition.interimResults = false;
   _recording = true;
   btn.className = 'rb rec';
@@ -11392,6 +11507,7 @@ function startRecord(btn){
     }
   };
   _recognition.onend = () => {
+    if(window._wbRecPlayCaptureStop)window._wbRecPlayCaptureStop('shadow');
     _recording = false;
     btn.className = 'rb idle';
     btn.innerHTML = icf('microphone') + ' 开始录音';
@@ -11420,6 +11536,7 @@ function startRecordCloud(btn){
         alert('录音失败：' + (err.message || err));
         return;
       }
+      if(window._wbRecPlaySet)window._wbRecPlaySet('shadow',blob,SHADOW_SENTENCES[_shadowIdx].es);
       btn.textContent = '☁️ 云识别中…';
       var _elapsed = Math.round((Date.now() - _t0) / 1000);
       window._wbCloudAsrRun(blob, {scope:'shadow'}).then(function(text){
@@ -11527,6 +11644,7 @@ function scoreShadow(recognized, elapsedSec){
     </div>
     ${score < 50 ? '<div style="margin-top:8px;padding:8px 10px;background:#fef9e7;border-left:3px solid var(--am);border-radius:0 6px 6px 0;font-size:11.5px;line-height:1.5">🎯 <b>发音小提示：</b>注意 r/rr 颤音、ñ 的发音、重音位置（带 tilde 的音节要重读）。建议用上方的「🐌 逐音节 0.6x」按钮听清每个音节后再跟读。</div>' : ''}
     ${v2.wordDetail || ''}
+    ${(window._wbRecPlaySlot?window._wbRecPlaySlot('shadow',SHADOW_SENTENCES[_shadowIdx].es):'')}
     <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn sm" onclick="nextShadowSentence()">▶ 下一句</button>
       <button class="btn sm ol" onclick="toggleRecord()">🎤 重新录音</button>
@@ -16403,6 +16521,7 @@ window._wbAsrFlashCloud = function(target){
     _flashRecording = false; _flashRecStopping = false;
     window.__flashCloudStop = null;   /* v95.66: 回调已接管，句柄作废 */
     if(err){ if(window._flashRecMsg)window._flashRecMsg('录音失败：' + (err.message || err),'err'); var b0=gb(); if(b0){ b0.textContent = '开始跟读'; b0.className = 'btn sm'; b0.disabled=false; } return; }
+    if(window._wbRecPlaySet)window._wbRecPlaySet('flash',blob,target);
     var b1=gb(); if(b1) b1.textContent = '识别中…';
     try{
       var t = await window._wbCloudAsrRun(blob, {scope:'flash'});
@@ -20125,7 +20244,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.87-20261220003500';
+  sc.src='modelo0-data.js?v='+'v102.88-20261220004500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -24198,6 +24317,7 @@ function startScoringCloud(lvKey, expectedText, btn, panel, card, status, selIdx
         status.innerHTML = '<span style="color:#dc2626">❌ 录音失败：' + esc(err.message || err) + '</span>';
         return;
       }
+      if(window._wbRecPlaySet)window._wbRecPlaySet('refine',blob,expectedText);
       btn.textContent = '☁️ 云识别中…';
       status.innerHTML = '<span style="color:#7c3aed">☁️ ' + window._wbAsrEngineName('refine') + '识别中…（长段自动分段）</span>';
       var _elapsedSec = Math.round((Date.now() - startTime) / 1000);
@@ -24308,6 +24428,7 @@ function startScoring(lvKey, expectedText, btn, panel, card, status, selIdx){
   };
 
   recognition.onend = function(){
+    if(window._wbRecPlayCaptureStop)window._wbRecPlayCaptureStop('refine');
     if(window.__refineStopTimer){ clearTimeout(window.__refineStopTimer); window.__refineStopTimer = null; }
     btn.classList.remove('recording');
     btn.textContent = '🎲 随机跟读';
@@ -24336,6 +24457,7 @@ function startScoring(lvKey, expectedText, btn, panel, card, status, selIdx){
   };
 
   btn.textContent = '⏹ 停止并评分';
+  if(window._wbRecPlayCaptureStart)window._wbRecPlayCaptureStart('refine',expectedText);
   window.__refineStopTimer = setTimeout(function(){ try{ recognition.stop(); }catch(e){} }, 60000);
 
   recognition.start();
@@ -24585,7 +24707,7 @@ function renderScoreCard(lvKey, card, status, score, prevBest){
     wordPanel.id = 'refine-score-word-' + lvKey;
     card.appendChild(wordPanel);
   }
-  wordPanel.innerHTML = score.wordDetail || '';
+  wordPanel.innerHTML = (score.wordDetail || '') + (window._wbRecPlaySlot ? window._wbRecPlaySlot('refine', (window.__wbRecPlay.refine || {}).target || '') : '');
 }
 
 // ===== User notes (migrated to swa_quiz_v1) =====
@@ -30505,7 +30627,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.87-20261220003500" defer></script>
+<script src="./refine_data.js?v=v102.88-20261220004500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35899,7 +36021,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.87-20261220003500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.88-20261220004500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
