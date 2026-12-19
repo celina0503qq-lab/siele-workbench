@@ -3625,6 +3625,14 @@ window.addEventListener('message',function(ev){
             key: (ev.data.params && ev.data.params.key) || '',
             anon: (ev.data.params && ev.data.params.anon) || '',
             knownUpdatedAt: (ev.data.params && ev.data.params.knownUpdatedAt) || ''});
+        } else if(lAct==='getCaAudio'){
+          // v102.70 CA 听力签名透传（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
+          // 音频已上云、后端签名也在，请求却没到云函数）：登录附令牌，
+          // 游客靠 anon 设备号，限播计数与签名全在云函数侧执法。
+          lResult = await callSieleAuth({action:'getCaAudio', sessionToken: lToken,
+            tarea: Number((ev.data.params && ev.data.params.tarea) || 0),
+            attemptId: (ev.data.params && ev.data.params.attemptId) || '',
+            anon: (ev.data.params && ev.data.params.anon) || ''});
         } else if(lAct==='getMediaUrls'){
           // v98.91 media sign (siele-auth r25): items passthrough; no session = guest tier
           lResult = await callSieleAuth({action:'getMediaUrls', sessionToken: lToken,

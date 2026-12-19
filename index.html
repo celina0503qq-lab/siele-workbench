@@ -3920,6 +3920,17 @@ body:not(.z4-vocab-on) .z4hw{background:none;border-bottom:none;cursor:text}
   #z4Prog{flex:1 1 100%;font-size:11.5px}
   .z4foot .sp{display:none}
 }
+/* v102.70 专四题号折叠: 竖屏默认收起省两行,点题号钮展开圆点 */
+.z4nav-toggle{flex:none;display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;
+  font:inherit;font-size:12.5px;font-weight:700;color:#7A4A2A;background:rgba(239,192,168,.30);
+  border:1px solid rgba(231,229,228,.9);cursor:pointer;white-space:nowrap;min-height:0}
+.z4nav-toggle b{font-size:13px;color:#5C2E1A}
+.z4foot.z4nav-folded .z4nav-dots{display:none}
+@media(max-width:760px){
+  .z4nav-dots{order:0}
+  #z4Prog{order:-2;flex:1 1 auto}
+  .z4nav-toggle{order:-1;margin-left:auto}
+}
 /* v102.27 专四选词备注（她 2026-12-19 01:08 截图问）：交卷后/分模块选词出
    玻璃浮条（朗读/生词本/添加备注），备注卡带出处句与快捷前缀，保存后原文
    淡粉点线标记+✎角标；整卷作答中不出浮条不收词。 */
@@ -5854,7 +5865,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.69-20261219205000';
+window.swVer = 'v102.70-20261219210500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19902,7 +19913,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.69-20261219205000';
+  sc.src='modelo0-data.js?v='+'v102.70-20261219210500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -20078,7 +20089,7 @@ function _md0SelAct(act){
 /* v102.45 分界拖拽: md0 与专四 z4 共用; 竖屏上下拖调高度, 横屏左右拖调宽度, 点标签回区顶 */
 function _splitDivHtml(labL,labR){
   var clean=function(x){return String(x).replace(/^[\u2190-\u2193]\s*/,'').replace(/\s*[\u2190-\u2193]$/,'');};
-  return '<div class="split-div" role="separator" aria-label="拖动调整原文与题目区域大小" onpointerdown="_splitDrag(event)">'
+  return '<div class="split-div" role="separator" aria-label="拖动调整原文与题目区域大小，双击复位" title="拖动调整大小 · 双击复位" onpointerdown="_splitDrag(event)" ondblclick="_splitReset(this)">'
     +'<button type="button" class="lab" data-side="prev"><span class="arr arr-v">\u2191</span><span class="arr arr-h">\u2190</span> '+clean(labL)+'</button><span class="grip"></span>'
     +'<button type="button" class="lab r" data-side="next">'+clean(labR)+' <span class="arr arr-v">\u2193</span><span class="arr arr-h">\u2192</span></button></div>';
 }
@@ -20093,9 +20104,14 @@ function _splitDrag(ev){
   function mv(e){
     var cur=portrait?e.clientY:e.clientX,d=cur-start;moved=Math.max(moved,Math.abs(d));
     if(portrait){
-      var nh=Math.max(120,Math.min(window.innerHeight*.66,pRect.height+d));
+      /* 限位按父容器可用高算(专四整屏扣顶栏/底栏后才是 z4split 高), 给分隔带+题目区留足, 柄永不被挤出可视区 */
+      var divH=div.offsetHeight||36,isZ4=parent.classList&&parent.classList.contains('z4split');
+      var avail=isZ4?parRect.height:window.innerHeight*.94;
+      var maxPrev=Math.max(140,Math.min(window.innerHeight*.58,avail-divH-150));
+      var nh=Math.max(120,Math.min(maxPrev,pRect.height+d));
       prev.style.height=nh+'px';prev.style.maxHeight=nh+'px';prev.style.flex='0 0 auto';
-      next.style.height=Math.max(140,window.innerHeight*.92-nh)+'px';next.style.maxHeight=next.style.height;
+      if(isZ4){next.style.height='';next.style.maxHeight='';next.style.flex='1 1 0';next.style.minHeight='150px';}
+      else{next.style.height=Math.max(150,Math.min(window.innerHeight*.52,window.innerHeight*.92-nh))+'px';next.style.maxHeight=next.style.height;}
     }else{
       var pct=Math.max(28,Math.min(72,(pRect.width+d)/parRect.width*100));
       prev.style.flex='0 0 '+pct+'%';next.style.flex='1 1 0';
@@ -20103,6 +20119,7 @@ function _splitDrag(ev){
   }
   function up(e){
     div.removeEventListener('pointermove',mv);div.removeEventListener('pointerup',up);div.removeEventListener('pointercancel',up);
+    if(moved<5){var now=Date.now();if(div._lastTap&&now-div._lastTap<380){div._lastTap=0;_splitReset(div);return;}div._lastTap=now;}
     if(moved<5&&e.target&&e.target.classList&&e.target.classList.contains('lab')){
       var pane=e.target.getAttribute('data-side')==='next'?next:prev;
       try{pane.scrollTo({top:0,behavior:'smooth'});}catch(_e){pane.scrollTop=0;}
@@ -20110,6 +20127,11 @@ function _splitDrag(ev){
   }
   div.addEventListener('pointermove',mv);div.addEventListener('pointerup',up);div.addEventListener('pointercancel',up);
   ev.preventDefault();
+}
+function _splitReset(div){
+  if(!div)return;var prev=div.previousElementSibling,next=div.nextElementSibling;
+  [prev,next].forEach(function(p){if(p){p.style.height='';p.style.maxHeight='';p.style.flex='';p.style.minHeight='';}});
+  try{toast('分隔已复位','ok');}catch(e){}
 }
 function _md0HlToggle(){if(_md0){_md0.hl=!_md0.hl;if(typeof renderMain==='function')renderMain();}}
 function _md0SelMenuShow(word,rect,tareaN){
@@ -20316,7 +20338,10 @@ function _md0CaPlay(tareaN,seekTo,segEnd){
     if(btn)btn.disabled=false;
     if(!resp||!resp.ok||!resp.url){
       if(btn)btn.textContent='▶';
-      var msg=(resp&&resp.code==='CA_PLAY_LIMIT')?'本题播放次数已用完（限播 2 次）':'音频加载失败，请检查网络后重试';
+      var msg=(resp&&resp.code==='CA_PLAY_LIMIT')?'本题播放次数已用完（限播 2 次）'
+        :(resp&&resp.code==='CA_PLAY_DAILY_LIMIT')?'今天听力播放次数已达上限，明天再继续'
+        :(resp&&resp.code==='ENTITLEMENT_DISABLED')?'SIELE 专项当前未开放'
+        :'音频加载失败，请再点一次重试';
       try{toast(msg,'err');}catch(e){}
       return;
     }
@@ -30242,7 +30267,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.69-20261219205000" defer></script>
+<script src="./refine_data.js?v=v102.70-20261219210500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33184,6 +33209,9 @@ function triggerCloudKickCheck(reason){
   var now=Date.now();
   if(reason==='timer' && !_wbHeartbeatTimerDue(now))return;
   if(now-_wbLastPingAt<60000)return;
+  /* v102.70 降耗·多标签选主：共享上次 ping 时刻，别的标签刚 ping 过
+     本标签定时轮次跳过（主动触发不拦）；ping 回包经广播同步各标签。 */
+  if(reason==='timer'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',60000))return;
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
   /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
@@ -33192,6 +33220,7 @@ function triggerCloudKickCheck(reason){
     return;
   }
   _wbLastPingAt=now;
+  try{localStorage.setItem('animo_last_ping_at',String(now));}catch(e){}
   _wbPingInFlight=true;
   var reqId='ck'+(Date.now())+Math.random().toString(36).slice(2,6);
   _wbStatusFrameReady(function(frame){
@@ -33210,6 +33239,7 @@ function triggerCloudKickCheck(reason){
     /* v102.60 降耗项1：三合一 ping——配置/未读/前端版本随 60s 心跳一并回带，
        独立 getSiteConfig / communityUnreadCount / version.txt 探针在 ping 新鲜时跳过 */
     try{ if(ev.data.ping && window.__animoApplyPing) window.__animoApplyPing(ev.data.ping); }catch(e){}
+    try{ if(ev.data.ping && window.__animoTabBroadcast) window.__animoTabBroadcast({type:'ping',ping:ev.data.ping}); }catch(e){}
     if(ev.data.code==='UNAUTHORIZED'){
       try{ window._wbHandleAuthExpired({}); }catch(e){}
     }
@@ -33659,6 +33689,10 @@ var _syncSuperviseTick=0;
 setInterval(function(){
   if(document.hidden)return;
   if(!AU||!ADB||!ADB.syncCfg||syncing)return;
+  /* v102.70 降耗·多标签选主：别的标签 5 分钟内已监管同步，本标签跳过；
+     本机数据变化的即时同步（wb-saved）不受影响。 */
+  if(window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_supervise_at',window.__wbSyncSuperviseMs))return;
+  try{localStorage.setItem('animo_last_supervise_at',String(Date.now()));}catch(e){}
   if(Date.now()-window.__wbSyncLastActivityAt>=window.__wbSyncIdleStopMs){window.__wbSyncIdleStopped=true;return;}
   _syncSuperviseTick++;
   if((window._syncFailCnt||0)>=6&&_syncSuperviseTick%3!==0)return;
@@ -35627,7 +35661,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.69-20261219205000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.70-20261219210500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -37802,6 +37836,23 @@ window.__z4Sec=function(id,autoplay){var _au=document.getElementById('z4Audio');
 var Z4_NAV_CUR=0,Z4_NAV_SEC='',Z4_NAV_LOCK=0,Z4_NAV_TARGET=null;
 function z4NavSec(){return SES?secById(SES.sec):null;}
 function z4NavQs(){var s=z4NavSec();return s?(s.questions||[]):[];}
+var Z4_NAV_FOLD=null;
+function z4NavFolded(){
+  if(Z4_NAV_FOLD!==null)return Z4_NAV_FOLD;
+  try{var v=localStorage.getItem('z4_nav_fold');if(v!==null){Z4_NAV_FOLD=v==='1';return Z4_NAV_FOLD;}}catch(e){}
+  Z4_NAV_FOLD=window.innerWidth<=760;return Z4_NAV_FOLD;
+}
+function z4NavFoldPaint(){
+  var f=document.getElementById('z4Foot'),b=document.getElementById('z4NavToggle');
+  if(f)f.classList.toggle('z4nav-folded',z4NavFolded());
+  if(b){b.setAttribute('aria-expanded',String(!z4NavFolded()));
+    var a=document.getElementById('z4NavFoldArrow');if(a)a.textContent=z4NavFolded()?'⌄':'⌃';}
+}
+window.__z4NavFoldToggle=function(){
+  Z4_NAV_FOLD=!z4NavFolded();
+  try{localStorage.setItem('z4_nav_fold',Z4_NAV_FOLD?'1':'0');}catch(e){}
+  z4NavFoldPaint();
+};
 function z4NavPaint(){
   var qs=z4NavQs();if(!SES||!qs.length)return;
   if(Z4_NAV_CUR>qs.length-1)Z4_NAV_CUR=qs.length-1;if(Z4_NAV_CUR<0)Z4_NAV_CUR=0;
@@ -37811,7 +37862,7 @@ function z4NavPaint(){
     d.classList.toggle('done',!!String(SES.answers[q.key]||'').trim());
     d.classList.toggle('marked',!!(SES.marks&&SES.marks[q.key]));
   });
-  var curEl=document.getElementById('z4NavCur');if(curEl)curEl.textContent=qs[Z4_NAV_CUR].n;
+  document.querySelectorAll('.z4nav-cur-b').forEach(function(el){el.textContent=qs[Z4_NAV_CUR].n;});
   var mb=document.getElementById('z4MarkBtn');
   if(mb){var on=!!(SES.marks&&SES.marks[qs[Z4_NAV_CUR].key]);mb.classList.toggle('on',on);mb.textContent=on?'已标记':'标记本题';}
   var pb=document.getElementById('z4PrevBtn');if(pb)pb.disabled=Z4_NAV_CUR===0;
@@ -38474,9 +38525,10 @@ function openFull(keepScroll){
   if(SES.submitted)_sw+='<button class="z4parse-sw" id="z4ParseSw" role="switch" aria-checked="'+!!SES.parseOn+'" onclick="__z4ParseToggle()">解析模式<span class="track"><i></i></span></button>';
   var _nav='';
   if(s.questions&&s.questions.length){
-    _nav='<span class="z4nav-dots"><span class="lab">本章</span>'
+    _nav='<button type="button" class="z4nav-toggle" id="z4NavToggle" aria-expanded="'+(!z4NavFolded())+'" title="展开或收起本章题号" onclick="__z4NavFoldToggle()">题号 <b class="z4nav-cur-b">'+s.questions[0].n+'</b> <span id="z4NavFoldArrow">'+(z4NavFolded()?'⌄':'⌃')+'</span></button>'
+      +'<span class="z4nav-dots"><span class="lab">本章</span>'
       +s.questions.map(function(q,i){return '<button type="button" class="z4nav-dot" data-i="'+i+'" title="跳到第 '+q.n+' 题" onclick="__z4NavGo('+i+')">'+q.n+'</button>';}).join('')
-      +'<span class="z4nav-cur">第 <b id="z4NavCur">'+s.questions[0].n+'</b> / '+s.questions[s.questions.length-1].n+' 题</span></span>';
+      +'<span class="z4nav-cur">第 <b class="z4nav-cur-b">'+s.questions[0].n+'</b> / '+s.questions[s.questions.length-1].n+' 题</span></span>';
   }
   d.innerHTML='<div class="z4full-top"><button class="z4back" onclick="__z4FullClose()">‹ 返回</button>'
     +'<span class="z4full-title">'+esc(title)+'</span>'+_sw+'<span class="z4timer" id="z4Timer">'+timerText()+'</span>'+z4SyncHtml()+'</div>'
@@ -38484,7 +38536,7 @@ function openFull(keepScroll){
      +'<div class="z4split"><div class="z4pane z4pane-l" id="z4PaneL">'+(needAudio?audioHtml()+'<audio id="z4Audio" preload="metadata"></audio>':'')+passageHtml(s)+'</div>'
     +_splitDivHtml('↑ 原文 Texto','题目 Preguntas ↓')
     +'<div class="z4pane z4pane-r" id="z4PaneR">'+answerPaneHtml(s)+'</div></div>'
-    +'<div class="z4foot"><span class="z4muted" id="z4Prog"></span>'+_nav+'<span class="sp" style="flex:1"></span>'
+    +'<div class="z4foot'+(z4NavFolded()?' z4nav-folded':'')+'" id="z4Foot"><span class="z4muted" id="z4Prog"></span>'+_nav+'<span class="sp" style="flex:1"></span>'
     +((s.questions&&s.questions.length&&!SES.submitted)?'<button class="z4btn ghost" id="z4MarkBtn" onclick="__z4MarkToggle()">标记本题</button>':'')
     +((s.questions&&s.questions.length)?'<button class="z4btn ghost" id="z4PrevBtn" onclick="__z4NavPrev()">‹ 上一题</button>':'')
     +(SES.submitted?'<button class="z4btn ghost" onclick="__z4FullClose()">回专四页</button><button class="z4btn" onclick="__z4Again()">再做一遍</button>'
@@ -44213,10 +44265,11 @@ window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-wi
 var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
 function pollUnread(force){var _g=window.__animoRedDotPoll;
  if(_g&&_g.enabled===false)return;
+ if(!force&&window.__animoIsTabLeader&&!window.__animoIsTabLeader())return;/* v102.70 多标签只主标签查未读，其余广播跟随 */
  if(!force&&window.__animoPingFresh&&window.__animoPingFresh()&&(!_g||(_g.intervalSec||30)>=60))return;/* v102.60 未读已并入 60s ping（管理员设 <60s 时保留独立查） */
  if(window.__animoCmLayerOpen&&window.__animoCmLayerOpen())return;/* v102.01 讨论打开时合并轮询已更新角标，顶栏不重复查 */
  if(!force&&_g&&Date.now()-_vbPollLast<Math.max(30,_g.intervalSec||30)*1000)return;
- if(document.hidden||!sess())return;_vbPollLast=Date.now();if(_vbPollBusy&&Date.now()-_vbPollAt<4000)return;_vbPollBusy=true;_vbPollAt=Date.now();call('communityUnreadCount',{}).then(function(r){_vbPollBusy=false;if(r&&r.ok){unread=(typeof r.total==='number'?r.total:(r.dmUnread||0)+(r.replyUnread||0));paintBadges()}},function(){_vbPollBusy=false})}
+ if(document.hidden||!sess())return;_vbPollLast=Date.now();if(_vbPollBusy&&Date.now()-_vbPollAt<4000)return;_vbPollBusy=true;_vbPollAt=Date.now();call('communityUnreadCount',{}).then(function(r){_vbPollBusy=false;if(r&&r.ok){unread=(typeof r.total==='number'?r.total:(r.dmUnread||0)+(r.replyUnread||0));paintBadges();try{if(window.__animoTabBroadcast)window.__animoTabBroadcast({type:'unread',total:unread})}catch(e){}}},function(){_vbPollBusy=false})}
 /* v101.77 红点提速：群组/私聊未读 15 秒一查太慢（她实测约十秒才亮），改可见页每 2 秒一查，云调用约 0.3-0.9 秒，红点 3 秒内亮；在途防重入、隐藏页不查省用量。 */
 
 /* 语音条渲染/播放/转写 */
@@ -45751,18 +45804,37 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       ('0' + t.getSeconds()).slice(-2) + ' 已更新';
   }
   var cmRtLast = 0;
+  var cmIdleRounds = 0, cmLastChangeSig = '';
+  function cmChangeSig() {
+    try {
+      var p = state.posts || [], t = state.threads || [];
+      var lp = p.length ? (p[p.length - 1].seq || p[p.length - 1].id || '') : '';
+      var lt = t.length ? (t[0].seq || '') : '';
+      return p.length + ':' + lp + '|' + t.length + ':' + lt + '|' + cmLastSig;
+    } catch (e) { return ''; }
+  }
   function cmPollOnce(force) {
     var _g = window.__animoRedDotPoll;
     if (_g && _g.enabled === false) return;
-    if (!force && _g && Date.now() - cmRtLast < Math.max(30, _g.intervalSec || 30) * 1000) return;
+    /* v102.70 降耗·讨论轮询自适应：管理员间隔为基准，静置无新消息
+       连续 2 轮放宽 2 倍、4 轮放宽 3 倍（上限 90s，基准 >30s 时
+       不放宽）；一有新消息或正在输入立即回基准间隔。 */
+    var _base = Math.max(30, (_g && _g.intervalSec) || 30);
+    var _eff = cmInputBusy() ? _base
+      : Math.min(Math.max(_base, 90), _base * (cmIdleRounds >= 4 ? 3 : cmIdleRounds >= 2 ? 2 : 1));
+    if (!force && _g && Date.now() - cmRtLast < _eff * 1000) return;
     if (cmRtBusy || document.hidden || !loggedIn() || !cmLayerOpen()) return;
     cmRtLast = Date.now();
     cmRtBusy = true;
     var jobs = state.view === 'dm'
       ? [pollMerged(false), refreshDmMsgs()]
       : [pollMerged(true)];
-    Promise.all(jobs).then(function () { cmRtBusy = false; paintLive(); },
-      function () { cmRtBusy = false; });
+    Promise.all(jobs).then(function () {
+      cmRtBusy = false; paintLive();
+      var _sig = cmChangeSig();
+      if (_sig && _sig === cmLastChangeSig) cmIdleRounds++;
+      else { cmIdleRounds = 0; cmLastChangeSig = _sig; }
+    }, function () { cmRtBusy = false; });
   }
   function startCmRealtime() {
     if (cmRtTimer) return;
@@ -48673,6 +48745,42 @@ window.__guestRegGate=function(kind){
   });
   return true;
 };
+</script>
+<script>
+/* v102.70 降耗·多标签选主：同浏览器多开标签时只让一个主标签跑
+   定时 ping/未读/云同步监管，其余听广播跟随；主标签关闭或
+   心跳过期（12s）自动接替。本地存储心跳 + BroadcastChannel，
+   不支持时回落单标签行为（恒为主）。主动操作触发的同步/ping
+   不受选主影响，体验零变化。 */
+(function(){
+  if(window.__animoTabLeaderInit) return; window.__animoTabLeaderInit=true;
+  var KEY='animo_tab_leader_v1';
+  var myId='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  var leader=false, bc=null;
+  try{ if(window.BroadcastChannel) bc=new BroadcastChannel('animo-tab-bus'); }catch(e){}
+  function readLock(){ try{ return JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ return null; } }
+  function claim(){
+    var now=Date.now(), cur=readLock();
+    if(!cur||cur.id===myId||now-Number(cur.at||0)>12000){
+      try{ localStorage.setItem(KEY,JSON.stringify({id:myId,at:now})); }catch(e){}
+      var chk=readLock(); leader=!!(chk&&chk.id===myId);
+    } else leader=false;
+    return leader;
+  }
+  claim();
+  setInterval(function(){ if(leader){ try{ localStorage.setItem(KEY,JSON.stringify({id:myId,at:Date.now()})); }catch(e){} } else claim(); },5000);
+  window.addEventListener('pagehide',function(){ var cur=readLock(); if(cur&&cur.id===myId){ try{ localStorage.removeItem(KEY); }catch(e){} } });
+  window.__animoIsTabLeader=function(){ var cur=readLock(); if(!cur||Date.now()-Number(cur.at||0)>12000) return claim(); return cur.id===myId; };
+  window.__animoTabSharedFresh=function(k,ms){ try{ var v=Number(localStorage.getItem(k)||0); return !!(v&&Date.now()-v<ms); }catch(e){ return false; } };
+  window.__animoTabBroadcast=function(msg){ try{ if(bc) bc.postMessage(msg); }catch(e){} };
+  if(bc) bc.onmessage=function(ev){
+    var m=ev&&ev.data; if(!m) return;
+    try{
+      if(m.type==='ping'&&m.ping&&window.__animoApplyPing) window.__animoApplyPing(m.ping);
+      if(m.type==='unread'&&typeof m.total==='number'&&window.__animoSetUnread) window.__animoSetUnread(m.total);
+    }catch(e){}
+  };
+})();
 </script>
 </body>
 </html>
