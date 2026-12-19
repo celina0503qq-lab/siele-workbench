@@ -5145,6 +5145,49 @@ function _abBar(label, used, cap, pct){
     +'<div style="height:9px;border-radius:99px;background:var(--line);overflow:hidden">'
     +'<div style="height:100%;width:'+Math.min(100,pct)+'%;background:'+color+';border-radius:99px"></div></div></div>';
 }
+/* 防刷用量历史汇总（2026-12-20 她问昨日/近7日/30日）：history 为后端
+   近30天逐日（旧→新含今日），known=false 的天是上线前日账已清、无记录，
+   不计入总计并标注天数，不冒充 0。近7/30日均含今日。 */
+function _abHistSum(hist, days, field){
+  var slice = (hist || []).slice(-days), sum = 0, known = 0;
+  for (var i = 0; i < slice.length; i++){
+    if (slice[i][field + 'Known']){ sum += Number(slice[i][field] || 0); known++; }
+  }
+  return { sum: sum, known: known, unknown: slice.length - known };
+}
+function _abHistCell(hist, days, field){
+  var r = _abHistSum(hist, days, field);
+  if (!r.known) return '<span style="color:var(--soft)">无记录</span>';
+  return '<b>' + r.sum + '</b> 次'
+    + (r.unknown ? '<div style="font-size:11px;color:var(--soft)">' + r.unknown + ' 天无记录未计</div>' : '');
+}
+function _abHistTable(st){
+  var hist = st && st.history;
+  if (!hist || !hist.length)
+    return '<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:12px">昨日 / 近 7 日 / 近 30 日总计需新版后端，部署后这里显示。</div>';
+  var y = hist[hist.length - 2] || {};
+  var yCell = function(field){
+    return y[field + 'Known'] ? '<b>' + Number(y[field] || 0) + '</b> 次'
+      : '<span style="color:var(--soft)">无记录</span>';
+  };
+  var row = function(label, sub, emojiCell, sendCell){
+    return '<tr><td style="padding:8px 10px;white-space:nowrap"><b>' + label + '</b>'
+      + (sub ? '<div style="font-size:11px;color:var(--soft)">' + sub + '</div>' : '') + '</td>'
+      + '<td style="padding:8px 10px;text-align:right;white-space:nowrap">' + emojiCell + '</td>'
+      + '<td style="padding:8px 10px;text-align:right;white-space:nowrap">' + sendCell + '</td></tr>';
+  };
+  return '<div style="font-weight:800;margin:2px 0 6px">📅 用量汇总（昨日 · 近 7 日 · 近 30 日）</div>'
+    + '<div style="overflow-x:auto;margin-bottom:8px"><table style="width:100%;border-collapse:collapse;font-size:13px">'
+    + '<thead><tr><th style="padding:6px 10px;text-align:left;color:var(--soft);font-size:12px">范围</th>'
+    + '<th style="padding:6px 10px;text-align:right;color:var(--soft);font-size:12px">🐾 小动物验证</th>'
+    + '<th style="padding:6px 10px;text-align:right;color:var(--soft);font-size:12px">✉️ 邮箱验证码发送</th></tr></thead><tbody>'
+    + row('昨日', y.day || '', yCell('emoji'), yCell('send'))
+    + row('近 7 日总计', '含今日', _abHistCell(hist, 7, 'emoji'), _abHistCell(hist, 7, 'send'))
+    + row('近 30 日总计', '含今日', _abHistCell(hist, 30, 'emoji'), _abHistCell(hist, 30, 'send'))
+    + '</tbody></table></div>'
+    + '<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:12px">'
+    + '历史按全站日账保留 40 天，自本版上线起积累；上线前日账已清的天显示无记录、不计入总计，攒满 30 天后近 30 日即为完整数。</div>';
+}
 async function renderAntibrush(){
   var el = $('adminAntibrushContent'); if(!el) return;
   var ses = cloudSession();
@@ -5170,6 +5213,7 @@ async function renderAntibrush(){
     +_abBar('🐾 小动物验证（出题+验题）', st.emojiToday||0, st.emojiCap||c.emojiGlobalDailyCap, st.emojiPct||0)
     +_abBar('✉️ 邮箱验证码发送', st.sendToday||0, st.sendCap||c.sendGlobalDailyCap, st.sendPct||0)
     +'</div>'
+    +_abHistTable(st)
     +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
     +'<button class="btn sm ol" type="button" onclick="renderAntibrush()">⟳ 刷新用量</button>'
     +(owner?'<button class="btn sm ol" type="button" onclick="antibrushResetCounters()">重置今日全站计数</button>':'')
