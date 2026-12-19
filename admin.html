@@ -5983,10 +5983,11 @@ async function renderAdminUsers(){
       var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
       if(!isAdmin){
         userFlagsCell=USER_FLAG_DEFS.map(function(f){
-          var on=f.defaultOn ? (u[f.key]!==false) : !!u[f.key];
-          var extra='';
-          if(f.key==='asrCloudEnabled' && on && u.asrDate===(new Date(Date.now()+8*3600*1000).toISOString().slice(0,10))) extra=' · 今日'+(u.asrCount||0)+'/200';
-          return '<button class="btn xs '+(on?'t':'gh')+'" style="margin:1px 3px 1px 0" title="'+(on?'点击关闭':'点击开通')+'" onclick="adminToggleUserFlag(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+f.key+'\','+(!on)+')">'+f.label+(on?' ✓':' —')+extra+'</button>';
+          var on=!!u[f.key]; var ov=(u.flagOverrides||{})[f.key]||'follow';
+          var src=ov==='on'?'手动开通':(ov==='off'?'手动关闭':'档位自带');
+          var next=ov==='follow'?'off':(ov==='off'?'on':'follow');
+          var nextLabel=next==='off'?'手动关闭':(next==='on'?'手动开通':'跟随档位');
+          return '<button class="btn xs '+(on?'t':'gh')+'" style="margin:1px 3px 1px 0" title="当前：'+src+'，点击改为'+nextLabel+'" onclick="adminCycleUserFlag(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+f.key+'\',\''+next+'\')">'+f.label+(on?' ✓':' —')+'<span style="font-size:9px;opacity:.75"> '+src+'</span></button>';
         }).join('');
       }
       return '<tr>'
@@ -6224,14 +6225,24 @@ async function adminPlanSave(){
 // （adminSetUserFlags 需放行该键、getUserFlags／siele-ai 需回带并执法）；语义与开通制相反——默认开、显式 false 才关，故标 defaultOn
 var USER_FLAG_DEFS=[
   {key:'quizBackEnabled',label:'背题'},
-  {key:'deleSpecialEnabled',label:'专项'},
+  {key:'deleSpecialEnabled',label:'DELE专项'},
   {key:'refinePackEnabled',label:'外刊'},
-  {key:'sieleSpecialEnabled',label:'SIELE'},
+  {key:'sieleSpecialEnabled',label:'SIELE专项'},
   {key:'writingEnabled',label:'写作'},
   {key:'oralEnabled',label:'口语'},
-  {key:'asrCloudEnabled',label:'云识别'},
+  {key:'asrCloudEnabled',label:'语音测评'},
   {key:'aiEnabled',label:'AI 答疑',defaultOn:true}
 ];
+async function adminCycleUserFlag(uid,username,key,next){
+  var def=USER_FLAG_DEFS.find(function(f){return f.key===key;})||{label:key};
+  var ses=cloudSession(); var ov={}; ov[key]=next;
+  try{
+    var result=await callSieleAuth({action:'adminSetUserFlags',sessionToken:ses.sessionToken,uid:uid,overrides:ov});
+    if(!result.ok)throw new Error(cloudAuthMessage(result.code));
+    toast('「'+username+'」'+def.label+'已改为'+(next==='off'?'手动关闭':(next==='on'?'手动开通':'跟随档位')),'ok');
+    renderAdminUsers();
+  }catch(err){ toast('授权操作失败：'+(err.message||err),'err'); }
+}
 async function adminToggleUserFlag(uid,username,key,enabled){
   var def=USER_FLAG_DEFS.find(function(f){return f.key===key;})||{label:key};
   var ses=cloudSession();
