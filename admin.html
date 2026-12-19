@@ -2315,6 +2315,24 @@ function authTab(t){
   $('tabLogin').classList.toggle('on',t==='login');$('tabReg').classList.toggle('on',t==='reg');
   $('loginForm').classList.toggle('hide',t!=='login');$('regForm').classList.toggle('hide',t!=='reg');
 }
+/* 残留串号修复：主站游客/未登录点「免费注册」，本页可能已凭后台独立键的旧账号
+   活令牌自动 enter() 进后台，authTab 只切隐藏表单、画面仍是旧账号后台。
+   注册意图明确且主站无会话时，清孤儿后台会话、退回登录卡片并切注册 tab；
+   主站已登录（真开后台）不拦。 */
+window.__showRegAuth=function(){
+  try{
+    var w=lsGet(WORKBENCH_SESSION_KEY,null);
+    if(!(w&&w.sessionToken&&__sieleTokenAlive(w.sessionToken))){
+      try{localStorage.removeItem(CLOUD_SESSION_KEY);}catch(e){}
+      CUR=null;DB=null;
+      document.querySelectorAll('.admin-only').forEach(function(el){el.classList.add('hide');});
+      $('appView').classList.remove('on');$('mtop').style.display='none';
+      $('authView').style.display='';
+      try{$('authPasswdView').classList.add('hide');}catch(e){}
+    }
+  }catch(e){}
+  authTab('reg');
+};
 function fldErr(id,bad,msg){const f=$(id);f.classList.toggle('invalid',!!bad);if(bad&&msg)f.querySelector('.err-msg').textContent=msg;return !bad;}
 async function doRegister(e){
   e.preventDefault();
@@ -3357,11 +3375,8 @@ window.addEventListener('message',function(ev){
   }
   // v95.80: 主站「我已拿到邀请码，去注册」→ 后台直接切到注册页
   if(ev.data&&ev.data.type==='siele-open-reg'){
-    try{
-      var _av=document.getElementById('appView');
-      if(!(_av&&_av.classList.contains('on'))){ try{ /* 未登录：登录卡片内切 tab */ }catch(e0){} }
-      authTab('reg');
-    }catch(e){ try{ console.warn('[admin] 切注册页失败', e); }catch(e2){} }
+    try{ window.__showRegAuth(); }
+    catch(e){ try{ console.warn('[admin] 切注册页失败', e); }catch(e2){} }
   }
   // 主站"忘记密码"链接请求：在 admin 内打开密码修改页
   if(ev.data&&ev.data.type==='siele-open-passwd'){
@@ -7931,7 +7946,7 @@ window.addEventListener('message', function(ev){
     var n = 0;
     var iv = setInterval(function(){
       n++;
-      try{ if(typeof authTab === 'function') authTab('reg'); }catch(e){}
+      try{ if(typeof window.__showRegAuth === 'function') window.__showRegAuth(); else if(typeof authTab === 'function') authTab('reg'); }catch(e){}
       if(n > 15) clearInterval(iv);
     }, 200);
   }

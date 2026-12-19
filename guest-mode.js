@@ -306,18 +306,18 @@
     if (old) old.remove();
     var d = document.createElement('div');
     d.id = 'guestWall';
-    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(61,47,42,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
     d.innerHTML =
-      '<div style="background:#fffdf8;border-radius:16px;max-width:340px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25)">' +
+      '<div style="background:linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);border:1px solid rgba(255,255,255,.85);border-radius:22px;max-width:400px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 18px 44px rgba(90,60,80,.22)">' +
       '<div style="font-size:34px">🌱</div>' +
       '<h3 style="margin:8px 0 6px;font-size:17px">今日' + label + '试用额度用完啦</h3>' +
       '<p style="font-size:13px;color:#8a7a68;line-height:1.7;margin:0 0 16px">游客每天可以免费试用一部分内容。<br>注册正式账号后不限量，还能云端同步进度。</p>' +
-      '<button id="guestWallReg" style="display:block;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(135deg,#c0392b,#e08e0b);color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:9px">免费注册 / 登录</button>' +
-      '<button id="guestWallOk" style="display:block;width:100%;padding:10px;border:1px solid #e5ddd2;border-radius:10px;background:#fff;color:#6b5d4f;font-size:13px;cursor:pointer">明天再来</button>' +
+      '<button id="guestWallReg" style="display:block;width:100%;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#B98A76,#AA8FB4);cursor:pointer;font-family:inherit;margin-bottom:10px">免费注册</button>' +
+      '<button id="guestWallOk" style="display:block;width:100%;border:0;background:transparent;padding:9px;font-size:13.5px;color:#96806f;cursor:pointer;font-family:inherit">明天再来</button>' +
       '</div>';
     document.body.appendChild(d);
     document.getElementById('guestWallOk').addEventListener('click', function () { d.remove(); });
-    document.getElementById('guestWallReg').addEventListener('click', function () { d.remove(); guestGoLogin(); });
+    document.getElementById('guestWallReg').addEventListener('click', function () { d.remove(); guestGoLogin('reg'); });
   }
 
   /* ---------- 游客条 ---------- */
@@ -333,7 +333,7 @@
         '<a href="javascript:void(0)" id="guestBarReg" style="color:#ffd98a;font-weight:700;text-decoration:none">免费注册 →</a>' +
         '<a href="javascript:void(0)" id="guestBarExit" style="color:#d8c4aa;text-decoration:none">退出游客</a>';
       document.body.insertBefore(bar, document.body.firstChild);
-      document.getElementById('guestBarReg').addEventListener('click', guestGoLogin);
+      document.getElementById('guestBarReg').addEventListener('click', function(){guestGoLogin('reg');});
       document.getElementById('guestBarExit').addEventListener('click', function () { exitGuest(); });
     }
     var q = document.getElementById('guestBarQuota');
@@ -397,8 +397,12 @@
     renderBanner();
     try { location.reload(); } catch (e) {}
   }
-  function guestGoLogin() {
+  function guestGoLogin(mode) {
     window._guestLoginIntent = Date.now();
+    try { sessionStorage.setItem('animo_guest_reg_intent', mode === 'login' ? 'login' : 'reg'); } catch (e) {}
+    /* 残留串号修复：游客去注册/登录时主站无会话，后台独立键里旧账号（站长）活令牌
+       是孤儿残留——不清掉，注册页 iframe 会凭它自动登进旧账号后台。 */
+    try { if (!hasRealSession()) localStorage.removeItem('swa_admin_session_v1'); } catch (e) {}
     window.__guestActive = false;
     try { if (typeof window._wbSyncChipGate === 'function') window._wbSyncChipGate(); } catch (e) {} /* v98.62：去登录恢复同步芯片 */
     var r = loadRec(); if (r) { r.active = false; saveRec(r); }
@@ -445,6 +449,10 @@
       var t = ev.target;
       while (t && t !== document) {
         if (t.id === 'wbGoReg') { window._guestLoginIntent = Date.now(); return; }
+        if (t.hasAttribute && (t.hasAttribute('data-wr-gate-login') || t.hasAttribute('data-acct-gate-login') ||
+            t.hasAttribute('data-cm-gate-login') || t.hasAttribute('data-guest-gate-login'))) {
+          window._guestLoginIntent = Date.now(); return;
+        }
         t = t.parentNode;
       }
     } catch (e) {}
@@ -455,12 +463,22 @@
   if (typeof origNoAccess === 'function') {
     window._renderNoAccess = function () {
       if (isActive()) {
-        return '<div class="card" style="text-align:center;padding:40px 20px"><div style="font-size:40px">🔒</div><h3 style="margin:10px 0;text-align:center">游客试用未包含此功能</h3><p style="color:var(--soft);font-size:13px;line-height:1.8">写作、口语、SIELE/DELE 专项等完整功能只对注册用户开放。<br>注册免费，注册后可联系管理员为你开通。</p><button class="btn" style="margin-top:10px" onclick="window._guestGoLogin&&window._guestGoLogin()">免费注册 / 登录</button></div>';
+        return '<div style="max-width:400px;margin:24px auto;background:linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);border:1px solid rgba(255,255,255,.85);border-radius:22px;padding:28px 24px;text-align:center;box-shadow:0 18px 44px rgba(90,60,80,.22)"><div style="width:56px;height:56px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(255,252,248,.92)">🔒</div><h3 style="margin:10px 0 8px;font-size:19px;color:#3d2f2a">此功能 · 注册后使用</h3><p style="margin:0 0 20px;font-size:14px;line-height:1.75;color:#7a6558">写作、口语、SIELE/DELE 专项等完整功能只对注册用户开放。游客可以先逛学习功能，注册免费账号后就能使用。</p><button type="button" style="display:block;width:100%;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#B98A76,#AA8FB4);cursor:pointer;font-family:inherit" onclick="window._guestGoLogin&&window._guestGoLogin(\'reg\')">免费注册</button><button type="button" style="display:block;width:100%;margin-top:10px;border:1px solid #E7DCD4;border-radius:999px;padding:12px;font-size:14.5px;font-weight:700;color:#7C4A56;background:rgba(255,252,248,.92);cursor:pointer;font-family:inherit" onclick="window._guestGoLogin&&window._guestGoLogin(\'login\')">已有账号，去登录</button></div>';
       }
       return origNoAccess.apply(this, arguments);
     };
   }
   window._guestGoLogin = guestGoLogin;
+  try {
+    var _regIntent = sessionStorage.getItem('animo_guest_reg_intent');
+    if (_regIntent && !isActive()) {
+      sessionStorage.removeItem('animo_guest_reg_intent');
+      setTimeout(function () {
+        try { if (_regIntent === 'reg' && window.openAdminPanel) { openAdminPanel('reg'); return; } } catch (e) {}
+        if (typeof window.showLoginOverlay === 'function') { try { window.showLoginOverlay(); } catch (e) {} }
+      }, 600);
+    }
+  } catch (e) {}
 
   /* 导航守卫补丁：go() 内置守卫对未授权页只弹「请管理员开通」提示并弹回仪表盘，
    * 游客改为展示游客版拦截页（与 renderMain 内的 _renderNoAccess 游客文案一致）。
@@ -660,7 +678,7 @@
   if (typeof origMockEntry === 'function') {
     window._sieleMockEntryHtml = function () {
       if (isActive()) {
-        return '<div class="card" style="padding:12px;text-align:center;margin-bottom:10px"><b>🧩 组卷 / 全真模考</b><div style="font-size:12px;color:var(--soft);margin:6px 0">组卷模考是注册用户功能。游客可以逐个 Tarea 试用（每种 Tarea 每天 1 题）。</div><button class="btn sm pr" onclick="window._guestGoLogin&&window._guestGoLogin()">免费注册 / 登录</button></div>';
+        return '<div class="card" style="padding:12px;text-align:center;margin-bottom:10px"><b>🧩 组卷 / 全真模考</b><div style="font-size:12px;color:var(--soft);margin:6px 0">组卷模考是注册用户功能。游客可以逐个 Tarea 试用（每种 Tarea 每天 1 题）。</div><button class="btn sm pr" onclick="window._guestGoLogin&&window._guestGoLogin(\'reg\')">免费注册</button></div>';
       }
       if (userTrialInfo()) { /* v98.95：注册试用同样禁组卷/模考，入口卡换试用文案 */
         return '<div class="card" style="padding:12px;text-align:center;margin-bottom:10px"><b>🧩 组卷 / 全真模考</b><div style="font-size:12px;color:var(--soft);margin:6px 0">组卷模考需开通 SIELE 专项后使用。试用期间可以逐个 Tarea 练习（每种 Tarea 每天 1 题）。</div></div>';
@@ -787,13 +805,13 @@
     if (old) old.remove();
     var d = document.createElement('div');
     d.id = 'guestWall';
-    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(61,47,42,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
     d.innerHTML =
-      '<div style="background:#fffdf8;border-radius:16px;max-width:340px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25)">' +
+      '<div style="background:linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);border:1px solid rgba(255,255,255,.85);border-radius:22px;max-width:400px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 18px 44px rgba(90,60,80,.22)">' +
       '<div style="font-size:34px">🌱</div>' +
       '<h3 style="margin:8px 0 6px;font-size:17px">今日 SIELE 专项试用额度用完啦</h3>' +
       '<p style="font-size:13px;color:#8a7a68;line-height:1.7;margin:0 0 16px">未开通用户每种 Tarea 每天可以试用 1 题。<br>联系管理员开通 SIELE 专项后不限量使用。</p>' +
-      '<button id="guestWallOk" style="display:block;width:100%;padding:10px;border:1px solid #e5ddd2;border-radius:10px;background:#fff;color:#6b5d4f;font-size:13px;cursor:pointer">明天再来</button>' +
+      '<button id="guestWallOk" style="display:block;width:100%;border:0;background:transparent;padding:9px;font-size:13.5px;color:#96806f;cursor:pointer;font-family:inherit">明天再来</button>' +
       '</div>';
     document.body.appendChild(d);
     document.getElementById('guestWallOk').addEventListener('click', function () { d.remove(); });
@@ -804,13 +822,13 @@
     if (old) old.remove();
     var d = document.createElement('div');
     d.id = 'guestWall';
-    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(61,47,42,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
     d.innerHTML =
-      '<div style="background:#fffdf8;border-radius:16px;max-width:340px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25)">' +
+      '<div style="background:linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);border:1px solid rgba(255,255,255,.85);border-radius:22px;max-width:400px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 18px 44px rgba(90,60,80,.22)">' +
       '<div style="font-size:34px">🔒</div>' +
       '<h3 style="margin:8px 0 6px;font-size:17px">' + title + '</h3>' +
       '<p style="font-size:13px;color:#8a7a68;line-height:1.7;margin:0 0 16px">' + msg + '</p>' +
-      '<button id="guestWallOk" style="display:block;width:100%;padding:10px;border:1px solid #e5ddd2;border-radius:10px;background:#fff;color:#6b5d4f;font-size:13px;cursor:pointer">知道了</button>' +
+      '<button id="guestWallOk" style="display:block;width:100%;border:0;background:transparent;padding:9px;font-size:13.5px;color:#96806f;cursor:pointer;font-family:inherit">知道了</button>' +
       '</div>';
     document.body.appendChild(d);
     document.getElementById('guestWallOk').addEventListener('click', function () { d.remove(); });
@@ -831,18 +849,18 @@
     if (old) old.remove();
     var d = document.createElement('div');
     d.id = 'guestWall';
-    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    d.style.cssText = 'position:fixed;inset:0;z-index:999990;background:rgba(61,47,42,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
     d.innerHTML =
-      '<div style="background:#fffdf8;border-radius:16px;max-width:340px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25)">' +
+      '<div style="background:linear-gradient(160deg,#FBF6F1,#FAF4F6 52%,#F6F3FA);border:1px solid rgba(255,255,255,.85);border-radius:22px;max-width:400px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 18px 44px rgba(90,60,80,.22)">' +
       '<div style="font-size:34px">🔒</div>' +
       '<h3 style="margin:8px 0 6px;font-size:17px">' + title + '</h3>' +
       '<p style="font-size:13px;color:#8a7a68;line-height:1.7;margin:0 0 16px">' + msg + '</p>' +
-      '<button id="guestWallReg" style="display:block;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(135deg,#c0392b,#e08e0b);color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:9px">免费注册 / 登录</button>' +
-      '<button id="guestWallOk" style="display:block;width:100%;padding:10px;border:1px solid #e5ddd2;border-radius:10px;background:#fff;color:#6b5d4f;font-size:13px;cursor:pointer">知道了</button>' +
+      '<button id="guestWallReg" style="display:block;width:100%;border:0;border-radius:999px;padding:13px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#B98A76,#AA8FB4);cursor:pointer;font-family:inherit;margin-bottom:10px">免费注册</button>' +
+      '<button id="guestWallOk" style="display:block;width:100%;border:0;background:transparent;padding:9px;font-size:13.5px;color:#96806f;cursor:pointer;font-family:inherit">知道了</button>' +
       '</div>';
     document.body.appendChild(d);
     document.getElementById('guestWallOk').addEventListener('click', function () { d.remove(); });
-    document.getElementById('guestWallReg').addEventListener('click', function () { d.remove(); guestGoLogin(); });
+    document.getElementById('guestWallReg').addEventListener('click', function () { d.remove(); guestGoLogin('reg'); });
   }
 
   /* ---------- 入口按钮注入 ---------- */
