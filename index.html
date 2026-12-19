@@ -4322,18 +4322,18 @@ html body[data-page="errors"] #main #navBSub .ic{background:transparent!importan
 
 
 #fsBar{display:none!important}
-#fsDrag{position:fixed;z-index:9999;width:42px;height:42px;border-radius:50%;border:1px solid #ecd9c8;background:rgba(255,252,247,.96);box-shadow:0 8px 24px rgba(120,60,20,.18);font-weight:800;color:#5b2a1a;font-size:15px;cursor:grab;user-select:none;-webkit-user-select:none;padding:0;transition:left .22s ease,top .22s ease,transform .15s ease,box-shadow .15s ease}
+#fsDrag{position:fixed;z-index:9999;width:44px;height:44px;border-radius:50%;border:1px solid #ecd9c8;background:rgba(255,252,247,.96);box-shadow:0 8px 24px rgba(120,60,20,.18);font-weight:800;color:#5b2a1a;font-size:15px;cursor:grab;user-select:none;-webkit-user-select:none;padding:0;transition:left .22s ease,top .22s ease,transform .15s ease,box-shadow .15s ease}
 #fsDrag.dragging{transition:none;cursor:grabbing;transform:scale(1.12);box-shadow:0 14px 34px rgba(120,60,20,.30)}
-#fsPop{position:fixed;z-index:9999;display:none;gap:2px;background:rgba(255,252,247,.96);border:1px solid #ecd9c8;border-radius:999px;padding:3px;box-shadow:0 8px 24px rgba(120,60,20,.18)}
+#fsPop{position:fixed;z-index:9999;display:none;gap:6px;background:rgba(255,252,247,.96);border:1px solid #ecd9c8;border-radius:999px;padding:3px;box-shadow:0 8px 24px rgba(120,60,20,.18)}
 #fsPop.open{display:flex}
-#fsPop button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-weight:800;color:#7a5a44;cursor:pointer;font-size:14px}
+#fsPop button{border:0;background:transparent;border-radius:999px;padding:6px 12px;min-width:48px;min-height:44px;font-weight:800;color:#7a5a44;cursor:pointer;font-size:14px}
 #fsPop button.on{background:linear-gradient(135deg,#f6c9a8,#f3a8b8);color:#5b2a1a}
 .fs-guide{position:fixed;top:0;bottom:0;width:3px;z-index:9998;background:linear-gradient(#f3a8b8,#f6c9a8);opacity:0;pointer-events:none;transition:opacity .15s}
 .fs-guide.show{opacity:.55}
 .me-fs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid #f0e2d4}
 .me-fs-row label{font-size:15px;font-weight:700;color:var(--ink)}
-.me-fs-btns{display:inline-flex;gap:4px;background:transparent;border:0;box-shadow:none;padding:0}
-.me-fs-btns button{border:0;background:transparent;box-shadow:none;border-radius:999px;padding:6px 13px;font-weight:800;color:#8a6a52;cursor:pointer;font-size:14px}
+.me-fs-btns{display:inline-flex;gap:6px;background:transparent;border:0;box-shadow:none;padding:0}
+.me-fs-btns button{border:0;background:transparent;box-shadow:none;border-radius:999px;padding:6px 13px;min-width:48px;min-height:44px;font-weight:800;color:#8a6a52;cursor:pointer;font-size:14px}
 .me-fs-btns button.on{background:linear-gradient(135deg,#f6c9a8,#f3a8b8);color:#5b2a1a}
 </style>
 <style id="gr-vertical-plain">
@@ -5865,7 +5865,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.73-20261219215500';
+window.swVer = 'v102.74-20261219224500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9610,34 +9610,138 @@ function renderFlashPronResult(result){
   return '<div style="display:flex;align-items:center;gap:11px"><span class="sc '+cls+'">'+result.score+'%</span><div style="font-size:12px;line-height:1.55"><b>'+(result.score>=80?'¡Excelente! 发音识别很准确。':result.score>=50?'¡Bien! 再慢一点、咬字更清楚。':'¡Ánimo! 先听一遍标准发音再试。')+'</b><br><span style="color:var(--soft)">识别：'+esc(result.recognized||'')+' · 单词匹配 '+result.wordAccuracy+'%'+((typeof result.bestScore==='number'&&result.bestScore>result.score)?' · 历史最佳 '+result.bestScore+'%':'')+'</span></div></div>';
 }
 let _flashRecognition=null,_flashRecording=false,_flashRecordTarget='';
+var _flashRecSession=0,_flashRecStopping=false,_flashRecGot=false,_flashRecError=false;
+function _flashRecMsg(msg,type){
+  var out=document.getElementById('flashPronResult');
+  var color=type==='err'?'#dc2626':type==='warn'?'#c2410c':'var(--soft)';
+  if(out)out.innerHTML='<div style="font-size:12px;line-height:1.6;color:'+color+'">'+esc(msg)+'</div>';
+  else if(window.toast)toast(msg,type==='err'?'err':'warn');
+}
+window._flashRecMsg=_flashRecMsg;
+function _flashRecBtnReset(){
+  var btn=document.getElementById('flashRecBtn');
+  if(btn){btn.textContent='开始跟读';btn.className='btn sm';btn.disabled=false;}
+}
+function _flashRecFinish(session){
+  if(session!==_flashRecSession)return false;
+  _flashRecording=false;_flashRecStopping=false;_flashRecognition=null;
+  _flashRecBtnReset();
+  return true;
+}
 function toggleFlashRecord(){
+  if(_flashRecStopping){_flashRecMsg('这一遍正在结束，稍等一下再开始。','warn');return;}
   if(_flashRecording){stopFlashRecord();return;}
   var pool=syncFlashPosition(getFlashPool());startFlashRecord(pool[ST.flashIdx].es);
 }
 function startFlashExampleRecord(){
   var pool=syncFlashPosition(getFlashPool());startFlashRecord(pool[ST.flashIdx].ex||pool[ST.flashIdx].es);
 }
-function startFlashRecord(target){
-  if(window._wbAsrPick&&window._wbAsrPick()!=='google'){window._wbAsrFlashCloud(target);return;}
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=document.getElementById('flashRecBtn');
-  if(!SR){alert('当前浏览器不支持语音识别。请使用 Chrome 或 Edge，并允许麦克风权限。');return;}
-  _flashRecognition=new SR();_flashRecognition.lang='es-ES';_flashRecognition.continuous=false;_flashRecognition.interimResults=false;_flashRecording=true;_flashRecordTarget=target;
-  if(btn){btn.textContent='停止录音';btn.className='btn sm t';}
-  _flashRecognition.onresult=function(event){scoreFlashPronunciation(target,event.results[0][0].transcript);};
-  _flashRecognition.onerror=function(event){if(event.error==='not-allowed')alert('麦克风权限被拒绝。请在浏览器设置中允许麦克风访问。');else if(event.error==='network')alert('语音服务连接失败（network）：跟读评分依赖 Google 语音服务，当前网络无法访问。请检查网络/代理后重试；「听标准发音」不受影响。');else alert('语音识别出错：'+event.error+'。请重试。');};
-  _flashRecognition.onend=function(){_flashRecording=false;if(btn)btn.textContent='开始跟读';};
-  try{_flashRecognition.start();}catch(e){_flashRecording=false;if(btn)btn.textContent='开始跟读';}
+function startFlashRecord(target,_retry){
+  if(_flashRecording){
+    _flashRecMsg('正在跟读中，先点「停止录音」结束这一遍，再开始下一遍。','warn');
+    return;
+  }
+  _retry=_retry||0;
+  _flashRecordTarget=target;
+  try{ if(window.__wbSoundStopAll)window.__wbSoundStopAll(); }catch(e){}
+  if(window._wbAsrPick&&window._wbAsrPick()!=='google'){
+    if(typeof window._wbAsrFlashCloud!=='function'){
+      _flashRecMsg('云识别暂时不可用，请稍后再试，或到「我的 › 声音设置」切换识别引擎。','err');
+      return;
+    }
+    _flashRecSession++;_flashRecStopping=false;_flashRecGot=false;_flashRecError=false;
+    window._wbAsrFlashCloud(target);
+    return;
+  }
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    _flashRecMsg('当前浏览器不支持谷歌语音识别。请换 Chrome / Edge，或到「我的 › 声音设置」切换已开放的云识别引擎。','err');
+    return;
+  }
+  var session=++_flashRecSession;
+  var rec=new SR();
+  _flashRecognition=rec;
+  rec.lang='es-ES';rec.continuous=false;rec.interimResults=false;
+  _flashRecording=true;_flashRecStopping=false;_flashRecGot=false;_flashRecError=false;
+  var btn=document.getElementById('flashRecBtn');
+  if(btn){btn.textContent='停止录音';btn.className='btn sm t';btn.disabled=false;}
+  _flashRecMsg(_retry?'正在重新听，请再读一遍：'+target:'正在听，请朗读：'+target,'info');
+  rec.onresult=function(event){
+    if(session!==_flashRecSession||_flashRecGot)return;
+    var transcript='';
+    try{transcript=event.results[0][0].transcript||'';}catch(e){}
+    _flashRecGot=true;
+    _flashRecFinish(session);
+    if(transcript)scoreFlashPronunciation(target,transcript);
+    else _flashRecMsg('没听清这一遍，请靠近麦克风再读一次。','warn');
+  };
+  rec.onerror=function(event){
+    if(session!==_flashRecSession||_flashRecGot)return;
+    var code=(event&&event.error)||'error';
+    if(code==='aborted'&&_flashRecStopping){_flashRecFinish(session);return;}
+    _flashRecError=true;
+    if(code==='aborted'&&_retry<1&&!document.hidden&&document.getElementById('flashRecBtn')){
+      _flashRecFinish(session);
+      _flashRecMsg('浏览器中断了这次识别，正在自动重试，请准备再读一遍。','warn');
+      setTimeout(function(){
+        if(!_flashRecording&&_flashRecordTarget===target&&document.getElementById('flashRecBtn')){
+          startFlashRecord(target,_retry+1);
+        }
+      },450);
+      return;
+    }
+    _flashRecFinish(session);
+    if(code==='aborted'){
+      _flashRecMsg('浏览器连续中断了谷歌识别。请确认麦克风没有被其他应用占用；也可以到「我的 › 声音设置」切换已开放的腾讯云或火山识别后再试。','err');
+    }else if(code==='no-speech'){
+      _flashRecMsg('没听到声音，请靠近麦克风，点「开始跟读」后再读。','warn');
+    }else if(code==='audio-capture'){
+      _flashRecMsg('麦克风暂时不可用，可能被其他应用占用。关闭占用麦克风的应用后再试。','err');
+    }else if(code==='not-allowed'||code==='service-not-allowed'){
+      _flashRecMsg('麦克风权限被拒绝。请在浏览器设置中允许本站使用麦克风。','err');
+    }else if(code==='network'){
+      _flashRecMsg('谷歌语音服务连接失败，当前网络无法访问。请检查网络后重试；也可以到「我的 › 声音设置」切换已开放的云识别引擎。','err');
+    }else if(code==='language-not-supported'){
+      _flashRecMsg('当前浏览器不支持西班牙语识别，请到「我的 › 声音设置」切换已开放的云识别引擎。','err');
+    }else{
+      _flashRecMsg('这次识别没有完成，请再试一次。','err');
+    }
+  };
+  rec.onend=function(){
+    if(session!==_flashRecSession||!_flashRecording)return;
+    var wasStopping=_flashRecStopping,got=_flashRecGot,hadError=_flashRecError;
+    _flashRecFinish(session);
+    if(!got&&!hadError&&!wasStopping){
+      _flashRecMsg('没听清这一遍，请靠近麦克风再读一次。','warn');
+    }
+  };
+  try{
+    rec.start();
+  }catch(e){
+    if(_flashRecFinish(session)){
+      _flashRecMsg('识别还没准备好，请稍等一下再点「开始跟读」。','warn');
+    }
+  }
 }
 function stopFlashRecord(){
-  /* v95.66 批次 A：云识别录音——调句柄触发 onStop 继续识别评分 */
+  _flashRecStopping=true;
+  /* 云识别录音——调句柄触发 onStop 继续识别评分 */
   if(window.__flashCloudStop){
     try{ window.__flashCloudStop(); }catch(e){ try{ console.warn('[asr] 单词卡片停止失败', e); }catch(_e){} }
     window.__flashCloudStop = null;
+    return;
   }
-  if(_flashRecognition){try{_flashRecognition.stop();}catch(e){}}
-  _flashRecording = false;
-  var _b=document.getElementById('flashRecBtn');
-  if(_b){ _b.textContent='开始跟读'; _b.className='btn sm'; }
+  if(_flashRecognition){
+    var session=_flashRecSession;
+    var btn=document.getElementById('flashRecBtn');
+    if(btn){btn.textContent='正在结束…';btn.disabled=true;}
+    try{_flashRecognition.stop();}catch(e){_flashRecFinish(session);return;}
+    setTimeout(function(){
+      if(session===_flashRecSession&&_flashRecording)_flashRecFinish(session);
+    },1800);
+    return;
+  }
+  _flashRecording=false;_flashRecStopping=false;_flashRecBtnReset();
 }
 function scoreFlashPronunciation(target,recognized){
   var clean=function(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[¿?¡!.,;:]/g,'').trim();};
@@ -15816,7 +15920,7 @@ function toggleSpeakRecordCloud(btn){
   _speakRec = true;
   btn.className = 'rb rec'; btn.textContent = '⏹ 停止录音（云识别）';
   var recogEl = document.getElementById('speakRecog');
-  if(recogEl) recogEl.innerHTML = '<span style="color:var(--soft);font-size:11px">☁️ 正在录音（腾讯云识别）…</span>';
+  if(recogEl) recogEl.innerHTML = '<span style="color:var(--soft);font-size:11px">☁️ 正在录音（' + window._wbAsrEngineName() + '识别）…</span>';
   var liveEl = document.getElementById('speakLive');
   if(liveEl){ liveEl.style.display = 'block'; liveEl.innerHTML = '<span style="color:var(--soft);font-size:12px">🎙 正在录音，说完点「停止录音」提交识别…</span>'; }
   var _t0 = Date.now();
@@ -16007,6 +16111,7 @@ window._wbAsrPick = function(){
   return e;
 };
 window._wbAsrSetPick = function(e){ try{ localStorage.setItem('wb_asr_engine_v1', e); }catch(_e){} };
+window._wbAsrEngineName = function(){ var e = window._wbAsrPick(); return ({tencent:'腾讯云',volcStream:'火山流式',volcFile:'火山录音',google:'谷歌'}[e] || '云'); };
 window._wbAsrPickerHtml = function(){
   window._wbAsrFetchPolicy();
   var en = window._wbAsrEngines();
@@ -16189,15 +16294,16 @@ window._wbAsrFlashCloud = function(target){
      _flashRecognition（在线识别对象，云模式为 null）⇒ 实际什么都没停，麦克风一直占用。 */
   window.__flashCloudStop = window._wbAsrCloudRecordStartSafe(async function(err, blob){
     var gb = function(){ return document.getElementById('flashRecBtn'); };
-    _flashRecording = false;
+    _flashRecording = false; _flashRecStopping = false;
     window.__flashCloudStop = null;   /* v95.66: 回调已接管，句柄作废 */
-    if(err){ alert('录音失败：' + (err.message || err)); var b0=gb(); if(b0){ b0.textContent = '开始跟读'; b0.className = 'btn sm'; } return; }
+    if(err){ if(window._flashRecMsg)window._flashRecMsg('录音失败：' + (err.message || err),'err'); var b0=gb(); if(b0){ b0.textContent = '开始跟读'; b0.className = 'btn sm'; b0.disabled=false; } return; }
     var b1=gb(); if(b1) b1.textContent = '识别中…';
     try{
       var t = await window._wbCloudAsrRun(blob, {});
-      scoreFlashPronunciation(target, t);
-    }catch(e){ alert(e.message); }
-    var b2=gb(); if(b2){ b2.textContent = '开始跟读'; b2.className = 'btn sm'; }
+      if(String(t||'').trim())scoreFlashPronunciation(target, t);
+      else if(window._flashRecMsg)window._flashRecMsg('没听清这一遍，请靠近麦克风再读一次。','warn');
+    }catch(e){ if(window._flashRecMsg)window._flashRecMsg(e.message||'云识别失败，请重试。','err'); }
+    var b2=gb(); if(b2){ b2.textContent = '开始跟读'; b2.className = 'btn sm'; b2.disabled=false; }
   }, function(sec){ var bb=document.getElementById('flashRecBtn'); if(bb) bb.textContent = '停止录音 ' + sec + 's'; }, 55);
 };
 window._wbAsrSieleOralCloud = function(x){
@@ -19913,7 +20019,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.73-20261219215500';
+  sc.src='modelo0-data.js?v='+'v102.74-20261219224500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -23982,7 +24088,7 @@ function startScoringCloud(lvKey, expectedText, btn, panel, card, status, selIdx
   var startTime = Date.now();
   btn.classList.add('recording');
   btn.textContent = '⏹ 停止并评分';
-  status.innerHTML = '<span style="color:#7c3aed">☁️ 正在录音（腾讯云识别）…</span>';
+  status.innerHTML = '<span style="color:#7c3aed">☁️ 正在录音（' + window._wbAsrEngineName() + '识别）…</span>';
   window.__refineClearRecTarget && window.__refineClearRecTarget();
   window.__refineSetRecTarget && window.__refineSetRecTarget(lvKey, selIdx == null ? 0 : selIdx);
 
@@ -23996,10 +24102,10 @@ function startScoringCloud(lvKey, expectedText, btn, panel, card, status, selIdx
         return;
       }
       btn.textContent = '☁️ 云识别中…';
-      status.innerHTML = '<span style="color:#7c3aed">☁️ 腾讯云识别中…（长段自动分段）</span>';
+      status.innerHTML = '<span style="color:#7c3aed">☁️ ' + window._wbAsrEngineName() + '识别中…（长段自动分段）</span>';
       var _elapsedSec = Math.round((Date.now() - startTime) / 1000);
       window._wbCloudAsrRun(blob, { onProgress: function(i, n){
-        status.innerHTML = '<span style="color:#7c3aed">☁️ 腾讯云识别中…第 ' + i + ' / ' + n + ' 段</span>';
+        status.innerHTML = '<span style="color:#7c3aed">☁️ ' + window._wbAsrEngineName() + '识别中…第 ' + i + ' / ' + n + ' 段</span>';
       }}).then(function(text){
         btn.classList.remove('recording'); btn.textContent = '🎲 随机跟读';
         var spokenText = String(text || '').trim();
@@ -24029,7 +24135,7 @@ function startScoringCloud(lvKey, expectedText, btn, panel, card, status, selIdx
         status.innerHTML = '<span style="color:#dc2626">❌ 云识别失败：' + esc(String(e && e.message || e)) + '。可切回「🌐 在线识别」重试。</span>';
       });
     }, function(sec){
-      status.innerHTML = '<span style="color:#ef4444">🔴 正在录音 ' + sec + 's（腾讯云识别）—— 请朗读上方段落，说完点「停止并评分」</span>';
+      status.innerHTML = '<span style="color:#ef4444">🔴 正在录音 ' + sec + 's（' + window._wbAsrEngineName() + '识别）—— 请朗读上方段落，说完点「停止并评分」</span>';
     }, 90);
   }catch(e){
     btn.classList.remove('recording'); btn.textContent = '🎲 随机跟读';
@@ -30267,7 +30373,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.73-20261219215500" defer></script>
+<script src="./refine_data.js?v=v102.74-20261219224500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -30824,7 +30930,7 @@ window._wbInsertLanding = function(){
   '<div class="hero"><div class="glow g1"></div><div class="glow g2"></div><div class="wm wm1">espa\u00f1ol</div><div class="wm wm2">\u00a1Hola!</div><div class="in">'+
     '<div class="hero-l">'+
       '<span class="pill rise d1">✦ 免费使用 · 免费注册</span>'+
-      '<h1 class="rise d2">备考这条路，<em class="gold-shine">Ánimo</em><br>陪你走完。</h1>'+
+      '<h1 class="rise d2">学习西语这条路，<em class="gold-shine">Ánimo</em><br>陪你走完。</h1>'+
       '<p class="sub rise d3">从第一个 hola，到考场上的侃侃而谈——5523 词 · 6000 题 · 口语模考，全流程都有回应。</p>'+
       '<p class="sub2 rise d4">跟读五维评分 · 外刊每周更新 · 学习进度云端同步，<b style="color:#0F172A">Ánimo</b>，西语学习者的加油声。</p>'+
       '<div class="cta-row rise d5">'+
@@ -31169,7 +31275,7 @@ window._wbLandingRefresh = function(){
       /* 未登录：恢复原始 */
       if(window._wbLandingNavOrig) _nav.innerHTML=window._wbLandingNavOrig;
       if(_pill) _pill.textContent='✦ 免费使用 · 免费注册';
-      if(_h1) _h1.innerHTML='备考这条路，<em class="gold-shine">Ánimo</em><br>陪你走完。';
+      if(_h1) _h1.innerHTML='学习西语这条路，<em class="gold-shine">Ánimo</em><br>陪你走完。';
       if(_ls){ _ls.textContent='免费开始学习'; _ls.onclick=function(){ _wbLandingToLogin(); }; }
       if(_mo){ _mo.textContent='看看有什么 ▾'; _mo.onclick=function(){ try{ document.getElementById('ln-feats').scrollIntoView({behavior:'smooth'}); }catch(e){} }; }
       if(_mk){ _mk.querySelector('h4').textContent='📈 学习概览 · 演示';
@@ -31401,7 +31507,7 @@ function showLoginOverlay(){
   ov.className='wb-login-overlay';
   ov.innerHTML='<div class="wb-login-card">'+
     '<button type="button" class="wb-login-close" id="wbLoginClose" aria-label="关闭，返回落地页">&times;</button>'+
-    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">备考这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b data-ln-key="vocab">5,523</b><span>分级词汇</span></div><div><b data-ln-key="qbank">6,000</b><span>分级题库</span></div><div><b data-ln-key="refine" data-ln-suffix=" 期">32 期</b><span>外刊已更新</span></div></div></div>'+
+    '<div class="wb-login-brand"><div class="wb-brand-logo">&Ntilde;</div><div class="wb-brand-name">Ánimo · Academia de Español</div><div class="wb-brand-sub">西班牙语学苑</div><div class="wb-brand-tag">学习西语这条路，<br><span class="wb-brand-kw">Ánimo</span> 陪你走完。</div><div class="wb-brand-stats"><div><b data-ln-key="vocab">5,523</b><span>分级词汇</span></div><div><b data-ln-key="qbank">6,000</b><span>分级题库</span></div><div><b data-ln-key="refine" data-ln-suffix=" 期">32 期</b><span>外刊已更新</span></div></div></div>'+
     '<div class="wb-login-main">'+
     '<div style="width:56px;height:56px;border-radius:50%;background:#c0392b;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:28px;margin:0 auto 12px">&Ntilde;</div>'+
     '<h1>Ánimo · Academia de Español</h1><div class="wb-brand-cn">西班牙语学苑</div>'+
@@ -35661,7 +35767,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.73-20261219215500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.74-20261219224500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -42139,7 +42245,12 @@ setInterval(function(){
       Object.keys(localStorage).filter(k=>k.indexOf('swa_fs_page_')===0).forEach(k=>localStorage.removeItem(k));
       const m=document.getElementById('main'); if(m){m.style.zoom=v/100; m.style.setProperty('--wb-fs',v/100);}
       slider.querySelector('.pct').textContent=v+'%';};
-    input.addEventListener('input',()=>apply(+input.value));
+    input.style.touchAction='pan-y';input.style.height='44px';
+    let fsGuard=null;
+    input.addEventListener('pointerdown',e=>{const r=input.getBoundingClientRect();const thumbX=r.left+10+(r.width-20)*((+input.value-75)/125);fsGuard=Math.abs(e.clientX-thumbX)>30?input.value:null;if(fsGuard!==null){e.preventDefault();}},true);
+    input.addEventListener('input',()=>{if(fsGuard!==null){input.value=fsGuard;return;}slider.querySelector('.pct').textContent=input.value+'%';});
+    input.addEventListener('change',()=>{if(fsGuard!==null){input.value=fsGuard;slider.querySelector('.pct').textContent=fsGuard+'%';fsGuard=null;return;}apply(+input.value);});
+    input.addEventListener('pointerup',()=>{setTimeout(()=>{fsGuard=null;},0);});
     if(val!==100)apply(val);
   }
   // 子页(隐私/关于)与反馈面板
@@ -44929,7 +45040,8 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
      游客 = 无 session（或 window.__guestActive），换头像时提示登录。
    换头像存储（诚实口径）：file input 选图 → canvas 中心裁方 256px →
    重编码 JPEG dataURL → localStorage 'animo_avatar_v1_<账号小写>'，全站头像同步。
-   只存本机浏览器，换设备/清缓存不同步；云同步待后端开通后补（面板内明示）。
+   本机键先落盘，讨论模块轮询推 communitySetAvatar 上云、开页拉取写回，
+   跨设备一致（面板内明示云同步）。
    安全：只接受 image/* 且拒绝 image/svg+xml（可含脚本），限 10MB、解码后
    边长 ≤8000px 且总像素 ≤4000 万（防解压炸弹）；一律 canvas 重编码为 JPEG，
    原文件字节与元数据不落盘；回读 localStorage 时用严格正则校验
@@ -45231,8 +45343,8 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       (custom ? '<button type="button" class="aa-btn aa-ghost" id="animoAvaReset">恢复默认头像</button>' : '') +
       '<button type="button" class="aa-btn aa-ghost" id="animoAvaCancel">取消</button>' +
       '<div class="aa-status" role="status"></div>' +
-      '<p class="aa-note">头像目前只保存在这台设备的浏览器里，换设备或清缓存不会同步；' +
-      '云同步待后端开通后补上。图片会压缩为 256×256 后保存，原图不上传。</p>' +
+      '<p class="aa-note">头像会同步到云端，换设备登录同一账号会自动带过来。' +
+      '图片会压缩为 256×256 后同步，原图不上传。</p>' +
       '</div>';
     document.body.appendChild(m);
     paint(m.querySelector('#animoAvaPrev'), s);
@@ -45249,7 +45361,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       });
       apply();
       closeModal();
-      toast('已恢复默认头像', 'ok');
+      toast('已恢复默认头像，正在同步到云端', 'ok');
     });
     document.addEventListener('keydown', onModalKey, true);
     var pick = m.querySelector('#animoAvaPick');
@@ -45299,7 +45411,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       });
       apply();
       closeModal();
-      toast('头像已更换（保存在本机）', 'ok');
+      toast('头像已更换，正在同步到云端', 'ok');
     }).catch(function (err) {
       setStatus(err && err.message ? err.message : '这张图片读不出来，请换一张。');
     });
