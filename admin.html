@@ -3376,8 +3376,7 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-admin-edits-save'){
     (async function(){
       try {
-        var ses = cloudSession();
-        var token = (ev.data && ev.data.sessionToken) || (ses && ses.sessionToken);
+        var token = (ev.data && ev.data.sessionToken) || null; /* 游客隔离：不回落残留会话 */
         var result = await callSieleAuth({action:'setAdminEdits', sessionToken: token, edits: ev.data.edits || {}});
         if (result && result.ok) console.log('[AdminEdits] saved via cloud function');
         else console.warn('[AdminEdits] save rejected:', result && result.code);
@@ -3389,8 +3388,7 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-admin-edits-fetch'){
     (async function(){
       try {
-        var ses = cloudSession();
-        var token = (ev.data && ev.data.sessionToken) || (ses && ses.sessionToken);
+        var token = (ev.data && ev.data.sessionToken) || null; /* 游客隔离：不回落残留会话 */
         var result = await callSieleAuth({action:'getAdminEdits', sessionToken: token});
         var edits = (result && result.ok && result.edits) ? result.edits : {};
         window.parent.postMessage({type:'siele-admin-edits-result', edits: edits}, location.origin);
@@ -3405,7 +3403,11 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-learning-request'){
     var lReqId = ev.data.reqId || '';
     var lAct = ev.data.action || '';
-    var lToken = ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken);
+    /* 游客隔离（2026-12-19 排行榜串号）：只认主站显式附带的令牌，永不回落
+       cloudSession()——后台独立键 swa_admin_session_v1 残留的站长令牌曾被
+       附上游客的 getPublicBoard，游客被认成站长本人。主站登录时本就附活
+       令牌（_delePostToBridge），去回落登录路径零变化。 */
+    var lToken = ev.data.sessionToken || null;
     (async function(){
       var lResult = {ok:false, code:'BRIDGE_ERROR'};
       try {
@@ -3528,7 +3530,7 @@ window.addEventListener('message',function(ev){
     var aAct = ev.data.action || '';
     /* 【v98.93】主站 forceGuest（游客形态发起／死令牌自愈重试）时禁止回落附带桥内会话令牌，
        否则主站已判死的令牌仍会被 cloudSession() 回落带上行、把游客调用劫持成非法登录 */
-    var aToken = ev.data.forceGuest ? null : (ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken));
+    var aToken = ev.data.forceGuest ? null : (ev.data.sessionToken || null); /* 游客隔离：不回落残留会话 */
     (async function(){
       var aResult = {ok:false, code:'BRIDGE_ERROR'};
       try {
@@ -3552,7 +3554,7 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-content-edits-fetch'){
     (async function(){
       try {
-        var token = ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken);
+        var token = ev.data.sessionToken || null; /* 游客隔离：不回落残留会话 */
         var namespace = ev.data.namespace || 'writing';
         var result = await callSieleAuth({action:'getContentEdits', sessionToken: token, namespace: namespace});
         var edits = (result && result.ok && result.edits) ? result.edits : {};
@@ -3566,7 +3568,7 @@ window.addEventListener('message',function(ev){
     (async function(){
       var namespace = (ev.data && ev.data.namespace) || 'writing';
       try {
-        var token = ev.data.sessionToken || (cloudSession() && cloudSession().sessionToken);
+        var token = ev.data.sessionToken || null; /* 游客隔离：不回落残留会话 */
         // edits 含非 ASCII 字符键/值(重音/箭头/中文)时，app.callFunction 直接传对象或字符串会编码损坏；
         // 用 UTF-8 base64 编码(纯 ASCII)再传，云函数收到后 base64 解码 JSON.parse 还原
         var editsPayload = '';
