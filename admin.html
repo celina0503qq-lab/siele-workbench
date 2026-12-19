@@ -1097,6 +1097,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm gh" id="tabSecurityBtn" onclick="switchAdminTab('security')">🔐 安全日志</button>
     <button class="btn sm gh" id="tabQEditsBtn" onclick="switchAdminTab('qedits')">📝 题库编辑</button>
     <button class="btn sm gh" id="tabAuditBtn" onclick="switchAdminTab('audit')">🕘 编辑留痕</button>
+    <button class="btn sm gh" id="tabAntibrushBtn" onclick="switchAdminTab('antibrush')">🛡️ 防刷调控</button>
   </div>
   <div id="adminUsersContent"></div>
   <div id="adminInvitesContent" style="display:none"></div>
@@ -1104,6 +1105,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminSecurityContent" style="display:none"></div>
   <div id="adminQEditsContent" style="display:none"></div>
   <div id="adminAuditContent" style="display:none"></div>
+  <div id="adminAntibrushContent" style="display:none"></div>
 </section>
 
 <!-- ===== 游客数据（仅管理员，v98.23） ===== -->
@@ -2710,7 +2712,7 @@ async function _emojiLoad(){
   try{
     var r = await callSieleAuth({action:'getEmojiChallenge', email:email, deviceId:_abDeviceId()});
     if(r && r.ok && r.challenge) _emojiRender(r, '');
-    else if(st) st.textContent = '验证加载失败，改一下邮箱或稍后再试';
+    else if(st) st.textContent = (r && r.message) || '验证加载失败，改一下邮箱或稍后再试';
   }catch(e){ if(st) st.textContent = '验证加载失败，请检查网络后重试'; }
 }
 async function _emojiPick(btn, oid){
@@ -2749,7 +2751,7 @@ async function _emojiPick(btn, oid){
       return;
     }
     if(r && r.challenge) _emojiRender(r.challenge, '哎呀点错啦，换一题再找找～');
-    else if(st) st.textContent = '验证过期啦，重新来一次';
+    else if(st) st.textContent = (r && r.message) || '验证过期啦，重新来一次';
   }catch(e){ if(st) st.textContent = '网络异常，再点一次试试'; _emojiState.picked = []; }
 }
 document.addEventListener('DOMContentLoaded', function(){
@@ -2784,6 +2786,7 @@ async function doSendRegCode(){
       if(r&&r.code==='RESEND_TOO_SOON')msg='发送太频繁，请 60 秒后再试';
       else if(r&&r.code==='EMAIL_DAILY_LIMIT')msg='这个邮箱今天发送次数已达上限，明天再来';
       else if(r&&r.code==='SEND_FUSE_OPEN')msg='今天发送已达安全上限，明天再来或联系站长';
+      else if(r&&r.code==='REGISTRATION_PAUSED')msg=r.message||'注册暂时维护中，请稍后再来';
       else if(r&&r.code==='GRANT_REQUIRED'){ msg='验证已过期，请重新点小动物'; _emojiState.grant=''; _emojiSetSendBtn(); _emojiLoad(); }
       toast(msg,'err'); if(btn&&_emojiState.grant)btn.disabled=false; return;
     }
@@ -3489,7 +3492,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode',
-               'adminGetRedDotPoll','adminSetRedDotPoll'].indexOf(lAct)>=0){
+               'adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
           // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
@@ -4906,6 +4909,113 @@ async function revokeCloudSyncToken(id){
   }catch(err){toast('撤销失败：'+(err.message||err),'err');}
 }
 
+
+// ============ 管理员 · 防刷调控（r69 配套，v102.36）============
+var _abCfgCache = null;
+function _abNumField(id, label, val, min, max, unit){
+  return '<div class="fld"><label>'+label+'</label>'
+    +'<input id="'+id+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+val+'">'
+    +'<div class="hint" style="font-size:11px;color:var(--soft);margin-top:3px">范围 '+min+'–'+max+(unit?' · '+unit:'')+'</div></div>';
+}
+function _abBar(label, used, cap, pct){
+  var color = pct>=90 ? '#dc2626' : pct>=70 ? '#d97706' : '#3fae6a';
+  return '<div style="flex:1;min-width:220px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px">'
+    +'<span>'+label+'</span><b>'+used+' / '+cap+'（'+pct+'%）</b></div>'
+    +'<div style="height:9px;border-radius:99px;background:var(--line);overflow:hidden">'
+    +'<div style="height:100%;width:'+Math.min(100,pct)+'%;background:'+color+';border-radius:99px"></div></div></div>';
+}
+async function renderAntibrush(){
+  var el = $('adminAntibrushContent'); if(!el) return;
+  var ses = cloudSession();
+  if(!ses || !ses.sessionToken || !cloudIsAdminSes(ses)){
+    el.innerHTML = '<div class="note err">仅管理员可访问此页面。</div>'; return;
+  }
+  el.innerHTML = '<div class="empty">正在读取防刷配置…</div>';
+  var r;
+  try{ r = await callSieleAuth({action:'adminGetAntibrushConfig', sessionToken:ses.sessionToken}); }
+  catch(e){ el.innerHTML = '<div class="note err">读取失败，请检查网络后刷新。</div>'; return; }
+  if(!r || !r.ok || !r.config){
+    el.innerHTML = '<div class="note err">读取失败（'+((r&&r.code)||'未知')+'）。后端 r69 未部署时这里会失败，先部署云函数再刷新。</div>'; return;
+  }
+  _abCfgCache = r;
+  var c = r.config, st = r.stats || {}, owner = cloudIsOwnerSes(ses);
+  var paused = !!c.registrationPaused;
+  el.innerHTML =
+    '<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🛡️</span>防刷调控 · 今日用量（'+(st.day||'')+'）</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">开放注册的闸门都在这里调：小动物验证、邮箱发码、每日封顶与全站熔断。保存后约 60 秒内全站跟随，改动留安全审计。'
+    +(paused?' <b style="color:#dc2626">当前已暂停开放注册</b>（老用户登录、邀请码老通道不受影响）。':'')+'</div>'
+    +'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px">'
+    +_abBar('🐾 小动物验证（出题+验题）', st.emojiToday||0, st.emojiCap||c.emojiGlobalDailyCap, st.emojiPct||0)
+    +_abBar('✉️ 邮箱验证码发送', st.sendToday||0, st.sendCap||c.sendGlobalDailyCap, st.sendPct||0)
+    +'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    +'<button class="btn sm ol" type="button" onclick="renderAntibrush()">⟳ 刷新用量</button>'
+    +(owner?'<button class="btn sm ol" type="button" onclick="antibrushResetCounters()">重置今日全站计数</button>':'')
+    +'</div></div>'
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🎛️</span>阈值设置</h3>'
+    +(owner?'':'<div class="hint" style="font-size:11.5px;color:var(--warn);margin-bottom:8px">管理员可查看；只有站长（owner）能保存和重置。</div>')
+    +'<fieldset id="abFs" style="border:0;padding:0;margin:0;min-width:0"'+(owner?'':' disabled')+'>'
+    +'<div class="fld"><label>开放注册</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px">'
+    +'<input id="ab_paused" type="checkbox" style="width:auto"'+(paused?' checked':'')+'> 暂停开放注册（事故时一键停新注册）</label></div>'
+    +'<div style="font-weight:800;margin:12px 0 4px">🐾 小动物验证</div>'
+    +_abNumField('ab_emojiDailyCap','单邮箱+设备每日上限（出题+验题合并）',c.emojiDailyCap,10,1000,'次/天')
+    +_abNumField('ab_emojiGlobalDailyCap','全站每日熔断（出题+验题合并）',c.emojiGlobalDailyCap,100,50000,'次/天')
+    +_abNumField('ab_emojiCooldownWrongs','错几次起冷却',c.emojiCooldownWrongs,1,5,'次')
+    +_abNumField('ab_emojiHardWrongs','错几次起加难（顺序点 3 只）',c.emojiHardWrongs,2,10,'次，须≥冷却阈值')
+    +_abNumField('ab_emojiCooldownSec','冷却时长',c.emojiCooldownSec,10,600,'秒')
+    +_abNumField('ab_emojiWrongWindowMin','错次统计窗口',c.emojiWrongWindowMin,5,120,'分钟')
+    +'<div style="font-weight:800;margin:12px 0 4px">✉️ 邮箱验证码</div>'
+    +_abNumField('ab_sendEmailDailyCap','单邮箱每日发送上限',c.sendEmailDailyCap,1,20,'次/天')
+    +_abNumField('ab_sendDeviceHourlyCap','单设备每小时发送上限',c.sendDeviceHourlyCap,1,100,'次/小时')
+    +_abNumField('ab_sendGlobalDailyCap','全站每日发送熔断',c.sendGlobalDailyCap,10,5000,'次/天')
+    +_abNumField('ab_sendIntervalSec','同邮箱两次发送最小间隔',c.sendIntervalSec,30,600,'秒')
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+    +'<button class="btn" type="button" onclick="antibrushSave()">保存防刷设置</button>'
+    +'<button class="btn ol" type="button" onclick="antibrushPreset(\'normal\')">恢复推荐值</button>'
+    +'<button class="btn ol" type="button" onclick="antibrushPreset(\'strict\')">严格模式</button>'
+    +'</div></fieldset>'
+    +'<div class="hint" id="abMeta" style="font-size:11.5px;color:var(--soft);margin-top:10px;line-height:1.6">'
+    +(r.source==='config' ? '配置版本 v'+r.version+(r.updatedAt?' · 上次保存 '+fmtDT(r.updatedAt):'')
+                          : '尚未保存过，当前为默认推荐值。')
+    +' 邮箱/设备可被轮换，真正的资源上限靠全站熔断；平台图片验证码阈值由腾讯决定，这里调不了。</div>'
+    +'</div>';
+}
+function antibrushPreset(kind){
+  var v = kind==='strict'
+    ? {ab_emojiDailyCap:30,ab_emojiGlobalDailyCap:250,ab_emojiCooldownWrongs:2,ab_emojiHardWrongs:3,ab_emojiCooldownSec:120,ab_emojiWrongWindowMin:30,ab_sendEmailDailyCap:3,ab_sendDeviceHourlyCap:5,ab_sendGlobalDailyCap:150,ab_sendIntervalSec:120}
+    : {ab_emojiDailyCap:60,ab_emojiGlobalDailyCap:500,ab_emojiCooldownWrongs:2,ab_emojiHardWrongs:3,ab_emojiCooldownSec:60,ab_emojiWrongWindowMin:15,ab_sendEmailDailyCap:5,ab_sendDeviceHourlyCap:10,ab_sendGlobalDailyCap:300,ab_sendIntervalSec:60};
+  Object.keys(v).forEach(function(k){ var i=$(k); if(i)i.value=v[k]; });
+  toast(kind==='strict'?'已填入严格模式，点保存才生效':'已填入推荐值，点保存才生效','info');
+}
+async function antibrushSave(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能保存','err'); return; }
+  var keys = ['emojiDailyCap','emojiGlobalDailyCap','emojiCooldownWrongs','emojiHardWrongs','emojiCooldownSec','emojiWrongWindowMin','sendEmailDailyCap','sendDeviceHourlyCap','sendGlobalDailyCap','sendIntervalSec'];
+  var cfg = { registrationPaused: !!($('ab_paused') && $('ab_paused').checked) };
+  for(var i=0;i<keys.length;i++){
+    var inp = $('ab_'+keys[i]), n = Number(inp && inp.value);
+    if(!Number.isFinite(n) || Math.floor(n)!==n){ toast('请检查数字填写','err'); return; }
+    cfg[keys[i]] = n;
+  }
+  if(cfg.emojiHardWrongs < cfg.emojiCooldownWrongs){ toast('加难阈值不能小于冷却阈值','err'); return; }
+  if(cfg.registrationPaused && !confirm('确定暂停开放注册吗？新用户将不能注册，老用户登录不受影响。')) return;
+  try{
+    var r = await callSieleAuth({action:'adminSetAntibrushConfig', sessionToken:ses.sessionToken, config:cfg});
+    if(r && r.ok){ toast('防刷设置已保存，约 60 秒内全站跟随','ok'); renderAntibrush(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
+async function antibrushResetCounters(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能重置','err'); return; }
+  if(!confirm('确定重置今日全站计数吗？只清全站小动物/发码两本账，单人计数不动。')) return;
+  try{
+    var r = await callSieleAuth({action:'adminResetAntibrushCounters', sessionToken:ses.sessionToken});
+    if(r && r.ok){ toast('今日全站计数已重置','ok'); renderAntibrush(); }
+    else toast('重置失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('重置失败，请检查网络','err'); }
+}
+
 // ============ 管理员 · 用户管理 ============
 function switchAdminTab(tab){
   var tabs={users:['adminUsersContent','tabUsersBtn',function(){renderAdminUsers();}],
@@ -4913,7 +5023,8 @@ function switchAdminTab(tab){
     redeem:['adminRedeemContent','tabRedeemBtn',function(){renderAdminRedeem();}],
     security:['adminSecurityContent','tabSecurityBtn',function(){renderAdminSecurityLogs();}],
     qedits:['adminQEditsContent','tabQEditsBtn',function(){renderAdminQEdits();}],
-    audit:['adminAuditContent','tabAuditBtn',function(){renderAdminAudit();}]};
+    audit:['adminAuditContent','tabAuditBtn',function(){renderAdminAudit();}],
+    antibrush:['adminAntibrushContent','tabAntibrushBtn',function(){renderAntibrush();}]};
   if(!tabs[tab])tab='invites';
   Object.keys(tabs).forEach(function(k){
     var c=$(tabs[k][0]),b=$(tabs[k][1]),on=(k===tab);
