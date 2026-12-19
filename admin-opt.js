@@ -91,7 +91,8 @@
       btn.innerHTML = '<span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-e-mail"></use></svg></span>意见箱' +
         '<span class="bdg" id="fbxBdgUnread" style="background:#E08E0B;color:#fff;margin-left:auto;display:none">0</span>' +
         '<span class="fbx-pend" id="fbxBdgPend" style="display:none">待回复 0</span>';
-      usersBtn.insertAdjacentElement('afterend', btn);
+      var _sub=document.getElementById('usersSubmenu');
+      (_sub||usersBtn).insertAdjacentElement('afterend', btn);
     }
     var usersSec = document.getElementById('pg-users');
     if(usersSec && !document.getElementById('pg-feedback')){
