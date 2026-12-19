@@ -926,7 +926,8 @@
   function boot() {
     injectButtons();
     var r = loadRec();
-    if (r && r.active && !hasRealSession()) enterGuest(true);
+    if (r && r.active && hasRealSession()) { r.active = false; saveRec(r); window.__guestActive = false; renderBanner(); }
+    else if (r && r.active && !hasRealSession()) enterGuest(true);
     else if (Object.keys(loadUsagePending()).length) {
       /* 上次没发出去的用量存货：进页先排一次补发（桥就绪需一点时间，稍延后） */
       if (_usageTimer) clearTimeout(_usageTimer);

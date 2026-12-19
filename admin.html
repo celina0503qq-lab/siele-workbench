@@ -2426,9 +2426,38 @@ function returnToWorkbench(){
 }
 // 登录/注册成功后进入Ánimo 学苑
 function gotoWorkbench(){setTimeout(function(){returnToWorkbench();},450);}
+/* 登录收尾防变游客（2026-12-19 真机：老账号弹绑定点下次再说后回游客）：
+   游客记录 active 登录后不清，会话一旦没写进/被清，刷新即复活游客；
+   主站会话键写入原先不验返回值，存储满时静默失败同样回游客。
+   收尾统一：先清游客 active，再验写主站会话，写不进先安全瘦身缓存重试，
+   仍失败明示并开存储管理，不再假装登录成功把人送回游客。 */
+function _clearGuestActiveForLogin(){
+  try{
+    var r=JSON.parse(localStorage.getItem('siele_guest_v1')||'null');
+    if(r&&r.active){r.active=false;localStorage.setItem('siele_guest_v1',JSON.stringify(r));}
+  }catch(e){}
+  try{sessionStorage.removeItem('animo_guest_reg_intent');}catch(e){}
+}
+function _writeWorkbenchSession(result){
+  _clearGuestActiveForLogin();
+  var ses={uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()};
+  var _try=function(){try{localStorage.setItem(WORKBENCH_SESSION_KEY,JSON.stringify(ses));return true;}catch(e){return false;}};
+  if(_try())return true;
+  try{
+    var plan=safeSlimPlan();
+    plan.del.forEach(function(it){try{localStorage.removeItem(it.k);}catch(e){}});
+    if(plan.slim.length)rebuildSlimBackups();
+  }catch(e){}
+  _clearGuestActiveForLogin();
+  return _try();
+}
 function _finishOldLogin(result,credentials){
   maybeMigrateLegacyData(result.username);
-  lsSet(WORKBENCH_SESSION_KEY,{uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()});
+  if(!_writeWorkbenchSession(result)){
+    toast('本地存储空间不足，登录状态没能保存。请清理后重新登录','err');
+    try{openStoragePanel();}catch(e){}
+    return;
+  }
   if(!credentials&&window.parent&&window.parent!==window){
     setTimeout(function(){try{window.parent.location.reload();}catch(e){}},400);
   }
@@ -2588,14 +2617,13 @@ function _applyLoginSuccess(result,credentials){
     return false;
   }
   maybeMigrateLegacyData(result.username);
-  if(credentials&&window.parent&&window.parent!==window){
-    lsSet(WORKBENCH_SESSION_KEY,{uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()});
+  if(!_writeWorkbenchSession(result)){
+    toast('本地存储空间不足，登录状态没能保存。请清理后重新登录','err');
+    try{openStoragePanel();}catch(e){}
+    return false;
   }
-  if(!credentials){
-    lsSet(WORKBENCH_SESSION_KEY,{uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()});
-    if(window.parent&&window.parent!==window){
-      setTimeout(function(){try{window.parent.location.reload();}catch(e){}},400);
-    }
+  if(!credentials&&window.parent&&window.parent!==window){
+    setTimeout(function(){try{window.parent.location.reload();}catch(e){}},400);
   }
   toast('登录成功，正在进入Ánimo 学苑…','ok');
   enter(result.username,true,result);
