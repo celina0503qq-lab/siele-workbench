@@ -4487,6 +4487,23 @@ html body[data-page="errors"] #main #navBSub .ic{background:transparent!importan
 }
 
 </style>
+<style id="font-touch-b-20261219">
+/* B档：只扩热区不放大视觉 */
+.tl li{min-height:44px}
+.tl li input[type=checkbox]{width:20px;height:20px;flex:none;cursor:pointer}
+.tl li .del,.z4note-card .del{min-width:44px;min-height:44px;padding:10px;display:inline-flex;align-items:center;justify-content:center;opacity:.55;cursor:pointer;background:transparent;border:0}
+.tl li:hover .del{opacity:1}
+.sm-switch button{min-height:44px;min-width:56px;padding:10px 8px;justify-content:center}
+.sm-switch{align-items:center}
+button.btn.sm[onclick*="deleA"],button.btn.sm[onclick*="deleB"]{min-height:44px;min-width:56px;padding-top:10px;padding-bottom:10px}
+.err-tab,body[data-page="errors"] .err-tab,body[data-page="errors"] #main .err-tab{min-height:44px!important;padding-top:10px!important;padding-bottom:10px!important;display:inline-flex;align-items:center}
+.topnav .brand .logo{position:relative}
+.topnav .brand .logo::after{content:'';position:absolute;inset:-9px}
+#wbLanding .ln-logo{position:relative}
+#wbLanding .ln-logo::after{content:'';position:absolute;inset:-6px}
+#fsPop button,.me-fs-btns button{min-width:52px;min-height:44px}
+.mp input[type=range],#mpDropFont{min-height:44px}
+</style>
 </head>
 <body>
 <script>
@@ -5865,7 +5882,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.77-20261219230500';
+window.swVer = 'v102.78-20261219231000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -16186,7 +16203,10 @@ window._wbCloudAsrRun = async function(blob, opts){
     var _act = _pick === 'volcStream' ? 'asrVolcStream' : (_pick === 'volcFile' ? 'asrVolcFile' : 'asrSentence');
     var r = await window._deleCloudCall(_act, { audioBase64: b64, voiceFormat: 'wav', durationSec: seg.length / 16000, totalDurationSec: f32.length / 16000, segmentCount: total });
     if((!r || !r.ok) && _act !== 'asrSentence' && window._wbAsrEngines().tencent){
-      /* 火山达上限/关闭/失败自动切腾讯，用户无感 */
+      /* 火山回退腾讯明示（她定版）：区分全站上限/个人额度/接口失败，站内 toast 只提示一次 */
+      var _fc=(r&&r.code)||'';
+      var _fm=_fc==='ASR_VOLC_CAP'||_fc==='ASR_GLOBAL_CAP'?'火山全站用量已达上限，已自动切换腾讯云识别':(_fc==='VOICE_QUOTA_EXCEEDED'||_fc==='ASR_DAILY_LIMIT'||_fc==='ASR_FREE_LIMIT'?'你的语音额度已达上限，已自动切换腾讯云识别':(_fc==='ASR_ENGINE_OFF'||_fc==='ASR_DISABLED_BY_ADMIN'?'火山识别已被管理员关闭，已自动切换腾讯云识别':'火山识别暂时失败，已自动切换腾讯云识别'));
+      if(!window.__wbAsrFallbackNoted){window.__wbAsrFallbackNoted=true;try{if(window.toast)toast(_fm,'warn');}catch(_e){}}
       r = await window._deleCloudCall('asrSentence', { audioBase64: b64, voiceFormat: 'wav', durationSec: seg.length / 16000, totalDurationSec: f32.length / 16000, segmentCount: total });
     }
 
@@ -20019,7 +20039,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.77-20261219230500';
+  sc.src='modelo0-data.js?v='+'v102.78-20261219231000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30373,7 +30393,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.77-20261219230500" defer></script>
+<script src="./refine_data.js?v=v102.78-20261219231000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35767,7 +35787,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.77-20261219230500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.78-20261219231000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -40990,7 +41010,7 @@ window.__v11Tag = function () {
  btn.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;
    var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];var last=evs[evs.length-1]||e;
    var dx=last.clientX-drag.x0,dy=last.clientY-drag.y0;
-   if(!drag.moved&&Math.hypot(dx,dy)<3)return;
+   if(!drag.moved&&Math.hypot(dx,dy)<8)return;
    if(!drag.moved){drag.moved=true;btn.classList.add('dragging');pop.classList.remove('open');}
    ax=clampX(drag.l0+dx);ay=clampY(drag.t0+dy);queueA();},{passive:true});
  function end(e){if(!drag||e.pointerId!==drag.id)return;var was=drag.moved;drag=null;
@@ -42236,10 +42256,10 @@ setInterval(function(){
   const slider=mp.querySelector('.mp-slider');
   if(slider){
     const cur=Math.round((parseFloat(localStorage.getItem('swa_font_scale'))||1)*100);
-    const val=[75,100,125,150,175,200].includes(cur)?cur:100;
+    const val=[75,100,112,125,150,175,200].includes(cur)?cur:100;
     slider.innerHTML='<div class="hd"><span class="e" style="background:#f6e8de;color:#b06a4e;width:34px;height:34px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:800">A</span>全站字号<span class="pct">'+val+'%</span></div>'
-      +'<input type="range" min="75" max="200" step="25" value="'+val+'" aria-label="全站字号">'
-      +'<div class="mp-ticks"><span>75%</span><span>100%</span><span>125%</span><span>150%</span><span>175%</span><span>200%</span></div>';
+      +'<input type="range" min="75" max="200" step="1" value="'+val+'" aria-label="全站字号">'
+      +'<div class="mp-ticks"><span>75%</span><span>100%</span><span>112%</span><span>125%</span><span>150%</span><span>175%</span><span>200%</span></div>';
     const input=slider.querySelector('input');
     const apply=v=>{localStorage.setItem('swa_font_scale',String(v/100));
       Object.keys(localStorage).filter(k=>k.indexOf('swa_fs_page_')===0).forEach(k=>localStorage.removeItem(k));
@@ -42249,7 +42269,7 @@ setInterval(function(){
     let fsGuard=null;
     input.addEventListener('pointerdown',e=>{const r=input.getBoundingClientRect();const thumbX=r.left+10+(r.width-20)*((+input.value-75)/125);fsGuard=Math.abs(e.clientX-thumbX)>30?input.value:null;if(fsGuard!==null){e.preventDefault();}},true);
     input.addEventListener('input',()=>{if(fsGuard!==null){input.value=fsGuard;return;}slider.querySelector('.pct').textContent=input.value+'%';});
-    input.addEventListener('change',()=>{if(fsGuard!==null){input.value=fsGuard;slider.querySelector('.pct').textContent=fsGuard+'%';fsGuard=null;return;}apply(+input.value);});
+    input.addEventListener('change',()=>{if(fsGuard!==null){input.value=fsGuard;slider.querySelector('.pct').textContent=fsGuard+'%';fsGuard=null;return;}var _st=[75,100,112,125,150,175,200];var _sn=_st.reduce((a,b)=>Math.abs(b-+input.value)<Math.abs(a-+input.value)?b:a,100);input.value=_sn;apply(_sn);});
     input.addEventListener('pointerup',()=>{setTimeout(()=>{fsGuard=null;},0);});
     if(val!==100)apply(val);
   }
@@ -42696,7 +42716,7 @@ setInterval(function(){
      mastered=Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;}).length;}catch(e){}
    var name=isUser?s.username:'游客', role=isUser?window.__wbRoleLabel(s):'游客模式';
    var cur=Math.round((parseFloat(localStorage.getItem('swa_font_scale'))||1)*100);
-   var val=[75,100,125,150,175,200].indexOf(cur)>=0?cur:100;
+   var val=[75,100,112,125,150,175,200].indexOf(cur)>=0?cur:100;
    function row(act,label){return '<button type="button" class="mpd-row" data-mpd="'+act+'"><span>'+label+'</span><span class="mpd-chev">›</span></button>';}
    var sep='<div class="mpd-sep"></div>';
    var d=document.createElement('div'); d.id='mpDrop'; d.setAttribute('role','menu');
@@ -42708,7 +42728,7 @@ setInterval(function(){
      +row('settings','学习设置')+row('sound','声音设置')+row('account','账号设置')
      +row('privacy','隐私设置')+row('sync','云同步')+row('about','关于我们')
      +(isAdmin?row('admin','用户管理 / 后台'):'')+sep
-     +'<div class="mpd-font"><span>字号</span><input id="mpDropFont" type="range" min="75" max="200" step="25" value="'+val+'" aria-label="全站字号">'
+     +'<div class="mpd-font"><span>字号</span><input id="mpDropFont" type="range" min="75" max="200" step="1" value="'+val+'" aria-label="全站字号">'
      +'<span class="mpd-fontv" id="mpDropFontV">'+val+'%</span></div>'
      +(isUser?sep+'<button type="button" class="mpd-row mpd-danger" data-mpd="logout"><span>退出登录</span></button>':'');
    document.body.appendChild(d);
@@ -42722,6 +42742,7 @@ setInterval(function(){
      b.addEventListener('click',function(){var act=b.dataset.mpd; close(); dispatch(act);});
    });
    var f=d.querySelector('#mpDropFont');
+   f.addEventListener('change',function(){var _st=[75,100,112,125,150,175,200];var _sn=_st.reduce(function(a,b){return Math.abs(b-+f.value)<Math.abs(a-+f.value)?b:a;},100);f.value=_sn;f.dispatchEvent(new Event('input'));});
    f.addEventListener('input',function(){var v=+f.value;
      d.querySelector('#mpDropFontV').textContent=v+'%';
      try{localStorage.setItem('swa_font_scale',String(v/100));
@@ -48954,6 +48975,15 @@ window.__guestRegGate=function(kind){
     }catch(e){}
   };
 })();
+</script>
+<script>
+(function(){if(window.__ftbBound)return;window.__ftbBound=true;
+document.addEventListener('click',function(e){
+ var li=e.target.closest&&e.target.closest('.tl li');if(!li)return;
+ if(e.target.closest('button,a,input,.tx'))return;
+ var r=li.getBoundingClientRect();
+ if(e.clientX-r.left<=48){var cb=li.querySelector('input[type=checkbox]');if(cb)cb.click();}
+},true);})();
 </script>
 </body>
 </html>
