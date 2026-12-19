@@ -3408,6 +3408,10 @@ body.sm-stdhome-page[data-page="siele"] #main{background:transparent!important;b
 /* SIELE simple redo v102.22: same palette as standard home, pale bubble
    per step (her: simple is not no-bubble), single accent #8A7A96 */
 .sm{background:transparent;max-width:1220px;width:100%;box-sizing:border-box;margin:0 auto;padding:26px 26px 40px;color:#2B2118}
+/* v102.32 待办竖排修复：容器类 .sm 与按钮小号类 .btn.sm 撞名，按钮吃到 width:100%
+   在 flex 行里把文字挤成逐字竖排（今日待办/题库/跟读同病）；小号按钮恢复 auto 宽 */
+.btn.sm{width:auto;max-width:none;margin:0}
+.home-b-todo li>span,#dayTodoList>div>span{min-width:0}
 .sm button{min-height:0}
 .sm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .sm-kicker{font-size:12px;font-weight:800;letter-spacing:2.5px;color:#A99BB5}
@@ -5821,7 +5825,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.30-20261219120000';
+window.swVer = 'v102.35-20261219123500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19780,7 +19784,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.30-20261219120000';
+  sc.src='modelo0-data.js?v='+'v102.35-20261219123500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -29844,7 +29848,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.30-20261219120000" defer></script>
+<script src="./refine_data.js?v=v102.35-20261219123500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -31239,14 +31243,32 @@ function hasConfirmedCloudSync(){
   return !!(ADB&&ADB.syncCfg&&ADB.meta&&ADB.meta.lastSync);
 }
 window.__animoLastSync=function(){try{return Number((ADB&&ADB.meta&&(ADB.meta.lastSync||ADB.meta.lastPushTs))||0);}catch(e){return 0;}};
-window._wbChipClick=function(){
+/* v102.35 站长定版（2026-12-19 12:04）：点云朵就是手动云同步，且 1 分钟内点很多次只记一次。
+   此前点云朵只是展开胶囊、展开态再点开后台面板，根本不同步（她实测指出）。
+   手动同步（云朵 + 云同步子页「立即同步」共用本入口）限频 60 秒一次：
+   窗口内重复点只提示还差几秒，不调云端、不烧点；做题/数据变化的自动同步、
+   5 分钟监管、登录首同步都不受此限，数据不会被限频卡住。 */
+window.__wbManualSyncMinMs=60000;
+window.__wbManualSyncLastAt=0;
+window.__wbManualSync=function(){
   var alive=false;
   try{ alive=!!(window._deleGetSessionToken&&window._deleGetSessionToken()); }catch(e){}
   if(window._wbChipState==='notoken'||window._wbChipState==='nologin'||!alive){
-    if(window._wbRelogin&&window._wbRelogin())return;
+    if(window._wbRelogin&&window._wbRelogin())return {ok:false,reason:'relogin'};
+    return {ok:false,reason:'nologin'};
   }
-  openAdminPanel();
+  var now=Date.now(), wait=window.__wbManualSyncMinMs-(now-(window.__wbManualSyncLastAt||0));
+  if(wait>0){
+    var sec=Math.ceil(wait/1000);
+    try{ if(typeof toast==='function')toast('刚刚同步过，'+sec+' 秒后再点云朵同步','ok'); }catch(e){}
+    return {ok:false,reason:'throttled',waitSec:sec};
+  }
+  window.__wbManualSyncLastAt=now;
+  var p=null;
+  try{ p=window.cloudSync(false); if(p&&p.catch)p.catch(function(){}); }catch(e){}
+  return {ok:true,promise:p};
 };
+window._wbChipClick=function(){ return window.__wbManualSync(); };
 function ensureChip(){
   if(chip)return chip;
   chip=document.getElementById('wbSyncChip');
@@ -31303,7 +31325,7 @@ function setChip(st,msg){
     c.dataset.sync=(st==='ok'?'ok':st==='ing'?'ing':st==='err'?'err':'warn');}catch(e){}
   var v=map[st]||map.local;
   c.style.background=_wbChipBg(v[0]);c.style.color=v[1];c.textContent=v[2];
-  c.title=(st==='nologin'||st==='notoken')?'点此重新登录，登录后学习进度将多设备同步':'打开后台管理系统查看同步详情';
+  c.title=(st==='nologin'||st==='notoken')?'点此重新登录，登录后学习进度将多设备同步':'点云朵立即同步（1 分钟内只同步一次）';
   try{ window._wbSyncChipGate(); }catch(e){}
 }
 /* v72: 启动看门狗 —— 云调用挂起时芯片不再永久停在「正在读取同步状态」 */
@@ -31339,6 +31361,8 @@ window._qrMergePairs = function(lp, lt, rp, rt){
    _syncPollMark 由 30s 轮询在调用 cloudSync 前置位、cloudSync 入口消费；
    _syncRunDefer 在本次同步运行期间供 hydrate / mergeWbSnapshot 判读。 */
 var _syncPollMark=false,_syncRunDefer=false;
+/* v102.31 变更触发：本地有未上云的实质变化才置位；同步成功且期间无新变化才清零，失败保留，待回前台/恢复网络/下次变化时补推。切菜单、静置不再定时同步。 */
+window.__wbSyncPending=false;
 function _wbPendingChipMark(){
   if(!window._wbPendingUpdate)return;
   try{ var c=document.getElementById('wbSyncChip'); if(c&&String(c.textContent||'').indexOf('有新数据')<0)c.textContent=String(c.textContent||'')+' · 有新数据（切页后显示）'; }catch(e){}
@@ -31690,6 +31714,7 @@ function doPush(){
   var s2=calcSig();
   if(s2===SIG)return; // 无实质变化（如番茄钟每秒计时）
   SIG=s2;
+  try{window.__wbSyncPending=true;}catch(e){}
   var now=Date.now(),dirty=false;
   var map={};ADB.words.forEach(function(w){if(w.es)map[w.es.toLowerCase()]=w;});
   var vm=ST.vocabMastery||{};
@@ -32204,6 +32229,7 @@ async function cloudSync(silent){
   if(!token){ try{ window._wbSyncReady=true; }catch(e){} setChip(AU?'notoken':'local'); return; }
   if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist();}
   syncing=true;_syncRunDefer=_csDefer;setChip('ing');
+  var _sigAtStart='';try{_sigAtStart=SIG;}catch(e){}
   var _wdGen=(window.__cloudSyncGen=(window.__cloudSyncGen||0)+1);
   try{ clearTimeout(window.__cloudSyncWatchdogT); window.__cloudSyncWatchdogT=setTimeout(function(){
     if(syncing && window.__cloudSyncGen===_wdGen){ syncing=false; _syncRunDefer=false; window.__cloudSyncWatchdogFired=Date.now(); setChip('err','同步超时，已释放可重试'); }
@@ -32250,6 +32276,11 @@ async function cloudSync(silent){
         }
       }catch(e){}
       syncing=false;_syncRunDefer=false;setChip('ok');_wbPendingChipMark();
+      /* v102.31：同步期间又有新变化（SIG 已变）则保留待同步并补推一轮，否则清零 */
+      try{
+        if(SIG===_sigAtStart){window.__wbSyncPending=false;}
+        else{window.__wbSyncPending=true;clearTimeout(cloudT);cloudT=setTimeout(function(){cloudSync(true);},1500);}
+      }catch(e){}
       return;
     }catch(e){lastErr=e;if(a<3)await new Promise(function(r){setTimeout(r,a*1500);});}
   }
@@ -32270,16 +32301,19 @@ window.__mpSyncPanel=function(){
     +'<div class="row"><span class="e" style="background:#E7EDF1;color:#5F7D8F">☁</span>云同步<span class="v" id="mpSyncState">'+(sess?'已开启':'登录后开启')+'</span></div>'
     +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>同步账号<span class="v">'+(sess?sess.username:'未登录')+'</span></div>'
     +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">◷</span>上次同步<span class="v" id="mpSyncLast">'+lastStr+'</span></div></div>'
-    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">学习进度、错题、收藏与做题记录会随账号跨设备同步。点下面按钮可立即同步一次。</p>'
+    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">学习进度、错题、收藏与做题记录会在做题或数据变化时自动同步到账号，并每 5 分钟自动同步一次作监管兜底；30 分钟没有操作会自动暂停监管同步，回来操作即恢复。点右下角云朵或下面按钮可立即同步一次，手动同步 1 分钟内只记一次，连点不会重复烧点。</p>'
     +'<button type="button" class="mp-sync-now" id="mpSyncNow" style="border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;box-shadow:0 4px 14px rgba(160,120,110,.14);cursor:pointer" '+(sess?'':'disabled style="opacity:.5"')+'>立即同步</button>'
     +'<div id="mpSyncMsg" style="margin-top:12px;color:#8A857D;font-size:13px;line-height:1.7"></div></div>';
   if(typeof window.__mpPanel==='function'){window.__mpPanel('云同步',body);}
   else if(window.toast){toast('云同步页打开失败，请刷新后重试','err');return;}
   var btn=document.getElementById('mpSyncNow'), msg=document.getElementById('mpSyncMsg');
   if(btn)btn.addEventListener('click',async function(){
-    if(btn.disabled)return; btn.disabled=true; btn.textContent='同步中…'; if(msg)msg.textContent='正在与云端同步，请稍候。';
+    if(btn.disabled)return;
     var before=window.__animoLastSync?window.__animoLastSync():0;
-    try{ await window.cloudSync(false); }catch(e){}
+    var _mr=(typeof window.__wbManualSync==='function')?window.__wbManualSync():{ok:true};
+    if(_mr&&_mr.reason==='throttled'){ if(msg)msg.textContent='刚刚同步过，'+_mr.waitSec+' 秒后再点（手动同步 1 分钟只记一次，防连点烧点）。'; return; }
+    btn.disabled=true; btn.textContent='同步中…'; if(msg)msg.textContent='正在与云端同步，请稍候。';
+    try{ if(_mr&&_mr.promise)await _mr.promise; }catch(e){}
     var after=window.__animoLastSync?window.__animoLastSync():0;
     btn.disabled=false; btn.textContent='立即同步';
     if(after>before){var l=document.getElementById('mpSyncLast'); if(l)l.textContent=new Date(after).toLocaleString('zh-CN');
@@ -33106,12 +33140,51 @@ window.addEventListener('storage',function(e){
 });
 /* 周期 & 事件触发的云同步 */
 /* v30 live-follow：词卡页打开时 30s 跟随拉取（另一设备翻词本页 30s 内跟上）；其他页面维持 150s 节奏。busy 时由下一跳自愈，不再永久丢拍 */
-var _pollTick=0;
-setInterval(function(){if(document.hidden)return;if(!AU||!ADB||!ADB.syncCfg||syncing)return;_pollTick++;if((window._syncFailCnt||0)>=6&&_pollTick%20!==0)return;if((typeof currentPage!=='undefined'&&(currentPage==='flash'||currentPage==='quiz'||currentPage==='errors'))||_pollTick%5===0){_syncPollMark=true;cloudSync(true);}},60000); /* v101.42 降耗：轮询 30s→60s/150s→300s，隐藏页跳过 */ /* v31: 题库页也快跟随；v98.87: 轮询同步只落盘不重画当前页 */
+/* v102.33 站长定版：全盘自动同步统一 5 分钟监管（2026-12-19 12:00「全盘自动同步改成五分钟，这样加监管保护」）。
+   做题或数据变化仍即时同步（save→doPush 签名检出→约 1–2s cloudSync 先拉后推）；
+   另加全盘监管：不分页面、每 5 分钟自动同步一次兜底——另一设备的新数据最迟 5 分钟跟到，
+   本机同步失败/待同步也会被监管轮次自动补上。切子菜单本身不触发额外同步。
+   隐藏页不跑（省点）；回前台若距上次监管已满 5 分钟或有待同步，立即补查一次。
+   连续失败 ≥6 次退避到每 15 分钟一轮（3 跳一次），成功清零恢复 5 分钟，防故障时空转烧点。 */
+window.__wbSyncSuperviseMs=300000;
+window.__wbSyncLastSuperviseAt=Date.now();
+/* v102.34 站长定版：静默 30 分钟无变化自动停云同步监管（2026-12-19 12:01）。
+   无操作（点按/按键/触摸/滚轮）且无数据变化满 30 分钟，5 分钟监管轮次自动停跑，
+   页面开着人不理、或切去别的页面玩，都不再周期刷云同步烧点。
+   一有操作立即恢复：清静默标记，若距上次监管已满 5 分钟或有待同步，马上补查一次。
+   做题/数据变化（wb-saved）算活动并照常即时同步；手动「立即同步」不受静默影响。 */
+window.__wbSyncIdleStopMs=1800000;
+window.__wbSyncLastActivityAt=Date.now();
+window.__wbSyncIdleStopped=false;
+function _wbSyncMarkActivity(){
+  var now=Date.now();
+  if(now-window.__wbSyncLastActivityAt<5000&&!window.__wbSyncIdleStopped)return;
+  window.__wbSyncLastActivityAt=now;
+  if(window.__wbSyncIdleStopped){
+    window.__wbSyncIdleStopped=false;
+    if(!document.hidden&&AU&&ADB&&ADB.syncCfg&&!syncing&&(window.__wbSyncPending||now-(window.__wbSyncLastSuperviseAt||0)>=window.__wbSyncSuperviseMs)){
+      window.__wbSyncLastSuperviseAt=now;try{_syncPollMark=true;cloudSync(true);}catch(e){}
+    }
+  }
+}
+['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){
+  try{document.addEventListener(ev,_wbSyncMarkActivity,{passive:true});}catch(e){}
+});
+var _syncSuperviseTick=0;
+setInterval(function(){
+  if(document.hidden)return;
+  if(!AU||!ADB||!ADB.syncCfg||syncing)return;
+  if(Date.now()-window.__wbSyncLastActivityAt>=window.__wbSyncIdleStopMs){window.__wbSyncIdleStopped=true;return;}
+  _syncSuperviseTick++;
+  if((window._syncFailCnt||0)>=6&&_syncSuperviseTick%3!==0)return;
+  window.__wbSyncLastSuperviseAt=Date.now();
+  _syncPollMark=true;cloudSync(true);
+},window.__wbSyncSuperviseMs);
 /* 2026-09-26 词卡同步增强：save() 派发 wb-saved → 防抖2.5s doPush ⇒ 翻词后约3.5s上云。
    doPush 内部有 SIG 签名去重（无变化直接 return），重复调用无副作用。 */
 var _wbSavePushT;
 document.addEventListener('wb-saved',function(){
+  try{_wbSyncMarkActivity();}catch(e){}
   if(!AU||!ADB||!ADB.syncCfg||syncing)return;
   clearTimeout(_wbSavePushT);
   _wbSavePushT=setTimeout(function(){try{doPush();}catch(e){}},2500);
@@ -33120,19 +33193,18 @@ var _visRePullT;
 document.addEventListener('visibilitychange',function(){
   if(!AU||!ADB||!ADB.syncCfg)return;
   if(document.hidden){
-    // 切后台/切走：先立即持久化本地（ST→ADB），再尽力推云端，防数据丢失
+    // v102.31：切后台先持久化本地；只有真有未上云变化才推云端，无变化零云端调用
     try{clearTimeout(pushT);doPush();}catch(e){}
-    try{cloudSync(true);}catch(e){}
+    if(window.__wbSyncPending){try{cloudSync(true);}catch(e){}}
   }else{
-    cloudSync(true);
-    /* 2026-09-26 v28 竞态收尾：切回标签页的首次 pull 可能抢在另一设备 push 之前
-       （hidden→push 与 visible→pull 并发，pull 通常更快）⇒ 8s 后补拉一次，
-       确保拿到对方刚推的数据。syncing 防重入、pull 幂等，重复触发无副作用。 */
-    clearTimeout(_visRePullT);
-    _visRePullT=setTimeout(function _visRePull(){ if(!AU||!ADB||!ADB.syncCfg)return; if(syncing){clearTimeout(_visRePullT);_visRePullT=setTimeout(_visRePull,3000);return;} cloudSync(true); },8000);
+    try{window.__wbSyncLastActivityAt=Date.now();window.__wbSyncIdleStopped=false;}catch(e){}
+    // v102.33：回前台补查——有待同步，或隐藏期间错过监管轮次（距上次监管满 5 分钟）才同步，未满不额外调用
+    if(!syncing&&(window.__wbSyncPending||Date.now()-(window.__wbSyncLastSuperviseAt||0)>=window.__wbSyncSuperviseMs)){
+      window.__wbSyncLastSuperviseAt=Date.now();try{cloudSync(true);}catch(e){}
+    }
   }
 });
-window.addEventListener('online',function(){if(AU&&ADB&&ADB.syncCfg)cloudSync(true);});
+window.addEventListener('online',function(){if(AU&&ADB&&ADB.syncCfg&&(window.__wbSyncPending||(!window.__wbSyncIdleStopped&&Date.now()-(window.__wbSyncLastSuperviseAt||0)>=window.__wbSyncSuperviseMs))){window.__wbSyncLastSuperviseAt=Date.now();cloudSync(true);}}); /* v102.33/v102.34：恢复网络补推待同步/超期监管，静默停跑中不单独唤醒 */
 window.addEventListener('beforeunload',function(){if(AU){clearTimeout(pushT);doPush();}});
 
 /* ===== v98.1 番茄钟四阶段可视化（零逻辑侵入：观测既有 #pomoTime/#pomoMode 文本） ===== */
@@ -34036,12 +34108,7 @@ setTimeout(function(){
   }
 }, 1200);
 
-// 自动周期同步（每5分钟，仅在启用时）
-setInterval(function(){
-  if(SCFG.enabled && SCFG.token && SCFG.gistId && !standaloneSync._busy){
-    standaloneSync(false).catch(function(){});
-  }
-}, 300000);
+/* v102.31：旧 Gist 通道原每 5 分钟定时同步一并取消，与主同步同口径——只手动/变更触发。 */
 
 // 暴露到全局（strict-mode IIFE内函数需手动挂载到window供inline onclick使用）
 // 暴露到全局：inline onclick/oninput 在全局作用域运行
@@ -35056,7 +35123,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.30-20261219120000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.35-20261219123500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -41040,7 +41107,7 @@ function enhance(){
  c.addEventListener('pointercancel',endDrag,{passive:true});
  c.addEventListener('click',function(e){
    if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false;return}
-   if(saved.collapsed){e.stopImmediatePropagation();e.preventDefault();saved.collapsed=false;save();applyCollapse()}
+   if(saved.collapsed){e.stopImmediatePropagation();e.preventDefault();saved.collapsed=false;save();applyCollapse();try{window.__wbManualSync&&window.__wbManualSync()}catch(_){}}
  },true);
  var rsz=null;
  rz.addEventListener('pointerdown',function(e){e.stopPropagation();e.preventDefault();rsz={id:e.pointerId,sx:e.clientX,s0:saved.scale||0.85};try{rz.setPointerCapture(e.pointerId)}catch(_){}});

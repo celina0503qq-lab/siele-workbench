@@ -2703,7 +2703,7 @@ function _emojiRender(ch, statusText){
 }
 async function _emojiLoad(){
   var email = (($('regEmail')||{}).value || '').trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ var st0=$('emojiStatus'); if(st0 && email) st0.textContent='先填好邮箱，小动物马上来～'; return; }
   if(_emojiState.email === email && _emojiState.grant) return;
   _emojiState.email = email; _emojiState.grant = ''; _emojiSetSendBtn();
   var st = $('emojiStatus'); if(st) st.textContent = '小动物赶来中…';
@@ -2753,10 +2753,14 @@ async function _emojiPick(btn, oid){
   }catch(e){ if(st) st.textContent = '网络异常，再点一次试试'; _emojiState.picked = []; }
 }
 document.addEventListener('DOMContentLoaded', function(){
-  var em = $('regEmail');
-  if(em){ em.addEventListener('blur', _emojiLoad); em.addEventListener('input', function(){
+  var em = $('regEmail'), loadTimer = null;
+  function scheduleLoad(){ clearTimeout(loadTimer); loadTimer = setTimeout(_emojiLoad, 600); }
+  if(em){ em.addEventListener('blur', _emojiLoad); em.addEventListener('change', scheduleLoad); em.addEventListener('input', function(){
     if(_emojiState.email && em.value.trim().toLowerCase() !== _emojiState.email){ _emojiState.grant=''; _emojiState.email=''; _emojiSetSendBtn(); }
+    scheduleLoad();
   }); }
+  var card = $('emojiVerify');
+  if(card) card.addEventListener('click', function(){ if(!_emojiState.challenge && !_emojiState.grant) _emojiLoad(); });
 });
 
 // ---- 平台注册（新用户；v98.20 起为唯一注册方式，旧版注册入口已下线，doRegister 仅留作回滚备件） ----
@@ -2797,7 +2801,7 @@ async function doRegisterEntry(e){
   const email=($('regEmail').value||'').trim(),code=($('regCode').value||'').trim();
   const isEmail=/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(u);
   const isUser=/^[\w\u4e00-\u9fa5]{2,20}$/.test(u);
-  let ok=fldErr('f_ri',!iv,'请输入邀请码');
+  let ok=true; /* 邀请码已下线为可选：无码走 registerGrant 开放注册，有码仍兼容 */
   ok=fldErr('f_ru',!(isEmail||isUser),'请输入有效邮箱或 2-20 位用户名')&&ok;
   ok=fldErr('f_re',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'请输入有效邮箱')&&ok;
   ok=fldErr('f_rc',!/^\d{6}$/.test(code),'请输入 6 位验证码')&&ok;
@@ -5764,11 +5768,16 @@ async function renderAdminUsers(){
       return;
     }
     // 统计栏
-    var activeCount=users.filter(function(u){return u.status==='active';}).length;
+    var normalCount=users.filter(function(u){return u.status==='active';}).length;
+    // 活跃判定修复（2026-12-19）：旧口径把「账号正常」误报为「活跃」。
+    // 近7天活跃 = 未停用 且最近活跃/登录在 7 天内；lastActiveAt 由后端心跳节流写入（无则退回 lastLoginAt）。
+    var _activeSince=Date.now()-7*24*3600*1000;
+    var activeCount=users.filter(function(u){var t=Number(u.lastActiveAt||u.lastLoginAt||0);return u.status==='active'&&t>=_activeSince;}).length;
     var adminCount=users.filter(function(u){return u.role==='admin'||u.role==='owner';}).length;
     var summaryHtml='<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">'
       +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--ink)">'+users.length+'</div><div style="font-size:11px;color:var(--soft)">总用户</div></div>'
-      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--tr)">'+activeCount+'</div><div style="font-size:11px;color:var(--soft)">活跃</div></div>'
+      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--tr)">'+activeCount+'</div><div style="font-size:11px;color:var(--soft)">近7天活跃</div></div>'
+      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--ink)">'+normalCount+'</div><div style="font-size:11px;color:var(--soft)">正常账号</div></div>'
       +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:#8b5cf6">'+adminCount+'</div><div style="font-size:11px;color:var(--soft)">管理员</div></div>'
       +'</div>';
     // 用户表格
