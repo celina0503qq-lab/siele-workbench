@@ -5865,7 +5865,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.72-20261219213600';
+window.swVer = 'v102.73-20261219215500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19913,7 +19913,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.72-20261219213600';
+  sc.src='modelo0-data.js?v='+'v102.73-20261219215500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30267,7 +30267,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.72-20261219213600" defer></script>
+<script src="./refine_data.js?v=v102.73-20261219215500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35661,7 +35661,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.72-20261219213600"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.73-20261219215500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -43827,14 +43827,53 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     var p=function(n){return (n<10?'0':'')+n;};
     return fmtDT(ts)+' '+p(d.getHours())+':'+p(d.getMinutes());
   }
+  /* 统一排队（2026-12-19 思辨定版）：planQueue 为接下来每段
+     {plan,label,startsAt,endsAt,days,source,permanent?}，逐段列清档位/天数/预计起止/来源。 */
+  var PLAN_SRC={owner_direct:'站长直设',admin_direct:'管理员直设',redeem:'兑换码',payment:'收款开通',
+    owner:'站长直设',admin:'管理员直设',direct:'直设',repair:'站长修复',folded_repair:'站长修复',
+    owner_repair:'站长修复',grant:'直设发放'};
+  function planSrcText(src){
+    if(!src)return '';
+    if(PLAN_SRC[src])return PLAN_SRC[src];
+    return /[\u4e00-\u9fff]/.test(String(src))?String(src):'';
+  }
+  function segDays(x){
+    if(x&&Number(x.days)>0)return Math.round(Number(x.days));
+    return (x&&x.endsAt&&x.startsAt)?Math.max(0,Math.round((x.endsAt-x.startsAt)/864e5)):0;
+  }
+  function segText(x,idx){
+    var lab=esc((PLANS[x.plan]&&PLANS[x.plan].label)||x.label||x.plan||'');
+    var perm=!!x.permanent||!x.endsAt;
+    var days=segDays(x), src=planSrcText(x.source);
+    var t='接下来'+(idx!=null?'第'+(idx+1)+'段':'')+'：'+lab+(perm?'（永久）':(days?' '+days+'天':''));
+    if(x.startsAt)t+='，预计'+fmtDTTM(x.startsAt)+'起'+(perm?'生效':'至'+(x.endsAt?fmtDTTM(x.endsAt):''));
+    else if(perm)t+='，永久有效';
+    if(src)t+='，来源：'+esc(src);
+    return t;
+  }
   function queueSuffix(q){
     if(!q||!q.length)return '';
-    return q.map(function(x){
-      var lab=(PLANS[x.plan]&&PLANS[x.plan].label)||x.label||x.plan;
-      var days=x.endsAt&&x.startsAt?Math.round((x.endsAt-x.startsAt)/864e5):0;
-      return ' · 接下来：'+lab+(x.permanent?'（永久）':(days?' '+days+'天':''))+'，'
-        +fmtDTTM(x.startsAt)+' 自动生效'+(x.endsAt?'，至'+fmtDTTM(x.endsAt):'');
-    }).join('');
+    return q.map(function(x,i){return ' · '+segText(x,q.length>1?i:null);}).join('');
+  }
+  function timelineHtml(s,sum){
+    var q=sum.queue||[];
+    if(!q.length&&!(sum.memberUntil>0)&&!sum.permanent)return '';
+    var curSrc=planSrcText(sum.planSource);
+    var cur;
+    if(s&&s.role==='owner')cur='当前：站长权益，永久有效';
+    else if(sum.permanent||(sum.key!=='free'&&!sum.memberUntil))cur='当前：'+esc(sum.label)+'，永久有效'+(curSrc?'，来源：'+esc(curSrc):'');
+    else if(sum.memberUntil>0)cur='当前：'+esc(sum.label)+'，至'+fmtDTTM(sum.memberUntil)
+      +(sum.memberUntil>Date.now()?'（还剩'+remainDays(sum.memberUntil)+'天）':'（已到期）')
+      +(curSrc?'，来源：'+esc(curSrc):'');
+    else cur='当前：'+esc(sum.label);
+    var rows='<div class="ac-tl-row cur"><span class="ac-tl-dot"></span><span>'+cur+'</span></div>'
+      +q.map(function(x,i){
+        return '<div class="ac-tl-row"><span class="ac-tl-dot next"></span><span>'+segText(x,i)
+          +'（冻结排队，不流失，到期自动生效）</span></div>';
+      }).join('');
+    return '<div class="ac-timeline" aria-label="会员时间线"><div class="ac-tl-title">会员时间线</div>'+rows
+      +(q.length?'<div class="ac-tl-note">高档先走，低档冻结排队等轮：排队段时长不流失、不折算，前一段到期后自动生效。</div>':'')
+      +'</div>';
   }
   function expiryText(s,key,queue){
     if(s&&s.role==='owner')return '永久有效';
@@ -43880,7 +43919,10 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],
       detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,
       loading:acctState.loading,error:acctState.error,server:!!d,
-      permanent:(s&&s.role==='owner'),expiry:(function(){var q=(d&&d.planQueue)||(s&&s.planQueue);
+      queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
+      memberUntil:memberUntilOf(s),
+      planSource:(d&&d.planSource)||(s&&s.planSource)||'',
+      permanent:!!((s&&s.role==='owner')||(d&&d.planPermanent)||(s&&s.planPermanent)),expiry:(function(){var q=(d&&d.planQueue)||(s&&s.planQueue);
         var t=expiryText(s,key,q)+queueSuffix(q);
         if(q&&q.length&&isAdmin(s)&&!(s&&s.role==='owner')){
           var re=Number(s.roleExpiresAt||0);
@@ -43902,7 +43944,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         try{
           var cur=sess();
           if(cur&&String(cur.uid||'')===uid){
-            cur.plan=r.plan;cur.memberUntil=r.memberUntil;cur.planExpiresAt=r.memberUntil;cur.planQueue=r.planQueue||[];cur.roleExpiresAt=r.roleExpiresAt||null;cur.voiceQuotaSec=r.voiceQuotaSec;
+            cur.plan=r.plan;cur.memberUntil=r.memberUntil;cur.planExpiresAt=r.memberUntil;cur.planQueue=r.planQueue||[];cur.planSource=r.planSource||cur.planSource||'';cur.planPermanent=!!r.planPermanent;cur.roleExpiresAt=r.roleExpiresAt||null;cur.voiceQuotaSec=r.voiceQuotaSec;
             cur.asrUsedSec=r.voiceUsedSec;cur.voiceBonusSec=r.voiceBonusSec;cur.voiceDetailSec=r.detailSec;
             localStorage.setItem('swa_cloud_session_v1',JSON.stringify(cur));
           }
@@ -43954,6 +43996,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 '.ac-row .v{margin-left:auto;color:#8A857D;font-size:13px;font-weight:700;white-space:nowrap}.ac-row .c{color:#C9C2B8;font-size:18px}.ac-row:not(:has(.v)) .c{margin-left:auto}',
 '.ac-row.cur{background:linear-gradient(135deg,rgba(168,120,110,.10),rgba(150,130,170,.10));border-radius:16px;padding-left:12px;padding-right:12px}.ac-cur{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#8A5A64;color:#fff;font-size:11px;font-weight:800;vertical-align:2px}.ac-price{margin-left:auto;color:#5A4A3E;font-size:13.5px;font-weight:800;white-space:nowrap;text-align:right}',
 '.ac-note{color:#A08B84;font-size:12.5px;font-weight:600;line-height:1.7;margin-top:18px}',
+'.ac-timeline{margin-top:16px;padding-top:14px;border-top:1px solid #ECE5DC;text-align:left}',
+'.ac-tl-title{font-size:12px;font-weight:800;letter-spacing:.14em;color:#9A8CAE;margin-bottom:8px}',
+'.ac-tl-row{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;font-weight:700;color:#5A4A3E;line-height:1.65;padding:3px 0;overflow-wrap:anywhere}',
+'.ac-tl-dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px;background:linear-gradient(135deg,#B98A76,#AA8FB4)}',
+'.ac-tl-dot.next{background:#FEFBF8;border:2px solid #C9A9B8;width:6px;height:6px}',
+'.ac-tl-note{font-size:12px;font-weight:600;color:#A08B84;line-height:1.7;margin-top:6px}',
 '.ac-sec-title{font-size:20px;font-weight:800;margin:4px 0 6px}.ac-sec-sub{color:#8A857D;font-size:13px;font-weight:600;line-height:1.7}',
 '.ac-groupbar{display:flex;gap:8px;margin:18px 0 4px}.ac-groupbar button{border:1px solid #E3D9D2;background:#FEFBF8;color:#8A5A64;border-radius:999px;padding:9px 18px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}.ac-groupbar button.on{background:linear-gradient(135deg,#B98A76,#AA8FB4);border-color:transparent;color:#fff}',
 '.ac-group-title{font-size:13px;font-weight:800;letter-spacing:.1em;color:#9A8CAE;margin:20px 0 2px}',
@@ -43984,6 +44032,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +(sum.calls!=null?'<span>本月 <b>'+sum.calls+'</b> 次</span>':'')
       +'<span>'+esc(sum.reset)+'</span><span>额度不结转</span></div>'
       +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span><b>'+sum.expiry+'</b></span></div>'
+      +timelineHtml(s,sum)
       +'<div class="ac-status"><span>● 额度保护已开启</span><span>腾讯不足1分钟按1分钟扣，火山按实际时长扣</span><span>更新于 '+upd+'</span></div></section>'
       +'<div class="ac-actions"><button class="ac-btn" type="button" data-ac-act="member">管理会员</button>'
       +'<button class="ac-btn ghost" type="button" data-ac-act="member">加量包 +3 小时</button></div>'
@@ -44051,6 +44100,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         return '<div class="ac-row'+(cur?' cur':'')+'"><span class="ic">Á</span><div><div class="t">'+pl.label+(cur?'<span class="ac-cur">当前</span>':'')+'</div><div class="d">'+pl.voice+(k==='free'?'':' · 按开通日周期重置')+'</div></div><span class="ac-price">'+pl.price+'</span></div>';
       }).join('');
       return '<div class="ac-sec-title">会员中心</div><p class="ac-sec-sub">'+sum.label+' · '+sum.expiry+'</p>'
+      +timelineHtml(s,sum)
       +'<div class="ac-actions" style="margin-top:20px"><button class="ac-btn" type="button" data-ac-act="member">查看五档权益</button></div>'
       +'<section class="ac-list">'+rows+'</section>';
     }
@@ -44223,7 +44273,7 @@ var CSS=[
 '.rc-zone h3{margin:0 0 6px;font-size:16px}.rc-zone p{margin:0 0 12px;color:#8A84A3;font-size:13px}',
 '.rc-row{display:flex;gap:10px}.rc-row input{flex:1;padding:12px;border:1px solid #E7DCD4;border-radius:12px;font-family:inherit;min-height:44px}',
 '.rc-btn{background:#111;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-weight:800;cursor:pointer;min-height:44px;touch-action:manipulation}',
-'.rc-msg{margin-top:10px;font-size:13px;color:#5B54A6;display:none}',
+'.rc-msg{margin-top:10px;font-size:13px;color:#5B54A6;display:none;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}',
 /* 未登录页左侧悬浮图标内收 */
 '#wbLanding .ln-side,#wbLanding [class*="side-float"],#wbLanding .float-left{left:18px!important}',
 '@media(max-width:700px){#wbLanding .ln-side{left:12px!important}}'
@@ -44396,7 +44446,7 @@ function _rcFmtUntil(ts){var d=new Date(Number(ts)<1e12?Number(ts)*1000:Number(t
  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function mountRedeem(){var w=document.getElementById('payWin');if(!w||w.querySelector('.rc-zone'))return;var foot=w.querySelector('.pw-foot');if(!foot)return;
  var d=document.createElement('div');d.className='rc-zone';
- d.innerHTML='<h3>邀请码 / 礼品卡兑换</h3><p>有兑换码？填进来兑换会员或语音测评时长，已有会员自动顺延。</p><div class="rc-row"><input id="rcInput" placeholder="输入兑换码" autocomplete="off"><button type="button" class="rc-btn" id="rcBtn">立即兑换</button></div><div class="rc-msg" id="rcMsg"></div>';
+ d.innerHTML='<h3>邀请码 / 礼品卡兑换</h3><p>有兑换码？填进来兑换会员或语音测评时长。高档先走、低档冻结排队不流失，已有权益不会被清掉。</p><div class="rc-row"><input id="rcInput" placeholder="输入兑换码" autocomplete="off"><button type="button" class="rc-btn" id="rcBtn">立即兑换</button></div><div class="rc-msg" id="rcMsg"></div>';
  foot.parentNode.insertBefore(d,w.querySelector('.pw-reward')||foot);
  d.querySelector('#rcBtn').onclick=function(){var v=d.querySelector('#rcInput').value.trim();var m=d.querySelector('#rcMsg');m.style.display='block';
   if(!v){m.textContent='先填兑换码再兑换。';return}if(!sess()){m.textContent='登录后才能兑换。';return}
@@ -44407,12 +44457,18 @@ function mountRedeem(){var w=document.getElementById('payWin');if(!w||w.querySel
      if(r.plan)s.plan=r.plan;
      if(r.memberUntil!==undefined){s.memberUntil=r.memberUntil;s.planExpiresAt=r.memberUntil;}
      if(r.planQueue)s.planQueue=r.planQueue;
+     if(r.planSource)s.planSource=r.planSource;
+     if(r.planPermanent!==undefined)s.planPermanent=!!r.planPermanent;
      try{localStorage.setItem('swa_cloud_session_v1',JSON.stringify(s));}catch(e){}
    }
    var untilTxt=r.memberUntil?('会员到期 '+_rcFmtUntil(r.memberUntil)+'（剩 '+Math.max(0,Math.ceil((Number(r.memberUntil)-Date.now())/864e5))+' 天）'):'';
-   if(r.deduped){m.textContent='该码已兑换过，权益已在账，未重复发放。'+(untilTxt?' '+untilTxt+'。':'');}
+   var _qTxt=(r.planQueue&&r.planQueue.length)?(' 接下来排队：'+r.planQueue.map(function(x){
+     var _d=x.days||(x.endsAt&&x.startsAt?Math.round((x.endsAt-x.startsAt)/864e5):0);
+     return (x.label||x.plan)+(x.permanent||!x.endsAt?'（永久）':(_d?' '+_d+'天':''))+(x.startsAt?'，预计'+_rcFmtUntil(x.startsAt)+'起生效':'');
+   }).join('；')+'。'):'';
+   if(r.deduped){m.textContent=r.message||('该码已兑换过，权益已在账，未重复发放。'+(untilTxt?' '+untilTxt+'。':'')+_qTxt);}
    else{var _what=r.type==='voice'?('语音测评时长 +'+(r.voiceMinutes||0)+' 分钟已到账。'):('会员「'+(r.planLabel||r.plan||'')+'」已到账'+(r.memberUntil?'':'（永久）')+'。');
-    m.textContent=r.message||('兑换成功，'+_what+(untilTxt?' '+untilTxt+'。':''));}
+    m.textContent=r.message||('兑换成功，'+_what+(untilTxt?' '+untilTxt+'。':'')+_qTxt);}
    var ap=document.getElementById('acctPage');
    if(ap&&ap.style.display==='block'&&typeof window.openMyAccount==='function')window.openMyAccount('overview');
   })}}

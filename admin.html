@@ -1818,7 +1818,7 @@ async function callSieleAuth(data){
   }
   /* v102.60 降耗项3：设会员/角色/状态/授权成功后定向失效用户列表缓存，
      下次打开列表必拉新数据；其余时间 60s 内切页签/刷新零云调用 */
-  try{ if(payload&&payload.ok&&data&&/^(adminSetUserPlan|adminSetUserRole|adminSetUserStatus|adminSetUserFlags|adminRevokeUserSyncTokens)$/.test(String(data.action||''))){
+  try{ if(payload&&payload.ok&&data&&/^(adminSetUserPlan|adminRepairFoldedPlan|adminSetUserRole|adminSetUserStatus|adminSetUserFlags|adminRevokeUserSyncTokens)$/.test(String(data.action||''))){
     window._adminUsersCache=null; if(typeof _dashCloudUsers!=='undefined')_dashCloudUsers=null;
   } }catch(e){}
   return payload;
@@ -3673,7 +3673,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode',
-               'adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan'].indexOf(lAct)>=0){
+               'adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
           // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
@@ -6099,8 +6099,8 @@ async function renderAdminUsers(){
       +'</div>'
       +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">'
       +(cloudIsOwnerSes(ses)
-        ? '站长可直接设置任意用户的会员档位（免费档／入门 Lite／Plus／Pro／Pro+）与时长，不必发兑换码。默认情况下管理员任期多久、默认 Pro 就多久；但站长直设或兑换码给的会员单独计算，可以比管理员任期更久，任期到期后仍有效。角色列只看管理员任期，会员列看实际生效档位、到期与来源。'
-        : '管理员可直接设置学习者的会员，最高到 Plus；Pro／Pro+ 只有站长能设置。默认情况下管理员任期多久、默认 Pro 就多久；站长直设或兑换码给的会员单独计算，可以比管理员任期更久。角色列只看管理员任期，会员列看实际生效档位、到期与来源。')
+        ? '站长设会员分两种：「发放一段（叠加）」默认，往账户加一段、高档先走低档冻结排队，不移除现有权益；「覆盖纠错」仅站长，清掉现有全部段后重设，须填原因。另有「修复折算排队」按审计还原早前被折算掉的段。会员列逐段显示当前与接下来每段的档位、天数、预计起止与来源。'
+        : '管理员只能「发放一段（叠加）」给学习者加 Lite／Plus：叠加排队、不移除现有权益，高档先走低档冻结等轮；Pro／Pro+ 与覆盖纠错只有站长能做。会员列逐段显示当前与接下来每段的档位、天数、预计起止与来源。')
       +'</div>';
     // 用户表格（v102.60 降耗项3：分页渲染，每页 50 行，统计栏仍按全量）
     var _pageSize=50;
@@ -6139,12 +6139,12 @@ async function renderAdminUsers(){
       var _nowMs=Date.now();
       var _storedUntil=Number(u.storedMemberUntil||0)||0;
       var _storedActive=_storedPlan!=='free'&&(!_storedUntil||_storedUntil>_nowMs);
-      var _srcMap={owner_direct:'站长直设',admin_direct:'管理员直设',redeem:'兑换码',payment:'购买开通'};
+      var _srcMap={owner_direct:'站长直设',admin_direct:'管理员直设',redeem:'兑换码',payment:'收款开通',repair:'站长修复',folded_repair:'站长修复',owner_repair:'站长修复'};
       var _storedSrc=_srcMap[u.planSource]||'单独会员（直设/兑换，旧记录未标来源）';
       var _effUntil=Number(u.memberUntil||0)||0;
       var _roleUntil=Number(u.roleExpiresAt||0)||0;
       var _planLines=[];
-      _planLines.push(u.planPermanent?'永久':(_effUntil?('到期 '+fmtDT(_effUntil)):(_effPlan==='free'?'注册默认':'永久')));
+      _planLines.push(u.planPermanent?'当前：永久':(_effUntil?('当前至 '+fmtDT(_effUntil)+(_effUntil>_nowMs?'（还剩'+Math.ceil((_effUntil-_nowMs)/864e5)+'天）':'')):(_effPlan==='free'?'注册默认':'当前：永久')));
       if(_effPlan==='free'){
         _planLines.push('来源：注册默认');
       }else if(isAdmin&&!(_storedActive&&_planRank[_storedPlan]>=3)){
@@ -6158,9 +6158,14 @@ async function renderAdminUsers(){
       }else{
         _planLines.push('来源：'+_storedSrc);
       }
-      (u.planQueue||[]).forEach(function(q){
-        var _qd=q.endsAt&&q.startsAt?Math.round((q.endsAt-q.startsAt)/864e5):0;
-        _planLines.push('接下来：'+(_planLabels[q.plan]||q.label||q.plan)+(q.permanent?'（永久）':(_qd?' '+_qd+'天':''))+'，'+fmtDT(q.startsAt)+' 自动生效'+(q.endsAt?'，至 '+fmtDT(q.endsAt):''));
+      (u.planQueue||[]).forEach(function(q,_qi){
+        var _qd=Number(q.days)>0?Math.round(Number(q.days)):(q.endsAt&&q.startsAt?Math.round((q.endsAt-q.startsAt)/864e5):0);
+        var _qPerm=!!q.permanent||!q.endsAt;
+        var _qSrc=_srcMap[q.source]||(/[\u4e00-\u9fff]/.test(String(q.source||''))?String(q.source):'');
+        _planLines.push('接下来第'+(_qi+1)+'段：'+(_planLabels[q.plan]||q.label||q.plan)
+          +(_qPerm?'（永久）':(_qd?' '+_qd+'天':''))
+          +(q.startsAt?('，预计 '+fmtDT(q.startsAt)+' 起'+(_qPerm?'生效':'至 '+fmtDT(q.endsAt))):'')
+          +(_qSrc?'，来源：'+_qSrc:''));
       });
       if(isAdmin&&_roleUntil&&_effPlan!=='free'){
         if(u.planPermanent)_planLines.push('与管理员任期不一致：会员永久，任期到期后仍有效');
@@ -6169,8 +6174,11 @@ async function renderAdminUsers(){
       }
       var planBadge='<span style="font-weight:700;color:'+(_effPlan==='free'?'var(--soft)':'var(--tr)')+'">'+esc(u.planLabel||_planLabels[_effPlan]||_effPlan)+'</span>'
         +_planLines.map(function(l){return '<div style="font-size:10px;color:var(--soft);line-height:1.5">'+esc(l)+'</div>';}).join('');
-      var _canSetPlan=viewerIsOwner||(!isAdmin&&_planRank[_storedPlan]<=2&&_planRank[_effPlan]<=2);
+      // 统一排队：叠加发放不移除现有权益，普通管理员可给学习者叠加 Lite/Plus（目标是 Pro 也只是排队）；
+      // 覆盖纠错仅站长（面板内执法）。管理员/站长账户仍只有站长能设。
+      var _canSetPlan=viewerIsOwner||!isAdmin;
       if(_canSetPlan)actions+=' <button class="btn xs t" onclick="adminPlanMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+esc(_storedPlan)+'\','+(Number(u.storedMemberUntil||0)||0)+')">设会员 ▾</button>';
+      if(viewerIsOwner&&!isOwner)actions+=' <button class="btn xs gh" onclick="adminRepairFoldedMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\')">修复折算排队</button>';
       var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
       if(!isAdmin){
         userFlagsCell=USER_FLAG_DEFS.map(function(f){
@@ -6301,48 +6309,154 @@ function adminPromotePick(hours){
   if(!confirm('确定把 '+t.username+' 设为'+label+'？\n\n对方重新登录后新身份生效。'))return;
   adminSetUserRole(t.uid,t.username,'admin',hours);
 }
-// 直设会员（2026-12-19 她定）：普通管理员最高设 Plus，站长可设全档；云函数侧同口径执法。
+// 直设会员（2026-12-19 统一排队定版）：发放一段（叠加）默认，高档先走低档冻结排队、不清段；
+// 覆盖纠错仅站长，列明将清掉的段+必填原因+二次确认。普通管理员只能叠加 Lite/Plus。
+// 云函数 adminSetUserPlan 带 mode:'grant'|'overwrite' + reason（overwrite 必填）；
+// adminRepairFoldedPlan（站长，传 uid）按审计还原被折算段。权限云函数侧同口径执法。
 var _planMenuTarget=null;
 var _PLAN_LABELS={free:'免费档',entry:'入门 Lite',plus:'Plus',pro:'Pro',proplus:'Pro+'};
+var _PLAN_RANK={free:0,entry:1,plus:2,pro:3,proplus:4};
+var _PLAN_SRC={owner_direct:'站长直设',admin_direct:'管理员直设',redeem:'兑换码',payment:'收款开通',
+  repair:'站长修复',folded_repair:'站长修复',owner_repair:'站长修复'};
+function _planSrcText(src){
+  if(!src)return '';
+  if(_PLAN_SRC[src])return _PLAN_SRC[src];
+  return /[\u4e00-\u9fff]/.test(String(src))?String(src):'';
+}
+function _planSegDays(x){
+  if(x&&Number(x.days)>0)return Math.round(Number(x.days));
+  return (x&&x.endsAt&&x.startsAt)?Math.max(0,Math.round((x.endsAt-x.startsAt)/864e5)):0;
+}
+function _planSegText(x){
+  var perm=!!x.permanent||!x.endsAt, days=_planSegDays(x), src=_planSrcText(x.source);
+  var t=(_PLAN_LABELS[x.plan]||x.label||x.plan||'')+(perm?'（永久）':(days?' '+days+'天':''));
+  if(x.startsAt)t+='，预计 '+fmtDT(x.startsAt)+' 起'+(perm?'生效':'至 '+fmtDT(x.endsAt));
+  if(src)t+='，来源：'+src;
+  return t;
+}
+function _planUserSnapshot(uid,username,storedPlan,storedUntil){
+  var u=null;
+  try{
+    var list=(window._adminUsersCache&&window._adminUsersCache.users)||[];
+    for(var i=0;i<list.length;i++)if(String(list[i].uid)===String(uid)){u=list[i];break;}
+  }catch(e){}
+  if(u)return u;
+  return {uid:uid,username:username,plan:storedPlan,storedPlan:storedPlan,
+    memberUntil:storedUntil||0,storedMemberUntil:storedUntil||0,planQueue:[]};
+}
+function _planTimelineLines(u){
+  var lines=[], eff=u.plan||u.storedPlan||'free';
+  var until=Number(u.memberUntil||0)||0;
+  if(eff==='free'&&!(u.planQueue&&u.planQueue.length))lines.push('当前：免费档（无会员段）');
+  else if(u.planPermanent||(eff!=='free'&&!until))lines.push('当前：'+(_PLAN_LABELS[eff]||eff)+'（永久）'+(_planSrcText(u.planSource)?'，来源：'+_planSrcText(u.planSource):''));
+  else lines.push('当前：'+(_PLAN_LABELS[eff]||eff)+(until?'，至 '+fmtDT(until):'')+(_planSrcText(u.planSource)?'，来源：'+_planSrcText(u.planSource):''));
+  (u.planQueue||[]).forEach(function(q,i){lines.push('接下来第'+(i+1)+'段：'+_planSegText(q));});
+  return lines;
+}
 function adminPlanMenu(btn,uid,username,storedPlan,storedUntil){
-  closeAdminPlanMenu();
+  closeAdminPlanMenu();closeAdminRepairMenu();
   var ses=cloudSession(), owner=cloudIsOwnerSes(ses);
-  _planMenuTarget={uid:uid,username:username,owner:owner};
-  var tiers=owner?['free','entry','plus','pro','proplus']:['free','entry','plus'];
-  var cur=tiers.indexOf(storedPlan)>=0?storedPlan:'plus';
-  var permanent=(storedPlan!=='free'&&!storedUntil);
+  var snap=_planUserSnapshot(uid,username,storedPlan,storedUntil);
+  _planMenuTarget={uid:uid,username:username,owner:owner,mode:'grant',snap:snap,armed:null,saving:false,done:false};
   var menu=document.createElement('div');
   menu.id='adminPlanMenu';
-  menu.style.cssText='position:absolute;z-index:9999;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:14px;width:min(300px,92vw)';
-  menu.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:4px">设置会员 · '+esc(username)+'</div>'
-    +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:10px">'
-    +(owner?'站长可设全档。':'管理员最高可设 Plus，Pro／Pro+ 只有站长能设。')
-    +'保存后立即生效，到期从今天起算；选免费档即清除会员。默认 Pro 随管理员任期；这里直设（或兑换码）的会员单独计算，可以比管理员任期更久，任期到期后仍有效。</div>'
-    +'<label style="display:block;font-size:12px;margin-bottom:10px">会员档位<br><select id="apTier" onchange="adminPlanTierChange()" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)">'
-    +tiers.map(function(t){return '<option value="'+t+'"'+(t===cur?' selected':'')+'>'+_PLAN_LABELS[t]+'</option>';}).join('')
-    +'</select></label>'
-    +'<label style="display:block;font-size:12px;margin-bottom:12px">时长<br><select id="apDays" onchange="adminPlanTierChange()"  style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)">'
-    +'<option value="7">7 天</option><option value="30"'+(permanent?'':' selected')+'>30 天</option><option value="90">90 天</option><option value="365">365 天</option>'
-    +'<option value="permanent"'+(permanent?' selected':'')+'>永久</option></select></label>'
-    +'<div id="apStatus" aria-live="polite" style="display:none;font-size:12px;line-height:1.6;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--paper2,#f6f3fa)"></div>'
+  menu.style.cssText='position:absolute;z-index:9999;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:14px;width:min(360px,94vw);max-height:86vh;overflow:auto';
+  menu.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:8px">设置会员 · '+esc(username)+'</div>'
+    +'<div style="display:flex;gap:8px;margin-bottom:10px" role="tablist" aria-label="设会员模式">'
+    +'<button type="button" id="apModeGrant" class="btn sm" style="flex:1" onclick="adminPlanMode(\'grant\')">发放一段（叠加）</button>'
+    +(owner?'<button type="button" id="apModeOverwrite" class="btn sm gh" style="flex:1" onclick="adminPlanMode(\'overwrite\')">覆盖纠错（站长）</button>':'')
+    +'</div>'
+    +'<div id="apModeNote" style="font-size:11.5px;line-height:1.65;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--paper2,#f6f3fa)"></div>'
+    +'<div style="font-size:12px;font-weight:700;margin-bottom:4px">现有时间线</div>'
+    +'<div id="apTimeline" style="font-size:12px;line-height:1.7;color:var(--soft);margin-bottom:10px;overflow-wrap:anywhere"></div>'
+    +'<label style="display:block;font-size:12px;margin-bottom:10px">会员档位<br><select id="apTier" onchange="adminPlanTierChange()" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)"></select></label>'
+    +'<label style="display:block;font-size:12px;margin-bottom:10px">时长<br><select id="apDays" onchange="adminPlanTierChange()" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)">'
+    +'<option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option>'
+    +'<option value="permanent">永久</option></select></label>'
+    +'<label id="apReasonWrap" style="display:none;font-size:12px;margin-bottom:10px">覆盖原因（必填，记入审计）<br>'
+    +'<input id="apReason" type="text" placeholder="如：发错人 / 退款清零 / 降档纠错" oninput="adminPlanTierChange()" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink);box-sizing:border-box"></label>'
+    +'<div id="apPreview" style="font-size:12px;line-height:1.7;margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px dashed var(--line);overflow-wrap:anywhere"></div>'
+    +'<div id="apStatus" aria-live="polite" style="display:none;font-size:12px;line-height:1.65;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--paper2,#f6f3fa);white-space:pre-wrap;overflow-wrap:anywhere"></div>'
+    +(owner?'<div style="margin-bottom:10px"><button type="button" class="btn xs gh" onclick="adminRepairFoldedMenu(this,\''+esc(uid)+'\',\''+esc(username)+'\')">修复折算排队（站长）</button>'
+      +'<span style="font-size:11px;color:var(--soft);margin-left:6px">按审计还原早前被折算掉的段</span></div>':'')
     +'<div style="display:flex;gap:8px;justify-content:flex-end">'
     +'<button type="button" id="apCancel" class="btn sm gh" onclick="closeAdminPlanMenu()">取消</button>'
-    +'<button type="button" id="apSave" class="btn sm" onclick="adminPlanSave()">保存设置</button></div>';
+    +'<button type="button" id="apSave" class="btn sm" onclick="adminPlanSave()">发放这一段</button></div>';
   document.body.appendChild(menu);
   var r=btn.getBoundingClientRect();
-  menu.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-312))+'px';
+  menu.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-372))+'px';
   menu.style.top=(window.scrollY+r.bottom+4)+'px';
-  adminPlanTierChange();
-  setTimeout(function(){document.addEventListener('click',function _c(ev){if(!menu.contains(ev.target)){closeAdminPlanMenu();document.removeEventListener('click',_c);}});},0);
+  adminPlanMode('grant');
+  setTimeout(function(){document.addEventListener('click',function _c(ev){
+    if(!document.body.contains(menu)){document.removeEventListener('click',_c);return;}
+    if(!menu.contains(ev.target)&&!document.getElementById('adminRepairMenu')){
+      closeAdminPlanMenu();document.removeEventListener('click',_c);}});},0);
 }
 function closeAdminPlanMenu(){var m=document.getElementById('adminPlanMenu');if(m)m.remove();}
+function adminPlanMode(mode){
+  var t=_planMenuTarget;if(!t)return;
+  if(mode==='overwrite'&&!t.owner){toast('覆盖纠错只有站长能用','err');return;}
+  t.mode=mode;t.armed=null;t.done=false;
+  var g=document.getElementById('apModeGrant'),o=document.getElementById('apModeOverwrite');
+  if(g)g.className='btn sm'+(mode==='grant'?'':' gh');
+  if(o)o.className='btn sm'+(mode==='overwrite'?'':' gh');
+  var tiers=mode==='overwrite'?['free','entry','plus','pro','proplus']
+    :(t.owner?['entry','plus','pro','proplus']:['entry','plus']);
+  var tierEl=document.getElementById('apTier');
+  var prev=tierEl?tierEl.value:'';
+  if(tierEl)tierEl.innerHTML=tiers.map(function(x){
+    return '<option value="'+x+'"'+(x===prev?' selected':'')+'>'+_PLAN_LABELS[x]+'</option>';}).join('');
+  var note=document.getElementById('apModeNote');
+  if(note)note.innerHTML=mode==='grant'
+    ?'<b>叠加发放，不移除现有权益。</b>新段加入时间线：高档先走，低档冻结排队等轮，时长不流失、不折算。'
+      +(t.owner?'':'管理员只能叠加 Lite／Plus，Pro／Pro+ 只有站长能发。')
+    :'<b>覆盖纠错（站长专属）：</b>清掉现有全部会员段后按下面档位重设（选免费档即清零）。须填原因并二次确认，被清段快照记入审计。退款、发错人、降档走这里。';
+  var rw=document.getElementById('apReasonWrap');
+  if(rw)rw.style.display=mode==='overwrite'?'block':'none';
+  var save=document.getElementById('apSave');
+  if(save){save.disabled=false;save.textContent=mode==='grant'?'发放这一段':'覆盖重设';}
+  adminPlanStatus('');
+  adminPlanRenderPreview();
+}
+function adminPlanRenderPreview(){
+  var t=_planMenuTarget;if(!t)return;
+  var tl=document.getElementById('apTimeline');
+  var lines=_planTimelineLines(t.snap||{});
+  if(tl)tl.innerHTML=lines.map(function(l){return '<div>'+esc(l)+'</div>';}).join('');
+  var tierEl=document.getElementById('apTier'),daysEl=document.getElementById('apDays');
+  var pv=document.getElementById('apPreview');if(!pv||!tierEl||!daysEl)return;
+  var plan=tierEl.value,dv=daysEl.value;
+  var permanent=(plan!=='free'&&dv==='permanent');
+  var days=permanent||plan==='free'?0:Number(dv);
+  var segLabel=_PLAN_LABELS[plan]+(plan==='free'?'':(permanent?'（永久）':' '+days+'天'));
+  if(t.mode==='overwrite'){
+    var clear=lines.filter(function(l){return l.indexOf('免费档（无会员段）')<0;});
+    pv.innerHTML='<b>将清掉：</b>'+(clear.length?clear.map(function(l){return '<div>· '+esc(l)+'</div>';}).join(''):'<div>· 无现有会员段</div>')
+      +'<div style="margin-top:6px"><b>清掉后重设为：</b>'+esc(segLabel)+(plan==='free'?'（清零）':'，立即生效')+'</div>';
+    return;
+  }
+  var u=t.snap||{},eff=u.plan||u.storedPlan||'free';
+  var rank=_PLAN_RANK[plan]||0,effRank=_PLAN_RANK[eff]||0;
+  var where;
+  if(eff==='free'&&!(u.planQueue&&u.planQueue.length))where='立即生效。';
+  else if(rank>effRank)where='档位高于当前段，预计立即生效；现有段剩余时长冻结排在其后，不流失。';
+  else if(rank===effRank)where='与当前档相同，预计顺延在现有同档之后；排队段整体后移，时长不流失。';
+  else where='档位低于当前段，预计冻结排队在现有段之后，前段到期自动生效。';
+  var warn='';
+  if(permanent&&(effRank>0&&effRank<rank||(u.planQueue||[]).some(function(q){return (_PLAN_RANK[q.plan]||0)<rank;})))
+    warn='<div style="color:#b91c1c;margin-top:6px">注意：叠加永久高档会让现有有限低档永远排不到，后端可能拦截；确要如此请站长走「覆盖纠错」并写明原因。</div>';
+  pv.innerHTML='<b>将发放段：</b>'+esc(segLabel)+'，来源：'+(t.owner?'站长直设':'管理员直设')
+    +'<div style="margin-top:4px">'+esc(where)+'最终起止以保存后后端返回的时间线为准。</div>'+warn;
+}
 function adminPlanTierChange(){
   var t=document.getElementById('apTier'),d=document.getElementById('apDays');
   if(t&&d)d.disabled=(t.value==='free');
-  // v102.44：改选后解除待确认态，避免确认的是旧选择
+  // 改选后解除待确认态，避免确认的是旧选择
   if(_planMenuTarget&&_planMenuTarget.armed){_planMenuTarget.armed=null;
-    var b=document.getElementById('apSave');if(b)b.textContent='保存设置';
+    var b=document.getElementById('apSave');
+    if(b)b.textContent=_planMenuTarget.mode==='overwrite'?'覆盖重设':'发放这一段';
     adminPlanStatus('');}
+  adminPlanRenderPreview();
 }
 function adminPlanStatus(msg,isErr){
   var s=document.getElementById('apStatus');if(!s)return;
@@ -6351,15 +6465,21 @@ function adminPlanStatus(msg,isErr){
   s.style.color=isErr?'#b91c1c':'var(--ink)';
   s.style.background=isErr?'#fef2f2':'var(--paper2,#f6f3fa)';
 }
+function _planResultTimelineText(result){
+  if(!result)return '';
+  var parts=[];
+  if(result.plan)parts.push('当前：'+(_PLAN_LABELS[result.plan]||result.planLabel||result.plan)
+    +(result.planPermanent||!result.memberUntil?'（永久）':'，至 '+fmtDT(result.memberUntil)));
+  (result.planQueue||[]).forEach(function(q,i){parts.push('接下来第'+(i+1)+'段：'+_planSegText(q));});
+  return parts.join('\n');
+}
 async function adminPlanSave(){
-  // v102.44 紧急修复：不再用原生 confirm()——云浏览器/部分 WebView 会自动取消原生
-  // 对话框，confirm 返回 false 后旧代码静默 return（无提示、不关面板、不调后端）。
-  // 改面板内两步确认：第一次点只进入待确认态并明示将要保存的内容，
-  // 第二次点「确认保存」才真正调后端；所有失败都在面板状态行+toast 明示。
+  // 面板内两步确认（不用原生 confirm，云浏览器会吞）；失败在面板状态行+toast 明示。
   var t=_planMenuTarget;
   var btn=document.getElementById('apSave');
   try{
     if(!t){toast('设置面板已失效，请重新打开','err');return;}
+    if(t.done){closeAdminPlanMenu();return;}
     if(t.saving)return;
     var ses=cloudSession();
     if(!ses||!ses.sessionToken){
@@ -6368,51 +6488,143 @@ async function adminPlanSave(){
     }
     var tierEl=document.getElementById('apTier'),daysEl=document.getElementById('apDays');
     if(!tierEl||!daysEl){adminPlanStatus('设置面板不完整，请关闭后重新打开。',true);return;}
+    var mode=t.mode||'grant';
     var plan=tierEl.value, dv=daysEl.value;
     var permanent=(plan!=='free'&&dv==='permanent');
     var days=permanent||plan==='free'?0:Number(dv);
-    if(!t.owner&&['free','entry','plus'].indexOf(plan)<0){
-      adminPlanStatus('管理员最高只能设到 Plus。',true);
-      toast('管理员最高只能设到 Plus','err');return;
+    var reasonEl=document.getElementById('apReason');
+    var reason=reasonEl?String(reasonEl.value||'').trim():'';
+    if(mode==='overwrite'&&!t.owner){
+      adminPlanStatus('覆盖纠错只有站长能用。',true);toast('覆盖纠错只有站长能用','err');return;
+    }
+    if(mode==='overwrite'&&!reason){
+      adminPlanStatus('覆盖纠错必须填写原因（记入审计），填好再点。',true);
+      toast('覆盖纠错必须填写原因','err');
+      if(reasonEl)reasonEl.focus();
+      return;
+    }
+    if(!t.owner&&['entry','plus'].indexOf(plan)<0){
+      adminPlanStatus('管理员只能叠加发放 Lite／Plus。',true);
+      toast('管理员只能叠加发放 Lite／Plus','err');return;
     }
     var label=_PLAN_LABELS[plan]+(plan==='free'?'':(permanent?' · 永久':' · '+days+' 天'));
-    var snap=plan+'|'+days+'|'+(permanent?'1':'0');
+    var snap=mode+'|'+plan+'|'+days+'|'+(permanent?'1':'0')+'|'+reason;
     if(t.armed!==snap){
       t.armed=snap;
-      if(btn)btn.textContent='确认保存';
-      adminPlanStatus('确认把 '+t.username+' 的会员设为「'+label+'」？立即生效，到期从今天起算'
-        +(plan==='free'?'，原会员到期一并清除':'')+'。再点一次「确认保存」完成设置，改选档位/时长可重新确认。');
+      if(btn)btn.textContent=mode==='overwrite'?'确认覆盖':'确认发放';
+      adminPlanStatus(mode==='overwrite'
+        ?('确认覆盖纠错 '+t.username+'？将清掉现有全部会员段（见上方「将清掉」），重设为「'+label+'」，原因：'+reason+'。再点一次「确认覆盖」执行。')
+        :('确认给 '+t.username+' 叠加发放「'+label+'」？不移除现有权益，高档先走、低档冻结排队。再点一次「确认发放」完成。'));
       return;
     }
     t.saving=true;
     if(btn){btn.disabled=true;btn.textContent='保存中…';}
     var cancelBtn=document.getElementById('apCancel');if(cancelBtn)cancelBtn.disabled=true;
-    tierEl.disabled=true;daysEl.disabled=true;
+    tierEl.disabled=true;daysEl.disabled=true;if(reasonEl)reasonEl.disabled=true;
     adminPlanStatus('正在保存，请稍候…');
     var result=await Promise.race([
-      callSieleAuth({action:'adminSetUserPlan',sessionToken:ses.sessionToken,uid:t.uid,plan:plan,days:days,permanent:permanent}),
+      callSieleAuth({action:'adminSetUserPlan',sessionToken:ses.sessionToken,uid:t.uid,
+        plan:plan,days:days,permanent:permanent,mode:mode,reason:reason}),
       new Promise(function(_,rej){setTimeout(function(){rej(new Error('保存超时，请刷新用户列表确认是否已生效，不要重复保存'));},25000);})
     ]);
     if(!result||!result.ok){
-      var msg={'PLAN_ADMIN_LIMIT':'管理员最高只能设到 Plus','PLAN_TARGET_PROTECTED':'该用户当前高于 Plus，只有站长能改','FORBIDDEN':'没有权限设置该用户会员','USER_NOT_FOUND':'用户不存在','INVALID_PLAN':'档位不正确','INVALID_DURATION':'时长不正确'}[(result&&result.code)]||('设置失败：'+((result&&result.code)||'未知'));
+      var msg=(result&&result.message)||{'PLAN_ADMIN_LIMIT':'管理员只能叠加发放 Lite／Plus','PLAN_TARGET_PROTECTED':'该用户受保护，只有站长能改','FORBIDDEN':'没有权限设置该用户会员','USER_NOT_FOUND':'用户不存在','INVALID_PLAN':'档位不正确','INVALID_DURATION':'时长不正确','REASON_REQUIRED':'覆盖纠错必须填写原因','OVERWRITE_OWNER_ONLY':'覆盖纠错只有站长能用','PLAN_PERMANENT_BLOCKS_QUEUE':'叠加永久高档会让现有低档永远排不到，请站长走覆盖纠错'}[(result&&result.code)]||('设置失败：'+((result&&result.code)||'未知'));
       t.saving=false;t.armed=null;
-      if(btn){btn.disabled=false;btn.textContent='保存设置';}
+      if(btn){btn.disabled=false;btn.textContent=mode==='overwrite'?'覆盖重设':'发放这一段';}
       if(cancelBtn)cancelBtn.disabled=false;
-      tierEl.disabled=false;adminPlanTierChange();
+      tierEl.disabled=false;if(reasonEl)reasonEl.disabled=false;adminPlanTierChange();
       adminPlanStatus(msg+'。未保存，可修正后重试。',true);
       toast(msg,'err');return;
     }
-    closeAdminPlanMenu();
-    toast('已把 '+t.username+' 设为 '+label,'ok');
+    t.saving=false;t.armed=null;t.done=true;
+    var tl=_planResultTimelineText(result);
+    var okMsg=result.message||((mode==='overwrite'?'已覆盖重设 ':'已给 ')+t.username+(mode==='overwrite'?' 为 ':' 叠加发放 ')+label);
+    adminPlanStatus(okMsg+(tl?'\n'+tl:''));
+    if(btn){btn.disabled=false;btn.textContent='关闭';}
+    if(cancelBtn)cancelBtn.disabled=false;
+    toast(okMsg,'ok');
     try{renderAdminUsers();}catch(e2){}
   }catch(e){
     if(t){t.saving=false;t.armed=null;}
-    if(btn){btn.disabled=false;btn.textContent='保存设置';}
+    if(btn){btn.disabled=false;btn.textContent=(t&&t.mode==='overwrite')?'覆盖重设':'发放这一段';}
     var cb=document.getElementById('apCancel');if(cb)cb.disabled=false;
     var te=document.getElementById('apTier');if(te)te.disabled=false;
+    var re2=document.getElementById('apReason');if(re2)re2.disabled=false;
     adminPlanTierChange();
     adminPlanStatus('设置失败：'+(e.message||e)+'。未确认保存成功，请刷新用户列表核对后再重试。',true);
     toast('设置失败：'+(e.message||e),'err');
+  }
+}
+// 修复折算排队（站长专属）：早前低档在用兑高档被折算删除的段，按审计还原排队。
+var _repairTarget=null;
+function adminRepairFoldedMenu(btn,uid,username){
+  closeAdminRepairMenu();
+  var ses=cloudSession();
+  if(!cloudIsOwnerSes(ses)){toast('修复折算排队只有站长能用','err');return;}
+  _repairTarget={uid:uid,username:username,armed:false,saving:false,done:false};
+  var menu=document.createElement('div');
+  menu.id='adminRepairMenu';
+  menu.style.cssText='position:absolute;z-index:10000;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:14px;width:min(340px,94vw)';
+  menu.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:6px">修复折算排队 · '+esc(username)+'</div>'
+    +'<div style="font-size:12px;line-height:1.7;color:var(--soft);margin-bottom:10px">按审计把早前被折算删除的低档段还原：高档段还原为兑换天数，低档剩余段冻结排在其后自动生效。没有折算记录时后端会拒绝或无变化，不会乱剥现有权益。</div>'
+    +'<div id="arStatus" aria-live="polite" style="display:none;font-size:12px;line-height:1.65;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--paper2,#f6f3fa);white-space:pre-wrap;overflow-wrap:anywhere"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end">'
+    +'<button type="button" class="btn sm gh" onclick="closeAdminRepairMenu()">取消</button>'
+    +'<button type="button" id="arSave" class="btn sm" onclick="adminRepairFoldedSave()">修复这一户</button></div>';
+  document.body.appendChild(menu);
+  var r=btn.getBoundingClientRect();
+  menu.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-352))+'px';
+  menu.style.top=(window.scrollY+r.bottom+4)+'px';
+}
+function closeAdminRepairMenu(){var m=document.getElementById('adminRepairMenu');if(m)m.remove();}
+function adminRepairStatus(msg,isErr){
+  var s=document.getElementById('arStatus');if(!s)return;
+  if(!msg){s.style.display='none';s.textContent='';return;}
+  s.style.display='block';s.textContent=msg;
+  s.style.color=isErr?'#b91c1c':'var(--ink)';
+  s.style.background=isErr?'#fef2f2':'var(--paper2,#f6f3fa)';
+}
+async function adminRepairFoldedSave(){
+  var t=_repairTarget,btn=document.getElementById('arSave');
+  try{
+    if(!t){toast('修复面板已失效，请重新打开','err');return;}
+    if(t.done){closeAdminRepairMenu();return;}
+    if(t.saving)return;
+    var ses=cloudSession();
+    if(!ses||!ses.sessionToken){adminRepairStatus('登录已过期，请重新登录。',true);return;}
+    if(!cloudIsOwnerSes(ses)){adminRepairStatus('修复折算排队只有站长能用。',true);return;}
+    if(!t.armed){
+      t.armed=true;
+      if(btn)btn.textContent='确认修复';
+      adminRepairStatus('确认按审计修复 '+t.username+' 的折算排队？再点一次「确认修复」执行。');
+      return;
+    }
+    t.saving=true;
+    if(btn){btn.disabled=true;btn.textContent='修复中…';}
+    adminRepairStatus('正在修复，请稍候…');
+    var result=await Promise.race([
+      callSieleAuth({action:'adminRepairFoldedPlan',sessionToken:ses.sessionToken,uid:t.uid}),
+      new Promise(function(_,rej){setTimeout(function(){rej(new Error('修复超时，请刷新用户列表核对，不要重复修复'));},25000);})
+    ]);
+    if(!result||!result.ok){
+      var msg=(result&&result.message)||{'FORBIDDEN':'修复折算排队只有站长能用','USER_NOT_FOUND':'用户不存在','NO_FOLDED_PLAN':'该用户没有可修复的折算记录'}[(result&&result.code)]||('修复失败：'+((result&&result.code)||'未知'));
+      t.saving=false;t.armed=false;
+      if(btn){btn.disabled=false;btn.textContent='修复这一户';}
+      adminRepairStatus(msg+'。未修复，可核对后重试。',true);
+      toast(msg,'err');return;
+    }
+    t.saving=false;t.armed=false;t.done=true;
+    var tl=_planResultTimelineText(result);
+    var okMsg=result.message||('已修复 '+t.username+' 的折算排队');
+    adminRepairStatus(okMsg+(tl?'\n'+tl:''));
+    if(btn){btn.disabled=false;btn.textContent='关闭';}
+    toast(okMsg,'ok');
+    try{renderAdminUsers();}catch(e2){}
+  }catch(e){
+    if(t){t.saving=false;t.armed=false;}
+    if(btn){btn.disabled=false;btn.textContent='修复这一户';}
+    adminRepairStatus('修复失败：'+(e.message||e)+'。未确认修复成功，请刷新用户列表核对。',true);
+    toast('修复失败：'+(e.message||e),'err');
   }
 }
 // v36 用户功能授权（背题/DELE专项/外刊精炼）：管理员在用户管理中按用户开通
