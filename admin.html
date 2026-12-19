@@ -3416,7 +3416,7 @@ window.addEventListener('message',function(ev){
             revision: Number((ev.data.params && ev.data.params.revision) || 0),
             payload: (ev.data.params && ev.data.params.payload) || {}});
         } else if(lAct==='getUserFlags'){
-          // v36 用户功能授权：学苑登录用户自查 背题/DELE专项/外刊精炼 授权
+// v36 用户功能授权：学苑登录用户自查 背题/DELE专项/外刊精炼 授权
           lResult = await callSieleAuth({action:'getUserFlags', sessionToken: lToken});
         } else if(lAct==='getMyAccount'){
           // v102.40 个人语音计量：本人档位/额度/已用/近30天明细（函数侧 session 守卫，只回本人）
@@ -3499,7 +3499,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode',
-               'adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters'].indexOf(lAct)>=0){
+               'adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
           // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
@@ -5913,6 +5913,11 @@ async function renderAdminUsers(){
       +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--tr)">'+activeCount+'</div><div style="font-size:11px;color:var(--soft)">近7天活跃</div></div>'
       +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--ink)">'+normalCount+'</div><div style="font-size:11px;color:var(--soft)">正常账号</div></div>'
       +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:#8b5cf6">'+adminCount+'</div><div style="font-size:11px;color:var(--soft)">管理员</div></div>'
+      +'</div>'
+      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">'
+      +(cloudIsOwnerSes(ses)
+        ? '站长可直接设置任意用户的会员档位（免费档／入门 Lite／Plus／Pro／Pro+）与时长，不必发兑换码；管理员的 Pro 与管理员任期同步，兑换码可再延长。'
+        : '管理员可直接设置学习者的会员，最高到 Plus；Pro／Pro+ 只有站长能设置。管理员本人的 Pro 与管理员任期同步，兑换码可再延长。')
       +'</div>';
     // 用户表格
     var rows=users.map(function(u){
@@ -5936,6 +5941,16 @@ async function renderAdminUsers(){
         }
         if(viewerIsOwner) actions+=' <button class="btn xs t" onclick="adminPromoteMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\')">设为管理员 ▾</button>';
       }
+      var _planLabels={free:'免费档',entry:'入门 Lite',plus:'Plus',pro:'Pro',proplus:'Pro+'};
+      var _planRank={free:0,entry:1,plus:2,pro:3,proplus:4};
+      var _storedPlan=u.storedPlan||u.plan||'free';
+      var _effPlan=u.plan||_storedPlan;
+      var _planSub=u.planPermanent?'永久':(u.memberUntil?('到期 '+fmtDT(u.memberUntil)):(_effPlan==='free'?'注册默认':'永久'));
+      if(isAdmin&&_planRank[_storedPlan]<3)_planSub=(u.roleExpiresAt?'与管理员任期同步 · ':'管理员地板 · ')+_planSub;
+      var planBadge='<span style="font-weight:700;color:'+(_effPlan==='free'?'var(--soft)':'var(--tr)')+'">'+esc(u.planLabel||_planLabels[_effPlan]||_effPlan)+'</span>'
+        +'<div style="font-size:10px;color:var(--soft)">'+esc(_planSub)+'</div>';
+      var _canSetPlan=viewerIsOwner||(!isAdmin&&_planRank[_storedPlan]<=2&&_planRank[_effPlan]<=2);
+      if(_canSetPlan)actions+=' <button class="btn xs t" onclick="adminPlanMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+esc(_storedPlan)+'\','+(Number(u.storedMemberUntil||0)||0)+')">设会员 ▾</button>';
       var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
       if(!isAdmin){
         userFlagsCell=USER_FLAG_DEFS.map(function(f){
@@ -5948,9 +5963,9 @@ async function renderAdminUsers(){
       return '<tr>'
         +'<td data-l="用户名" style="font-weight:600">'+esc(u.username)+'</td>'
         +'<td data-l="角色">'+roleBadge+'</td>'
+        +'<td data-l="会员">'+planBadge+'</td>'
         +'<td data-l="状态">'+statusBadge+'</td>'
         +'<td data-l="功能授权" style="white-space:nowrap">'+userFlagsCell+'</td>'
-        +'<td data-l="密码" style="font-size:11px;color:var(--soft)">🔒 已加密</td>'
         +'<td data-l="邀请码" style="font-size:11px;color:var(--soft)">'+esc(u.inviteCode||'—')+'</td>'
         +'<td data-l="注册时间" style="font-size:11px;color:var(--soft)">'+fmtDT(u.createdAt)+'</td>'
         +'<td data-l="最近登录" style="font-size:11px;color:var(--soft)">'+fmtDT(u.lastLoginAt)+'</td>'
@@ -5961,11 +5976,11 @@ async function renderAdminUsers(){
       +'<div class="card" style="overflow-x:auto;padding:0">'
       +'<table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
       +'<thead><tr style="border-bottom:2px solid var(--line)">'
-      +'<th style="text-align:left;padding:10px 12px">用户名</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:92px">用户名</th>'
       +'<th style="text-align:left;padding:10px 12px">角色</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:108px">会员</th>'
       +'<th style="text-align:left;padding:10px 12px">状态</th>'
       +'<th style="text-align:left;padding:10px 12px">功能授权</th>'
-      +'<th style="text-align:left;padding:10px 12px">密码</th>'
       +'<th style="text-align:left;padding:10px 12px">邀请码</th>'
       +'<th style="text-align:left;padding:10px 12px">注册时间</th>'
       +'<th style="text-align:left;padding:10px 12px">最近登录</th>'
@@ -6060,6 +6075,65 @@ function adminPromotePick(hours){
   var label=hours===0?'长期管理员':(hours===168?'临时管理员（7 天）':'临时管理员（24 小时）');
   if(!confirm('确定把 '+t.username+' 设为'+label+'？\n\n对方重新登录后新身份生效。'))return;
   adminSetUserRole(t.uid,t.username,'admin',hours);
+}
+// 直设会员（2026-12-19 她定）：普通管理员最高设 Plus，站长可设全档；云函数侧同口径执法。
+var _planMenuTarget=null;
+var _PLAN_LABELS={free:'免费档',entry:'入门 Lite',plus:'Plus',pro:'Pro',proplus:'Pro+'};
+function adminPlanMenu(btn,uid,username,storedPlan,storedUntil){
+  closeAdminPlanMenu();
+  var ses=cloudSession(), owner=cloudIsOwnerSes(ses);
+  _planMenuTarget={uid:uid,username:username,owner:owner};
+  var tiers=owner?['free','entry','plus','pro','proplus']:['free','entry','plus'];
+  var cur=tiers.indexOf(storedPlan)>=0?storedPlan:'plus';
+  var permanent=(storedPlan!=='free'&&!storedUntil);
+  var menu=document.createElement('div');
+  menu.id='adminPlanMenu';
+  menu.style.cssText='position:absolute;z-index:9999;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:14px;width:min(300px,92vw)';
+  menu.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:4px">设置会员 · '+esc(username)+'</div>'
+    +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:10px">'
+    +(owner?'站长可设全档。':'管理员最高可设 Plus，Pro／Pro+ 只有站长能设。')
+    +'保存后立即生效，到期从今天起算；选免费档即清除会员。管理员的 Pro 与任期同步，兑换码可再延长。</div>'
+    +'<label style="display:block;font-size:12px;margin-bottom:10px">会员档位<br><select id="apTier" onchange="adminPlanTierChange()" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)">'
+    +tiers.map(function(t){return '<option value="'+t+'"'+(t===cur?' selected':'')+'>'+_PLAN_LABELS[t]+'</option>';}).join('')
+    +'</select></label>'
+    +'<label style="display:block;font-size:12px;margin-bottom:12px">时长<br><select id="apDays" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)">'
+    +'<option value="7">7 天</option><option value="30"'+(permanent?'':' selected')+'>30 天</option><option value="90">90 天</option><option value="365">365 天</option>'
+    +'<option value="permanent"'+(permanent?' selected':'')+'>永久</option></select></label>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end">'
+    +'<button class="btn sm gh" onclick="closeAdminPlanMenu()">取消</button>'
+    +'<button class="btn sm" onclick="adminPlanSave()">保存设置</button></div>';
+  document.body.appendChild(menu);
+  var r=btn.getBoundingClientRect();
+  menu.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-312))+'px';
+  menu.style.top=(window.scrollY+r.bottom+4)+'px';
+  adminPlanTierChange();
+  setTimeout(function(){document.addEventListener('click',function _c(ev){if(!menu.contains(ev.target)){closeAdminPlanMenu();document.removeEventListener('click',_c);}});},0);
+}
+function closeAdminPlanMenu(){var m=document.getElementById('adminPlanMenu');if(m)m.remove();}
+function adminPlanTierChange(){
+  var t=document.getElementById('apTier'),d=document.getElementById('apDays');
+  if(t&&d)d.disabled=(t.value==='free');
+}
+async function adminPlanSave(){
+  var t=_planMenuTarget; if(!t)return;
+  var ses=cloudSession();
+  var plan=document.getElementById('apTier').value;
+  var dv=document.getElementById('apDays').value;
+  var permanent=(plan!=='free'&&dv==='permanent');
+  var days=permanent||plan==='free'?0:Number(dv);
+  if(!t.owner&&['free','entry','plus'].indexOf(plan)<0){toast('管理员最高只能设到 Plus','err');return;}
+  var label=_PLAN_LABELS[plan]+(plan==='free'?'':(permanent?' · 永久':' · '+days+' 天'));
+  if(!confirm('确定把 '+t.username+' 的会员设为「'+label+'」吗？\n\n立即生效，到期从今天起算'+(plan==='free'?'，原会员到期一并清除':'')+'。'))return;
+  try{
+    var result=await callSieleAuth({action:'adminSetUserPlan',sessionToken:ses.sessionToken,uid:t.uid,plan:plan,days:days,permanent:permanent});
+    if(!result||!result.ok){
+      var msg={'PLAN_ADMIN_LIMIT':'管理员最高只能设到 Plus','PLAN_TARGET_PROTECTED':'该用户当前高于 Plus，只有站长能改','FORBIDDEN':'没有权限设置该用户会员','USER_NOT_FOUND':'用户不存在','INVALID_PLAN':'档位不正确','INVALID_DURATION':'时长不正确'}[(result&&result.code)]||('设置失败：'+((result&&result.code)||'未知'));
+      toast(msg,'err');return;
+    }
+    closeAdminPlanMenu();
+    toast('已把 '+t.username+' 设为 '+label,'ok');
+    renderAdminUsers();
+  }catch(e){toast('设置失败：'+(e.message||e),'err');}
 }
 // v36 用户功能授权（背题/DELE专项/外刊精炼）：管理员在用户管理中按用户开通
 // 【v98.73·占位待对齐】AI 答疑总开关：字段名 aiEnabled 为前端占位名，等函数侧定版回单对齐
