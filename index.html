@@ -2616,6 +2616,15 @@ body:has(#main>.home-grid){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 
 .lb-top-btn .lb-rank{background:linear-gradient(135deg,#F6D98B,#E9B94E);color:#7A4A02;border:1px solid rgba(180,120,20,.35);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;line-height:1.5;box-shadow:0 2px 6px rgba(201,145,30,.30)}
 .lb-top-btn .lb-ranknum{display:none}
 .lb-top-btn.off .lb-rank{display:none}
+/* 名次牌只变化提示（2026-12-19 定版）：平时无常驻牌 */
+.lb-top-btn .lb-rank,.lb-top-btn .lb-ranknum{display:none!important}
+.lb-rank-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(-8px);top:64px;z-index:99998;background:linear-gradient(135deg,#fff7d6,#f6d98b);color:#7a5200;border:1px solid #e5c15c;padding:10px 18px;border-radius:999px;font:600 14px system-ui;box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none}
+.lb-rank-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* 落地页脚：竖屏瘦身一行、横屏大页脚保留（网页版，2026-12-19 定版） */
+.sf2-land-mini{display:none;text-align:center;padding:18px 16px 26px;color:#a08a7a;font-size:12.5px;line-height:1.9}
+.sf2-land-mini a{color:#a96a80;cursor:pointer}
+@media (orientation:portrait){#wbLanding .sf2-land-big{display:none!important}#wbLanding .sf2-land-mini{display:block}}
+@media (orientation:landscape){#wbLanding .sf2-land-mini{display:none!important}}
 @media (max-width:900px){
   /* 竖屏压缩（与预览定版一致）：钮图标化 38px 圆钮、名次角标缩为数字 */
   .topnav .brand{margin-right:4px}
@@ -3441,7 +3450,7 @@ body.sm-stdhome-page[data-page="siele"] #main{background:transparent!important;b
 .sm-mod.on .sm-code i{opacity:1}
 .sm-mod h2{font-size:19px;margin:8px 0 3px;font-weight:600}
 .sm-mod.on h2{font-weight:800}
-.sm-meta{font-size:12.5px;color:#96857A;font-weight:700;white-space:nowrap}
+.sm-meta{font-size:12.5px;color:#96857A;font-weight:700;white-space:normal;line-height:1.5;word-break:break-word}
 .sm-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .sm-way{text-align:left;border:0;border-radius:22px;background:rgba(255,255,255,.55);padding:15px 17px;cursor:pointer;color:#2B2118;font-family:inherit;box-shadow:none}
 .sm-way b{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
@@ -5882,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.80-20261219232000';
+window.swVer = 'v102.81-20261219232500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7446,7 +7455,8 @@ window._sf2Foot=function(mode){
     +'</div>'
     +'<div class="sf2-bottom"><span>'+(landing?'© 2026 Ánimo 西班牙语学苑':'Ánimo 西班牙语学苑 '+(window.swVer||''))+'</span><span>'+(landing?(window.swVer||''):'¡Mucha suerte en tu examen!')+'</span></div>'
     +'</div>';
-  if(landing) return '<div class="foot sf2 sf2d">'+h+'</div>';
+  if(landing) return '<div class="foot sf2 sf2d sf2-land-big">'+h+'</div>'
+    +'<div class="sf2-land-mini">Ánimo 西班牙语学苑 '+(window.swVer||'')+' · <a onclick="_wbLandingToLogin&&_wbLandingToLogin()">关于我们</a> · ¡Mucha suerte en tu examen!</div>';
   return '<footer style="text-align:center;padding:18px 16px 26px;color:#a08a7a;font-size:12.5px;line-height:1.9">Ánimo 西班牙语学苑 '+(window.swVer||'')+' · <a style="color:#a96a80;cursor:pointer" onclick="go(\'me\');setTimeout(function(){var r=document.querySelector(\'[data-act=about]\');if(r)r.click();},350)">关于我们</a> · ¡Mucha suerte en tu examen!</footer>';
 };
 const NAV = [
@@ -9617,7 +9627,8 @@ function renderFlash(){
 
 function renderFlashPronunciation(v){
   var key=encodeURIComponent(v.es), score=(ST.flashPronunciation&&ST.flashPronunciation[v.es])||null;
-  return '<section class="dictation-review" style="margin-top:4px" aria-live="polite"><h3>跟读评分</h3><div class="sub">朗读当前单词；按识别文本的单词匹配评分。识别引擎可只为单词卡单独选，不改全局默认。</div>'+
+  var _eng=(window._wbAsrEngineName?window._wbAsrEngineName():'谷歌');
+  return '<section class="dictation-review" style="margin-top:4px" aria-live="polite"><h3>跟读评分</h3><div class="sub">朗读当前单词或例句，评分按逐词匹配。当前生效引擎：'+esc(_eng)+'（可只为单词卡单独选，不改全局默认）。</div>'+
     (window._wbAsrPickerHtml?window._wbAsrPickerHtml('flash'):'')+
     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm ol" onclick="speak(decodeURIComponent(\''+key+'\'),this)">听标准发音</button><button class="btn sm t" id="flashRecBtn" onclick="toggleFlashRecord()">开始跟读</button>'+
     (v.ex?'<button class="btn sm ol" onclick="startFlashExampleRecord()">跟读例句</button>':'')+'</div>'+
@@ -9625,7 +9636,24 @@ function renderFlashPronunciation(v){
 }
 function renderFlashPronResult(result){
   var cls=result.score>=80?'h':result.score>=50?'m':'l';
-  return '<div style="display:flex;align-items:center;gap:11px"><span class="sc '+cls+'">'+result.score+'%</span><div style="font-size:12px;line-height:1.55"><b>'+(result.score>=80?'¡Excelente! 发音识别很准确。':result.score>=50?'¡Bien! 再慢一点、咬字更清楚。':'¡Ánimo! 先听一遍标准发音再试。')+'</b><br><span style="color:var(--soft)">识别：'+esc(result.recognized||'')+' · 单词匹配 '+result.wordAccuracy+'%'+((typeof result.bestScore==='number'&&result.bestScore>result.score)?' · 历史最佳 '+result.bestScore+'%':'')+'</span></div></div>';
+  var head='<div style="display:flex;align-items:center;gap:11px"><span class="sc '+cls+'">'+result.score+'%</span><div style="font-size:12px;line-height:1.55"><b>'+(result.score>=80?'¡Excelente! 发音识别很准确。':result.score>=50?'¡Bien! 再慢一点、咬字更清楚。':'¡Ánimo! 先听一遍标准发音再试。')+'</b><br><span style="color:var(--soft)">识别：'+esc(result.recognized||'')+' · 单词匹配 '+result.wordAccuracy+'%'+((typeof result.bestScore==='number'&&result.bestScore>result.score)?' · 历史最佳 '+result.bestScore+'%':'')+'</span></div></div>';
+  /* 逐词详情：与 scoreFlashPronunciation 同一 clean 口径（小写、去重音、去标点）；
+     识别词按多重集消耗，重复目标词不会被同一个识别词重复命中；
+     旧记录无 target 时回退只显上方汇总行。 */
+  if(!result.target)return head;
+  var clean=function(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!.,;:]/g,'').trim();};
+  var tw=String(result.target).split(/\s+/).filter(Boolean);
+  var pool=clean(result.recognized).split(/\s+/).filter(Boolean);
+  if(!tw.length)return head;
+  var chips='';
+  tw.forEach(function(w){
+    var cw=clean(w),at=pool.indexOf(cw),hit=at>=0;
+    if(hit)pool.splice(at,1);
+    var label=w.replace(/[¿?¡!.,;:]/g,'');
+    chips+='<span style="display:inline-block;margin:2px 4px;padding:2px 6px;border-radius:4px;font-size:11px;'+(hit?'background:#10b98115;border:1px solid #10b98140':'background:#ef444415;border:1px solid #ef444440;color:#dc2626')+'">'+(hit?'✓':'✗')+' <b>'+esc(label)+'</b></span>';
+  });
+  var extra=pool.length?'<div style="font-size:11px;color:var(--soft);margin-top:2px">多读：'+esc(pool.join(' '))+'</div>':'';
+  return head+'<div style="margin-top:8px;padding:8px;background:#fafafa;border-radius:6px;font-size:11px;line-height:2"><b>逐词分析：</b><br>'+chips+extra+'</div>';
 }
 let _flashRecognition=null,_flashRecording=false,_flashRecordTarget='';
 var _flashRecSession=0,_flashRecStopping=false,_flashRecGot=false,_flashRecError=false;
@@ -9777,7 +9805,7 @@ function scoreFlashPronunciation(target,recognized){
   var _bestNow=Math.max(_bestPrev,score);
   ST.flashPronunciation[word]={score:score,wordAccuracy:accuracy,recognized:recognized,target:target,date:todayStr(),bestScore:_bestNow};
   save();updateStreak();
-  var out=document.getElementById('flashPronResult');if(out)out.innerHTML=renderFlashPronResult({score:score,wordAccuracy:accuracy,recognized:recognized,bestScore:_bestNow});
+  var out=document.getElementById('flashPronResult');if(out)out.innerHTML=renderFlashPronResult({score:score,wordAccuracy:accuracy,recognized:recognized,target:target,bestScore:_bestNow});
 }
 function setFlashSubView(view){
   _flashSubView=(view==='reinforce'||view==='praerr')?view:'study'; /* v95.34: 新增 praerr 练习错题视图 */
@@ -16254,18 +16282,23 @@ window._wbCloudAsrRun = async function(blob, opts){
     var _pick = opts.engine || window._wbAsrPick(opts.scope);
     var _act = _pick === 'volcStream' ? 'asrVolcStream' : (_pick === 'volcFile' ? 'asrVolcFile' : 'asrSentence');
     var r = await window._deleCloudCall(_act, { audioBase64: b64, voiceFormat: 'wav', durationSec: seg.length / 16000, totalDurationSec: f32.length / 16000, segmentCount: total });
-    if((!r || !r.ok) && _act !== 'asrSentence' && window._wbAsrEngines().tencent){
+    if((!r || !r.ok) && _act !== 'asrSentence' && (r&&r.code)!=='ASR_COST_CAP' && window._wbAsrEngines().tencent){ /* 金额封顶不回退腾讯（回退仍花钱），直达下方切谷歌提示 */
       /* 火山回退腾讯明示（她定版）：区分全站上限/个人额度/接口失败，站内 toast 只提示一次 */
       var _fc=(r&&r.code)||'';
-      var _fm=_fc==='ASR_VOLC_CAP'||_fc==='ASR_GLOBAL_CAP'?'火山全站用量已达上限，已自动切换腾讯云识别':(_fc==='VOICE_QUOTA_EXCEEDED'||_fc==='ASR_DAILY_LIMIT'||_fc==='ASR_FREE_LIMIT'?'你的语音额度已达上限，已自动切换腾讯云识别':(_fc==='ASR_ENGINE_OFF'||_fc==='ASR_DISABLED_BY_ADMIN'?'火山识别已被管理员关闭，已自动切换腾讯云识别':'火山识别暂时失败，已自动切换腾讯云识别'));
+      var _fm=_fc==='ASR_ENGINE_CAP'?'该火山引擎全站用量已达上限，已自动切换腾讯云识别':(_fc==='ASR_VOLC_CAP'||_fc==='ASR_GLOBAL_CAP'?'火山全站用量已达上限，已自动切换腾讯云识别':(_fc==='VOICE_QUOTA_EXCEEDED'||_fc==='ASR_DAILY_LIMIT'||_fc==='ASR_FREE_LIMIT'?'你的语音额度已达上限，已自动切换腾讯云识别':(_fc==='ASR_ENGINE_OFF'||_fc==='ASR_DISABLED_BY_ADMIN'?'火山识别已被管理员关闭，已自动切换腾讯云识别':'火山识别暂时失败，已自动切换腾讯云识别')));
       if(!window.__wbAsrFallbackNoted){window.__wbAsrFallbackNoted=true;try{if(window.toast)toast(_fm,'warn');}catch(_e){}}
       r = await window._deleCloudCall('asrSentence', { audioBase64: b64, voiceFormat: 'wav', durationSec: seg.length / 16000, totalDurationSec: f32.length / 16000, segmentCount: total });
     }
 
+    if((!r || !r.ok) && _act === 'asrSentence' && (r&&r.code)==='ASR_ENGINE_CAP' && window._wbAsrEngines().volcStream){
+      /* 腾讯单引擎上限：回退火山流式并明示（全站金额封顶 ASR_COST_CAP 不在此回退） */
+      if(!window.__wbAsrFallbackNoted){window.__wbAsrFallbackNoted=true;try{if(window.toast)toast('腾讯全站次数已达上限，已自动切换火山流式识别','warn');}catch(_e){}}
+      r = await window._deleCloudCall('asrVolcStream', { audioBase64: b64, voiceFormat: 'wav', durationSec: seg.length / 16000, totalDurationSec: f32.length / 16000, segmentCount: total });
+    }
     if(r && r.ok){ texts.push(String((r.data && r.data.text) || r.text || '').trim()); var _bs=Number((r.data&&r.data.billedSec)||r.billedSec||0); if(_bs) window._wbAsrLastBilledSec=(window._wbAsrLastBilledSec||0)+_bs; }
     else{
       var code = (r && r.code) || 'ASR_ERROR';
-      var msg = { ASR_DAILY_LIMIT: '今日跟读识别次数已用完，明天再来', ASR_FREE_TOO_LONG: '免费档单次录音限60秒以内，请缩短后重试', ASR_FREE_LIMIT: '免费档腾讯识别每月10次已用完', VOICE_QUOTA_EXCEEDED: '本月语音测评额度已用完，可切免费识别或加量', ASR_DISABLED_BY_ADMIN: '口语识别已被管理员关闭，去问问管理员', ASR_NOT_ENABLED: '云识别未开通，请联系管理员', ASR_NOT_CONFIGURED: '服务端密钥未配置', ASR_VOLC_CAP: '火山用量已达上限', ASR_ENGINE_OFF: '该识别引擎已被管理员关闭', ASR_GLOBAL_CAP: '全站识别用量已达上限', ASR_AUDIO_TOO_LARGE: '音频过大', NET_CLIENT_ERROR: '无法连接云端——若开启了加速器/代理，请关闭后重试（代理会干扰国内云服务连接）' }[code] || ('云识别失败（' + code + '）');
+      var msg = { ASR_DAILY_LIMIT: '今日跟读识别次数已用完，明天再来', ASR_FREE_TOO_LONG: '免费档单次录音限60秒以内，请缩短后重试', ASR_FREE_LIMIT: '免费档腾讯识别每月10次已用完', VOICE_QUOTA_EXCEEDED: '本月语音测评额度已用完，可切免费识别或加量', ASR_DISABLED_BY_ADMIN: '口语识别已被管理员关闭，去问问管理员', ASR_NOT_ENABLED: '云识别未开通，请联系管理员', ASR_NOT_CONFIGURED: '服务端密钥未配置', ASR_VOLC_CAP: '火山用量已达上限', ASR_ENGINE_OFF: '该识别引擎已被管理员关闭', ASR_GLOBAL_CAP: '全站识别用量已达上限', ASR_COST_CAP: '全站云识别金额已达上限，请切换谷歌免费识别', ASR_ENGINE_CAP: '该识别引擎全站用量已达上限，请切换其他引擎或谷歌免费识别', ASR_AUDIO_TOO_LARGE: '音频过大', NET_CLIENT_ERROR: '无法连接云端——若开启了加速器/代理，请关闭后重试（代理会干扰国内云服务连接）' }[code] || ('云识别失败（' + code + '）');
       throw new Error(msg);
     }
   }
@@ -16834,7 +16867,7 @@ function renderExam(){
         <tr><td><span class="tm td">CL</span></td><td>Comprensión de Lectura（阅读）</td><td>5个任务38题</td><td>60分钟</td><td>0-250</td></tr>
         <tr><td><span class="tm td">CA</span></td><td>Comprensión Auditiva（听力）</td><td>5个任务38题</td><td>55分钟</td><td>0-250</td></tr>
         <tr><td><span class="tm ts">EIE</span></td><td>Expresión e Interacción Escritas（写作）</td><td>2个任务</td><td>50分钟</td><td>0-250</td></tr>
-        <tr><td><span class="tm ts">EIO</span></td><td>Expresión e Interacción Orales（口语）</td><td>5个任务</td><td>15-20分钟</td><td>0-250</td></tr>
+        <tr><td><span class="tm ts">EIO</span></td><td>Expresión e Interacción Orales（口语）</td><td>5个Tarea</td><td>约15分钟（官方指南15–20分钟）</td><td>0-250</td></tr>
       </tbody>
     </table>
     <div class="note"><b>SIELE 分数对应CEFR等级：</b>阅读/听力/写作模块：A1(&lt;241), A2(241-430), B1(431-570), B2(571-740), C1(741-880)。口语模块分数区间略有不同。</div>
@@ -19918,7 +19951,7 @@ var _SM_MODS=[
 {id:'cl',code:'CL',name:'阅读理解',color:'#B7791F',meta:'5 Tarea · 38 题',mins:60,ready:true,tareas:[['T1','五则短文本','5 题'],['T2','一封邮件','5 题'],['T3','多文本信息匹配','8 题'],['T4','段落片段补全','4 + 4 题'],['T5','长文选词填空','12 题']]},
 {id:'ca',code:'CA',name:'听力理解',color:'#6F8563',meta:'6 Tarea · 38 题',mins:55,ready:true,tareas:[['T1','对话填空','5 题'],['T2','五则广播公告','5 题'],['T3','八人独白匹配','8 题'],['T4','访谈听力','8 题'],['T5','讲座观点匹配','6 题'],['T6','讲座长听','6 题']]},
 {id:'eie',code:'EIE',name:'书面表达',color:'#527E9B',meta:'2 Tarea · 2 篇',mins:50,ready:true,tareas:[['T1','回复邮件','100–150 词'],['T2','观点文 / 投书二选一','250–300 词']]},
-{id:'eio',code:'EIO',name:'口语表达',color:'#8A6850',meta:'5 Tarea · 录音',mins:20,ready:true,tareas:[['T1','个人问题','4 问'],['T2','看图描述','准备 2 分钟'],['T3','情景互动','2 个 bloque'],['T4','主题听问','3 问'],['T5','观点独白','3–4 分钟']]}];
+{id:'eio',code:'EIO',name:'口语表达',color:'#8A6850',meta:'5个Tarea · 录音',mins:15,timeLabel:'约15分钟（官方指南15–20分钟）',ready:true,tareas:[['T1','个人问题','4 问'],['T2','看图描述','准备 2 分钟'],['T3','情景互动','2 个 bloque'],['T4','主题听问','3 问'],['T5','观点独白','3–4 分钟']]}];
 var _SM_WAYS=[
 {id:'single',name:'按题型单练',diff:'只做一类 Tarea',when:'补单项弱项时用',timer:'不限时'},
 {id:'whole',name:'整模块计时',diff:'本模块全部 Tarea 连做',when:'练考试节奏时用',timer:'倒计时'},
@@ -20004,7 +20037,7 @@ function _renderSieleSimple(){
     +window.__wbBookEntryHtml('siele')
     +'<section class="sm-step"><div class="sm-steplab"><span class="n">①</span><b>选模块</b><span>这次练哪一科</span></div>'
     +'<div class="sm-mods">'+_SM_MODS.map(function(x){
-        return '<button class="sm-mod sm-mod-'+x.id+' '+(x.id===_smMod?'on':'')+'" onclick="_smSetMod(\''+x.id+'\')"><div class="sm-code">'+x.code+'<i></i></div><h2>'+x.name+'</h2><div class="sm-meta">'+x.meta+' · '+x.mins+' 分钟</div></button>';
+        return '<button class="sm-mod sm-mod-'+x.id+' '+(x.id===_smMod?'on':'')+'" onclick="_smSetMod(\''+x.id+'\')"><div class="sm-code">'+x.code+'<i></i></div><h2>'+x.name+'</h2><div class="sm-meta">'+x.meta+' · '+(x.timeLabel||x.mins+' 分钟')+'</div></button>';
       }).join('')+'</div></section>'
     +'<section class="sm-step"><div class="sm-steplab"><span class="n">②</span><b>选练法</b><span>三种只能选一种</span></div>'
     +'<div class="sm-ways">'+_SM_WAYS.map(function(w){
@@ -20023,7 +20056,7 @@ var _S4_META={
 cl:{es:'Comprensión de lectura',time:'60 分钟',status:'自编练习可练'},
 ca:{es:'Comprensión auditiva',time:'55 分钟',status:'自编练习可练 · 音频限播 2 次 · 原文交卷后开'},
 eie:{es:'Expresión e interacción escritas',time:'50 分钟',status:'自编练习可练'},
-eio:{es:'Expresión e interacción orales',time:'15–20 分钟',status:'现有口语题库 · 点 Tarea 进入'}};
+eio:{es:'Expresión e interacción orales',time:'约15分钟（官方指南15–20分钟）',status:'现有口语题库 · 点 Tarea 进入'}};
 var _s4MenuOn=0;
 function _s4WrongCount(mod){
   if(mod==='eio')return null;
@@ -20091,7 +20124,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.80-20261219232000';
+  sc.src='modelo0-data.js?v='+'v102.81-20261219232500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30471,7 +30504,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.80-20261219232000" defer></script>
+<script src="./refine_data.js?v=v102.81-20261219232500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35865,7 +35898,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.80-20261219232000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.81-20261219232500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -36075,9 +36108,32 @@ window._wbStorageSlim = function(force){
   }
 
   /* ---------- 顶栏钮（仅登录可见） ---------- */
+  function _lbWeekKey(){ var d=new Date(); var day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function _lbRankToast(oldRank, newRank){
+    try{
+      var old=document.querySelector('.lb-rank-toast'); if(old) old.remove();
+      var t=document.createElement('div'); t.className='lb-rank-toast';
+      t.innerHTML='🏆 本周排行榜名次变化：第 ' + oldRank + ' 名 → <b>第 ' + newRank + ' 名</b>';
+      document.body.appendChild(t);
+      requestAnimationFrame(function(){ t.classList.add('show'); });
+      setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 400); }, 4200);
+    }catch(e){}
+  }
+  function _lbCheckRankChange(rank){
+    try{
+      var sess=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+      var who=(sess&&(sess.uid||sess.username))||'';
+      if(!who || rank==null) return;
+      var key='wb_lb_last_rank_v1';
+      var prev=null; try{ prev=JSON.parse(localStorage.getItem(key)||'null'); }catch(e){}
+      var wk=_lbWeekKey();
+      if(prev && prev.who===who && prev.week===wk && prev.rank!=null && prev.rank!==rank) _lbRankToast(prev.rank, rank);
+      localStorage.setItem(key, JSON.stringify({who:who, week:wk, rank:rank}));
+    }catch(e){}
+  }
   function syncTopFromData(data){
     if(isGuest()){ topRankKnown = null; paintTopBtn(); return; }
-    if(data && data.me) topRankKnown = { joined: !!data.me.joined, rank: data.me.rank };
+    if(data && data.me){ topRankKnown = { joined: !!data.me.joined, rank: data.me.rank }; if(topRankKnown.joined) _lbCheckRankChange(topRankKnown.rank); }
     paintTopBtn();
   }
   function paintTopBtn(){
@@ -36090,9 +36146,9 @@ window._wbStorageSlim = function(force){
     var rank = topRankKnown && topRankKnown.rank;
     b.classList.toggle('off', !(joined && rank != null));
     var pill = b.querySelector('.lb-rank');
-    if(pill) pill.textContent = rank != null ? ('本周第 ' + rank + ' 名') : '';
+    if(pill) pill.textContent = '';
     var num = b.querySelector('.lb-ranknum');
-    if(num) num.textContent = rank != null ? ('第' + rank) : '';
+    if(num) num.textContent = '';
     b.title = (joined && rank != null) ? ('排行榜 · 你本周第 ' + rank + ' 名') : '排行榜 · Ranking';
     b.setAttribute('aria-label', (joined && rank != null) ? ('排行榜，你本周第 ' + rank + ' 名') : '排行榜');
   }
@@ -43973,14 +44029,14 @@ run(); setTimeout(run,800); setTimeout(run,2000);
 
 <script>
 /* ---------- 我的账户（普通用户后台一期·只读，2026-12-17 她点选推荐落码） ----------
-   口径：中间亮度；名称「我的账户」；付费档按开通日周期、免费档按自然月重置；
+   口径：中间亮度；名称「我的账户」；全档按开通日周期重置（段切换即按新档重置）；
    改档位/调额度初期只 owner 可改（服务端二期落地，前端不提供改档入口）。
    数据诚实：已用额度经 getMyAccount 读 asr_usage_log 真账（沪月），
    读不到显读取中/暂时读不到，不假造 0。 */
 (function(){
   'use strict';
   var PLANS={
-    free:{label:'免费档',totalSec:600,reset:'natural',price:'¥0',voice:'语音测评每月 10 分钟 · 自然月重置'},
+    free:{label:'免费档',totalSec:600,reset:'cycle',price:'¥0',voice:'语音测评每月 10 分钟 · 按开通日周期重置'},
     entry:{label:'入门 Lite',totalSec:7200,reset:'cycle',price:'¥9.9/月 · ¥99/年',voice:'语音测评每月 2 小时'},
     plus:{label:'进阶 Plus',totalSec:21600,reset:'cycle',price:'¥19.9/月 · ¥168/年',voice:'语音测评每月 6 小时'},
     pro:{label:'进阶 Pro',totalSec:36000,reset:'cycle',price:'¥29.9/月 · ¥258/年',voice:'语音测评每月 10 小时'},
@@ -44119,7 +44175,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       :isAdmin(s)?('管理员权益至'+(Number(s.roleExpiresAt||0)?fmtDTTM(Number(s.roleExpiresAt)):'长期')):resetText(s,key);
     if(d&&d.resetAt&&!(s&&s.role==='owner')){
       var rd=new Date(Number(d.resetAt));
-      if(!isNaN(rd))reset=(isAdmin(s)?reset+' · ':'')+(rd.getMonth()+1)+' 月 '+rd.getDate()+' 日重置 · 本月已用按真实账本';
+      if(!isNaN(rd))reset=(isAdmin(s)?reset+' · ':'')+'按开通日周期 · '+(rd.getMonth()+1)+' 月 '+rd.getDate()+' 日重置（段切换即按新档重置）';
     }
     return {key:key,label:PLANS[key].label,total:total,used:used,remain:remain,
       quota:d?Number(d.voiceQuotaSec||0):p.totalSec,
@@ -44237,9 +44293,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<section class="ac-quota"><div class="lab">语音测评额度 · VOZ</div>'
       +'<div class="big">'+big+(sum.exempt?'':' <small>/ 本周期 '+fmtDur(sum.total)+'</small>')+'</div>'
       +(sum.exempt?'':'<div class="ac-bar"><i style="width:'+pct+'%"></i></div>')
-      +'<div class="ac-qmeta"><span>本月已用 <b>'+usedTxt+'</b></span>'
+      +'<div class="ac-qmeta"><span>本周期已用 <b>'+usedTxt+'</b></span>'
       +(sum.bonus?'<span>含加量池 <b>'+fmtDur(sum.bonus)+'</b></span>':'')
-      +(sum.calls!=null?'<span>本月 <b>'+sum.calls+'</b> 次</span>':'')
+      +(sum.calls!=null?'<span>本周期 <b>'+sum.calls+'</b> 次</span>':'')
       +'<span>'+esc(sum.reset)+'</span><span>额度不结转</span></div>'
       +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span><b>'+sum.expiry+'</b></span></div>'
       +timelineHtml(s,sum)
@@ -44257,12 +44313,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   function sectionHtml(sec,s,sum){
     if(sec==='detail'){
       var engName={tencent:'腾讯一句话',volcStream:'火山流式',volcFile:'火山录音文件',unknown:'其他识别'};
-      var head='<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">这是你自己的语音测评账本；本月已用 '
+      var head='<div class="ac-sec-title">额度明细</div><p class="ac-sec-sub">这是你自己的语音测评账本；本周期已用 '
         +(sum.used==null?(sum.loading?'读取中…':'暂时读不到'):fmtDur(sum.used))
         +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。腾讯不足1分钟按1分钟扣，火山与语音转写按实际时长扣。</p>';
       if(!sum.server)return head+'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">'
         +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
-        +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本月额度 '+fmtDur(sum.total)+' · 额度不结转')+'</p>';
+        +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本周期额度 '+fmtDur(sum.total)+' · 未用完不结转，加量池结转')+'</p>';
       var grp=(window.__acctDetailGroup==='engine')?'engine':'day';
       var bar='<div class="ac-groupbar" role="tablist" aria-label="额度明细分组">'
         +'<button type="button" data-ac-group="day" class="'+(grp==='day'?'on':'')+'">按日期</button>'
@@ -44271,11 +44327,11 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       if(grp==='engine'){
         var engRows=(sum.byEngine||[]).map(function(x){
           return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engName[x.engine]||'其他识别')
-            +'</div><div class="d">本月 '+x.calls+' 次 · 实际录音 '+fmtDur(x.rawSec)+'</div></div>'
+            +'</div><div class="d">本周期 '+x.calls+' 次 · 实际录音 '+fmtDur(x.rawSec)+'</div></div>'
             +'<span class="v">扣 '+fmtDur(x.billedSec)+'</span></div>';
         }).join('');
-        body='<div class="ac-group-title">本月 · 按识别方式汇总</div><section class="ac-list">'
-          +(engRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">本月暂无记录</div><div class="d">用云端语音测评后会在这里出现</div></div></div>')
+        body='<div class="ac-group-title">本周期 · 按识别方式汇总</div><section class="ac-list">'
+          +(engRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">本周期暂无记录</div><div class="d">用云端语音测评后会在这里出现</div></div></div>')
           +'</section>';
       }else{
         var shNow=new Date(Date.now()+8*3600000);
@@ -44301,8 +44357,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       }
       return head+bar+body
         +'<p class="ac-note">'+(sum.exempt
-          ? '不限额 · 本月已用 '+(sum.used==null?'—':fmtDur(sum.used))+' · '+esc(sum.reset)
-          : '本月额度 '+fmtDur(sum.total)+(sum.bonus?'（含加量池 '+fmtDur(sum.bonus)+'）':'')
+          ? '不限额 · 本周期已用 '+(sum.used==null?'—':fmtDur(sum.used))+' · '+esc(sum.reset)
+          : '本周期额度 '+fmtDur(sum.total)+(sum.bonus?'（含加量池 '+fmtDur(sum.bonus)+'，加量池跨周期结转）':'')
             +' · '+esc(sum.reset)+' · 额度不结转')+'</p>';
     }
     if(sec==='member'){

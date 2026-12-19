@@ -1411,6 +1411,22 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         <div class="fld"><label>到限处理</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrFuseFallback" type="checkbox" style="width:auto"> 到限自动切免费引擎（不超额付费）</label></div>
         <div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">云函数读此配置生效：火山用量达日/月上限即熔断，前端切谷歌等免费引擎。</div>
       </div>
+      <div style="background:#FFFDF8;border:1px solid #F2D2DB;border-radius:14px;padding:12px;margin:10px 0">
+        <div style="font-weight:800;margin-bottom:8px">💰 全站金额封顶（四引擎合计）</div>
+        <div class="fld"><label>金额封顶开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="asrCostEnabled" type="checkbox" style="width:auto"> 启用金额双封顶（日/月任一达顶熔断云引擎切谷歌）</label></div>
+        <div class="fld"><label>每日上限·元（默认 10，空＝不限）</label><input id="asrCostDailyYuan" type="number" min="0" step="1" placeholder="不限"></div>
+        <div class="fld"><label>每月上限·元（默认 20，空＝不限）</label><input id="asrCostMonthlyYuan" type="number" min="0" step="1" placeholder="不限"></div>
+        <div style="font-weight:800;margin:10px 0 8px">🎚️ 单个引擎上限（默认值可改，空＝不限）</div>
+        <div class="fld"><label>火山流式每日·分钟（默认 40）</label><input id="asrCapStreamDailyMin" type="number" min="0" step="5" placeholder="不限"></div>
+        <div class="fld"><label>火山流式每月·小时（默认 6）</label><input id="asrCapStreamMonthlyH" type="number" min="0" step="0.5" placeholder="不限"></div>
+        <div class="fld"><label>火山录音/转写每日·分钟（默认 40）</label><input id="asrCapFileDailyMin" type="number" min="0" step="5" placeholder="不限"></div>
+        <div class="fld"><label>火山录音/转写每月·小时（默认 6）</label><input id="asrCapFileMonthlyH" type="number" min="0" step="0.5" placeholder="不限"></div>
+        <div class="fld"><label>腾讯全站每日·次（默认 2000）</label><input id="asrCapTencentDaily" type="number" min="0" step="100" placeholder="不限"></div>
+        <div class="fld"><label>腾讯全站每月·次（默认 50000，免费 5000 后收费封顶）</label><input id="asrCapTencentMonthly" type="number" min="0" step="1000" placeholder="不限"></div>
+        <div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">达单引擎上限只停该引擎、自动回退其他引擎并明示；全站合计日 10 元/月 20 元与火山合计日 1 小时/月 10 小时保留。站长可改、管理员可看。</div>
+        <div class="hint" id="asrCostUsage" style="font-size:11.5px;color:var(--soft);line-height:1.6">今日/当月已用金额加载中…</div>
+        <div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">折算：腾讯按次（当月前 5000 次免费，超后 3 元/千次）、火山流式 1 元/小时、火山录音/转写 0.8 元/小时、谷歌 0 元。与上方火山时长熔断、全站次数封顶各管一层，金额封顶是最外层信封；站长可改、管理员可看。</div>
+      </div>
       <button class="btn blk" type="button" onclick="asrCfgSave()" style="margin-top:6px">保存配置</button>
     </fieldset>
     <div class="hint" id="asrCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
@@ -7783,7 +7799,7 @@ async function renderAsrPane(force){
     loadAsrStats(!!force),
     wrap(async function(){
       var c = await callSieleAuth({ action:'getAsrConfig', sessionToken: aiuToken() });
-      if(c && c.ok && c.config){ _asrCfg = c.config; asrRenderCfgForm(); } }),
+      if(c && c.ok && c.config){ _asrCfg = c.config; _asrCfg._costUsage = c.costUsage || null; asrRenderCfgForm(); } }),
     wrap(async function(){ await aiuLoadAllUsers(); asrRenderUserPick(); }),
     wrap(gateCfgLoad), wrap(mediaSignCfgLoad), wrap(imgWmCfgLoad),
     wrap(redDotPollLoad), wrap(globalSwitchLoad),
@@ -7829,6 +7845,19 @@ function asrRenderCfgForm(){
   $('asrFuseFallback').checked = _fuse.fallbackFree !== false;
   $('asrFuseDailyH').value = _fuse.dailySec != null ? Math.round(_fuse.dailySec / 36) / 100 : '';
   $('asrFuseMonthlyH').value = _fuse.monthlySec != null ? Math.round(_fuse.monthlySec / 36) / 100 : '';
+  var _cc = _asrCfg.costCap || { enabled:true, dailyYuan:10, monthlyYuan:20 };
+  $('asrCostEnabled').checked = _cc.enabled !== false;
+  $('asrCostDailyYuan').value = _cc.dailyYuan != null ? _cc.dailyYuan : '';
+  $('asrCostMonthlyYuan').value = _cc.monthlyYuan != null ? _cc.monthlyYuan : '';
+  var _ec = _cc.engineCaps || { volcStreamDailySec:2400, volcStreamMonthlySec:21600, volcFileDailySec:2400, volcFileMonthlySec:21600, tencentDailyCalls:2000, tencentMonthlyCalls:50000 };
+  $('asrCapStreamDailyMin').value = _ec.volcStreamDailySec != null ? Math.round(_ec.volcStreamDailySec / 60) : '';
+  $('asrCapStreamMonthlyH').value = _ec.volcStreamMonthlySec != null ? Math.round(_ec.volcStreamMonthlySec / 36) / 100 : '';
+  $('asrCapFileDailyMin').value = _ec.volcFileDailySec != null ? Math.round(_ec.volcFileDailySec / 60) : '';
+  $('asrCapFileMonthlyH').value = _ec.volcFileMonthlySec != null ? Math.round(_ec.volcFileMonthlySec / 36) / 100 : '';
+  $('asrCapTencentDaily').value = _ec.tencentDailyCalls != null ? _ec.tencentDailyCalls : '';
+  $('asrCapTencentMonthly').value = _ec.tencentMonthlyCalls != null ? _ec.tencentMonthlyCalls : '';
+  var _cu = _asrCfg._costUsage;
+  $('asrCostUsage').textContent = _cu ? ('今日已用 ¥' + _cu.dailyYuan + ' · 当月已用 ¥' + _cu.monthlyYuan + '（腾讯今日 ' + (_cu.tencentCallsToday||0) + ' 次/当月 ' + _cu.tencentCallsMonth + ' 次、付费 ' + _cu.tencentPaidMonth + ' 次；火山流式今日 ' + Math.round((_cu.volcStreamSecToday||0)/60) + ' 分钟/当月 ' + Math.round((_cu.volcStreamSecMonth||0)/360)/10 + ' 小时；火山录音今日 ' + Math.round((_cu.volcFileSecToday||0)/60) + ' 分钟/当月 ' + Math.round((_cu.volcFileSecMonth||0)/360)/10 + ' 小时）') : '今日/当月已用金额暂不可见（打开配置时拉取）';
   if(typeof asrScopeRender === 'function') asrScopeRender();
 }
 
@@ -7896,7 +7925,16 @@ async function asrCfgSave(){
   var patch = { enabled: $('asrEnabled').checked, dailyLimit: Math.max(0, Math.floor(Number($('asrDefDaily').value) || 0)),
     dailyTotalCap: capOrNull('asrDailyTotalCap'), monthlyTotalCap: capOrNull('asrMonthlyTotalCap'),
     fuse: { enabled: $('asrFuseEnabled').checked, fallbackFree: $('asrFuseFallback').checked,
-      dailySec: fuseSec('asrFuseDailyH'), monthlySec: fuseSec('asrFuseMonthlyH') } };
+      dailySec: fuseSec('asrFuseDailyH'), monthlySec: fuseSec('asrFuseMonthlyH') },
+    costCap: { enabled: $('asrCostEnabled').checked,
+      dailyYuan: $('asrCostDailyYuan').value === '' ? null : Math.max(0, Number($('asrCostDailyYuan').value) || 0),
+      monthlyYuan: $('asrCostMonthlyYuan').value === '' ? null : Math.max(0, Number($('asrCostMonthlyYuan').value) || 0),
+      engineCaps: { volcStreamDailySec: $('asrCapStreamDailyMin').value === '' ? null : Math.round(Number($('asrCapStreamDailyMin').value) * 60),
+        volcStreamMonthlySec: $('asrCapStreamMonthlyH').value === '' ? null : Math.round(Number($('asrCapStreamMonthlyH').value) * 3600),
+        volcFileDailySec: $('asrCapFileDailyMin').value === '' ? null : Math.round(Number($('asrCapFileDailyMin').value) * 60),
+        volcFileMonthlySec: $('asrCapFileMonthlyH').value === '' ? null : Math.round(Number($('asrCapFileMonthlyH').value) * 3600),
+        tencentDailyCalls: $('asrCapTencentDaily').value === '' ? null : Math.max(0, Math.floor(Number($('asrCapTencentDaily').value) || 0)),
+        tencentMonthlyCalls: $('asrCapTencentMonthly').value === '' ? null : Math.max(0, Math.floor(Number($('asrCapTencentMonthly').value) || 0)) } } };
   try{
     var r = await callSieleAuth({ action:'setAsrConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ _asrCfg = r.config || patch; asrRenderCfgForm(); toast('口语识别配置已保存'); }
