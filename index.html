@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.91-20261220010500';
+window.swVer = 'v102.92-20261220013000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20248,7 +20248,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.91-20261220010500';
+  sc.src='modelo0-data.js?v='+'v102.92-20261220013000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30631,7 +30631,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.91-20261220010500" defer></script>
+<script src="./refine_data.js?v=v102.92-20261220013000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36025,7 +36025,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.91-20261220010500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.92-20261220013000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -44968,7 +44968,88 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
 
 </script>
 <script>
-/* Ánimo v101.64 账户竖屏导航模块，落码于 </body> 之前即可；
+/* Ánimo v101.64 账户竖屏导航模块，落码于 <script>
+/* ===== 包A 路由清理 v102.92 (2026-12-20 站长批准包A-F顺序) ===== */
+(function(){
+'use strict';
+/* 1 专四独立hash: #zhuan4=真题主页 #zhuan4-book=生词本; 旧#zhuan4兼容真题主页。
+   路由切换强制清子状态: 经go('zhuan4')进入默认papers, 生词本入口显式置intent。 */
+var _go=window.go;
+if(typeof _go==='function'&&!window.__packA_go){
+  window.__packA_go=true;
+  window.go=function(page){
+    var p=String(page||'');
+    if(p==='zhuan4-book'){ window.__z4BookIntent=true; _go('zhuan4'); if(typeof window.__z4Tab==='function')window.__z4Tab('book'); try{history.replaceState(null,'','#zhuan4-book');}catch(e){} window.__z4BookIntent=false; return; }
+    var r=_go(page);
+    if(p==='zhuan4'&&!window.__z4BookIntent&&typeof window.__z4Tab==='function'){ window.__z4Tab('papers'); }
+    /* 3 报告弹窗跨页关闭 */
+    try{ document.querySelectorAll('.wr-layer,.wr-overlay,[data-wr-layer]').forEach(function(el){el.remove();}); }catch(e){}
+    return r;
+  };
+}
+window.addEventListener('hashchange',function(){
+  var h=(location.hash||'').replace(/^#/,'');
+  if(h==='zhuan4-book'&&typeof window.go==='function')window.go('zhuan4-book');
+  try{ document.querySelectorAll('.wr-layer,.wr-overlay,[data-wr-layer]').forEach(function(el){el.remove();}); }catch(e){}
+});
+/* 生词本入口标记intent: 点击含生词本的专四下拉/我的入口时不被重置 */
+document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('button,a,[data-act],[onclick]'):null;
+  if(t&&/生词本/.test(t.textContent||''))window.__z4BookIntent=true;
+  setTimeout(function(){window.__z4BookIntent=false;},800);
+},true);
+/* 2 退出清理白名单: 清用户态键, 保留气泡位置/游客暂存/设备标识 */
+var USER_KEYS=['swa_cloud_session_v1','swa_admin_session_v1','wb_menu_flags_v1','swa_auth_expired_v1','swa_last_route_v1','swa_app_entered_v1','swa_portal_pref_v1','swa_study_events_outbox_v1'];
+var KEEP_KEYS=['wbSyncChipPos','swa_device_tag_v1'];
+window.__packA_clearUserState=function(){
+  USER_KEYS.forEach(function(k){ if(KEEP_KEYS.indexOf(k)<0){try{localStorage.removeItem(k);}catch(e){} try{sessionStorage.removeItem(k);}catch(e){}} });
+  try{ document.querySelectorAll('[data-hi]').forEach(function(el){el.remove();});
+    document.querySelectorAll('.wm2,.home-b-greet h1,.greet-name').forEach(function(el){ if(/Miky|Serena|Hola,/.test(el.textContent||''))el.textContent='¡Hola!'; });
+  }catch(e){}
+  /* 统计单源: 词数一律读__COUNTS.vocab */
+  try{ var v=(window.__COUNTS&&window.__COUNTS.vocab)||5523;
+    document.querySelectorAll('[data-vocab-total]').forEach(function(el){el.textContent=String(v);});
+  }catch(e){}
+};
+var _logout=window.wbLogout;
+if(typeof _logout==='function'&&!window.__packA_logout){
+  window.__packA_logout=true;
+  window.wbLogout=async function(silent){ var r=await _logout(silent); window.__packA_clearUserState(); try{if(typeof renderMain==='function')renderMain();}catch(e){} return r; };
+}
+/* 4 DELE模考开始按钮: 未开始显--:--+开始按钮, 不自动起表 */
+var _tick=window._deleMockTick;
+window._deleMockTick=function(){
+  var el=document.getElementById('deleMockTimer'); if(!el)return;
+  var lvl=window._deleA1CurrentLevel||'A1'; var start=0;
+  try{start=parseInt(localStorage.getItem('dele_mock_start_'+lvl)||'0',10)||0;}catch(e){}
+  if(!start){ el.textContent='--:--';
+    if(!document.getElementById('deleMockStartBtn')){
+      var b=document.createElement('button'); b.id='deleMockStartBtn'; b.className='btn sm pr'; b.textContent='▶ 开始模考';
+      b.onclick=function(){ try{localStorage.setItem('dele_mock_start_'+lvl,String(Date.now()));}catch(e){} b.remove(); window._deleMockTick(); };
+      el.parentNode.insertBefore(b,el.nextSibling);
+    }
+    return;
+  }
+  if(typeof _tick==='function')_tick();
+};
+/* 5 内部备注运行时清扫: 验收备注/待API核查不外露, 示例姓名统一Serena */
+window.__packA_sweepNotes=function(root){
+  try{
+    var walker=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);
+    var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
+    nodes.forEach(function(n){
+      var t=n.nodeValue||'';
+      if(/验收备注|待API核查|待 API 核查/.test(t)){ t=t.replace(/[^。；;]*?(验收备注|待 ?API ?核查)[^。；;]*/g,'').trim(); n.nodeValue=t; }
+      if(/\bCelina\b/.test(t)&&n.parentElement&&!/INPUT|TEXTAREA/.test(n.parentElement.tagName))t=t.replace(/\bCelina\b/g,'Serena'); n.nodeValue=t;
+    });
+  }catch(e){}
+};
+document.addEventListener('DOMContentLoaded',function(){window.__packA_sweepNotes();});
+setTimeout(function(){window.__packA_sweepNotes();},1500);
+})();
+
+</script>
+</body> 之前即可；
    不要改原账户 CSS 数组与 nav 数组。本模块自包含 IIFE、幂等，重复粘贴只生效一次。
    锚点（基线 index.html 实查）：
    - 导航容器：<nav class="ac-nav">（openMyAccount 渲染，约 L41057）
