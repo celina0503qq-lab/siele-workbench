@@ -5916,15 +5916,15 @@ async function renderAdminUsers(){
       +'</div>'
       +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">'
       +(cloudIsOwnerSes(ses)
-        ? '站长可直接设置任意用户的会员档位（免费档／入门 Lite／Plus／Pro／Pro+）与时长，不必发兑换码；管理员的 Pro 与管理员任期同步，兑换码可再延长。'
-        : '管理员可直接设置学习者的会员，最高到 Plus；Pro／Pro+ 只有站长能设置。管理员本人的 Pro 与管理员任期同步，兑换码可再延长。')
+        ? '站长可直接设置任意用户的会员档位（免费档／入门 Lite／Plus／Pro／Pro+）与时长，不必发兑换码。默认情况下管理员任期多久、默认 Pro 就多久；但站长直设或兑换码给的会员单独计算，可以比管理员任期更久，任期到期后仍有效。角色列只看管理员任期，会员列看实际生效档位、到期与来源。'
+        : '管理员可直接设置学习者的会员，最高到 Plus；Pro／Pro+ 只有站长能设置。默认情况下管理员任期多久、默认 Pro 就多久；站长直设或兑换码给的会员单独计算，可以比管理员任期更久。角色列只看管理员任期，会员列看实际生效档位、到期与来源。')
       +'</div>';
     // 用户表格
     var rows=users.map(function(u){
       var isAdmin=(u.role==='admin'||u.role==='owner');
       var isOwner=(u.role==='owner');
       var isActive=u.status==='active';
-      var roleBadge=isOwner?'<span style="color:#d97706;font-weight:700">站长</span>':(isAdmin?'<span style="color:#8b5cf6;font-weight:700">'+(u.roleExpiresAt?'临时管理员':'管理员')+'</span>'+(u.roleExpiresAt?'<div style="font-size:10px;color:var(--soft)">到期 '+fmtDT(u.roleExpiresAt)+' · Pro 同步到期</div>':'<div style="font-size:10px;color:var(--soft)">Pro 与管理员时长同步</div>'):'<span style="color:var(--soft)">学习者</span>');
+      var roleBadge=isOwner?'<span style="color:#d97706;font-weight:700">站长</span>':(isAdmin?'<span style="color:#8b5cf6;font-weight:700">'+(u.roleExpiresAt?'临时管理员':'管理员')+'</span>'+(u.roleExpiresAt?'<div style="font-size:10px;color:var(--soft)">管理员任期到期 '+fmtDT(u.roleExpiresAt)+'</div>':'<div style="font-size:10px;color:var(--soft)">长期管理员（无任期到期）</div>'):'<span style="color:var(--soft)">学习者</span>');
       var statusBadge=isActive?'<span style="color:var(--tr);font-weight:600">● 正常</span>':'<span style="color:var(--bad);font-weight:600">● 已停用</span>';
       var actions='';
       var viewerIsOwner=cloudIsOwnerSes(ses);
@@ -5945,10 +5945,39 @@ async function renderAdminUsers(){
       var _planRank={free:0,entry:1,plus:2,pro:3,proplus:4};
       var _storedPlan=u.storedPlan||u.plan||'free';
       var _effPlan=u.plan||_storedPlan;
-      var _planSub=u.planPermanent?'永久':(u.memberUntil?('到期 '+fmtDT(u.memberUntil)):(_effPlan==='free'?'注册默认':'永久'));
-      if(isAdmin&&_planRank[_storedPlan]<3)_planSub=(u.roleExpiresAt?'与管理员任期同步 · ':'管理员地板 · ')+_planSub;
+      // 会员来源（2026-12-19 她纠正歧义）：默认 Pro 随管理员任期，但站长直设/兑换的会员
+      // 单独计算、可比任期更久。角色列只写任期；会员列写生效档+到期+来源，不一致时明示。
+      // planSource 由后端 r73 起下发（owner_direct/admin_direct/redeem/payment）；
+      // 旧记录无来源字段时如实标「旧记录未标来源」，不猜直设还是兑换。
+      var _nowMs=Date.now();
+      var _storedUntil=Number(u.storedMemberUntil||0)||0;
+      var _storedActive=_storedPlan!=='free'&&(!_storedUntil||_storedUntil>_nowMs);
+      var _srcMap={owner_direct:'站长直设',admin_direct:'管理员直设',redeem:'兑换码',payment:'购买开通'};
+      var _storedSrc=_srcMap[u.planSource]||'单独会员（直设/兑换，旧记录未标来源）';
+      var _effUntil=Number(u.memberUntil||0)||0;
+      var _roleUntil=Number(u.roleExpiresAt||0)||0;
+      var _planLines=[];
+      _planLines.push(u.planPermanent?'永久':(_effUntil?('到期 '+fmtDT(_effUntil)):(_effPlan==='free'?'注册默认':'永久')));
+      if(_effPlan==='free'){
+        _planLines.push('来源：注册默认');
+      }else if(isAdmin&&!(_storedActive&&_planRank[_storedPlan]>=3)){
+        // 生效 Pro 来自管理员身份本身（存储档低于 Pro 或已过期）
+        _planLines.push('来源：管理员默认'+(_roleUntil?'（随管理员任期）':'（长期管理员）'));
+        if(_storedActive)_planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+(_storedUntil?(' 到期 '+fmtDT(_storedUntil)):' 永久')+'，任期结束后按此档生效');
+      }else if(isAdmin&&_roleUntil&&_storedUntil&&_storedUntil<=_roleUntil){
+        // 单独会员不比任期久：任期内靠管理员默认保底，单独会员先到期
+        _planLines.push('来源：管理员默认保底（随管理员任期）');
+        _planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+' 到期 '+fmtDT(_storedUntil)+'，早于管理员任期');
+      }else{
+        _planLines.push('来源：'+_storedSrc);
+      }
+      if(isAdmin&&_roleUntil&&_effPlan!=='free'){
+        if(u.planPermanent)_planLines.push('与管理员任期不一致：会员永久，任期到期后仍有效');
+        else if(_effUntil&&_effUntil>_roleUntil)_planLines.push('与管理员任期不一致：会员比任期久，任期到期后仍有效');
+        else if(_effUntil&&_effUntil<_roleUntil)_planLines.push('与管理员任期不一致：会员到期早于任期');
+      }
       var planBadge='<span style="font-weight:700;color:'+(_effPlan==='free'?'var(--soft)':'var(--tr)')+'">'+esc(u.planLabel||_planLabels[_effPlan]||_effPlan)+'</span>'
-        +'<div style="font-size:10px;color:var(--soft)">'+esc(_planSub)+'</div>';
+        +_planLines.map(function(l){return '<div style="font-size:10px;color:var(--soft);line-height:1.5">'+esc(l)+'</div>';}).join('');
       var _canSetPlan=viewerIsOwner||(!isAdmin&&_planRank[_storedPlan]<=2&&_planRank[_effPlan]<=2);
       if(_canSetPlan)actions+=' <button class="btn xs t" onclick="adminPlanMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+esc(_storedPlan)+'\','+(Number(u.storedMemberUntil||0)||0)+')">设会员 ▾</button>';
       var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
@@ -5977,8 +6006,8 @@ async function renderAdminUsers(){
       +'<table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
       +'<thead><tr style="border-bottom:2px solid var(--line)">'
       +'<th style="text-align:left;padding:10px 12px;min-width:92px">用户名</th>'
-      +'<th style="text-align:left;padding:10px 12px">角色</th>'
-      +'<th style="text-align:left;padding:10px 12px;min-width:108px">会员</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:118px">角色</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:168px">会员</th>'
       +'<th style="text-align:left;padding:10px 12px">状态</th>'
       +'<th style="text-align:left;padding:10px 12px">功能授权</th>'
       +'<th style="text-align:left;padding:10px 12px">邀请码</th>'
@@ -6092,7 +6121,7 @@ function adminPlanMenu(btn,uid,username,storedPlan,storedUntil){
   menu.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:4px">设置会员 · '+esc(username)+'</div>'
     +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:10px">'
     +(owner?'站长可设全档。':'管理员最高可设 Plus，Pro／Pro+ 只有站长能设。')
-    +'保存后立即生效，到期从今天起算；选免费档即清除会员。管理员的 Pro 与任期同步，兑换码可再延长。</div>'
+    +'保存后立即生效，到期从今天起算；选免费档即清除会员。默认 Pro 随管理员任期；这里直设（或兑换码）的会员单独计算，可以比管理员任期更久，任期到期后仍有效。</div>'
     +'<label style="display:block;font-size:12px;margin-bottom:10px">会员档位<br><select id="apTier" onchange="adminPlanTierChange()" style="width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper,#fff);color:var(--ink)">'
     +tiers.map(function(t){return '<option value="'+t+'"'+(t===cur?' selected':'')+'>'+_PLAN_LABELS[t]+'</option>';}).join('')
     +'</select></label>'
