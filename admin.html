@@ -4773,10 +4773,25 @@ function scheduleSync(){
   }
   syncTimer=setTimeout(()=>syncNow(true),4000);
 }
+/* v102.38 后台手动「立即同步」限频 60 秒一次（站长 2026-12-19 点选），
+   与主站云朵/云同步子页同一口径：窗口内连点只提示剩余秒数、不调云端。
+   自动同步 syncNow(true)（轮询/可见/联网/编辑落盘）不受此限。 */
+window.__adminManualSyncMinMs=60000;
+window.__adminManualSyncLastAt=0;
+function __adminManualSyncGate(){
+  var now=Date.now(), wait=window.__adminManualSyncMinMs-(now-(window.__adminManualSyncLastAt||0));
+  if(wait>0){
+    toast('刚刚同步过，'+Math.ceil(wait/1000)+' 秒后再点（手动同步 1 分钟只记一次，防连点烧点）','info');
+    return false;
+  }
+  window.__adminManualSyncLastAt=now;
+  return true;
+}
 async function syncNow(silent){
   if(!DB)return;
   /* 统一管线：内嵌态手动「立即同步」转交主站 cloudSync（唯一引擎）；独立打开照常本页同步 */
   if(window.__sieleEmbeddedSyncOff()){
+    if(!silent&&!__adminManualSyncGate())return;
     try{window.parent.postMessage({type:'siele-admin-request-sync',mode:window.__sieleEmbedMode},location.origin);}catch(e){}
     setSyncState('ok','已交主站统一同步 · 上次同步：'+fmtDT(DB.meta.lastSync));
     if(!silent)toast('已交主站同步（统一管线）','info');
@@ -4792,6 +4807,7 @@ async function syncNow(silent){
     if(_sesTk&&_sesTk.sessionToken){ setSyncState('ok','已通过账号登录同步（账号链路正常）'); return; }
     setSyncState('err','令牌为空，请重新粘贴后保存并测试'); if(!silent)go('sync'); return;
   }
+  if(!silent&&!__adminManualSyncGate())return;
   if(cfg.provider==='cloudbase')return syncCloudBaseNow(cfg,silent);
   setSyncState('ing');
   let lastErr=null;
@@ -6258,6 +6274,14 @@ async function transferIn(code){
   // 主站登录框透传的云端凭据：仍由本页 doLogin 调用 CloudBase，成功后自动关闭 iframe 回到主站。
   window.addEventListener('message',function(ev){
     if(ev.origin!==location.origin||!ev.data)return;
+    // v102.38 主站共用限频窗口挡下后台手动同步：对齐本页时钟并提示剩余秒数。
+    if(ev.data.type==='siele-admin-sync-throttled'){
+      var _w=Math.max(1,Number(ev.data.waitSec)||60);
+      window.__adminManualSyncLastAt=Date.now()-(window.__adminManualSyncMinMs-_w*1000);
+      setSyncState('ok','刚刚同步过，'+_w+' 秒后再点（手动同步 1 分钟只记一次）');
+      toast('刚刚同步过，'+_w+' 秒后再点','info');
+      return;
+    }
     // 主站心跳：请求检查某 sessionToken 对应用户是否仍 active（被停用则踢出）。
     if(ev.data.type==='siele-cloud-check-status'){
       (async function(){
