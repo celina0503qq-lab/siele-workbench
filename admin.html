@@ -1524,7 +1524,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 
   <div class="card" id="cloudUsageCard" style="margin-top:13px">
     <h3><span class="ic">📊</span>腾讯云用量（四万点）</h3>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">本计费周期资源点：数据库/云函数/云存储/静态托管/日志/环境调用分项。已结算用量，延迟约 1 小时、数据库按天结算，不是秒级实时；每日控制线约 1333 点。密钥只在云函数环境变量，后台不显示。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">本计费周期累计 + 每日各区块用量（数据库/云函数/环境调用/云存储/日志/静态托管等）。已结算用量，延迟约 1 小时、数据库等按天结算，今日一行是已结算部分、可能未完整；每日控制线约 1333 点。密钥只在云函数环境变量，后台不显示。</div>
     <div id="cloudUsageBody" style="font-size:13px;line-height:1.7">尚未读取。</div>
     <button class="btn blk" type="button" onclick="cloudUsageLoad(true)" style="margin-top:6px">刷新用量</button>
     <div class="hint" id="cloudUsageMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6"></div>
@@ -7968,6 +7968,27 @@ async function cloudUsageLoad(force){
         + '<div style="height:10px;background:rgba(0,0,0,.08);border-radius:6px;overflow:hidden;margin:6px 0"><div style="height:100%;width:' + pct + '%;background:' + barColor + '"></div></div>'
         + '<div>剩余 ' + esc(String(r.remainingCredits)) + ' 点 · 套餐内 ' + esc(String(r.deductCredits)) + ' · 资源包 ' + esc(String(r.packageCredits)) + ' · 按量 ' + esc(String(r.reportCredits)) + ' 点</div>'
         + (rows ? '<table style="width:100%;border-collapse:collapse;margin-top:6px">' + rows + '</table>' : '<div>暂无分项用量。</div>');
+
+      var dailyHtml = '';
+      if(r.dailyUsage && r.dailyUsage.length){
+        var cols = (r.dailyModules && r.dailyModules.length) ? r.dailyModules : [];
+        var todayStr = new Date(Date.now() + 8*3600000).toISOString().slice(0,10);
+        var dHead = '<tr><th style="text-align:left;padding:6px 8px;position:sticky;left:0;background:var(--card,#fff)">日期</th><th style="text-align:right;padding:6px 8px">当日合计</th>'
+          + cols.map(function(c){ return '<th style="text-align:right;padding:6px 8px;white-space:nowrap">' + esc(c.label) + '</th>'; }).join('') + '</tr>';
+        var dRows = r.dailyUsage.map(function(d){
+          var byMod = {}; (d.modules || []).forEach(function(m){ byMod[m.module] = m; });
+          var tag = d.date === todayStr ? ' <span style="color:#c0392b">今日·已结算部分</span>' : '';
+          return '<tr><td style="padding:6px 8px;white-space:nowrap;position:sticky;left:0;background:var(--card,#fff)">' + esc(d.date) + tag + '</td>'
+            + '<td style="text-align:right;padding:6px 8px;font-weight:700">' + esc(String(d.totalCredits)) + '</td>'
+            + cols.map(function(c){ var m = byMod[c.module]; return '<td style="text-align:right;padding:6px 8px">' + (m ? esc(String(m.credits)) : '—') + '</td>'; }).join('') + '</tr>';
+        }).join('');
+        dailyHtml = '<div style="margin-top:14px;font-weight:700">每日各区块用量（点）</div>'
+          + '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px"><table style="border-collapse:collapse;min-width:640px;width:100%">' + dHead + dRows + '</table></div>'
+          + '<div style="font-size:11.5px;color:var(--soft);margin-top:4px">横向滑动看全部区块；今日数据未结算完整，明日会补齐。套餐内/按量拆分看上方本周期累计。</div>';
+      } else {
+        dailyHtml = '<div style="margin-top:14px;font-weight:700">每日各区块用量</div><div>暂无每日明细（后端部署新版后刷新）。</div>';
+      }
+      body.innerHTML += dailyHtml;
       meta.textContent = '周期 ' + (r.startDate || '—') + ' ~ ' + (r.endDate || '—') + '（' + (r.periodSource === 'billing-circle' ? '计费周期' : '自然月兜底') + '）· ' + (r.cached ? '缓存 ' + r.cacheAgeSec + ' 秒前' : '刚刷新') + ' · ' + (r.note || '');
     } else if(r && r.code === 'USAGE_NOT_CONFIGURED'){
       body.textContent = '未配置：' + (r.hint || '云函数环境变量未填用量密钥');

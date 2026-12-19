@@ -5854,7 +5854,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.68-20261219201500';
+window.swVer = 'v102.69-20261219205000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19902,7 +19902,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.68-20261219201500';
+  sc.src='modelo0-data.js?v='+'v102.69-20261219205000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30242,7 +30242,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.68-20261219201500" defer></script>
+<script src="./refine_data.js?v=v102.69-20261219205000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35627,7 +35627,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.68-20261219201500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.69-20261219205000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -44243,13 +44243,44 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 
 /* 录音发送：讨论/私聊/回复共用 */
 window.__animoRecordVoice=function(kind,ctx,done){
+ if(window.__animoRecStop)return;
  if(!navigator.mediaDevices||!window.MediaRecorder){toast('这台设备暂时用不了录音，先打字发');return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
-  var mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':(MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'');
-  var rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);var chunks=[];var t0=Date.now();
+ var cancelled=false,finished=false,pending=null,rec=null,stream=null,chunks=[],t0=Date.now(),mime='',raf=0,timer=0,actx=null,analyser=null;
+ var ov=document.createElement('div');ov.id='animoRecOverlay';
+ ov.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;justify-content:center;padding:0 12px calc(14px + env(safe-area-inset-bottom));pointer-events:none;box-sizing:border-box';
+ var bars='';for(var bi=0;bi<24;bi++)bars+='<i style="display:block;width:3px;height:6px;border-radius:2px;background:#4a4458;transition:height .07s;flex:none"></i>';
+ ov.innerHTML='<div data-rec-card data-rec-pill style="width:min(560px,100%);height:52px;display:flex;align-items:center;gap:10px;padding:0 8px 0 6px;background:rgba(255,255,255,.97);border:1px solid rgba(60,50,80,.10);border-radius:999px;box-shadow:0 8px 28px rgba(50,40,70,.14);color:#332e40;pointer-events:auto;box-sizing:border-box">'
+  +'<button type="button" data-rec-cancel aria-label="取消" title="取消" style="border:0;background:transparent;color:#8a8496;width:34px;height:34px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;flex:none;padding:0">✕</button>'
+  +'<span data-rec-dot style="width:8px;height:8px;border-radius:50%;background:#e5484d;flex:none"></span>'
+  +'<div style="flex:1;height:28px;display:flex;align-items:center;justify-content:center;gap:2.5px;overflow:hidden">'+bars+'</div>'
+  +'<div data-rec-time style="font-size:13px;color:#6d6779;font-variant-numeric:tabular-nums;min-width:32px;text-align:right;flex:none">0:00</div>'
+  +'<button type="button" data-rec-send aria-label="发送" title="发送" style="border:0;background:#332e40;color:#fff;width:36px;height:36px;border-radius:50%;font-size:17px;line-height:1;cursor:pointer;flex:none;padding:0">↑</button></div>';
+ document.body.appendChild(ov);
+ var barEls=ov.querySelectorAll('i'),timeEl=ov.querySelector('[data-rec-time]'),cardEl=ov.querySelector('[data-rec-card]'),cancelEl=ov.querySelector('[data-rec-cancel]');
+ function setCancel(v){cancelled=!!v;cardEl.style.background=v?'rgba(255,241,242,.97)':'rgba(255,255,255,.97)';cardEl.style.borderColor=v?'rgba(229,72,77,.35)':'rgba(60,50,80,.10)';cancelEl.style.color=v?'#e5484d':'#8a8496';for(var i=0;i<barEls.length;i++)barEls[i].style.background=v?'#e5484d':'#4a4458'}
+ window.__animoRecSetCancel=setCancel;
+ function cleanup(){if(raf)cancelAnimationFrame(raf);if(timer)clearInterval(timer);if(actx&&actx.close)actx.close().catch(function(){});if(stream)stream.getTracks().forEach(function(x){x.stop()});if(ov.parentNode)ov.remove();window.__animoRecStop=null;window.__animoRecCancel=null;window.__animoRecSetCancel=null}
+ function finish(cancel){if(finished)return;if(!rec){pending=cancel?'cancel':'send';setCancel(!!cancel);return}finished=true;cancelled=!!cancel;try{rec.stop()}catch(e){cleanup()}}
+ window.__animoRecStop=function(){finish(false)};
+ window.__animoRecCancel=function(){finish(true)};
+ ov.querySelector('[data-rec-cancel]').onclick=function(){finish(true)};
+ ov.querySelector('[data-rec-send]').onclick=function(){finish(false)};
+ function tick(){var sec=Math.floor((Date.now()-t0)/1000);timeEl.textContent='0:'+(sec<10?'0':'')+Math.min(60,sec);timeEl.style.color=sec>=55?'#e5484d':'#6d6779';if(sec>=60)finish(false)}
+ timer=setInterval(tick,200);tick();
+ function draw(){raf=requestAnimationFrame(draw);var level=0.32+0.22*Math.sin(Date.now()/160);
+  if(analyser){var buf=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(buf);var sum=0;for(var i=0;i<buf.length;i++){var d=(buf[i]-128)/128;sum+=d*d}level=Math.min(1,0.18+Math.sqrt(sum/buf.length)*4)}
+  for(var j=0;j<barEls.length;j++){var ph=0.68+0.32*Math.sin(Date.now()/110+j*0.9);barEls[j].style.height=Math.max(5,Math.round(6+level*20*ph))+'px'}}
+ draw();
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+  stream=st;
+  if(pending){var wasCancel=pending==='cancel';cleanup();toast(wasCancel?'已取消':'太短了');return}
+  mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':(MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'');
+  rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);t0=Date.now();
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){actx=new AC();analyser=actx.createAnalyser();analyser.fftSize=512;actx.createMediaStreamSource(stream).connect(analyser)}}catch(e){analyser=null}
   rec.ondataavailable=function(ev){if(ev.data.size)chunks.push(ev.data)};
-  rec.onstop=function(){stream.getTracks().forEach(function(x){x.stop()});var dur=Math.min(60,Math.max(1,Math.round((Date.now()-t0)/1000)));var blob=new Blob(chunks,{type:mime||'audio/webm'});
-   if(!window.confirm('录好了 '+dur+' 秒，发送这条语音？'))return;
+  rec.onstop=function(){var dur=Math.min(60,Math.max(0,Math.round((Date.now()-t0)/1000)));var blob=new Blob(chunks,{type:mime||'audio/webm'});var wasCancel=cancelled;cleanup();
+   if(wasCancel){toast('已取消');return}
+   if(dur<1){toast('太短了');return}
    call('communityVoiceInit',{kind:kind,durationSec:dur,mime:blob.type,size:blob.size,idempotencyKey:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}).then(function(r){
     if(!r||!r.ok){toast(r&&(r.code==='VOICE_DAILY_LIMIT'||r.code==='DAILY_LIMIT')?'今天语音发得有点多，明天再继续':'语音没发出去，稍后再试');return}
     var _up=r.upload||{};if(!_up.url){toast('语音没发出去，稍后再试');return}
@@ -44257,10 +44288,19 @@ window.__animoRecordVoice=function(kind,ctx,done){
     fetch(_up.url,{method:_up.method||'PUT',headers:_hd,body:blob}).then(function(up){if(!up.ok)throw new Error('up');
      return call('communityVoiceCommit',Object.assign({voiceId:r.voiceId},ctx||{}))}).then(function(r2){if(r2&&r2.ok){toast('语音已发送');if(done)done()}else toast(r2&&r2.code==='GREETING_ONLY'?'对方还没回复，先等对方回一句再发语音。':'语音没发出去，稍后再试')}).catch(function(){toast('语音上传没通，检查网络再试')});
    })};
-  rec.start();toast('正在录音，再点一次语音停止（最长60秒）');
-  window.__animoRecStop=function(){if(rec.state!=='inactive')rec.stop();window.__animoRecStop=null};
-  setTimeout(function(){if(window.__animoRecStop)window.__animoRecStop()},60000);
- }).catch(function(){toast('录音没起来，检查麦克风权限后再试')})};
+  rec.start();
+ }).catch(function(){cleanup();toast('录音没起来，检查麦克风权限后再试')})};
+/* 按住说话：按下触发原 click 链路（私聊/发帖/回复上下文不变），
+   松手发送、上滑超 70px 取消；键盘 Enter 点按走浮层发送/取消钮。 */
+(function(){var hold=null,suppressUntil=0;
+ function micBtn(e){return e.target&&e.target.closest?e.target.closest('[data-cm-voice],[data-cm-replyvoice]'):null}
+ document.addEventListener('pointerdown',function(e){var b=micBtn(e);if(!b||e.button>0||window.__animoRecStop)return;hold={y:e.clientY,id:e.pointerId,cancel:false};suppressUntil=Date.now()+900;e.preventDefault();b.click()},true);
+ document.addEventListener('pointermove',function(e){if(!hold||e.pointerId!==hold.id)return;var c=(hold.y-e.clientY)>70;if(c!==hold.cancel){hold.cancel=c;if(window.__animoRecSetCancel)window.__animoRecSetCancel(c)}},true);
+ function up(e){if(!hold||e.pointerId!==hold.id)return;var c=hold.cancel||e.type==='pointercancel';hold=null;suppressUntil=Date.now()+900;if(c){if(window.__animoRecCancel)window.__animoRecCancel()}else if(window.__animoRecStop)window.__animoRecStop()}
+ document.addEventListener('pointerup',up,true);
+ document.addEventListener('pointercancel',up,true);
+ document.addEventListener('click',function(e){if(micBtn(e)&&e.detail!==0&&Date.now()<suppressUntil){e.preventDefault();e.stopPropagation()}},true);
+})();
 
 /* v101.85 讨论时间同源：后端帖子/回复都回 seq/createdAt（毫秒），前端本地格式化
    MM-DD HH:mm；timeLabel 只作兜底且含 * 不显（旧掩码 15*:53 不再冒充时间）。 */
@@ -44279,7 +44319,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
   rb.textContent='回复'+(rb.getAttribute('data-cm-replycount')?' '+rb.getAttribute('data-cm-replycount'):'');return}
  window.__animoCmExpanded=pid;
  det=document.createElement('div');det.className='cm-topic-detail';det.setAttribute('data-cm-detail-for',pid);
- det.innerHTML='<div data-cm-replies><p class="cm-dim">正在加载回复…</p></div><div class="cm-replybar"><input class="cm-inp" data-cm-replyinp placeholder="回复一下…（不用标题）" style="flex:1"><button type="button" class="cm-btn-ghost" data-cm-replyvoice>语音</button><button type="button" class="cm-btn-main" data-cm-replysend>发送</button></div>';
+ det.innerHTML='<div data-cm-replies><p class="cm-dim">正在加载回复…</p></div><div class="cm-replybar"><input class="cm-inp" data-cm-replyinp placeholder="回复一下…（不用标题）" style="flex:1"><button type="button" class="cm-btn-ghost" data-cm-replyvoice aria-label="按住说话" title="按住说话" style="line-height:1;padding:7px 12px;touch-action:none;user-select:none;-webkit-user-select:none" oncontextmenu="return false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path><path d="M12 18v3"></path><path d="M8.5 21h7"></path></svg></button><button type="button" class="cm-btn-main" data-cm-replysend>发送</button></div>';
  post.appendChild(det);rb.textContent='收起回复';
  var inp0=det.querySelector('[data-cm-replyinp]');
  if(window.__animoCmDrafts[pid])inp0.value=window.__animoCmDrafts[pid];
@@ -45589,6 +45629,36 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
         '<button type="button" class="cm-btn-ghost" title="删除会话（仅自己）" data-cm-deldm="' + esc(t.withUid) + '" data-cm-deldm-name="' + esc(t.withName) + '">删</button></div>';
     }).join('');
   }
+  /* 私聊消息时间分隔（她 2026-12-19 问）：seq 即发送时刻毫秒；
+     首条与间隔 >5 分钟处居中显时间，连续消息不重复刷屏。 */
+  function dmTimeLabel(ts) {
+    var d = new Date(Number(ts) || 0); if (isNaN(d)) return '';
+    var p = function (n) { return ('0' + n).slice(-2); };
+    var hm = p(d.getHours()) + ':' + p(d.getMinutes());
+    var now = new Date();
+    var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((day(now) - day(d)) / 864e5);
+    if (diff === 0) return hm;
+    if (diff === 1) return '昨天 ' + hm;
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hm;
+  }
+  function dmMsgsHtml(msgs) {
+    var prev = 0;
+    return (msgs || []).map(function (m) {
+      var ts = Number(m.seq || m.createdAt || 0);
+      var head = '';
+      if (ts > 1e11 && (!prev || ts - prev > 5 * 60 * 1000)) {
+        head = '<div class="cm-dmtime" style="text-align:center;margin:14px 0 4px">' +
+          '<span style="display:inline-block;font-size:11.5px;color:#9a8c7d;background:rgba(160,140,120,.12);border-radius:999px;padding:2px 10px">' +
+          esc(dmTimeLabel(ts)) + '</span></div>';
+      }
+      if (ts > 1e11) prev = ts;
+      return head +
+        (m.voice && window.__animoVoiceBarHtml ? window.__animoVoiceBarHtml(m.voice, m.mine) : '') +
+        (m.body ? '<p class="cm-msg' + (m.mine ? ' mine' : '') + '"><span>' + esc(m.body) + '</span></p>' : '');
+    }).join('');
+  }
   function openDm(withUid, withName) {
     state.dmWith = { uid: withUid, name: withName }; state.view = 'dm'; cmLastSig = ''; render(); saveCmState();
     call('communityListDm', { withUid: withUid }).then(function (r) {
@@ -45605,9 +45675,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
         '<button type="button" class="cm-btn-ghost" data-cm-act="deldm">删除会话</button> ' +
         '<button type="button" class="cm-btn-ghost" data-cm-act="block">拉黑</button> ' +
         '<button type="button" class="cm-btn-ghost" data-cm-act="reportuser">举报</button>';
-      box.innerHTML = state.dmMsgs.map(function (m) {
-        return (m.voice && window.__animoVoiceBarHtml ? window.__animoVoiceBarHtml(m.voice, m.mine) : '') + (m.body ? '<p class="cm-msg' + (m.mine ? ' mine' : '') + '"><span>' + esc(m.body) + '</span></p>' : '');
-      }).join('') || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
+      box.innerHTML = dmMsgsHtml(state.dmMsgs) || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
       box.scrollTop = box.scrollHeight;
       pollMerged(false);
     });
@@ -45661,10 +45729,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       state.dmMsgs = r.msgs || []; state.dmUnlocked = !!r.unlocked;
       var box = layer.querySelector('[data-cm-dmmsgs]'); if (!box) return;
       var stick = first || cmNearBottom(box);
-      box.innerHTML = state.dmMsgs.map(function (m) {
-        return (m.voice && window.__animoVoiceBarHtml ? window.__animoVoiceBarHtml(m.voice, m.mine) : '') +
-          (m.body ? '<p class="cm-msg' + (m.mine ? ' mine' : '') + '"><span>' + esc(m.body) + '</span></p>' : '');
-      }).join('') || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
+      box.innerHTML = dmMsgsHtml(state.dmMsgs) || '<p class="cm-dim">打个招呼吧，未互关只能先发一条。</p>';
       if (stick) box.scrollTop = box.scrollHeight; else showNewMsgBtn(box);
       var hint = layer.querySelector('[data-cm-dmhint]');
       if (hint) hint.textContent = state.dmUnlocked ? '已解锁，可以继续聊。'
@@ -45739,17 +45804,28 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
         '<b style="font-size:14px">群成员 · ' + (r.members || []).filter(function(m){return m.status==='active'}).length + ' 人</b>' +
         (r.members || []).map(function (m) {
           var ops = '';
-          if (r.canManage && !m.isGroupOwner && !m.mine) {
-            if (m.status === 'pending') ops = '<button type="button" class="cm-btn-ghost" data-cm-member-op="approve" data-cm-member-uid="' + esc(m.uid) + '">同意</button>' +
-              '<button type="button" class="cm-btn-ghost" data-cm-member-op="reject" data-cm-member-uid="' + esc(m.uid) + '">拒绝</button>';
-            else ops = (m.role === 'admin'
-                ? '<button type="button" class="cm-btn-ghost" data-cm-member-op="setMember" data-cm-member-uid="' + esc(m.uid) + '">取消管理员</button>'
-                : '<button type="button" class="cm-btn-ghost" data-cm-member-op="setAdmin" data-cm-member-uid="' + esc(m.uid) + '">设管理员</button>') +
-              '<button type="button" class="cm-btn-ghost" data-cm-member-op="remove" data-cm-member-uid="' + esc(m.uid) + '">移出</button>';
-          }
-          return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap"><span style="flex:1;min-width:120px"><b>' + esc(m.username) + '</b>' +
-            (m.mine ? '（我）' : '') + ' <span class="cm-dim">' + esc(m.isGroupOwner ? '群主' : (roleName[m.role] || '成员')) +
-            (m.status === 'pending' ? ' · 待同意' : '') + '</span></span>' + ops + '</div>';
+          /* r88: 按钮严格按后端层级 manageOps 下发（站长群主/同级管理员不可管） */
+          var mo = m.manageOps || [];
+          var btn = function (op, label) { return mo.indexOf(op) >= 0
+            ? '<button type="button" class="cm-btn-ghost" data-cm-member-op="' + op + '" data-cm-member-uid="' + esc(m.uid) + '">' + label + '</button>' : ''; };
+          ops = btn('approve', '同意') + btn('reject', '拒绝') +
+            btn('setAdmin', '设管理员') + btn('setMember', '取消管理员') + btn('remove', '移出');
+          var dmBtn = (!m.mine && m.status === 'active')
+            ? '<button type="button" class="cm-btn-ghost" data-cm-dmuser="' + esc(m.uid) +
+              '" data-cm-dmname="' + esc(m.username) + '">私聊</button>' : '';
+          var ava = cmAvatar({ name: m.username, avatar: m.avatar, statusKey: m.statusKey,
+            role: m.profileRole || (m.isGroupOwner ? 'owner' : ''), size: 38 });
+          var nameHtml = '<b>' + esc(m.username) + '</b>' + (m.mine ? '（我）' : '') +
+            ' <span class="cm-dim">' + esc(m.isGroupOwner ? '群主' : (m.role === 'owner' ? '管理员' : (roleName[m.role] || '成员'))) +
+            (m.status === 'pending' ? ' · 待同意' : '') + '</span>';
+          var who = (!m.mine && m.status === 'active')
+            ? '<button type="button" data-cm-dmuser="' + esc(m.uid) + '" data-cm-dmname="' + esc(m.username) +
+              '" title="私聊 ' + esc(m.username) + '" style="display:flex;align-items:center;gap:9px;flex:1;min-width:140px;border:0;background:transparent;padding:2px 0;cursor:pointer;font-family:inherit;color:inherit;text-align:left">' +
+              ava + '<span>' + nameHtml + '</span></button>'
+            : '<span style="display:flex;align-items:center;gap:9px;flex:1;min-width:140px">' + ava +
+              '<span>' + nameHtml + '</span></span>';
+          return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap">' +
+            who + dmBtn + ops + '</div>';
         }).join('') +
         '<button type="button" class="cm-btn-ghost" data-cm-act="members-close">收起成员</button></div>';
     });
@@ -45766,7 +45842,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
     }
     var voiceNote = layer.querySelectorAll('[data-cm-voicenote]');
     voiceNote.forEach(function (el) {
-      el.textContent = '语音条已开通：录音发送，对方点开就能听。';
+      el.textContent = ''; el.style.display = 'none';
     });
     layer.querySelectorAll('[data-cm-voice]').forEach(function (b) {
       b.disabled = false;
@@ -45977,7 +46053,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       POST_TAGS.map(function (t) { return '<button type="button" class="cm-posttag" data-cm-posttag="' + t + '">' + t + '</button>'; }).join('') +
       '<span class="cm-dim">选一个归属，别人按上方分类就能找到（可不选）</span></div>' +
       '<div class="cm-rowflex"><select data-cm-visibility><option value="public">公开</option><option value="friends">仅好友</option><option value="private">私密</option></select>' +
-      '<button type="button" class="cm-btn-ghost" data-cm-voice="post">语音条</button>' +
+      '<button type="button" class="cm-btn-ghost" data-cm-voice="post" aria-label="按住说话" title="按住说话" style="line-height:1;padding:7px 12px;touch-action:none;user-select:none;-webkit-user-select:none" oncontextmenu="return false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path><path d="M12 18v3"></path><path d="M8.5 21h7"></path></svg></button>' +
       '<button type="button" class="cm-btn-main" data-cm-act="post">发布</button></div>' +
       '<p class="cm-dim" data-cm-voicenote></p></div>' +
       '<div data-cm-posts><p class="cm-dim">讨论加载中…</p></div>' +
@@ -45987,7 +46063,7 @@ setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
       '<div data-cm-dmmsgs style="overflow:auto;margin:10px 0"></div>' +
       '<p class="cm-dim" data-cm-dmhint>从左侧选一位同学，或搜人打个招呼。未互关只能先发一条招呼，对方回复后解锁。</p>' +
       '<div class="cm-rowflex" style="margin-top:auto"><input class="cm-inp" data-cm-dminput placeholder="私聊内容" style="flex:1">' +
-      '<button type="button" class="cm-btn-ghost" data-cm-voice="dm">语音</button>' +
+      '<button type="button" class="cm-btn-ghost" data-cm-voice="dm" aria-label="按住说话" title="按住说话" style="line-height:1;padding:7px 12px;touch-action:none;user-select:none;-webkit-user-select:none" oncontextmenu="return false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path><path d="M12 18v3"></path><path d="M8.5 21h7"></path></svg></button>' +
       '<button type="button" class="cm-btn-main" data-cm-act="dmsend">发送</button></div>' +
       '<p class="cm-dim" data-cm-voicenote></p>' +
       '<div class="cm-notice" data-cm-notice="dm" role="status"></div>' +
