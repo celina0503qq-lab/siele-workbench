@@ -2428,10 +2428,71 @@ async function doLogin(e,credentials){
 // ---- 平台账号通道（阶段 C 第 3 步，2026-11-23）----
 // 平台 REST 直调（网关 auth API，publishable key 为公开值）；登录先走平台、未迁移用户自动回落老通道（过渡期）。
 var PLATFORM_GATEWAY='https://'+SIELE_CLOUDBASE_CONFIG.env+'.api.tcloudbasegateway.com/auth/v1';
-async function platformApi(path,body){
-  var res=await fetch(PLATFORM_GATEWAY+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SIELE_CLOUDBASE_CONFIG.accessKey},body:JSON.stringify(body||{})});
+async function platformApi(path,body,extraHeaders){
+  var headers={'Content-Type':'application/json','Authorization':'Bearer '+SIELE_CLOUDBASE_CONFIG.accessKey};
+  if(extraHeaders)for(var hk in extraHeaders)headers[hk]=extraHeaders[hk];
+  var res=await fetch(PLATFORM_GATEWAY+path,{method:'POST',headers:headers,body:JSON.stringify(body||{})});
   var data={}; try{ data=await res.json(); }catch(e){}
   return {status:res.status,body:data};
+}
+
+// ---- CloudBase 图片验证码（防刷第一批）：发码触发 captcha_required 时弹图验证后重试 ----
+// 接口：POST /captcha/data 取图+token；POST /captcha/data/verify {token,key} 换 captcha_token；
+// 发码重试带请求头 x-captcha-token。同一流程只重试一次，取消则放弃本次发送。
+function _promptImageCaptcha(){
+  return new Promise(function(resolve){
+    var done=false;
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(70,50,60,.38);display:flex;align-items:center;justify-content:center;padding:18px';
+    ov.innerHTML='<div style="background:#FFFDFB;border-radius:20px;padding:22px;width:min(360px,92vw);box-shadow:0 24px 60px rgba(90,60,80,.28);font-family:inherit">'
+      +'<div style="font-size:16px;font-weight:800;color:#3d2f2a">请完成图片验证</div>'
+      +'<div style="font-size:12.5px;color:#a08b84;margin:6px 0 14px;line-height:1.6">发送太频繁时需要确认是真人操作，输入图中字符后继续发送验证码。</div>'
+      +'<div style="display:flex;gap:10px;align-items:center"><img id="_capImg" alt="图片验证码" style="height:44px;border-radius:10px;border:1px solid #ECE5DC;background:#fff">'
+      +'<button type="button" id="_capRefresh" style="border:0;background:none;color:#c05a78;font-weight:700;cursor:pointer;font-size:13px">换一张</button></div>'
+      +'<input id="_capKey" autocomplete="off" placeholder="输入图中字符" style="width:100%;box-sizing:border-box;margin-top:14px;padding:12px 14px;border:1px solid #E4D8CE;border-radius:12px;font-size:15px">'
+      +'<div id="_capErr" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div>'
+      +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">'
+      +'<button type="button" id="_capCancel" style="border:1px solid #ECE5DC;background:#FEFBF8;color:#8a5a64;border-radius:999px;padding:11px 22px;font-weight:800;cursor:pointer">取消</button>'
+      +'<button type="button" id="_capOk" style="border:0;color:#fff;background:linear-gradient(135deg,#e8a7b8,#d9a7c8);border-radius:999px;padding:11px 24px;font-weight:800;cursor:pointer">验证并发送</button></div></div>';
+    document.body.appendChild(ov);
+    var capToken='';
+    function finish(v){ if(done)return; done=true; ov.remove(); resolve(v||null); }
+    function showErr(m){ var e=ov.querySelector('#_capErr'); e.textContent=m; e.style.display='block'; }
+    async function load(){
+      try{
+        var r=await platformApi('/captcha/data',{});
+        if(r.body&&r.body.data&&r.body.token){ capToken=r.body.token; ov.querySelector('#_capImg').src=r.body.data; return true; }
+      }catch(e){}
+      showErr('图片验证码加载失败，请点「换一张」重试'); return false;
+    }
+    ov.querySelector('#_capRefresh').onclick=load;
+    ov.querySelector('#_capCancel').onclick=function(){ finish(null); };
+    ov.addEventListener('click',function(e){ if(e.target===ov)finish(null); });
+    ov.querySelector('#_capOk').onclick=async function(){
+      var key=(ov.querySelector('#_capKey').value||'').trim();
+      if(!key){ showErr('请输入图中字符'); return; }
+      var btn=ov.querySelector('#_capOk'); btn.disabled=true;
+      try{
+        var v=await platformApi('/captcha/data/verify',{token:capToken,key:key});
+        if(v.body&&v.body.captcha_token){ finish(v.body.captcha_token); return; }
+        showErr('验证不正确，已换一张，请重新输入');
+        ov.querySelector('#_capKey').value=''; await load();
+      }catch(e){ showErr('网络异常，请重试'); }
+      btn.disabled=false;
+    };
+    ov.querySelector('#_capKey').addEventListener('keydown',function(e){ if(e.key==='Enter')ov.querySelector('#_capOk').click(); });
+    load().then(function(){ var i=ov.querySelector('#_capKey'); if(i)i.focus(); });
+  });
+}
+async function _sendEmailCode(email){
+  var r=await platformApi('/verification',{email:email,type:'EMAIL'});
+  var err=r.body&&r.body.error;
+  if(err==='captcha_required'||err==='captcha_invalid'){
+    var ct=await _promptImageCaptcha();
+    if(!ct)return r;
+    r=await platformApi('/verification',{email:email,type:'EMAIL'},{'x-captcha-token':ct});
+  }
+  return r;
 }
 async function platformSignInToken(identifier,password){
   var r=await platformApi('/signin',{username:identifier,password:password});
@@ -2531,7 +2592,7 @@ async function doSendClaimCode(){
   if(!fldErr('f_ce',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'邮箱格式不正确'))return;
   const btn=$('claimSendBtn'); if(btn)btn.disabled=true;
   try{
-    const r=await platformApi('/verification',{email:email,type:'EMAIL'});
+    const r=await _sendEmailCode(email);
     if(!r.body||!r.body.verification_id){ toast('验证码发送失败，请稍后重试','err'); if(btn)btn.disabled=false; return; }
     _claimVerificationId=r.body.verification_id;
     toast('验证码已发送到该邮箱，10 分钟内有效','ok');
@@ -2607,9 +2668,17 @@ var _regVerificationId='';
 async function doSendRegCode(){
   const email=($('regEmail').value||'').trim();
   if(!fldErr('f_re',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'邮箱格式不正确'))return;
+  const iv=($('regInvite').value||'').trim().toUpperCase();
+  if(!fldErr('f_ri',!iv,'请输入邀请码'))return;
   const btn=$('regSendBtn'); if(btn)btn.disabled=true;
   try{
-    const r=await platformApi('/verification',{email:email,type:'EMAIL'});
+    try{
+      const pre=await callSieleAuth({action:'checkInvite',inviteCode:iv});
+      if(pre&&pre.ok&&pre.valid===false){ fldErr('f_ri',true,'邀请码无效、已被使用或已过期，请联系管理员获取新邀请码'); if(btn)btn.disabled=false; return; }
+      if(pre&&pre.ok===false&&pre.code==='RATE_LIMITED'){ toast('尝试次数过多，请稍后再试','err'); if(btn)btn.disabled=false; return; }
+      /* 旧后端 UNKNOWN_ACTION 或预检异常：放行走原流程，注册提交时事务内仍权威校验 */
+    }catch(_preErr){}
+    const r=await _sendEmailCode(email);
     if(!r.body||!r.body.verification_id){ toast('验证码发送失败，请稍后重试','err'); if(btn)btn.disabled=false; return; }
     _regVerificationId=r.body.verification_id;
     toast('验证码已发送到该邮箱，10 分钟内有效','ok');
