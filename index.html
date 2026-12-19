@@ -5825,7 +5825,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.36-20261219134500';
+window.swVer = 'v102.37-20261219141500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19784,7 +19784,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.36-20261219134500';
+  sc.src='modelo0-data.js?v='+'v102.37-20261219141500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='预览题数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -29848,7 +29848,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.36-20261219134500" defer></script>
+<script src="./refine_data.js?v=v102.37-20261219141500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -32681,7 +32681,7 @@ window.wbLogout=wbLogout;
 // 也会在下次心跳时被发现并踢出。timeout 15s 拿不到响应就当作正常。
 // 注意：主站自身不加载 CloudBase SDK，云函数调用必须经由 admin iframe 的 callFunction
 // 转发。若 iframe 尚未打开，则临时打开一个隐藏 iframe 完成心跳后再关闭。
-// 心跳机制：每 60s + 首次 5s + 用户主动操作时(切页/点击/按键/回到标签页, 60s 节流) 主动 ping 云端 (v102.19 降耗, 原 20s/10s; 隐藏页全停)
+// 心跳机制：每 60s + 首次 5s + 用户主动操作时(切页/点击/按键/回到标签页, 60s 节流) 主动 ping 云端 (v102.19 降耗, 原 20s/10s; 隐藏页全停; v102.37 静默满 30 分钟定时心跳降为 30 分钟一次, 操作/回前台恢复)
 // 确认当前用户仍处于 active 状态。
 // 覆盖三种踢出路径：(1) admin 改 DB 状态 → 下一次心跳或主动触发被发现;
 // (2) 不同浏览器/设备的 admin 改状态 → 主站 60s 内主动检查兜底;
@@ -32702,13 +32702,36 @@ function _wbStatusFrameReady(cb){
   _wbStatusPingFrame.onload=function(){try{cb(_wbStatusPingFrame);}catch(e){}};
   document.body.appendChild(_wbStatusPingFrame);
 }
-// 单次心跳触发。throttle 避免用户连点时洪水。60s 最小间隔（除定时器内的, 定时器本身 60s 一跳）。
+// 单次心跳触发。throttle 避免用户连点时洪水。60s 最小间隔（v102.37 起定时器也不绕过, 防活跃期接近 2 次/分钟）。
 // v102.19 降耗: 隐藏页全停 (不更新 _wbLastPingAt, 回前台 visibilitychange 立即补查)。
+/* v102.37 站长定版：账号状态心跳静默后 30 分钟一次（2026-12-19 13:55）。
+   活跃期定时心跳 60 秒一次不变；无操作满 30 分钟（复用云同步静默时钟
+   __wbSyncLastActivityAt，点按/按键/触摸/滚轮/数据变化都算活动）后，
+   定时心跳降为每 30 分钟一次：2 次/小时约 0.1 点，原 60 次/小时约 3 点。
+   操作检测不受影响：活动时钟本地即时刷新（零云端调用）；click/keydown/
+   切页/回前台走 user/nav/visible 触发，不受静默门挡，按 60 秒节流补查，
+   活动时钟随之刷新、自动恢复活跃节奏。隐藏页原本全停不变。
+   代价：静默期间账号被停用/令牌被撤销最迟约 30 分钟才发现，操作即发现。 */
+window.__wbHeartbeatIdleAfterMs=1800000;
+window.__wbHeartbeatIdleIntervalMs=1800000;
+function _wbHeartbeatTimerDue(now){
+  var lastAct=(typeof window.__wbSyncLastActivityAt==='number')?window.__wbSyncLastActivityAt:now;
+  if(now-lastAct<window.__wbHeartbeatIdleAfterMs)return true;
+  return now-_wbLastPingAt>=window.__wbHeartbeatIdleIntervalMs;
+}
+window.__wbHeartbeatState=function(){
+  var now=Date.now();
+  var lastAct=(typeof window.__wbSyncLastActivityAt==='number')?window.__wbSyncLastActivityAt:now;
+  return {idleAfterMs:window.__wbHeartbeatIdleAfterMs,idleIntervalMs:window.__wbHeartbeatIdleIntervalMs,
+    idleMs:now-lastAct,idle:now-lastAct>=window.__wbHeartbeatIdleAfterMs,
+    lastPingAt:_wbLastPingAt,timerDue:_wbHeartbeatTimerDue(now)};
+};
 function triggerCloudKickCheck(reason){
   if(document.hidden)return;
   if(_wbPingInFlight)return;
   var now=Date.now();
-  if(reason!=='timer' && now-_wbLastPingAt<60000)return;
+  if(reason==='timer' && !_wbHeartbeatTimerDue(now))return;
+  if(now-_wbLastPingAt<60000)return;
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
   /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
@@ -32749,7 +32772,7 @@ function startWorkbenchStatusPing(){
   if(_wbStatusPingTimer)return;
   // 启动 5s 后立即发一次（不等到第一个 60s 周期），把"已停用但漏过 broadcast"的用户快速踢出
   setTimeout(function(){triggerCloudKickCheck('first');},5000);
-  // 定时心跳 60s 一次 (v102.19 降耗, 原 20s; 隐藏页在 triggerCloudKickCheck 入口跳过)
+  // 定时心跳 60s 一跳 (v102.19 降耗, 原 20s; 隐藏页/静默降频在 triggerCloudKickCheck 入口跳过, 静默满 30 分钟后实际每 30 分钟发一次)
   _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},60000);
   // 用户回到标签页时（visibilitychange→visible）立即检查一次，常发生在 admin 改完切回来看
   document.addEventListener('visibilitychange',function(){
@@ -35123,7 +35146,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.36-20261219134500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.37-20261219141500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
