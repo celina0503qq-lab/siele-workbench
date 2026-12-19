@@ -526,7 +526,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       </div>
       <button class="btn blk" type="submit">登录并进入学苑</button>
     </form>
-    <div id="claimEntryWrap" style="margin-top:8px;text-align:center">
+    <div id="claimEntryWrap" style="display:none">
       <button class="btn-link" type="button" id="claimEntryBtn" onclick="openClaimView('create')" style="border:1px solid #DCCFB4;border-radius:10px;color:var(--ink);font-size:13.5px;font-weight:600;cursor:pointer;padding:7px 12px;background:#fff">老账号迁移 / 认领平台账号</button>
     </div>
     <form id="regForm" class="hide" onsubmit="return doRegisterEntry(event)">
@@ -592,6 +592,12 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="auth-logo">Ñ</div>
     <h1>账号迁移认领</h1>
     <div class="sub">把老账号与平台账号绑定，学习数据一条不动</div>
+    <div id="claimGuide" style="background:#fffaef;border:1px solid #f5a62333;border-radius:12px;padding:11px 13px;margin:12px 0 14px;font-size:12.5px;line-height:1.75;color:#5a4a26;text-align:left">
+      这里是<b>老账号迁移专用</b>。没有老账号的新朋友，请去免费注册，不用在这里填。
+      <div style="margin-top:7px"><button class="btn-link" type="button" onclick="goRegisterFromClaim()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline">没有老账号，去免费注册 →</button></div>
+      <div style="margin-top:7px;color:#7a6a4a">已经在这里创建了平台账号也不用慌：账号已经生效，系统会自动识别——没有同邮箱老账号就直接登录进入，有老账号才需要下一步验证绑定。</div>
+    </div>
+    <div id="claimAutoNote" class="hide" style="background:#eef7ee;border:1px solid #b9dcb9;border-radius:12px;padding:11px 13px;margin:0 0 14px;font-size:12.5px;line-height:1.75;color:#33502f;text-align:left"></div>
     <div id="claimStepCreate">
       <div class="fld" id="f_ce">
         <label>邮箱 <span class="req">*</span></label>
@@ -639,8 +645,12 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         <input id="claimPass" name="claim-old-secret" type="password" autocomplete="off" placeholder="请输入老账号密码" maxlength="32">
         <div class="err-msg">老账号密码不正确</div>
       </div>
-      <div class="hint" style="font-size:11px;color:var(--soft);margin:6px 0 10px;line-height:1.6">认领须知：平台邮箱会自动绑定到你的账号；若账号未绑邮箱，忘记密码只能联系站长重置。</div>
+      <div class="hint" style="font-size:11px;color:var(--soft);margin:6px 0 10px;line-height:1.6">认领须知：平台邮箱会自动绑定到你的账号。忘记密码可用注册时的邀请码找回，也可补绑邮箱后用邮箱找回。</div>
       <button class="btn blk t" type="submit">确认认领</button>
+      <div id="claimNoOldWrap" style="margin-top:12px;text-align:center">
+        <button class="btn-link" type="button" id="claimNoOldBtn" onclick="claimNoOldAccount()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline">我没有老账号，直接登录进入 →</button>
+        <div style="font-size:11px;color:var(--soft);margin-top:5px;line-height:1.6">平台账号已经生效；没有同邮箱老账号时，点这里即可直接进入学苑。</div>
+      </div>
     </form>
     <div style="margin-top:10px;text-align:center"><button class="btn-link" type="button" onclick="closeClaimView()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">← 返回登录</button></div>
   </div>
@@ -2333,7 +2343,7 @@ function authTab(t){
   if(t==='login')window._authLoginAt=Date.now();
   $('tabLogin').classList.toggle('on',t==='login');$('tabReg').classList.toggle('on',t==='reg');
   $('loginForm').classList.toggle('hide',t!=='login');$('regForm').classList.toggle('hide',t!=='reg');
-  try{var _ce=$('claimEntryBtn');if(_ce){_ce.style.display=(t==='reg'?'none':'inline-block');if(_ce.parentElement)_ce.parentElement.style.display=(t==='reg'?'none':'block');}}catch(e){}
+  try{var _ce=$('claimEntryBtn');if(_ce){_ce.style.display='none';if(_ce.parentElement)_ce.parentElement.style.display='none';}}catch(e){} /* 迁移按钮收起：老账号登录后提示进迁移 */
   try{ var ri=$('regInvite'); if(ri)ri.value=''; }catch(e){}
   if(t==='reg'){ try{ var _re=$('regEmail'); if(_re&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_re.value.trim())&&typeof _emojiLoad==='function')_emojiLoad(); }catch(e){} }
   if(t==='login'){ [300,1000].forEach(function(ms){ setTimeout(function(){ try{ var lu=$('loginUser'),lp=$('loginPass'); if(lu&&lp&&lp.value&&lp.value===lu.value.trim()&&/@/.test(lp.value))lp.value=''; }catch(e){} },ms); }); }
@@ -2416,6 +2426,43 @@ function returnToWorkbench(){
 }
 // 登录/注册成功后进入Ánimo 学苑
 function gotoWorkbench(){setTimeout(function(){returnToWorkbench();},450);}
+function _finishOldLogin(result,credentials){
+  maybeMigrateLegacyData(result.username);
+  lsSet(WORKBENCH_SESSION_KEY,{uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()});
+  if(!credentials&&window.parent&&window.parent!==window){
+    setTimeout(function(){try{window.parent.location.reload();}catch(e){}},400);
+  }
+  toast('登录成功，正在进入Ánimo 学苑…','ok');
+  enter(result.username,true,result);
+  gotoWorkbench();
+}
+/* 老账号（未绑定平台邮箱）每次登录都弹认领提示；已绑定不弹。
+   迁移按钮已从登录页收起，统一从这里进迁移。 */
+function _maybeClaimPromptAfterOldLogin(result,credentials){
+  if(!stageCEnabled())return false;
+  if(!result||result.platformClaimed!==false)return false;
+  window.__claimPromptPending={result:result,credentials:credentials||null};
+  openModal('绑定邮箱，登录更方便',
+    '<div style="font-size:13px;line-height:1.85">你正在用老账号「<b>'+esc(result.username||'')+'</b>」登录，还没有绑定邮箱。</div>'
+    +'<div style="font-size:12.5px;color:var(--soft);line-height:1.8;margin-top:8px">绑定后可用邮箱登录、邮箱找回密码，学习数据一条不动。系统已自动识别你的老账号，下一步只需设置邮箱和新密码。</div>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.8;margin-top:8px">这次先不绑也可以，下次登录还会提醒你。</div>',
+    '<button class="btn gh" type="button" onclick="claimPromptLater()">下次再说</button>'
+    +'<button class="btn" type="button" onclick="claimPromptNow()">现在绑定</button>');
+  return true;
+}
+function claimPromptLater(){
+  var p=window.__claimPromptPending; window.__claimPromptPending=null;
+  closeModal();
+  if(p)_finishOldLogin(p.result,p.credentials);
+}
+function claimPromptNow(){
+  var p=window.__claimPromptPending; window.__claimPromptPending=null;
+  closeModal();
+  if(!p)return;
+  window.__claimExpectedOld={username:p.result.username,sessionToken:p.result.sessionToken};
+  openClaimView('create');
+  _claimAutoNote('已自动识别到你的老账号「'+p.result.username+'」。先设置要绑定的邮箱和新密码，系统会自动带你完成绑定。');
+}
 async function doLogin(e,credentials){
   if(e&&e.preventDefault)e.preventDefault();
   const u=credentials&&credentials.username!=null?String(credentials.username).trim():$('loginUser').value.trim();
@@ -2439,24 +2486,9 @@ async function doLogin(e,credentials){
       toast('本地存储空间不足，登录数据写入失败。请在「存储空间管理」中清理后重新登录','err');
       return false;
     }
-    maybeMigrateLegacyData(result.username);
-    // 2026-09-26 v28 修复（会话隔离回归）：credentials 路径 = 学苑经 'siele-cloud-login' 发起的登录，
-    // 必须同时写学苑会话键，否则学苑 activeUser()/_deleGetSessionToken() 永远拿不到登录态 ⇒ 云同步静默失效。
-    // 2026-09-27 v37 会话打通：面板手动登录也写学苑键（见下方 !credentials 分支），登录了谁整站就是谁。
-    if(credentials&&window.parent&&window.parent!==window){
-      lsSet(WORKBENCH_SESSION_KEY,{uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()});
-    }
-    // 2026-09-27 v37 会话打通：面板手动登录同样写学苑会话键；嵌入 iframe 时父页整页刷新，
-    // 学苑以新身份重新载入（云端数据按新用户拉取，v36 功能授权 flags 亦随登录重新拉取）。
-    if(!credentials){
-      lsSet(WORKBENCH_SESSION_KEY,{uid:result.uid,username:result.username,role:result.role||'learner',sessionToken:result.sessionToken,ts:Date.now()});
-      if(window.parent&&window.parent!==window){
-        setTimeout(function(){try{window.parent.location.reload();}catch(e){}},400);
-      }
-    }
-    toast('登录成功，正在进入Ánimo 学苑…','ok');
-    enter(result.username,true,result);
-    gotoWorkbench();
+    if(_maybeClaimPromptAfterOldLogin(result,credentials))return false;
+    _finishOldLogin(result,credentials);
+    return false;
   }catch(err){
     console.error('Cloud login failed',err);
     // USER_DISABLED 已经被 callSieleAuth 拦截并触发 forceLogoutByCloud；这里只要把 code 透传给主站
@@ -2592,7 +2624,7 @@ async function doLoginEntry(e,credentials){
           window.parent.postMessage({type:'siele-claim-needed',platformAccessToken:token,platformEmail:result.platformEmail||''},location.origin);
         }else{
           openClaimView('bind');
-          toast('这个平台账号还没认领站内账号，请完成认领','info');
+          _claimAutoNote('已自动识别到与这个邮箱关联的老账号。请输入老账号用户名和密码完成绑定，学习数据一条不动。');toast('已识别到老账号，请完成绑定','info');
         }
         return false;
       }
@@ -2634,6 +2666,60 @@ function closeClaimView(){
   $('authView').classList.remove('hide');
   authTab('login');
 }
+function goRegisterFromClaim(){
+  $('claimView').classList.add('hide');
+  $('authView').classList.remove('hide');
+  authTab('reg');
+}
+function _claimAutoNote(text){
+  var n=$('claimAutoNote'); if(!n)return;
+  if(text){ n.textContent=text; n.classList.remove('hide'); }
+  else { n.textContent=''; n.classList.add('hide'); }
+}
+/* 自动识别：平台账号建好/登录后先问后端。
+   有站内档案或无同邮箱老账号 -> 后端直接登录（无档案自动补建 learner）；
+   PLATFORM_NOT_CLAIMED -> 已识别到同邮箱老账号，才显示老账号验证表单。 */
+async function _claimAutoIdentify(fromLabel){
+  var tok=window.__pendingPlatformToken;
+  if(!tok)return false;
+  try{
+    var _exp=window.__claimExpectedOld||null;
+    var result=await callSieleAuth({action:'platformLogin',platformAccessToken:tok,claimSessionToken:(_exp&&_exp.sessionToken)||''});
+    if(result.ok){
+      window.__pendingPlatformToken=null;
+      _claimAutoNote('');
+      toast('已自动识别：没有需要绑定的老账号，正在进入Ánimo 学苑…','ok');
+      _applyLoginSuccess(result,null);
+      return true;
+    }
+    if(result.code==='PLATFORM_NOT_CLAIMED'){
+      $('claimStepCreate').classList.add('hide');
+      var cs=$('claimStepSignin'); if(cs)cs.classList.add('hide');
+      try{ ['claimUser','claimPass'].forEach(function(id){ var el=$(id); if(el)el.value=''; }); }catch(e){}
+      $('claimForm').classList.remove('hide');
+      var _exp2=window.__claimExpectedOld||null;
+      if(_exp2&&_exp2.username){
+        var _cu=$('claimUser'); if(_cu)_cu.value=_exp2.username;
+        var _nw=$('claimNoOldWrap'); if(_nw)_nw.style.display='none';
+        _claimAutoNote('已自动识别到你的老账号「'+_exp2.username+'」。请输入老账号密码完成绑定，学习数据一条不动。');
+      }else{
+        var _nw2=$('claimNoOldWrap'); if(_nw2)_nw2.style.display='';
+        _claimAutoNote('已自动识别到与这个邮箱关联的老账号。请输入老账号用户名和密码完成绑定，学习数据一条不动。');
+      }
+      toast((fromLabel||'平台账号已就绪')+'，已识别到老账号，请完成绑定','info');
+      return true;
+    }
+    if(result.code==='USER_DISABLED'){ toast(cloudAuthMessage('USER_DISABLED'),'err'); return true; }
+    return false;
+  }catch(e){ return false; }
+}
+async function claimNoOldAccount(){
+  if(window.__claimExpectedOld&&window.__claimExpectedOld.username){ toast('已识别到你的老账号，请验证老账号密码完成绑定','info'); return; }
+  var btn=$('claimNoOldBtn'); if(btn){btn.disabled=true;btn.textContent='正在识别…';}
+  var done=await _claimAutoIdentify('平台账号已就绪');
+  if(btn){btn.disabled=false;btn.textContent='我没有老账号，直接登录进入 →';}
+  if(!done)toast('暂时没识别成功，请稍后重试，或返回登录页用邮箱和刚设置的密码直接登录','err');
+}
 function _startSendCountdown(btn){
   let n=60; btn.disabled=true; btn.textContent=n+' 秒后重发';
   var t=setInterval(()=>{ n--; if(n<=0){ clearInterval(t); btn.disabled=false; btn.textContent='发送验证码'; } else { btn.textContent=n+' 秒后重发'; } },1000);
@@ -2664,10 +2750,12 @@ async function doClaimCreatePlatform(){
     if(!su.body||!su.body.access_token){ toast('平台账号创建失败：'+((su.body&&(su.body.error_description||su.body.error))||'请稍后重试'),'err'); return; }
     window.__pendingPlatformToken=su.body.access_token;
     window.__pendingPlatformEmail=email;
+    if(await _claimAutoIdentify('平台账号已创建'))return;
     $('claimStepCreate').classList.add('hide');
     try{ ['claimUser','claimPass'].forEach(function(id){ var el=$(id); if(el)el.value=''; }); }catch(e){}
     $('claimForm').classList.remove('hide');
-    toast('平台账号已创建，请再验证你的老账号','ok');
+    _claimAutoNote('平台账号已经生效。正在自动识别老账号暂时没成功：有老账号请在下方验证绑定；没有老账号点「我没有老账号，直接登录进入」。');
+    toast('平台账号已创建','ok');
   }catch(e){ toast('无法连接账号服务，请检查网络或稍后再试','err'); }
 }
 function showClaimSignin(){ $('claimStepCreate').classList.add('hide'); $('claimStepSignin').classList.remove('hide'); }
@@ -2686,9 +2774,11 @@ async function doClaimSignin(){
       const me=await res.json();
       if(me&&me.email)window.__pendingPlatformEmail=me.email;
     }catch(e){}
+    if(await _claimAutoIdentify('平台账号已登录'))return;
     $('claimStepSignin').classList.add('hide');
     $('claimForm').classList.remove('hide');
-    toast('平台账号已登录，请再验证你的老账号','ok');
+    _claimAutoNote('平台账号已经生效。自动识别暂时没成功：有老账号请在下方验证绑定；没有老账号点「我没有老账号，直接登录进入」。');
+    toast('平台账号已登录','ok');
   }catch(e){ toast('无法连接账号服务，请检查网络或稍后再试','err'); }
 }
 async function doClaimSubmit(e){
@@ -2701,14 +2791,14 @@ async function doClaimSubmit(e){
   try{
     const result=await callSieleAuth({action:'claimAccount',platformAccessToken:token,username:u,password:p});
     if(!result.ok){
-      if(result.code==='INVALID_CREDENTIALS')fldErr('f_cpw',true,'老账号用户名或密码不正确');
+      if(result.code==='INVALID_CREDENTIALS'){fldErr('f_cpw',true,'老账号用户名或密码不正确');_claimAutoNote('没找到能对上的老账号。如果你其实没有老账号，不用在这里填——点下方「我没有老账号，直接登录进入」，平台账号已经生效。');}
       else if(result.code==='ALREADY_CLAIMED')toast('该账号已经认领过，请直接登录','info');
       else if(result.code==='PLATFORM_UID_TAKEN')toast('该平台账号已绑定其他站内账号','err');
       else if(result.code==='LOCKED')toast('尝试次数过多，请稍后再试','err');
       else toast(cloudAuthMessage(result.code),'err');
       return false;
     }
-    window.__pendingPlatformToken=null;
+    window.__pendingPlatformToken=null;window.__claimExpectedOld=null;
     if(result.emailBound===false)toast('认领成功。提醒：账号未绑邮箱，忘记密码只能联系站长重置，可到后台「邮箱绑定」页补绑','info');
     else toast('认领成功，平台邮箱已自动绑定','ok');
     _applyLoginSuccess(result,null);
@@ -3651,7 +3741,10 @@ function openModal(title,bodyHtml,footHtml,wide){
   $('modalBox').classList.toggle('wide',!!wide);
   $('modalMask').classList.add('on');
 }
-function closeModal(){$('modalMask').classList.remove('on');}
+function closeModal(){
+  $('modalMask').classList.remove('on');
+  if(window.__claimPromptPending){ var _p=window.__claimPromptPending; window.__claimPromptPending=null; _finishOldLogin(_p.result,_p.credentials); }
+}
 
 // ---- 通用分页 ----
 function paginate(list,st){
@@ -6433,9 +6526,27 @@ async function genTransferCode(){
   }
 }
 function openTransferIn(){
-  const code=prompt('请输入另一台设备生成的传输码：');
-  if(!code)return;
-  transferIn(code.trim());
+  openModal('传输码迁入',
+    '<div style="font-size:12.5px;color:var(--soft);line-height:1.7;margin-bottom:12px">在原设备「我的 → 云同步」生成传输码后，把它填到这里，即可把账号与学习数据搬到这台设备。传输码 <b>24 小时内有效</b>，只能用一次。</div>'
+    +'<div class="fld" id="f_transferIn"><label>传输码 <span class="req">*</span></label>'
+    +'<input id="transferInCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="粘贴另一台设备生成的传输码" style="font-family:monospace;letter-spacing:.5px" onkeydown="if(event.key===\'Enter\'){event.preventDefault();submitTransferIn();}">'
+    +'<div class="err-msg">请先填写传输码</div></div>',
+    '<button class="btn gh" type="button" onclick="closeModal()">取消</button>'
+    +'<button class="btn" type="button" id="transferInBtn" onclick="submitTransferIn()">确认迁入</button>');
+  setTimeout(function(){var i=$('transferInCode');if(i)i.focus();},60);
+}
+function submitTransferIn(){
+  var i=$('transferInCode'),code=i?String(i.value||'').trim():'';
+  if(!code){var f=$('f_transferIn');if(f)f.classList.add('invalid');if(i)i.focus();return;}
+  var b=$('transferInBtn');if(b){b.disabled=true;b.textContent='正在迁入…';}
+  closeModal();
+  transferIn(code);
+}
+function transferInFail(msg){
+  openModal('迁入失败',
+    '<div class="note err" style="margin:0">'+esc(msg)+'</div>',
+    '<button class="btn gh" type="button" onclick="closeModal()">知道了</button>'
+    +'<button class="btn" type="button" onclick="openTransferIn()">重新输入</button>');
 }
 async function transferIn(code){
   toast('正在拉取数据…','info');
@@ -6451,7 +6562,22 @@ async function transferIn(code){
      const _ts=Number(j.ts||0); if(!_ts)throw new Error('传输码缺少时间戳（旧版包），请让原设备升级后重新生成');
      if(Date.now()-_ts>24*3600*1000)throw new Error('传输码已过期（有效期 24 小时），请让原设备重新生成');
     const users=lsGet(LSU,{});
-    if(users[j.user]&&!confirm('本机已存在用户「'+j.user+'」，导入将与其本地数据合并，继续吗？'))return;
+    if(users[j.user]){
+      window.__transferPending=j;
+      openModal('合并本机数据？',
+        '<div style="font-size:13px;line-height:1.8">本机已存在用户「'+esc(j.user)+'」，迁入将与它的本地数据合并，继续吗？</div>',
+        '<button class="btn gh" type="button" onclick="window.__transferPending=null;closeModal()">取消</button>'
+        +'<button class="btn" type="button" onclick="var _j=window.__transferPending;window.__transferPending=null;closeModal();if(_j)applyTransferIn(_j);">继续迁入</button>');
+      return;
+    }
+    applyTransferIn(j);
+  }catch(err){
+    transferInFail(err.message||String(err));
+  }
+}
+function applyTransferIn(j){
+  try{
+    const users=lsGet(LSU,{});
     users[j.user]=j.account;lsSet(LSU,users);
     let db=lsGet(dataKey(j.user),null)||blankData(true);
     if(j.v===2&&j.cloud){mergeData(db,j.cloud);if(j.cloud.settings)db.settings=j.cloud.settings;if(j.syncCfg)db.syncCfg=j.syncCfg;}
@@ -6470,7 +6596,7 @@ async function transferIn(code){
     enter(j.user,true);
     gotoWorkbench();
   }catch(err){
-    alert('迁入失败：'+(err.message||err));
+    transferInFail(err.message||String(err));
   }
 }
 
