@@ -5882,7 +5882,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.79-20261219231500';
+window.swVer = 'v102.80-20261219232000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -11437,20 +11437,22 @@ function stopRecord(btn){
 }
 
 function scoreShadow(recognized, elapsedSec){
-  // v53: 升级 V2 引擎(音素归一化四维: 发音35/流利度25/完整性25/语法15), 与外刊跟读同源
+  // 五维引擎(准确40/完整20/流利20/重音10/语速停顿10), 与外刊跟读同源
   const v2 = calcScore(SHADOW_SENTENCES[_shadowIdx].es, recognized, elapsedSec || 0);
   const score = v2.total;
   const dims = {};
   v2.dimensions.forEach(d => dims[d.label] = d.score);
-  const wordAccuracy = dims['发音准确度'] || 0;
+  const wordAccuracy = dims['准确度'] || 0;
   const fluencyScore = dims['流利度'] || 0;
-  const orderScore = dims['完整性'] || 0;   // 沿用旧槽位名存完整性分(v53 维度映射)
-  const grammarScore = dims['语法准确度'] || 0;
-  const wpmDetail = (v2.dimensions[1] && v2.dimensions[1].detail) || '';
+  const orderScore = dims['完整性'] || 0;   // 沿用旧槽位名存完整性分
+  const stressScore = dims['重音'] || 0;
+  const paceScore = dims['语速停顿'] || 0;
+  const grammarScore = fluencyScore;        // 旧字段兼容：存流利度（词序连贯）
+  const wpmDetail = ((v2.dimensions.filter(d => d.label === '语速停顿')[0]) || {}).detail || '';
 
   // Save best score
   const prev = (ST.shadowScores[_shadowIdx] && ST.shadowScores[_shadowIdx].score) || 0;
-  if(score > prev) ST.shadowScores[_shadowIdx] = {score, wordAccuracy, fluencyScore, orderScore, grammarScore, date: todayStr()};
+  if(score > prev) ST.shadowScores[_shadowIdx] = {score, wordAccuracy, fluencyScore, orderScore, stressScore, paceScore, grammarScore, date: todayStr()};
   save(); updateStreak();
 
   // P1-1: 跟读 < 60 自动入错题集
@@ -11467,7 +11469,7 @@ function scoreShadow(recognized, elapsedSec){
       question: (_sh && _sh.es) || ('跟读句 ' + (_shadowIdx+1)),
       myAnswer: recognized,
       correctAnswer: (_sh && _sh.es) || '',
-      note: '跟读 ' + score + '% · 发音 ' + wordAccuracy + '% · 流利度 ' + fluencyScore + '% · 完整性 ' + orderScore + '% · 语法 ' + grammarScore + '%',
+      note: '跟读 ' + score + '% · 准确 ' + wordAccuracy + '% · 完整 ' + orderScore + '% · 流利 ' + fluencyScore + '% · 重音 ' + stressScore + '% · 语速停顿 ' + paceScore + '%',
       score: score
     });
   }
@@ -11489,10 +11491,11 @@ function scoreShadow(recognized, elapsedSec){
     <b>目标：</b>${SHADOW_SENTENCES[_shadowIdx].es}<br>
     <b>识别：</b>${recognized}<br>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-size:11px">
-      <div>📊 发音准确度：<b>${wordAccuracy}%</b></div>
-      <div>💨 流利度：<b>${fluencyScore}%</b>${wpmDetail ? ' <span style="color:var(--soft)">(' + wpmDetail + ')</span>' : ''}</div>
+      <div>📊 准确度：<b>${wordAccuracy}%</b></div>
       <div>✅ 完整性：<b>${orderScore}%</b></div>
-      <div>📝 语法准确度：<b>${grammarScore}%</b></div>
+      <div>💨 流利度：<b>${fluencyScore}%</b></div>
+      <div>🎵 重音：<b>${stressScore}%</b></div>
+      <div>⏱️ 语速停顿：<b>${paceScore}%</b>${wpmDetail ? ' <span style="color:var(--soft)">(' + wpmDetail + ')</span>' : ''}</div>
     </div>
     ${score < 50 ? '<div style="margin-top:8px;padding:8px 10px;background:#fef9e7;border-left:3px solid var(--am);border-radius:0 6px 6px 0;font-size:11.5px;line-height:1.5">🎯 <b>发音小提示：</b>注意 r/rr 颤音、ñ 的发音、重音位置（带 tilde 的音节要重读）。建议用上方的「🐌 逐音节 0.6x」按钮听清每个音节后再跟读。</div>' : ''}
     ${v2.wordDetail || ''}
@@ -20088,7 +20091,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.79-20261219231500';
+  sc.src='modelo0-data.js?v='+'v102.80-20261219232000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -24372,7 +24375,7 @@ function calcScore(expected, spoken, elapsedSec){
   var ew = expWords.length, sw = spkWords.length;
   var wordDetailHtml = '';
 
-  // ============ 1. 发音准确度 (35%) ============
+  // ============ 1. 准确度 (40%) ============
   // 对每对匹配词计算音素级相似度, 未匹配词扣分
   var totalPron = 0;
   for(var p = 0; p < pairing.pairs.length; p++){
@@ -24390,7 +24393,7 @@ function calcScore(expected, spoken, elapsedSec){
   // 未匹配词惩罚
   pronScore = Math.round(pronScore * Math.max(0.3, 1 - pairing.unmatchedCount * 0.1 / ew));
 
-  // ============ 2. 流利度 (25%) — 西班牙语 90-140 WPM ============
+  // ============ 5. 语速停顿 (10%) — 西班牙语 90-140 WPM ============
   var wpm = elapsedSec > 0 ? (sw / elapsedSec) * 60 : 0;
   var fluencyScore;
   if(wpm >= 90 && wpm <= 140) fluencyScore = 100;
@@ -24399,13 +24402,13 @@ function calcScore(expected, spoken, elapsedSec){
   else if(wpm >= 30 && wpm <= 200) fluencyScore = 50;
   else fluencyScore = Math.max(20, Math.round(100 * Math.min(wpm, 140) / 140));
 
-  // ============ 3. 完整性 (25%) — 对数曲线 ============
+  // ============ 2. 完整性 (20%) — 对数曲线 ============
   var matchRatio = Math.min(sw, ew) / ew;
   // log曲线: 50%匹配→70分, 80%→90分, 100%→100分
   var completenessScore = Math.round(100 * (1 - Math.exp(-3 * matchRatio)));
   completenessScore = Math.min(100, completenessScore);
 
-  // ============ 4. 语法准确度 (15%) — bigram/trigram on phoneme-normalized words ============
+  // ============ 3. 流利度 (20%) — 词序连贯 bigram/trigram ============
   var pnExpWords = expWords.map(phonemeNorm);
   var pnSpkWords = spkWords.map(phonemeNorm);
   var grammarScore = 50;
@@ -24434,8 +24437,42 @@ function calcScore(expected, spoken, elapsedSec){
     grammarScore = matchRatio > 0.8 ? 80 : Math.round(matchRatio * 60);
   }
 
-  // ============ 加权总分 ============
-  var total = Math.round(pronScore * 0.35 + fluencyScore * 0.25 + completenessScore * 0.25 + grammarScore * 0.15);
+  // ============ 4. 重音 (10%) — 目标词重读元音与识别词对应元音命中 ============
+  // ASR 文本不带重音信息，以目标词重读元音（tilde 或默认重音规则）在识别词
+  // 相同元音序位是否读对为代理指标；未匹配词计未命中。
+  function _stressedVowel(w){
+    var plain = w.replace(/[áä]/g,'a').replace(/[éë]/g,'e').replace(/[íï]/g,'i')
+                 .replace(/[óö]/g,'o').replace(/[úü]/g,'u');
+    var vIdx = [];
+    for(var i = 0; i < w.length; i++){ if('aeiouáéíóúü'.indexOf(w[i]) >= 0) vIdx.push(i); }
+    if(!vIdx.length) return null;
+    for(var j = 0; j < vIdx.length; j++){
+      if('áéíóú'.indexOf(w[vIdx[j]]) >= 0) return { vowel: plain[vIdx[j]], ord: j };
+    }
+    // 默认重音：以元音/n/s 结尾重读倒数第二个元音组，否则最后一个
+    var groups = [];
+    vIdx.forEach(function(p){
+      if(groups.length && p === groups[groups.length-1][groups[groups.length-1].length-1] + 1) groups[groups.length-1].push(p);
+      else groups.push([p]);
+    });
+    var g = (/[aeiouüns]$/.test(plain) && groups.length > 1) ? groups[groups.length-2] : groups[groups.length-1];
+    var strong = g.filter(function(p){ return 'aeo'.indexOf(plain[p]) >= 0; });
+    var pick = strong.length ? strong[0] : g[g.length-1];
+    return { vowel: plain[pick], ord: vIdx.indexOf(pick) };
+  }
+  var stressHit = 0;
+  for(var sp = 0; sp < pairing.pairs.length; sp++){
+    var sv = _stressedVowel(pairing.pairs[sp].expWord);
+    if(!sv){ stressHit++; continue; }
+    var spkPlain = pairing.pairs[sp].spkWord.replace(/[áä]/g,'a').replace(/[éë]/g,'e')
+      .replace(/[íï]/g,'i').replace(/[óö]/g,'o').replace(/[úü]/g,'u');
+    var spkVowels = spkPlain.split('').filter(function(c){ return 'aeiouü'.indexOf(c) >= 0; });
+    if(spkVowels[sv.ord] === sv.vowel) stressHit++;
+  }
+  var stressScore = ew > 0 ? Math.round(100 * stressHit / ew) : 0;
+
+  // ============ 加权总分（五维 40/20/20/10/10） ============
+  var total = Math.round(pronScore * 0.40 + completenessScore * 0.20 + grammarScore * 0.20 + stressScore * 0.10 + fluencyScore * 0.10);
   total = Math.min(100, Math.max(0, total));
 
   // 等级
@@ -24464,10 +24501,11 @@ function calcScore(expected, spoken, elapsedSec){
   return {
     total: total, grade: grade, feedback: feedback,
     dimensions: [
-      { label: '发音准确度', score: pronScore, weight: 35, color: '#7c3aed', detail: pairing.pairs.length + '/' + ew + '词匹配' },
-      { label: '流利度', score: fluencyScore, weight: 25, color: '#f97316', detail: Math.round(wpm) + ' 词/分钟' },
-      { label: '完整性', score: completenessScore, weight: 25, color: '#10b981', detail: Math.round(matchRatio*100) + '% 覆盖' },
-      { label: '语法准确度', score: grammarScore, weight: 15, color: '#3b82f6', detail: sw + '词序列匹配' }
+      { label: '准确度', score: pronScore, weight: 40, color: '#7c3aed', detail: pairing.pairs.length + '/' + ew + '词匹配' },
+      { label: '完整性', score: completenessScore, weight: 20, color: '#10b981', detail: Math.round(matchRatio*100) + '% 覆盖' },
+      { label: '流利度', score: grammarScore, weight: 20, color: '#3b82f6', detail: sw + '词序连贯' },
+      { label: '重音', score: stressScore, weight: 10, color: '#ec4899', detail: stressHit + '/' + ew + '词重读元音命中' },
+      { label: '语速停顿', score: fluencyScore, weight: 10, color: '#f97316', detail: Math.round(wpm) + ' 词/分钟' }
     ],
     wordDetail: wordDetailHtml
   };
@@ -30433,7 +30471,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.79-20261219231500" defer></script>
+<script src="./refine_data.js?v=v102.80-20261219232000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35827,7 +35865,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.79-20261219231500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.80-20261219232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
