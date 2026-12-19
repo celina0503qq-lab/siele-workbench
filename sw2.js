@@ -1,7 +1,10 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v102.59-20261219210000';
+const CACHE = 'siele-suite-v102.66-20261219230000';
+/* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
+   进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
+const LONG_CACHE = 'siele-long-v1';
 
 // 核心资源 - 安装时预缓存
 const CORE_ASSETS = [
@@ -26,7 +29,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== CACHE && k !== LONG_CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -45,6 +48,7 @@ self.addEventListener('message', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (req.headers.has('range')) return; // 音频拖进度走原生 Range，不拦截
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // 云同步等跨域请求不拦截
   const _p0 = url.pathname;
@@ -52,10 +56,22 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(req, { cache: 'no-store' }));
     return;
   }
-  /* v92.3: 静态图片「缓存优先 + 后台校验」——避免每次刷新都走网络（T2 场景图等） */
+  /* v102.60：带版本串的 js/css（?v=版本）内容不可变，缓存优先长存 */
+  if (/\.(js|css)$/i.test(_p0) && /[?&]v=/.test(url.search)) {
+    e.respondWith((async () => {
+      const c = await caches.open(LONG_CACHE);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok) { try { c.put(req, fresh.clone()); } catch (_e) {} }
+      return fresh;
+    })());
+    return;
+  }
+  /* v92.3: 静态图片「缓存优先 + 后台校验」——避免每次刷新都走网络（T2 场景图等）；v102.60 改存长缓存 */
   if (/(\.png|\.jpe?g|\.webp|\.gif|\.svg|\.ico)$/i.test(_p0) || _p0.indexOf('/assets/images/') === 0) {
     e.respondWith((async () => {
-      const c = await caches.open(CACHE);
+      const c = await caches.open(LONG_CACHE);
       const hit = await c.match(_p0) || await c.match(req);
       if (hit) {
         fetch(req).then(r => { if (r && r.ok) c.put(_p0, r.clone()); }).catch(() => {});

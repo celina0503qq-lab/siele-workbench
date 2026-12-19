@@ -1816,6 +1816,11 @@ async function callSieleAuth(data){
     err.code='USER_DISABLED';
     throw err;
   }
+  /* v102.60 降耗项3：设会员/角色/状态/授权成功后定向失效用户列表缓存，
+     下次打开列表必拉新数据；其余时间 60s 内切页签/刷新零云调用 */
+  try{ if(payload&&payload.ok&&data&&/^(adminSetUserPlan|adminSetUserRole|adminSetUserStatus|adminSetUserFlags|adminRevokeUserSyncTokens)$/.test(String(data.action||''))){
+    window._adminUsersCache=null; if(typeof _dashCloudUsers!=='undefined')_dashCloudUsers=null;
+  } }catch(e){}
   return payload;
 }
 /* v98.92：桥错误分类（照学习通道 2026-09-26 口径）——把异常按来源分开，
@@ -3570,7 +3575,8 @@ window.addEventListener('message',function(ev){
       var lResult = {ok:false, code:'BRIDGE_ERROR'};
       try {
         if(lAct==='pull'){
-          lResult = await callSieleAuth({action:'pullLearningSession', sessionToken: lToken});
+          lResult = await callSieleAuth({action:'pullLearningSession', sessionToken: lToken,
+            knownRevision: Number((ev.data.params && ev.data.params.knownRevision) || 0)});
         } else if(lAct==='push'){
           lResult = await callSieleAuth({action:'pushLearningSession', sessionToken: lToken,
             revision: Number((ev.data.params && ev.data.params.revision) || 0),
@@ -6056,7 +6062,13 @@ async function renderAdminUsers(){
   legacyRegLoad();
   el.innerHTML='<div class="empty">正在加载用户列表…</div>';
   try{
-    var result=await callSieleAuth({action:'adminListUsers',sessionToken:ses.sessionToken});
+    var result;
+    if(window._adminUsersCache&&window._adminUsersCache.users&&Date.now()-window._adminUsersCache.at<60000){
+      result={ok:true,users:window._adminUsersCache.users,cached:true};
+    }else{
+      result=await callSieleAuth({action:'adminListUsers',sessionToken:ses.sessionToken});
+      if(result&&result.ok)window._adminUsersCache={at:Date.now(),users:result.users||(result.data&&result.data.users)||[]};
+    }
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
     // 云函数返回 users 为顶层字段；同时兼容早期 {data:{users}} 响应格式。
     var users=result.users||(result.data&&result.data.users)||[];
@@ -6082,8 +6094,12 @@ async function renderAdminUsers(){
         ? '站长可直接设置任意用户的会员档位（免费档／入门 Lite／Plus／Pro／Pro+）与时长，不必发兑换码。默认情况下管理员任期多久、默认 Pro 就多久；但站长直设或兑换码给的会员单独计算，可以比管理员任期更久，任期到期后仍有效。角色列只看管理员任期，会员列看实际生效档位、到期与来源。'
         : '管理员可直接设置学习者的会员，最高到 Plus；Pro／Pro+ 只有站长能设置。默认情况下管理员任期多久、默认 Pro 就多久；站长直设或兑换码给的会员单独计算，可以比管理员任期更久。角色列只看管理员任期，会员列看实际生效档位、到期与来源。')
       +'</div>';
-    // 用户表格
-    var rows=users.map(function(u){
+    // 用户表格（v102.60 降耗项3：分页渲染，每页 50 行，统计栏仍按全量）
+    var _pageSize=50;
+    var _pageCount=Math.max(1,Math.ceil(users.length/_pageSize));
+    var _page=Math.min(Math.max(1,window._adminUsersPage||1),_pageCount);
+    window._adminUsersPage=_page;
+    var rows=users.slice((_page-1)*_pageSize,_page*_pageSize).map(function(u){
       var isAdmin=(u.role==='admin'||u.role==='owner');
       var isOwner=(u.role==='owner');
       var isActive=u.status==='active';
@@ -6180,7 +6196,11 @@ async function renderAdminUsers(){
       +'<th style="text-align:left;padding:10px 12px">操作</th>'
       +'</tr></thead>'
       +'<tbody>'+rows+'</tbody>'
-      +'</table></div>';
+      +'</table></div>'
+      +(_pageCount>1?('<div style="display:flex;gap:10px;align-items:center;justify-content:center;padding:12px">'
+        +'<button class="btn xs gh" '+(_page<=1?'disabled ':'')+'onclick="window._adminUsersPage='+(_page-1)+';renderAdminUsers()">上一页</button>'
+        +'<span style="font-size:12px;color:var(--soft)">第 '+_page+' / '+_pageCount+' 页 · 共 '+users.length+' 人</span>'
+        +'<button class="btn xs gh" '+(_page>=_pageCount?'disabled ':'')+'onclick="window._adminUsersPage='+(_page+1)+';renderAdminUsers()">下一页</button></div>'):'');
   }catch(err){
     el.innerHTML='<div class="note err">无法加载用户列表：'+esc(err.message||err)+' <button class="btn xs gh" onclick="renderAdminUsers()">重试</button></div>';
   }
@@ -6661,10 +6681,16 @@ function applyTransferIn(j){
           var st=String(ev.data.sessionToken||'');
           var app=await window.__sieleEnsureCloudBaseApp();
           if(!app || !app.callFunction)throw new Error('SDK_UNREADY');
-          var res=await app.callFunction({name:'siele-auth',data:{action:'checkStatus',sessionToken:st}});
+          /* v102.60 降耗项1：心跳改调三合一 ping（状态+配置+未读+前端版本）；
+             后端未升级（UNKNOWN_ACTION）自动回退 checkStatus，前后端可分开上 */
+          var res=await app.callFunction({name:'siele-auth',data:{action:'ping',sessionToken:st}});
           var p=res&&res.result!==undefined?res.result:res;
+          if(p&&p.ok===false&&p.code==='UNKNOWN_ACTION'){
+            res=await app.callFunction({name:'siele-auth',data:{action:'checkStatus',sessionToken:st}});
+            p=res&&res.result!==undefined?res.result:res;
+          }
           if(window.parent&&window.parent!==window){
-            window.parent.postMessage({type:'siele-cloud-check-status-result',reqId:ev.data.reqId,ok:!!(p&&p.ok),code:(p&&p.code)||'ERROR',renewedSessionToken:(p&&p.renewedSessionToken)||'',username:(p&&p.username)||'',role:(p&&p.role)||'',sessionExpiresAt:(p&&p.sessionExpiresAt)||0},location.origin);
+            window.parent.postMessage({type:'siele-cloud-check-status-result',reqId:ev.data.reqId,ok:!!(p&&p.ok),code:(p&&p.code)||'ERROR',renewedSessionToken:(p&&p.renewedSessionToken)||'',username:(p&&p.username)||'',role:(p&&p.role)||'',sessionExpiresAt:(p&&p.sessionExpiresAt)||0,ping:(p&&p.ping)||null},location.origin);
           }
         }catch(e){
           if(window.parent&&window.parent!==window){
