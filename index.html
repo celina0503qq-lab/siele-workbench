@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.19-20261220180000';
+window.swVer = 'v103.21-20261220184500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20284,7 +20284,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.19-20261220180000';
+  sc.src='modelo0-data.js?v='+'v103.21-20261220184500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30801,7 +30801,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.19-20261220180000" defer></script>
+<script src="./refine_data.js?v=v103.21-20261220184500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35243,6 +35243,46 @@ function aiAllowed(){
   return true;
 }
 function aiAnon(){ try{ var r = JSON.parse(localStorage.getItem('siele_guest_v1') || 'null'); return (r && r.guestId) || ''; }catch(e){ return ''; } }
+/* v103.21 游客 AI 触顶禁用态持久：quota 原只存内存（st.quota/面板文案），刷新即丢，
+   按钮恢复可点外观、只剩服务端拦截。现把服务端回的 quota 快照落本机（按上海日+
+   身份：游客 guestId／登录 uid），刷新后各 AI 入口先读快照显剩余与禁用文案，
+   提交前本地拦截保持；服务端仍是权威，下一次调用回 quota/触顶错误即刷新快照。
+   跨日或换身份快照自动失效，不串游客/登录两池。 */
+var AI_QUOTA_LS_KEY = 'siele_ai_quota_v1';
+function aiQuotaDay(){ return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); }
+function aiQuotaSubject(){
+  if(aiHasSession()){
+    try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null');
+      return 'user:' + ((s && (s.uid || s.username)) || ''); }catch(e){ return 'user:'; }
+  }
+  return 'guest:' + aiAnon();
+}
+function aiQuotaLoad(){
+  try{
+    var q = JSON.parse(localStorage.getItem(AI_QUOTA_LS_KEY) || 'null');
+    if(!q || q.day !== aiQuotaDay() || q.subject !== aiQuotaSubject()) return null;
+    if(q.limit == null || q.remaining == null) return null;
+    return { remaining: Math.max(0, Number(q.remaining) || 0), limit: Number(q.limit) || 0 };
+  }catch(e){ return null; }
+}
+function aiQuotaSave(quota){
+  if(!quota || quota.limit == null || quota.remaining == null) return;
+  try{ localStorage.setItem(AI_QUOTA_LS_KEY, JSON.stringify({
+    day: aiQuotaDay(), subject: aiQuotaSubject(),
+    remaining: Math.max(0, Number(quota.remaining) || 0),
+    limit: Number(quota.limit) || 0, at: Date.now() })); }catch(e){}
+}
+function aiQuotaSaveResult(r){
+  if(!r) return;
+  if(r.quota){ aiQuotaSave(r.quota); return; }
+  if(r.code === 'AI_DAILY_LIMIT' || (r.code === 'AI_QUOTA_LIMIT' && (!r.scope || r.scope === 'daily'))){
+    var prev = aiQuotaLoad();
+    var limit = r.limit || (prev && prev.limit) || (!aiHasSession() ? 2 : 0);
+    if(limit) aiQuotaSave({ remaining: 0, limit: limit });
+  }
+}
+function aiQuotaOut(){ var q = aiQuotaLoad(); return !!(q && q.remaining <= 0); }
+function aiQuotaText(q){ q = q || aiQuotaLoad(); return q ? ('今日剩余 ' + q.remaining + '/' + q.limit + ' 次') : ''; }
 function aiModelName(id){
   var m = { 'doubao-seed-2-1-turbo-260628': '豆包 Turbo', 'glm-5-3-flash-260828': 'GLM-5.3 Flash', 'deepseek-v4-pro-ga-260813': 'DeepSeek Pro' };
   return m[id] || (id ? String(id) : 'AI');
@@ -35499,19 +35539,21 @@ function aiTurnsHtml(turns){
 window._aiPanelHtml = function(cfg){
   if(!aiAllowed()) return '';
   var id = 'p' + (++_aiSeq) + Math.random().toString(36).slice(2, 5);
+  var quota0 = aiQuotaLoad();
+  var quotaOut0 = !!(quota0 && quota0.remaining <= 0);
   _aiPanels[id] = { id:id, qkey:cfg.qkey, kind:cfg.kind || 'ask', context:cfg.context || {},
     quick:cfg.quick || ['为什么选这个', '这个语法点讲讲', '给个例句'],
-    turns:[], loaded:false, open:false, busy:false };
+    turns:[], loaded:false, open:false, busy:false, quota:quota0 };
   var quick = _aiPanels[id].quick.map(function(q){
-    return '<button type="button" class="ai-quick-btn" onclick="_aiQuick(\'' + id + '\',this)">' + aiEsc(q) + '</button>';
+    return '<button type="button" class="ai-quick-btn"' + (quotaOut0 ? ' disabled' : '') + ' onclick="_aiQuick(\'' + id + '\',this)">' + aiEsc(q) + '</button>';
   }).join('');
   return '<div class="ai-panel" id="aip-' + id + '">'
-    + '<button type="button" class="ai-toggle" onclick="_aiTogglePanel(\'' + id + '\')"><span>🤖 AI 答疑</span><span class="ai-quota" id="aiq-' + id + '"></span><span class="ai-caret" id="aic-' + id + '">▾</span></button>'
+    + '<button type="button" class="ai-toggle" onclick="_aiTogglePanel(\'' + id + '\')"><span>🤖 AI 答疑</span><span class="ai-quota" id="aiq-' + id + '">' + aiEsc(aiQuotaText(quota0)) + '</span><span class="ai-caret" id="aic-' + id + '">▾</span></button>'
     + '<div class="ai-body" id="aib-' + id + '" hidden>'
     + '<div class="ai-history" id="aih-' + id + '"></div>'
     + '<div class="ai-quick">' + quick + '</div>'
     + '<div class="ai-extrarow" id="aix-' + id + '"><input type="text" id="aiin-' + id + '" maxlength="100" placeholder="补充要求（可选，只随第一个问题发出）：如 用简单的话讲、多给例句"></div>'
-    + '<div class="ai-askrow"><textarea id="aii-' + id + '" rows="2" maxlength="500" placeholder="想问这道题的什么？写下来点提问（每次提问计 1 次）"></textarea><button type="button" class="ai-send" id="ais-' + id + '" onclick="_aiSend(\'' + id + '\')">提问</button></div>'
+    + '<div class="ai-askrow"><textarea id="aii-' + id + '" rows="2" maxlength="500" placeholder="想问这道题的什么？写下来点提问（每次提问计 1 次）"></textarea><button type="button" class="ai-send" id="ais-' + id + '"' + (quotaOut0 ? ' disabled' : '') + ' onclick="_aiSend(\'' + id + '\')">' + (quotaOut0 ? '今日已用完' : '提问') + '</button></div>'
     + '<div class="ai-err" id="aie-' + id + '" hidden></div>'
     + '<div class="ai-foot"><span>回答由 AI 生成，仅供参考</span>'
     + (aiHasSession() ? '' : '<span class="ai-guest-note">登录后问答记录会跨设备同步</span>')
@@ -35546,6 +35588,15 @@ window._aiQuick = function(id, btn){
 };
 window._aiSend = function(id){
   var p = _aiPanels[id]; if(!p || p.busy) return;
+  if(aiQuotaOut()){
+    p.quota = aiQuotaLoad();
+    var qe0 = document.getElementById('aiq-' + id); if(qe0) qe0.textContent = aiQuotaText(p.quota);
+    var btn0 = document.getElementById('ais-' + id);
+    if(btn0){ btn0.disabled = true; btn0.textContent = '今日已用完'; }
+    var err0 = document.getElementById('aie-' + id);
+    if(err0){ err0.textContent = aiErrText({ code:'AI_QUOTA_LIMIT', scope:'daily', limit:p.quota && p.quota.limit }); err0.hidden = false; }
+    return;
+  }
   var ta = document.getElementById('aii-' + id);
   var q = ((ta && ta.value) || '').trim();
   var err = document.getElementById('aie-' + id);
@@ -35570,13 +35621,16 @@ window._aiSend = function(id){
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     p.busy = false;
-    if(btn){ btn.disabled = false; btn.textContent = '提问'; }
+    aiQuotaSaveResult(r);
+    p.quota = aiQuotaLoad();
+    var outNow = aiQuotaOut();
+    if(btn){ btn.disabled = outNow; btn.textContent = outNow ? '今日已用完' : '提问'; }
+    var qe = document.getElementById('aiq-' + id); if(qe && p.quota) qe.textContent = aiQuotaText(p.quota);
     if(r && r.ok && r.code === 'AI_ANSWER'){
       var turn = { q:qEff, a:r.answer || '', model:r.model || '', ts:Date.now() };
       p.turns.push(turn);
       aiRenderHistory(p);
       if(ta) ta.value = '';
-      if(r.quota){ var qe = document.getElementById('aiq-' + id); if(qe) qe.textContent = '今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次'; }
       aiSaveTurn(p, turn);
       var h = document.getElementById('aih-' + id);
       if(h) h.scrollTop = h.scrollHeight;
@@ -35659,12 +35713,15 @@ window.__rfHwAi = function(btn){
   box.innerHTML = '<div class="ai-loading">正在读取记录…</div>';
   aiLoadTurns(qkey).then(function(turns){
     var render = function(list, quotaTxt){
+      var q0 = aiQuotaLoad();
+      var out0 = !!(q0 && q0.remaining <= 0);
+      if(!quotaTxt) quotaTxt = aiQuotaText(q0);
       box.innerHTML = aiTurnsHtml(list)
-        + '<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><button type="button" class="rf2-hwpop-ai" onclick="__rfHwAiAgain(this)">' + (list.length ? '再讲一次' : '开始讲解') + '</button>'
+        + '<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><button type="button" class="rf2-hwpop-ai"' + (out0 ? ' disabled' : '') + ' onclick="__rfHwAiAgain(this)">' + (out0 ? '今日次数已用完，明天恢复' : (list.length ? '再讲一次' : '开始讲解')) + '</button>'
         + (quotaTxt ? '<span style="font-size:10.5px;color:#A08B6D">' + aiEsc(quotaTxt) + '</span>' : '')
         + (aiHasSession() ? '' : '<span style="font-size:10.5px;color:#A08B6D">登录后问答记录会跨设备同步</span>') + '</div>'
         /* v98.95：词卡追问行——有讲解后出现；复用析句追问同套 .ai-askrow/.ai-send 样式与 ask 通道 */
-        + (list.length ? '<div class="ai-askrow" style="margin-top:8px;min-width:0"><textarea id="rf2HwFollowIn" rows="1" maxlength="500" placeholder="追问这个词：如 它和近义词有什么区别？（计 1 次）" oninput="__rfHwFollowDraft(this)" onkeydown="__rfHwFollowKey(event)">' + aiEsc(box._aiFollowDraft || '') + '</textarea><button type="button" class="ai-send" onclick="__rfHwAiFollow(this)">追问</button></div>' : '')
+        + (list.length ? '<div class="ai-askrow" style="margin-top:8px;min-width:0"><textarea id="rf2HwFollowIn" rows="1" maxlength="500" placeholder="追问这个词：如 它和近义词有什么区别？（计 1 次）" oninput="__rfHwFollowDraft(this)" onkeydown="__rfHwFollowKey(event)">' + aiEsc(box._aiFollowDraft || '') + '</textarea><button type="button" class="ai-send"' + (out0 ? ' disabled' : '') + ' onclick="__rfHwAiFollow(this)">' + (out0 ? '今日已用完' : '追问') + '</button></div>' : '')
         + (box._aiFollowErr ? '<div class="ai-err">' + aiEsc(box._aiFollowErr) + '</div>' : '');
       box._aiPanel = panel;
       box._aiTurns = list;
@@ -35680,6 +35737,11 @@ window.__rfHwAiAgain = function(btn){
   var box = pop.querySelector('.rf2-hwpop-aires');
   if(!box || !box._aiPanel) return;
   if(box._aiFollowBusy) return; /* v98.95：追问进行中不并发再讲 */
+  if(aiQuotaOut()){
+    box._aiFollowErr = aiErrText({ code:'AI_QUOTA_LIMIT', scope:'daily', limit:(aiQuotaLoad() || {}).limit });
+    if(box._aiRender) box._aiRender(box._aiTurns || [], '');
+    return;
+  }
   var ta0 = box.querySelector('#rf2HwFollowIn'); if(ta0) box._aiFollowDraft = ta0.value; /* 重渲染前先回收追问草稿 */
   var panel = box._aiPanel;
   var list = box._aiTurns || [];
@@ -35687,13 +35749,17 @@ window.__rfHwAiAgain = function(btn){
   var params = { context:panel.context, question:AI_WORD_QUESTION, history:[] };
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
+    aiQuotaSaveResult(r);
     if(r && r.ok && r.code === 'AI_ANSWER'){
       var turn = { q:AI_WORD_QUESTION, a:r.answer || '', model:r.model || '', ts:Date.now() };
       list.push(turn);
       aiSaveTurn(panel, turn);
-      if(box._aiRender) box._aiRender(list, r.quota ? ('今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次') : '');
+      box._aiFollowErr = '';
+      if(box._aiRender) box._aiRender(list, '');
     } else {
-      box.innerHTML = aiTurnsHtml(list) + '<div class="ai-err">' + aiEsc(aiErrText(r)) + '</div>';
+      box._aiFollowErr = aiErrText(r);
+      if(box._aiRender) box._aiRender(list, '');
+      else box.innerHTML = aiTurnsHtml(list) + '<div class="ai-err">' + aiEsc(aiErrText(r)) + '</div>';
     }
   });
 };
@@ -35714,6 +35780,11 @@ window.__rfHwAiFollow = function(el){
   var panel = box._aiPanel;
   var list = box._aiTurns || [];
   if(!list.length) return;
+  if(aiQuotaOut()){
+    box._aiFollowErr = aiErrText({ code:'AI_QUOTA_LIMIT', scope:'daily', limit:(aiQuotaLoad() || {}).limit });
+    if(box._aiRender) box._aiRender(list, '');
+    return;
+  }
   var ta = box.querySelector('#rf2HwFollowIn');
   var fq = ((ta && ta.value) || box._aiFollowDraft || '').trim();
   if(!fq){ box._aiFollowErr = '先写下你的追问。'; if(box._aiRender) box._aiRender(list, ''); return; }
@@ -35729,12 +35800,13 @@ window.__rfHwAiFollow = function(el){
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     box._aiFollowBusy = false;
+    aiQuotaSaveResult(r);
     if(r && r.ok && r.code === 'AI_ANSWER'){
       var turn = { q:fq, a:r.answer || '', model:r.model || '', ts:Date.now() };
       list.push(turn);
       aiSaveTurn(panel, turn);
       box._aiFollowDraft = '';
-      if(box._aiRender) box._aiRender(list, r.quota ? ('今日剩余 ' + r.quota.remaining + '/' + r.quota.limit + ' 次') : '');
+      if(box._aiRender) box._aiRender(list, '');
     } else {
       box._aiFollowErr = aiErrText(r);
       box._aiFollowDraft = fq;
@@ -35777,7 +35849,7 @@ function aiInlineId(qkey){ return 'aian-' + String(qkey).replace(/[^a-zA-Z0-9_-]
 function aiInlineState(qkey, info){
   var st = _aiInline[qkey];
   if(!st){
-    st = _aiInline[qkey] = { info:info || null, turns:[], loaded:false, open:true, busy:false, busyKind:'', err:'', ferr:'', quota:null, entryOpen:{}, followOpen:true, followDraft:'' };
+    st = _aiInline[qkey] = { info:info || null, turns:[], loaded:false, open:true, busy:false, busyKind:'', err:'', ferr:'', quota:aiQuotaLoad(), entryOpen:{}, followOpen:true, followDraft:'' };
   }
   if(info) st.info = info;
   return st;
@@ -35805,6 +35877,7 @@ function aiInlineCard(info){
 }
 function aiRenderInline(qkey){
   var st = _aiInline[qkey]; if(!st) return;
+  if(!st.quota) st.quota = aiQuotaLoad(); /* v103.21 刷新后恢复剩余/禁用态 */
   var card = document.getElementById(aiInlineId(qkey)); if(!card) return;
   /* 【v98.74】重渲染前先回收追问框里未发的草稿，渲染后按 followDraft 回填——任何折叠/刷新都不清草稿 */
   var curTa = document.getElementById('aiif-' + aiInlineId(qkey));
@@ -35888,6 +35961,7 @@ window._aiInlineFollowToggle = function(qkey){
 };
 window._aiInlineAgain = function(qkey){
   var st = _aiInline[qkey]; if(!st || st.busy) return;
+  if(!st.quota) st.quota = aiQuotaLoad();
   if(st.quota && Number(st.quota.remaining) <= 0){ st.err = aiErrText({code:'AI_QUOTA_LIMIT', scope:'daily', limit:st.quota.limit}); aiRenderInline(qkey); return; }
   aiRunAnalyze(st.info);
 };
@@ -35895,6 +35969,7 @@ window._aiInlineAgain = function(qkey){
    计次同池（ask 统一额度）；记录按 analyze 同 qkey 追加 turn（渲染时自动挂到最新一条析句下） */
 window._aiInlineFollow = function(qkey){
   var st = _aiInline[qkey]; if(!st || st.busy || !st.info) return;
+  if(!st.quota) st.quota = aiQuotaLoad();
   if(st.quota && Number(st.quota.remaining) <= 0){ st.ferr = aiErrText({code:'AI_QUOTA_LIMIT', scope:'daily', limit:st.quota.limit}); aiRenderInline(qkey); return; }
   var ta = document.getElementById('aiif-' + aiInlineId(qkey));
   var fq = ((ta && ta.value) || '').trim();
@@ -35913,10 +35988,11 @@ window._aiInlineFollow = function(qkey){
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     st.busy = false; st.busyKind = '';
+    aiQuotaSaveResult(r);
+    if(aiQuotaLoad()) st.quota = aiQuotaLoad();
     if(r && r.ok && r.code === 'AI_ANSWER'){
       var turn = { q:fq, a:r.answer || '', model:r.model || '', ts:Date.now() };
       st.turns.push(turn);
-      if(r.quota) st.quota = r.quota;
       aiSaveTurn(panel, turn);
       /* 【v98.74】发送成功才清草稿（失败保留原稿可改了重发）：先清现行输入框再渲染，防渲染回收把已发问句带回 */
       st.followDraft = '';
@@ -36038,6 +36114,13 @@ document.addEventListener('click', function(e){
   var r = es.getBoundingClientRect();
   bar.style.left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - 344)) + 'px';
   bar.style.top = Math.max(8, r.top - 50) + 'px';
+  var abtn = bar.querySelector('#aiAnalyzeBtn');
+  if(abtn){
+    var q0 = aiQuotaLoad();
+    var out0 = !!(q0 && q0.remaining <= 0);
+    abtn.disabled = out0;
+    abtn.textContent = out0 ? ('今日剩余 ' + q0.remaining + '/' + q0.limit + ' · 已用完') : '🤖 AI 析句';
+  }
   bar.hidden = false;
 });
 document.addEventListener('scroll', function(){
@@ -36061,6 +36144,12 @@ function aiRunAnalyze(infoArg){
   if(st.busy) return;
   window.__aiMarksGen = (window.__aiMarksGen || 0) + 1; /* v101.75：析句优先，未发标记查询让位 */
   if(!aiInlineCard(info)) return;
+  if(aiQuotaOut()){
+    st.quota = aiQuotaLoad(); st.open = true;
+    st.err = aiErrText({ code:'AI_QUOTA_LIMIT', scope:'daily', limit:st.quota && st.quota.limit });
+    aiRenderInline(info.qkey);
+    return;
+  }
   st.busy = true; st.busyKind = 'analyze'; st.err = ''; st.open = true;
   aiRenderInline(info.qkey);
   var panel = { qkey:info.qkey, kind:'analyze', context:{ sentence:info.sentence, source:info.source } };
@@ -36069,13 +36158,14 @@ function aiRunAnalyze(infoArg){
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('analyze', params, 90000).then(function(r){
     st.busy = false; st.busyKind = '';
+    aiQuotaSaveResult(r);
+    if(aiQuotaLoad()) st.quota = aiQuotaLoad();
     if(r && r.ok && r.code === 'AI_ANSWER'){
       /* 【v98.73】追加不覆盖：新析句作为一条新 turn 落盘（云端追加／本地累积），旧条与追问全保留 */
       var turn = { q:'（析句）' + info.sentence + (focus ? '【关注：' + focus + '】' : ''), a:r.answer || '', model:r.model || '', ts:Date.now() };
       st.turns.push(turn);
       st.loaded = true;
       st.err = '';
-      if(r.quota) st.quota = r.quota;
       aiSaveTurn(panel, turn);
       aiUpdateAnalyzeMark(info);
     } else {
@@ -36205,7 +36295,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.19-20261220180000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.21-20261220184500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -44515,7 +44605,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       bonus:d?Number(d.voiceBonusSec||0):0,
       exempt:d?!!d.voiceExempt:!!(s&&s.role==='owner'),calls:d?Number(d.voiceCalls||0):null,
       tencentCalls:d?Number(d.tencentCalls||0):null,
-      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],
+      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,
       detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,
       loading:acctState.loading,error:acctState.error,server:!!d,
       queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
@@ -44647,10 +44737,22 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   }
   function sectionHtml(sec,s,sum){
     if(sec==='detail'){
-      var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',ai:'AI 对话与精批',unknown:'其他'};
+      /* v103.21 明细显示口径（她 2026-12-20 定）：AI 按次数（管理员加真实价格6位小数）+积分、不套秒；
+         语音管理员按真实秒+折算秒（折算秒=积分×6，与后端 billedSec=credits*6 同源）+积分+次数，
+         普通用户只显次数+折算积分；无引擎记录的旧账显「旧账 · 未分类」不冒充识别方式。
+         AI 真实价格只在后端回传 costYuan 时显示（getMyAccount 现行未回传，见备包缺字段清单），不反推假价格。 */
+      var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类'};
+      var isAdm=!!(s&&(s.role==='admin'||s.role==='owner'));
+      var fmtYuan6=function(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6);};
+      var engLabel=function(x){
+        if(engName[x.engine])return engName[x.engine];
+        if(!x.engine)return '旧账 · 未分类';
+        return '旧账 · 未分类（'+x.engine+'）';
+      };
+      var creditsOf=function(x){return x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.billedSec||0)/6);};
       var head='<div class="ac-sec-title">积分明细</div><p class="ac-sec-sub">这是你自己的积分账本，语音测评与 AI 共用同一积分池；本周期已用 '
         +(sum.usedCredits==null?(sum.loading?'读取中…':'暂时读不到'):fmtCreditsVal(sum.usedCredits))
-        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。识别倍速：腾讯云 0.90x、火山流式 0.60x、火山录音 0.50x，短句更省，以实际扣分为准。含早期记录按现行口径换算；积分为虚拟积分，不可提现、不可转让。'+((s&&(s.role==='admin'||s.role==='owner'))?'（管理员完整扣法：腾讯每次扣12积分、单次≤60秒；火山每4秒2积分向上取整；谷歌0积分；已落账旧账认落账积分不重算，早期无积分字段旧账按当时口径换算（腾讯每条12积分、火山每4秒1积分向上取整），原始账本不改。AI 按真实成本扣分：每花费0.001元扣3积分，向上取整，单次最低扣3积分，语音与 AI 共用同一积分池；游客无积分池走次数与金额封顶。）':'')+'</p>';
+        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。识别倍速：腾讯云 0.90x、火山流式 0.60x、火山录音 0.50x，短句更省，以实际扣分为准。含早期记录按现行口径换算；积分为虚拟积分，不可提现、不可转让。'+((s&&(s.role==='admin'||s.role==='owner'))?'（管理员完整扣法：腾讯每次扣12积分、单次≤60秒；火山每4秒2积分向上取整；谷歌0积分；已落账旧账认落账积分不重算，早期无积分字段旧账按当时口径换算（腾讯每条12积分、火山每4秒1积分向上取整），原始账本不改。AI 按真实成本扣分：每花费0.001元扣3积分，向上取整，单次最低扣3积分，语音与 AI 共用同一积分池；游客无积分池走次数与金额封顶。明细显示：AI 只显次数/真实价格/积分不套秒，语音显真实秒/折算秒（折算秒=积分×6）/积分，无引擎记录显旧账未分类。）':'')+'</p>';
       if(!sum.server)return head+'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">'
         +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
         +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本周期积分 '+fmtCreditsVal(sum.totalCredits)+' · 未用完不结转，加量池结转')+'</p>';
@@ -44661,9 +44763,21 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       var body;
       if(grp==='engine'){
         var engRows=(sum.byEngine||[]).map(function(x){
-          return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engName[x.engine]||'其他识别')
-            +'</div><div class="d">本周期 '+x.calls+' 次'+(x.earlyCalls?' · 含早期'+x.earlyCalls+'条按现行口径换算':'')+((s&&(s.role==='admin'||s.role==='owner'))?' · 扣额 '+Math.round(x.billedSec||0)+' 秒 · 真实 '+Math.round(x.rawSec||0)+' 秒':'')+'</div></div>'
-            +'<span class="v">扣 '+fmtCreditsVal(x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.billedSec||0)/6))+'</span></div>';
+          var cr=creditsOf(x);
+          var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条按现行口径换算':'';
+          var d;
+          if(x.engine==='ai'){
+            d='本周期 '+x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):'')+early;
+          }else if(!engName[x.engine]||x.engine==='unknown'){
+            d='本周期 '+x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'
+              +(isAdm&&x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':'')+early;
+          }else{
+            d='本周期 '+x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒 · 折算 '
+              +Math.round(x.billedSec!=null?x.billedSec:cr*6)+' 秒'):'')+early;
+          }
+          return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engLabel(x))
+            +'</div><div class="d">'+d+'</div></div>'
+            +'<span class="v">扣 '+fmtCreditsVal(cr)+'</span></div>';
         }).join('');
         body='<div class="ac-group-title">本周期 · 按用途汇总</div><section class="ac-list">'
           +(engRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">本周期暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
@@ -44682,15 +44796,53 @@ run(); setTimeout(run,800); setTimeout(run,2000);
           return t;
         };
         var dayRows=(sum.byDay||[]).map(function(x){
+          /* 按日期拆 AI(次数)/语音(秒)：后端补 aiCalls/voiceCalls 等拆分字段后自动拆开；
+             未补前不把含 AI 的 billedSec 套成秒，只标语音真实秒（AI 真实秒恒为0）并明示未拆分。 */
+          var cr=x.credits!=null?x.credits:(x.billedSec||0)/6;
+          var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条按现行口径换算':'';
+          var d;
+          if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null){
+            var parts=[];
+            if(x.aiCalls)parts.push('AI '+x.aiCalls+' 次'
+              +(isAdm&&x.aiCostYuan!=null?' · 真实价格 '+fmtYuan6(x.aiCostYuan):'')
+              +' · 扣 '+fmtCreditsVal(x.aiCredits||0));
+            if(x.voiceCalls)parts.push('语音 '+x.voiceCalls+' 次'
+              +(isAdm?(' · 真实 '+Math.round(x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0))+' 秒 · 折算 '
+                +Math.round(x.voiceBilledSec!=null?x.voiceBilledSec:(x.voiceCredits||0)*6)+' 秒'):'')
+              +' · 扣 '+fmtCreditsVal(x.voiceCredits||0));
+            if(x.otherCalls)parts.push('旧账未分类 '+x.otherCalls+' 次 · 扣 '+fmtCreditsVal(x.otherCredits||0));
+            d=(parts.join('；')||(x.calls+' 次'))+early;
+          }else{
+            d=x.calls+' 次'+(isAdm?(' · 真实语音 '+Math.round(x.rawSec||0)+' 秒 · AI 按次数未拆分（后端待补）'):'')+early;
+          }
           return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(dayLabel(x.day))
-            +'</div><div class="d">'+x.calls+' 次'+(x.earlyCalls?' · 含早期'+x.earlyCalls+'条按现行口径换算':'')+((s&&(s.role==='admin'||s.role==='owner'))?' · 扣额 '+Math.round(x.billedSec||0)+' 秒 · 真实 '+Math.round(x.rawSec||0)+' 秒':'')+'</div></div>'
-            +'<span class="v">扣 '+fmtCreditsVal(x.credits!=null?x.credits:(x.billedSec||0)/6)+'</span></div>';
+            +'</div><div class="d">'+d+'</div></div>'
+            +'<span class="v">扣 '+fmtCreditsVal(cr)+'</span></div>';
         }).join('');
         body='<div class="ac-group-title">近 30 天 · 按日期汇总</div><section class="ac-list">'
           +(dayRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 30 天暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
           +'</section>';
       }
-      return head+bar+body
+      /* v103.21 旧账生效期前标注（她 2026-12-20 定）：会员生效期前旧账单独一组，
+         不计入本周期池；后端 r115 回 preSegment{byEngine,byDay,calls,credits} 后自动显示，
+         未补前不编造分组。未生效排队段不提前扣、明细不出现未来账。 */
+      var preHtml='';
+      var pre=sum.preSegment;
+      if(pre&&(pre.calls||((pre.byEngine||[]).length))){
+        var preRows=(pre.byEngine||[]).map(function(x){
+          var cr=creditsOf(x); var d;
+          if(x.engine==='ai'){ d=x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):''); }
+          else if(!engName[x.engine]||x.engine==='unknown'){ d=x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'+(isAdm&&x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':''); }
+          else{ d=x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒 · 折算 '+Math.round(x.billedSec!=null?x.billedSec:cr*6)+' 秒'):''); }
+          return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engLabel(x))
+            +' <span style="font-size:11px;color:var(--soft,#8a7a63)">会员生效前</span></div><div class="d">'+d+'</div></div>'
+            +'<span class="v">旧账 '+fmtCreditsVal(cr)+'</span></div>';
+        }).join('');
+        preHtml='<div class="ac-group-title">会员生效前旧账 · 不计入本周期</div><section class="ac-list">'
+          +(preRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">会员生效前旧账</div><div class="d">'+(pre.calls||0)+' 次 · 不计入本周期</div></div><span class="v">旧账 '+fmtCreditsVal(pre.credits||0)+'</span></div>')
+          +'</section><p class="ac-note">生效期前旧账只作记录展示，不扣本周期积分池；原始账本不改。</p>';
+      }
+      return head+bar+body+preHtml
         +'<p class="ac-note">'+(sum.exempt
           ? '不限额 · 本周期已用 '+(sum.usedCredits==null?'—':fmtCreditsVal(sum.usedCredits))+' · '+esc(sum.reset)
           : '本周期积分 '+fmtCreditsVal(sum.totalCredits)+(sum.bonus?'（含加量池 '+fmtCredits(sum.bonus)+'，加量池跨周期结转）':'')
