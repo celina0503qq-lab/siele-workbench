@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.13-20261220115400';
+window.swVer = 'v103.15-20261220120200';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20281,7 +20281,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.13-20261220115400';
+  sc.src='modelo0-data.js?v='+'v103.15-20261220120200';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30798,7 +30798,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.13-20261220115400" defer></script>
+<script src="./refine_data.js?v=v103.15-20261220120200" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -35249,6 +35249,11 @@ function aiErrText(r){
   var code = r && r.code;
   switch(code){
     case 'AI_DAILY_LIMIT': return '今天的 AI 额度已用完' + (r.limit ? '（每天最多 ' + r.limit + ' 次）' : '') + '，明天再来问吧。这次没扣次数。';
+    case 'AI_QUOTA_LIMIT':
+      if(r.scope === 'points') return '积分不够这次 AI 调用了，去「我的账户」看看剩余积分。这次没扣次数、没扣积分。';
+      if(r.scope === 'monthly') return '本月 AI 次数已用完' + (r.limit ? '（每月最多 ' + r.limit + ' 次）' : '') + '，下个月恢复；开通会员次数更多。这次没扣次数。';
+      if(r.scope === 'amount') return '本月 AI 用量已到封顶，下个月恢复；开通会员封顶更高。这次没扣次数。';
+      return '今天的 AI 次数已用完' + (r.limit ? '（每天最多 ' + r.limit + ' 次，析句/答疑/追问共用）' : '') + '，明天恢复；开通会员每天次数更多。这次没扣次数、没扣积分。';
     case 'AI_MONTHLY_CAP': return '你本月的 AI 费用封顶已到，这个月先歇一歇，下个月再试。这次没扣次数。';
     case 'AI_GLOBAL_DAILY_CAP': return '今天全站的 AI 用量已到上限，请明天再试。这次没扣次数。';
     case 'AI_GLOBAL_MONTHLY_CAP': return '本月全站的 AI 用量已到上限，请下个月再试。这次没扣次数。';
@@ -35826,7 +35831,8 @@ function aiRenderInline(qkey){
     return '<div class="ai-entry">' + eh + eb + '</div>';
   }).join('') + '</div>';
   var quota = st.quota ? ('今日剩余 ' + st.quota.remaining + '/' + st.quota.limit + ' 次') : '';
-  body += '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + (st.busy ? ' disabled' : '') + '>再分析一次（计 1 次）</button>'
+  var quotaOut = !!(st.quota && Number(st.quota.remaining) <= 0);
+  body += '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + ((st.busy || quotaOut) ? ' disabled' : '') + '>' + (quotaOut ? '今日次数已用完，明天恢复' : '再分析一次（计 1 次）') + '</button>'
     + (quota ? '<span>' + aiEsc(quota) + '</span>' : '')
     + (aiHasSession() ? '' : '<span>登录后问答记录会跨设备同步</span>') + '</div>';
   if(lt){
@@ -35835,7 +35841,7 @@ function aiRenderInline(qkey){
     body += '<button type="button" class="ai-follow-head"' + (st.busy ? ' disabled' : '') + '><span>对这句追问</span><span class="ai-caret">' + (fOpen ? '▴' : '▾') + '</span></button>';
     if(fOpen){
       body += '<div class="ai-askrow ai-followrow"><textarea id="aiif-' + aiInlineId(qkey) + '" rows="1" maxlength="500" placeholder="对这句追问：如 这个从句为什么用虚拟式？（计 1 次）">' + aiEsc(st.followDraft || '') + '</textarea>'
-        + '<button type="button" class="ai-send ai-follow-send"' + (st.busy ? ' disabled' : '') + '>追问</button></div>';
+        + '<button type="button" class="ai-send ai-follow-send"' + ((st.busy || quotaOut) ? ' disabled' : '') + '>' + (quotaOut ? '今日已用完' : '追问') + '</button></div>';
     }
     if(st.ferr) body += '<div class="ai-err">' + aiEsc(st.ferr) + '</div>';
   }
@@ -35879,12 +35885,14 @@ window._aiInlineFollowToggle = function(qkey){
 };
 window._aiInlineAgain = function(qkey){
   var st = _aiInline[qkey]; if(!st || st.busy) return;
+  if(st.quota && Number(st.quota.remaining) <= 0){ st.err = aiErrText({code:'AI_QUOTA_LIMIT', scope:'daily', limit:st.quota.limit}); aiRenderInline(qkey); return; }
   aiRunAnalyze(st.info);
 };
 /* 【v98.73】析句追问：走 ask 同一套——上下文＝原句＋已有析句，历史＝析句本身＋该条下最近 3 组追问；
    计次同池（ask 统一额度）；记录按 analyze 同 qkey 追加 turn（渲染时自动挂到最新一条析句下） */
 window._aiInlineFollow = function(qkey){
   var st = _aiInline[qkey]; if(!st || st.busy || !st.info) return;
+  if(st.quota && Number(st.quota.remaining) <= 0){ st.ferr = aiErrText({code:'AI_QUOTA_LIMIT', scope:'daily', limit:st.quota.limit}); aiRenderInline(qkey); return; }
   var ta = document.getElementById('aiif-' + aiInlineId(qkey));
   var fq = ((ta && ta.value) || '').trim();
   if(!fq){ st.ferr = '先写下你的追问。'; aiRenderInline(qkey); return; }
@@ -36194,7 +36202,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.13-20261220115400"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.15-20261220120200"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名

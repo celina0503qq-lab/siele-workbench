@@ -5426,6 +5426,26 @@ function aqFmtCreditsVal(c){return Math.ceil(Math.max(0,Number(c||0)))+' 积分'
 function aqCreditValue(plan){var m={free:0,entry:9.9/1200,plus:19.9/3600,pro:29.9/6000,proplus:49.9/9600};return m[plan]!=null?m[plan]:29.9/6000;}
 function aqProfitTxt(plan,credits,cost){var inc=Math.ceil(Number(credits)||0)*aqCreditValue(plan);var prof=inc-(Number(cost)||0);var rate=inc>0?(prof/inc*100).toFixed(1)+'%':'—';return '收入折算 '+aqFmtYuan(inc)+' · 毛利 '+aqFmtYuan(prof)+' · 毛利率 '+rate;}
 function aqFmtYuan(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0');}
+/* r111 后台转写日/月统计：只后台账本看，用户面不单独显示 */
+function aqTranscriptTxt(t,label){
+  if(!t)return '';
+  return label+' '+(t.calls||0)+' 次 · '+aqFmtDur(t.rawSec)+' · 扣 '+aqFmtCreditsVal(t.credits)+' · 花费 '+aqFmtYuan(t.costYuan);
+}
+function aqTranscriptHtml(d){
+  if(!d.transcriptMonth&&!d.transcriptToday)return '<div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:10px">语音条转写统计待后端更新后显示（后台账本，用户面不单独显示）。</div>';
+  var rows=(d.transcriptByDay||[]).map(function(x){
+    return '<tr><td style="padding:8px 10px">'+esc(x.day)+'</td>'
+      +'<td style="padding:8px 10px">'+x.calls+' 次 · 真实 '+aqFmtDur(x.rawSec)+' · 花费 '+aqFmtYuan(x.costYuan)+'</td>'
+      +'<td style="padding:8px 10px;text-align:right"><b>扣 '+aqFmtCreditsVal(x.credits)+'</b></td></tr>';
+  }).join('');
+  return '<div style="margin-top:14px"><div style="font-weight:700;margin-bottom:6px">语音条转写（后台账本 · 用户面不单独显示）</div>'
+    +'<div style="font-size:13px;line-height:1.9">'+aqTranscriptTxt(d.transcriptToday,'今日')+'<br>'
+    +aqTranscriptTxt(d.transcriptMonth,'本月（'+esc(d.transcriptMonthKey||'')+'）')+'<br>'
+    +aqTranscriptTxt(d.transcriptTotal40d,'近 40 天总计')+'</div>'
+    +(rows?'<div class="tblwrap" style="margin-top:8px"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse"><tbody>'+rows+'</tbody></table></div></div>'
+      :'<div class="hint" style="font-size:11.5px;color:var(--soft)">近 40 天暂无转写记录。</div>')
+    +'</div>';
+}
 function aqFmtDT(ts){
   if(!ts)return '—';
   var d=new Date(Number(ts));if(isNaN(d))return '—';
@@ -5483,7 +5503,9 @@ function aqPaint(){
       +(u.status==='disabled'?' <span style="color:var(--bad)">已停用</span>':'')+'</div></td>'
       +'<td style="padding:9px 10px;white-space:nowrap">'+esc(u.planLabel||u.plan||'')+'</td>'
       +'<td style="padding:9px 10px;white-space:nowrap"><b>扣 '+aqFmtCreditsVal(u.voiceUsedCredits!=null?u.voiceUsedCredits:u.voiceUsedSec/6)+'</b>'
-      +'<div style="font-size:11px;color:var(--soft)">实际 '+aqFmtDur(u.voiceRawSec)+' · 成本 '+aqFmtYuan(u.voiceCostYuan)+(u.voiceEarlyCalls?' · 含早期'+u.voiceEarlyCalls+'条按现行口径换算':'')+'</div></td>'
+      +'<div style="font-size:11px;color:var(--soft)">实际 '+aqFmtDur(u.voiceRawSec)+' · 成本 '+aqFmtYuan(u.voiceCostYuan)+(u.voiceEarlyCalls?' · 含早期'+u.voiceEarlyCalls+'条按现行口径换算':'')+'</div>'
+      +((u.transcriptMonth&&u.transcriptMonth.calls)?'<div style="font-size:11px;color:var(--soft);white-space:normal">转写 本月 '+u.transcriptMonth.calls+' 次 · 花费 '+aqFmtYuan(u.transcriptMonth.costYuan)+' / 今日 '+((u.transcriptToday&&u.transcriptToday.calls)||0)+' 次 · 花费 '+aqFmtYuan(u.transcriptToday&&u.transcriptToday.costYuan)+'</div>':'')
+      +'</td>'
       +'<td style="padding:9px 10px;white-space:nowrap">'+u.voiceCalls+' 次</td>'
       +'<td style="padding:9px 10px;white-space:nowrap">'+quota+'</td>'
       +'<td style="padding:9px 10px;white-space:nowrap">'+aqFmtDT(u.lastUsedAt)+'</td>'
@@ -5495,6 +5517,7 @@ function aqPaint(){
     +'<h3><span class="ic">🎙️</span>全用户积分额度（语音与 AI 共用） · '+esc(d.periodMonth||'')+'</h3>'
     +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">站长和管理员可见全部用户本月最新额度（与用户自己账户页同源账本）。打开时实时拉取、不自动轮询；要看最新点「刷新」。更新于 '+updTxt
     +' · 共 '+(d.total||0)+' 人 · 本月 '+(d.activeUsers||0)+' 人用过 · 合计已用 '+aqFmtDur(d.monthUsedSec)+' · '+(d.monthCalls||0)+' 次'
+    +(d.transcriptSiteMonth?'<br>语音条转写（后台账本，用户面不单独显示）：'+aqTranscriptTxt(d.transcriptSiteToday,'全站今日')+'；'+aqTranscriptTxt(d.transcriptSiteMonth,'全站本月'):'')
     +(d.truncated?' · <span style="color:var(--warn)">账本行数超上限，本表为部分数据</span>':'')+'</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">'
     +'<input id="aqSearch" type="search" placeholder="搜用户名" value="'+esc(_aqState.q||'')+'" oninput="aqSearch(this.value)" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:12.5px;min-width:150px">'
@@ -5540,7 +5563,7 @@ async function aqOpenDetail(uid){
 function aqGroup(g){_aqState.group=g;aqPaint();}
 function aqDetailHtml(){
   var d=_aqState.detail;if(!d)return '';
-  var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',ai:'AI 对话与精批',unknown:'其他识别'};
+  var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',volcTranscript:'语音条转写 0.50x',ai:'AI 对话与精批',unknown:'其他识别'};
   var upd=new Date(_aqState.detailAt);
   var updTxt=String(upd.getHours()).padStart(2,'0')+':'+String(upd.getMinutes()).padStart(2,'0')+':'+String(upd.getSeconds()).padStart(2,'0');
   var head=d.voiceExempt
@@ -5585,7 +5608,7 @@ function aqDetailHtml(){
     +'<h3><span class="ic">🎙️</span>'+esc(d.username)+' 的额度明细</h3>'
     +'<div style="font-size:13px;line-height:1.8">'+aqRoleTxt(d)+' · '+esc(d.planLabel||d.plan||'')+' · '+head+'</div>'
     +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。已落账旧账认落账积分不重算，早期无积分字段旧账按当时口径换算显示（腾讯每条12积分、火山按真实秒每4秒1积分逐条向上取整），原始账本不改；毛利随换算后积分同口径。本周期总毛利：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan)+'（积分收入按档位月价折算）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
-    +bar+body
+    +bar+body+aqTranscriptHtml(d)
     +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
     +'<button class="btn sm ol" type="button" onclick="aqOpenDetail(\''+esc(d.uid)+'\')">⟳ 刷新明细</button>'
     +'<button class="btn sm gh" type="button" onclick="_aqState.detail=null;aqPaint()">关闭明细</button></div></div>';
