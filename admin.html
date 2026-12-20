@@ -5562,7 +5562,7 @@ function aqBackfillHtml(){
     +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">补之前 AI 析句/答疑没进积分账的扣分。先点「预览回填」只看条数和总分、不写账；看清后再点「确认回填」。同一条只补一次，重复点不会重复扣。</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">'
     +'<button class="btn sm ol" type="button" '+(bf.busy?'disabled ':'')+'onclick="aqBackfillPreview()">'+(bf.busy?'处理中…':'预览回填')+'</button>'
-    +'<button class="btn sm" type="button" '+(canRun?'':'disabled style="opacity:.45" ')+'onclick="aqBackfillRun()">确认回填</button>'
+    +'<button class="btn sm" type="button" '+(canRun?'':'disabled style="opacity:.45" ')+'onclick="aqBackfillRun()">'+(bf.arm?'再点一次确认回填':'确认回填')+'</button>'
     +'</div>';
   if(bf.err)h+='<div class="note err" style="margin-top:10px">回填失败：'+esc(bf.err)+'</div>';
   if(pv){
@@ -5583,7 +5583,7 @@ async function aqBackfillPreview(){
   var bf=_aqState.bf;if(!bf||bf.busy)return;
   var ses=cloudSession();
   if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){bf.err='仅站长和管理员可回填。';aqPaint();return;}
-  bf.busy=true;bf.err='';bf.result=null;bf.verify=null;aqPaint();
+  bf.busy=true;bf.err='';bf.arm=false;bf.result=null;bf.verify=null;aqPaint();
   try{
     var r=await callSieleAuth({action:'adminBackfillAiPoints',sessionToken:ses.sessionToken,dryRun:true});
     if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
@@ -5593,7 +5593,7 @@ async function aqBackfillPreview(){
 }
 async function aqBackfillRun(){
   var bf=_aqState.bf;if(!bf||bf.busy||!bf.preview||!(bf.preview.wouldInsert>0))return;
-  if(!confirm('确认回填 '+bf.preview.wouldInsert+' 条历史 AI 积分，合计 '+bf.preview.totalPoints+' 积分？\n同一条只补一次，不会重复扣。'))return;
+  if(!bf.arm){bf.arm=true;aqPaint();return;}bf.arm=false;
   var ses=cloudSession();
   if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){bf.err='仅站长和管理员可回填。';aqPaint();return;}
   bf.busy=true;bf.err='';aqPaint();
