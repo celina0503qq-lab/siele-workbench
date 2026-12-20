@@ -5893,7 +5893,7 @@ function _rdContent(c){
   var days=_rdDays(c);
   if(_rdType(c)==='voice'){
     var m=_rdVoiceMin(c);
-    return '语音时长 '+m+' 分钟'+(m>=60?'（约 '+(Math.round(m/6)/10)+' 小时）':'')+(days?' · 额度有效 '+days+' 天':'');
+    return '积分加量 +'+(m*10)+' 积分（语音测评与 AI 共用）'+(days?' · 额度有效 '+days+' 天':'');
   }
   return '会员 '+_rdTierLabel(c&&(c.tier||c.plan||c.membershipTier))+(days?' · '+days+' 天':'');
 }
@@ -5934,12 +5934,12 @@ async function renderAdminRedeem(){
   var lbl='font-size:12px;color:var(--soft);display:block';
   var genPanel='<div style="border-bottom:1px solid var(--line);padding:2px 0 16px;margin-bottom:14px">'
     +'<div style="font-weight:800;font-size:14px;margin-bottom:4px">生成会员兑换码</div>'
-    +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:12px">兑换码与注册邀请码是两套：邀请码管注册，兑换码管会员等级／语音时长，兑换后即时到账。'+(owner?'':'<b style="color:var(--warn)">当前为普通管理员，只读查看；生成与作废仅站长可操作。</b>')+'</div>'
+    +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:12px">兑换码与注册邀请码是两套：邀请码管注册，兑换码管会员等级／积分加量，兑换后即时到账。'+(owner?'':'<b style="color:var(--warn)">当前为普通管理员，只读查看；生成与作废仅站长可操作。</b>')+'</div>'
     +'<fieldset '+(owner?'':'disabled ')+'style="border:none;margin:0;padding:0">'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">'
-    +'<label style="'+lbl+'">类型<br><select id="rdType" onchange="rdTypeChange()" style="'+inp+'"><option value="plan">会员等级</option><option value="voice">语音时长</option></select></label>'
+    +'<label style="'+lbl+'">类型<br><select id="rdType" onchange="rdTypeChange()" style="'+inp+'"><option value="plan">会员等级</option><option value="voice">积分加量</option></select></label>'
     +'<label id="rdTierWrap" style="'+lbl+'">会员等级<br><select id="rdTier" style="'+inp+'"><option value="entry">入门 Lite</option><option value="plus">Plus</option><option value="pro" selected>Pro</option><option value="proplus">Pro+</option></select></label>'
-    +'<label id="rdVoiceWrap" style="'+lbl+';display:none">语音时长（分钟）<br><input id="rdVoiceMin" type="number" min="1" max="100000" step="1" value="60" style="'+inp+';width:120px"></label>'
+    +'<label id="rdVoiceWrap" style="'+lbl+';display:none">积分数量（10 的倍数）<br><input id="rdVoiceMin" type="number" min="10" max="1000000" step="10" value="1800" style="'+inp+';width:120px"></label>'
     +'<label style="'+lbl+'"><span id="rdDaysLabel">会员天数</span><br><select id="rdDays" onchange="rdDaysChange()" style="'+inp+'"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option><option value="custom">自定义天数</option></select></label>'
     +'<label id="rdDaysCustomWrap" style="'+lbl+';display:none">自定义天数<br><input id="rdDaysCustom" type="number" min="1" max="3650" step="1" value="180" style="'+inp+';width:110px"></label>'
     +'<label style="'+lbl+'">数量（1–100）<br><input id="rdCount" type="number" min="1" max="100" step="1" value="1" style="'+inp+';width:90px"></label>'
@@ -6016,13 +6016,13 @@ async function genAdminRedeemCodes(){
   if(!ses||!ses.sessionToken||!cloudIsOwnerSes(ses)){toast('只有站长能生成兑换码','err');return;}
   var type=$('rdType')?$('rdType').value:'plan';
   var tier=$('rdTier')?$('rdTier').value:'pro';
-  var voiceMin=parseInt($('rdVoiceMin')&&$('rdVoiceMin').value,10);
+  var voiceMin=Math.round((parseInt($('rdVoiceMin')&&$('rdVoiceMin').value,10)||0)/10);
   var daysSel=$('rdDays')?$('rdDays').value:'30';
   var days=daysSel==='custom'?parseInt($('rdDaysCustom')&&$('rdDaysCustom').value,10):parseInt(daysSel,10);
   var count=parseInt($('rdCount')&&$('rdCount').value,10);
   var dlVal=$('rdDeadline')?$('rdDeadline').value:'';
   var note=$('rdNote')?$('rdNote').value.trim():'';
-  if(type==='voice'&&(!voiceMin||voiceMin<1)){toast('请填写语音时长（分钟）','err');return;}
+  if(type==='voice'&&(!voiceMin||voiceMin<1)){toast('请填写积分数量（10 的倍数）','err');return;}
   if(!days||days<1||days>3650){toast('天数须为 1–3650','err');return;}
   if(!count||count<1)count=1;
   if(count>100){count=100;toast('单次最多生成 100 个，已按 100 生成','info');}
