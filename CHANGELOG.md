@@ -1,3 +1,6 @@
+## v103.28-20261221004700
+- 后台 AI 配置新增 GLM 官方思考强度调控，默认最弱档；上下文与输出上限沿用既有后台设置。
+
 ## v103.27
 - Daily sentences navigation, review and icon updates.
 

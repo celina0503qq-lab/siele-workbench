@@ -1244,6 +1244,8 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
           <div class="fld"><label>全站每日上限·元（0＝不限）</label><input id="aiuGDayCap" type="number" min="0" max="100000" step="0.1"></div>
           <div class="fld"><label>全站每月上限·元（0＝不限）</label><input id="aiuGMonthCap" type="number" min="0" max="100000" step="0.1"></div>
         </div>
+        <div style="font-size:12px;font-weight:700;margin:8px 0 2px">GLM 官方思考强度</div>
+        <div class="fld"><label>思考强度（默认 low＝最弱）</label><select id="aiuGlmReasoningEffort"><option value="low">low · 最弱（默认，省时省钱）</option><option value="high">high · 较强（更慢更贵）</option><option value="max">max · 最强（最慢最贵）</option></select><div style="font-size:11.5px;color:var(--soft);margin-top:4px">只管 GLM 官方席；上下文条数在下方人群档位层，输出上限在本区。管理员可看，只有站长能改。</div></div>
         <div style="font-size:12px;font-weight:700;margin:8px 0 2px">GLM 家族封顶（按 token 计）</div>
         <div class="g g2">
           <div class="fld"><label>GLM 家族总封顶·token（留空＝不改）</label><input id="aiuGlmCap" type="number" min="0" max="100000000" step="1" placeholder="如 300000"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">GLM 全家累计用量到顶后自动跳过 GLM（管理员/站长豁免）；0＝GLM 全停</div></div>
@@ -7704,6 +7706,7 @@ function aiuRenderCfgForm(keepScroll){
   $('aiuMaxAsk').value = _aiCfg.maxTokensAsk != null ? _aiCfg.maxTokensAsk : 1200;
   $('aiuMaxAna').value = _aiCfg.maxTokensAnalyze != null ? _aiCfg.maxTokensAnalyze : 900;
   /* 【v98.75】GLM 家族双封顶回填（函数 v2.5 起归一化必带；旧函数无此键时留空＝不改） */
+  if($('aiuGlmReasoningEffort')) $('aiuGlmReasoningEffort').value = ['low','high','max'].indexOf(String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase()) >= 0 ? String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase() : 'low';
   if($('aiuGlmCap')) $('aiuGlmCap').value = _aiCfg.glmTokenCap != null ? _aiCfg.glmTokenCap : '';
   if($('aiuGlmDailyCap')) $('aiuGlmDailyCap').value = _aiCfg.glmDailyCap != null ? _aiCfg.glmDailyCap : '';
   /* 【AI 参考评语】总开关/两档日额度/输出上限回填（旧函数无 comment 键时按默认开、3/5 显示） */
@@ -7816,6 +7819,8 @@ function aiuHarvestCfgSoft(){
       dailyLimitUser: Math.max(0, Math.floor(Number($('aiuCmtDailyUser').value) || 0)),
       dailyLimitUser7d: Math.max(0, Math.floor(Number($('aiuCmtDailyUser7d').value) || 0)) };
     /* 【v98.75】GLM 双封顶：框里留空＝不覆盖现值（不把空当 0 误存成全停） */
+    var _ge = $('aiuGlmReasoningEffort');
+    if(_ge) _aiCfg.glmOfficialReasoningEffort = ['low','high','max'].indexOf(String(_ge.value || 'low').toLowerCase()) >= 0 ? String(_ge.value || 'low').toLowerCase() : 'low';
     var _gc = $('aiuGlmCap'), _gd = $('aiuGlmDailyCap');
     if(_gc && _gc.value !== '') _aiCfg.glmTokenCap = Math.max(0, Math.floor(Number(_gc.value) || 0));
     if(_gd && _gd.value !== '') _aiCfg.glmDailyCap = Math.max(0, Math.floor(Number(_gd.value) || 0));
@@ -7846,6 +7851,7 @@ async function aiCfgSaveZone(zone){
     patch.globalMonthlyCapYuan = _aiCfg.globalMonthlyCapYuan;
     patch.maxTokensAsk = _aiCfg.maxTokensAsk;
     patch.maxTokensAnalyze = _aiCfg.maxTokensAnalyze;
+    patch.glmOfficialReasoningEffort = ['low','high','max'].indexOf(String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase()) >= 0 ? String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase() : 'low';
     if(_aiCfg.maxTokensComment != null) patch.maxTokensComment = _aiCfg.maxTokensComment;
     if(_aiCfg.comment) patch.comment = _aiCfg.comment;
     var _gcEl = $('aiuGlmCap'), _gdEl = $('aiuGlmDailyCap');
@@ -7875,6 +7881,7 @@ async function aiCfgSave(){
   var patch = { enabled:_aiCfg.enabled, models:pool, tiers:aiTiersPatch(),
     globalDailyCapYuan:_aiCfg.globalDailyCapYuan, globalMonthlyCapYuan:_aiCfg.globalMonthlyCapYuan,
     maxTokensAsk:_aiCfg.maxTokensAsk, maxTokensAnalyze:_aiCfg.maxTokensAnalyze,
+    glmOfficialReasoningEffort:(['low','high','max'].indexOf(String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase()) >= 0 ? String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase() : 'low'),
     maxTokensComment:(_aiCfg.maxTokensComment != null ? _aiCfg.maxTokensComment : 700),
     comment:(_aiCfg.comment || { enabled:true, dailyLimitUser:3, dailyLimitUser7d:5 }) };
   /* 【v98.75】GLM 双封顶随保存一并提交：仅当输入框非空才带（留空＝不改现值）；
