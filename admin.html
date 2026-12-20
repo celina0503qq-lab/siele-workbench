@@ -5412,7 +5412,7 @@ function switchAdminTab(tab){
 /* ===== r95 全用户语音额度（2026-12-19 22:45 她令）：站长/管理员实时看
    所有用户最新额度。打开页签才拉、手动刷新，不轮询；列表一次聚合，
    点单用户拉同款明细（概览+按日期/按识别方式）。只读，无写口。 ===== */
-var _aqState={list:null,at:0,loading:false,detail:null,detailAt:0,detailLoading:false,group:'day',q:'',sort:'used',page:1};
+var _aqState={list:null,at:0,loading:false,detail:null,detailAt:0,detailLoading:false,group:'day',q:'',sort:'used',page:1,bf:{busy:false,preview:null,result:null,verify:null,err:''}};
 function aqFmtDur(sec){
   sec=Math.max(0,Number(sec||0));
   if(sec<60)return Math.round(sec)+' 秒';
@@ -5530,6 +5530,7 @@ function aqPaint(){
     +(page>1?'<button class="btn xs gh" type="button" onclick="aqPage('+(page-1)+')">‹ 上一页</button>':'')
     +(page<pageCount?'<button class="btn xs gh" type="button" onclick="aqPage('+(page+1)+')">下一页 ›</button>':'')
     +'</div>'
+    +aqBackfillHtml()
     +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse">'
     +'<thead><tr>'
     +['用户','档位','本月已用','次数','额度','最近使用',''].map(function(h){
@@ -5540,6 +5541,71 @@ function aqPaint(){
     +'<div id="aqDetail">'+aqDetailHtml()+'</div>';
   var si=$('aqSearch');
   if(si&&_aqState.q){si.focus();try{si.setSelectionRange(si.value.length,si.value.length);}catch(e){}}
+}
+/* ===== 历史 AI 积分回填（2026-12-20 她裁回填；后端 adminBackfillAiPoints r114）=====
+   先预览（dryRun，不写账）→ 看清条数/总分 → 确认回填 → 自动再预览复核应为 0。
+   幂等：同一条 AI 调用只补一次，重复点不重复扣。不用粘贴任何代码。 */
+function aqBfPerUser(r){
+  if(!r||!r.perUser)return '';
+  var ks=Object.keys(r.perUser);if(!ks.length)return '';
+  return '<div style="margin-top:6px;line-height:1.8">'+ks.map(function(k){
+    var u=r.perUser[k]||{};
+    return esc(u.username||k)+'：'+(u.calls||0)+' 次 · '+(u.points||0)+' 积分';
+  }).join('<br>')+'</div>';
+}
+function aqBackfillHtml(){
+  var bf=_aqState.bf||{};
+  var pv=bf.preview, rs=bf.result, vf=bf.verify;
+  var canRun=!bf.busy&&pv&&(pv.wouldInsert>0);
+  var h='<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--paper)">'
+    +'<div style="font-weight:700;margin-bottom:4px">历史 AI 积分回填</div>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">补之前 AI 析句/答疑没进积分账的扣分。先点「预览回填」只看条数和总分、不写账；看清后再点「确认回填」。同一条只补一次，重复点不会重复扣。</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">'
+    +'<button class="btn sm ol" type="button" '+(bf.busy?'disabled ':'')+'onclick="aqBackfillPreview()">'+(bf.busy?'处理中…':'预览回填')+'</button>'
+    +'<button class="btn sm" type="button" '+(canRun?'':'disabled style="opacity:.45" ')+'onclick="aqBackfillRun()">确认回填</button>'
+    +'</div>';
+  if(bf.err)h+='<div class="note err" style="margin-top:10px">回填失败：'+esc(bf.err)+'</div>';
+  if(pv){
+    h+='<div style="font-size:12.5px;line-height:1.7;margin-top:10px">预览：扫描 '+(pv.scanned||0)+' 条 · 待回填 <b>'+(pv.wouldInsert||0)+' 条</b> · 合计 <b>'+(pv.totalPoints||0)+' 积分</b>'
+      +' · 已有账跳过 '+(pv.skippedExisting||0)+' · 零成本跳过 '+(pv.skippedZeroCost||0)
+      +(pv.truncated?' · <span style="color:var(--warn)">本批到上限，回填后可再预览下一批</span>':'')
+      +(pv.wouldInsert>0?'':' · <b>已无待回填</b>')
+      +aqBfPerUser(pv)+'</div>';
+  }
+  if(rs){
+    h+='<div style="font-size:12.5px;line-height:1.7;margin-top:10px">已回填：<b>'+(rs.inserted||0)+' 条 · '+(rs.totalPoints||0)+' 积分</b>'
+      +(vf?' · 复核预览待回填 '+(vf.wouldInsert||0)+' 条'+((vf.wouldInsert||0)===0?'（已补齐）':'（还有下一批，再预览确认）'):'')
+      +aqBfPerUser(rs)+'</div>';
+  }
+  return h+'</div>';
+}
+async function aqBackfillPreview(){
+  var bf=_aqState.bf;if(!bf||bf.busy)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){bf.err='仅站长和管理员可回填。';aqPaint();return;}
+  bf.busy=true;bf.err='';bf.result=null;bf.verify=null;aqPaint();
+  try{
+    var r=await callSieleAuth({action:'adminBackfillAiPoints',sessionToken:ses.sessionToken,dryRun:true});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    bf.preview=r;
+  }catch(e){bf.err=String(e&&e.message||e);}
+  finally{bf.busy=false;aqPaint();}
+}
+async function aqBackfillRun(){
+  var bf=_aqState.bf;if(!bf||bf.busy||!bf.preview||!(bf.preview.wouldInsert>0))return;
+  if(!confirm('确认回填 '+bf.preview.wouldInsert+' 条历史 AI 积分，合计 '+bf.preview.totalPoints+' 积分？\n同一条只补一次，不会重复扣。'))return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){bf.err='仅站长和管理员可回填。';aqPaint();return;}
+  bf.busy=true;bf.err='';aqPaint();
+  try{
+    var r=await callSieleAuth({action:'adminBackfillAiPoints',sessionToken:ses.sessionToken,dryRun:false});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    bf.result=r;
+    var v=await callSieleAuth({action:'adminBackfillAiPoints',sessionToken:ses.sessionToken,dryRun:true});
+    if(v&&v.ok){bf.verify=v;bf.preview=v;}
+  }catch(e){bf.err=String(e&&e.message||e);}
+  finally{bf.busy=false;}
+  if(bf.result){renderAdminQuota(true);}else{aqPaint();}
 }
 function aqSearch(v){_aqState.q=v;_aqState.page=1;aqPaint();}
 function aqSort(v){_aqState.sort=v;_aqState.page=1;aqPaint();}
