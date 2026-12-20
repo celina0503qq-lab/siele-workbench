@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.07-20261220103000';
+window.swVer = 'v103.08-20261220103500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20281,7 +20281,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.07-20261220103000';
+  sc.src='modelo0-data.js?v='+'v103.08-20261220103500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30798,7 +30798,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.07-20261220103000" defer></script>
+<script src="./refine_data.js?v=v103.08-20261220103500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36194,7 +36194,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.07-20261220103000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.08-20261220103500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -49683,16 +49683,9 @@ if(window.__cafeGame)return;window.__cafeGame=true;
 var BASE='assets/cafe-game/';
 var TASKS=[['order','点单'],['milk','加奶'],['size','大小'],['food','吃的'],['here','堂食外带'],['pay','结账']];
 var MENU='café grande 4,50€ / pequeño 3,00€ / té 2,50€ / zumo 3,00€ / croissant 2,00€';
-var state=null,audioEl=null,rec=null,recStart=0,idleTimer=null,talkTimer=null,typeTimer=null,lastCache=null;
+var state=null,audioEl=null,rec=null,recStart=0,idleTimer=null,talkTimer=null,typeTimer=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñ ]/g,' ').replace(/\s+/g,' ').trim();}
-function plan(){try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');if(!s)return'free';
- var k=String(s.plan||s.tier||s.membershipTier||s.memberTier||'free').toLowerCase().replace(/[\s_-]/g,'');
- if(s.role==='owner'||s.role==='admin')return'pro';return k;}catch(e){return'free';}}
-function isLite(){return['entry','lite','plus','pro','proplus'].indexOf(plan())>=0;}
-function todayKey(){var d=new Date();return'd'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
-function usedAI(){try{var o=JSON.parse(localStorage.getItem('wb_cafe_ai_v1')||'{}');return o[todayKey()]||0;}catch(e){return 0;}}
-function bumpAI(){try{var o=JSON.parse(localStorage.getItem('wb_cafe_ai_v1')||'{}');o[todayKey()]=(o[todayKey()]||0)+1;localStorage.setItem('wb_cafe_ai_v1',JSON.stringify(o));}catch(e){}}
 function npcEl(id){return document.querySelector('#cafeGame [data-npc="'+id+'"]');}
 /* ---------- 动画：走动 / 动嘴 / 气泡打字 ---------- */
 function walkTo(id,left,bottom){
@@ -49784,70 +49777,92 @@ function markHtml(raw,marks){
  });
  return out;
 }
-/* ---------- 本地脚本兜底（AI 触顶/失败时仍可玩，零成本） ---------- */
-function localReply(input){
- var n=norm(input),done=state.done;
- function has(k){return n.indexOf(k)>=0;}
- if(!done.order&&(has('cafe')||has('te')||has('zumo')||has('croissant'))){
-  done.order=true;
-  if(has('zumo')){state.price+=3;done.milk=true;return{es:'¡Un zumo fresquito! ¿Grande o pequeño?',zh:'一杯鲜榨果汁！大杯还是小杯？',suggest:['Grande, por favor.','Pequeño, por favor.']};}
-  if(/\bte\b/.test(n)){state.price+=2.5;done.milk=true;return{es:'¡Un té! ¿Grande o pequeño?',zh:'一杯茶！大杯还是小杯？',suggest:['Grande, por favor.','Pequeño, por favor.']};}
-  return{es:'¡Buena elección! ¿Con leche o solo?',zh:'好眼光！加奶还是纯咖啡？',suggest:['Con leche, por favor.','Solo, gracias.']};
- }
- if(done.order&&!done.milk&&(has('leche')||has('solo'))){
-  done.milk=true;
-  return{es:has('solo')?'¡Valiente! ¿Grande o pequeño?':'Con leche, perfecto. ¿Grande o pequeño?',zh:'大杯还是小杯？',suggest:['Grande, por favor.','Pequeño, por favor.']};
- }
- if(!done.size&&(has('grande')||has('pequeno'))){
-  done.size=true;state.price+=has('grande')?4.5:3;
-  return{es:'¿Algo para comer? El croissant está de muerte.',zh:'吃点什么？可颂好吃到没朋友。',suggest:['Sí, un croissant, por favor.','No, gracias.']};
- }
- if(!done.food&&(has('croissant')||has('gracias')||/\bno\b/.test(n))){
-  done.food=true;if(has('croissant'))state.price+=2;
-  return{es:'¿Para aquí o para llevar?',zh:'堂食还是外带？',suggest:['Para aquí, por favor.','Para llevar, por favor.']};
- }
- if(!done.here&&(has('aqui')||has('llevar'))){
-  done.here=true;
-  return{es:'Son '+state.price.toFixed(2).replace('.',',')+' euros. ¿Tarjeta o efectivo?',zh:'一共 '+state.price.toFixed(2).replace('.',',')+' 欧元。刷卡还是现金？',suggest:['Con tarjeta, por favor.','En efectivo, por favor.']};
- }
- if(has('cuanto'))return{es:'Son '+state.price.toFixed(2).replace('.',',')+' euros. ¿Tarjeta o efectivo?',zh:'刷卡还是现金？',suggest:['Con tarjeta, por favor.','En efectivo, por favor.']};
- if(!done.pay&&(has('tarjeta')||has('efectivo'))){
-  done.pay=true;state.finished=true;
-  return{es:'¡Perfecto! ¡Gracias! ¡Que tengas un buen día!',zh:'太好了！谢谢！祝你今天愉快！',suggest:['再来一局']};
- }
- return{es:'Perdona, no te he entendido. ¿Un café, un té o un zumo?',zh:'没太听懂，咖啡、茶还是果汁？',suggest:['Quisiera un café, por favor.','Quisiera un té, por favor.','Quisiera un zumo, por favor.']};
+/* ---------- 本地脚本接话（零 API：多意图一句识别，动画/评分全保留） ---------- */
+function cgPrice(){
+ var base={cafe:3,te:2.5,zumo:3}[state.drink]||0;
+ var big={cafe:4.5,te:3.5,zumo:4}[state.drink]||0;
+ var drink=state.size==='grande'?big:base;
+ return drink+(state.foodItem?2:0);
 }
-/* ---------- AI 实时接话（每轮一次，短上下文降耗） ---------- */
-function aiReply(input){
- var doneList=TASKS.filter(function(t){return state.done[t[0]];}).map(function(t){return t[0];});
- var cacheKey=norm(input)+'|'+doneList.join(',');
- if(lastCache&&lastCache.key===cacheKey)return Promise.resolve(lastCache.val);
- var instruction='你是咖啡店狐狸店员，机灵幽默，只说简单西语（A1，1-2句）。菜单：'+MENU+
-  '。任务顺序 order点单 milk加奶 size大小 food吃的 here堂食外带 pay结账，已完成：'+(doneList.join(',')||'无')+
-  '，当前总价 '+state.price.toFixed(2)+'€。根据顾客这句话自然接话推进点单，顺带纠正语法。只回JSON，不要其他文字：'+
-  '{"es":"店员西语","zh":"中文翻译","fix":"中文纠错，没有就空","better":"顾客改进句","grammar":0到100整数,'+
-  '"tasks":["本轮新完成任务id"],"price":更新后总价数字,"suggest":["顾客下一句可选说法1","说法2"],"done":是否全部完成}';
- var hist=state.history.slice(-6);
- var params={context:{stem:instruction,options:'',userAnswer:'',correctAnswer:'',analysis:''},
-  question:String(input).slice(0,160),history:hist};
- try{if(typeof aiHasSession==='function'&&!aiHasSession()&&typeof aiAnon==='function')params.anon=aiAnon();}catch(e){}
- return window._aiCall('ask',params,45000).then(function(r){
-  if(!r||!r.ok||r.code!=='AI_ANSWER'||!r.answer)throw r||{code:'AI_EMPTY'};
-  var m=String(r.answer).match(/\{[\s\S]*\}/);
-  if(!m)throw{ code:'AI_PARSE' };
-  var j=JSON.parse(m[0]);
-  if(!j.es)throw{ code:'AI_PARSE' };
-  j._quota=r.quota||null;
-  lastCache={key:cacheKey,val:j};
-  return j;
- });
+function cgNext(){
+ var d=state.done;
+ if(!d.order)return{es:'¿Qué te apetece? ¿Un café, un té o un zumo?',zh:'想喝点什么？咖啡、茶还是果汁？',
+  suggest:['Quisiera un café, por favor.','Quisiera un té, por favor.','Quisiera un zumo, por favor.']};
+ if(!d.milk)return{es:'¿Con leche o solo?',zh:'加奶还是纯咖啡？',suggest:['Con leche, por favor.','Solo, gracias.']};
+ if(!d.size)return{es:'¿Grande o pequeño?',zh:'大杯还是小杯？',suggest:['Grande, por favor.','Pequeño, por favor.']};
+ if(!d.food)return{es:'¿Algo para comer? El croissant está de muerte.',zh:'吃点什么？可颂好吃到没朋友。',
+  suggest:['Sí, un croissant, por favor.','No, gracias.']};
+ if(!d.here)return{es:'¿Para aquí o para llevar?',zh:'堂食还是外带？',
+  suggest:['Para aquí, por favor.','Para llevar, por favor.']};
+ if(!d.pay)return{es:'Son '+cgPrice().toFixed(2).replace('.',',')+' euros. ¿Tarjeta o efectivo?',
+  zh:'一共 '+cgPrice().toFixed(2).replace('.',',')+' 欧元。刷卡还是现金？',
+  suggest:['Con tarjeta, por favor.','En efectivo, por favor.']};
+ return{es:'¡Gracias! ¡Que tengas un buen día!',zh:'谢谢！祝你今天愉快！',suggest:['再来一局']};
+}
+function localReply(input){
+ var n=norm(input),d=state.done,ack=[];
+ state.turn=(state.turn||0)+1;
+ function has(k){return n.indexOf(k)>=0;}
+ function word(k){return new RegExp('\\b'+k+'\\b').test(n);}
+ /* 问菜单 / 问价：先答，再回到当前任务 */
+ if(has('que hay')||has('menu')||has('carta')){
+  var nx=cgNext();
+  return{es:'Tenemos café, té, zumo y croissant. '+nx.es,zh:'有咖啡、茶、果汁和可颂。'+nx.zh,suggest:nx.suggest};
+ }
+ if(has('cuanto')&&!has('tarjeta')&&!has('efectivo')){
+  var nx2=cgNext();
+  return{es:'De momento son '+cgPrice().toFixed(2).replace('.',',')+' euros. '+nx2.es,
+   zh:'目前一共 '+cgPrice().toFixed(2).replace('.',',')+' 欧元。'+nx2.zh,suggest:nx2.suggest};
+ }
+ /* 一句多意图：饮品/加奶/大小/吃的/堂食外带/支付全识别 */
+ if(has('cafe')||word('te')||has('zumo')){
+  state.drink=has('zumo')?'zumo':(word('te')&&!has('cafe')?'te':'cafe');
+  d.order=true;
+  if(state.drink!=='cafe')d.milk=true;
+  ack.push({cafe:'¡Un café, buena elección!',te:'¡Un té, muy bien!',zumo:'¡Un zumo fresquito!'}[state.drink]);
+ }
+ if(has('con leche')||word('leche')){d.milk=true;ack.push('Con leche, perfecto.');}
+ if(word('solo')||has('sin leche')){d.milk=true;ack.push('¡Valiente! Solo, como debe ser.');}
+ if(has('grande')){state.size='grande';d.size=true;ack.push('Grande, marchando.');}
+ if(has('pequeno')||has('pequena')){state.size='pequeno';d.size=true;ack.push('Pequeño, perfecto.');}
+ if(has('croissant')){d.food=true;state.foodItem=true;ack.push('¡Un croissant! Recién hecho.');}
+ else if(d.size&&!d.food&&(has('no quiero')||has('nada mas')||has('solo eso')||(word('no')&&has('gracias')))){
+  d.food=true;ack.push('Sin problema.');
+ }
+ if(has('para aqui')||word('aqui')){d.here=true;ack.push('Para aquí, te busco una mesa.');}
+ if(has('para llevar')||word('llevar')){d.here=true;ack.push('Para llevar, marchando.');}
+ if(has('tarjeta')){d.pay=true;ack.push('Con tarjeta, perfecto.');}
+ if(has('efectivo')){d.pay=true;ack.push('En efectivo, perfecto.');}
+ if(has('sin azucar'))ack.push('Sin azúcar, apuntado.');
+ else if(has('azucar'))ack.push('Con azúcar, apuntado.');
+ state.price=cgPrice();
+ if(d.order&&d.milk&&d.size&&d.food&&d.here&&d.pay){
+  state.finished=true;
+  return{es:(ack.join(' ')+' ¡Gracias! ¡Que tengas un buen día!').trim(),
+   zh:'谢谢！祝你今天愉快！',suggest:['再来一局']};
+ }
+ if(ack.length){
+  var nx3=cgNext();
+  return{es:ack.join(' ')+' '+nx3.es,zh:nx3.zh,suggest:nx3.suggest};
+ }
+ if(word('hola')||has('buenos dias')||has('buenas')){
+  var nx4=cgNext();
+  return{es:'¡Hola, hola! '+nx4.es,zh:'你好！'+nx4.zh,suggest:nx4.suggest};
+ }
+ if(has('gracias')){
+  var nx5=cgNext();
+  return{es:'¡De nada! '+nx5.es,zh:'不客气！'+nx5.zh,suggest:nx5.suggest};
+ }
+ var nx6=cgNext();
+ var tries=['Perdona, no te he entendido. ','Uy, eso no lo he pillado. ','A ver, a ver… '];
+ return{es:tries[state.turn%3]+nx6.es,zh:'没太听懂。'+nx6.zh,suggest:nx6.suggest};
 }
 /* ---------- 界面 ---------- */
 function build(){
  if(document.getElementById('cafeGame'))return;
  var d=document.createElement('div');d.id='cafeGame';
  d.innerHTML=
- '<div class="cg-top"><div><div class="cg-title">☕ 咖啡店点单</div><div class="cg-sub">Pedir un café · A1 · 狐狸店员实时接话，点地面走动</div></div>'+
+ '<div class="cg-top"><div><div class="cg-title">☕ 咖啡店点单</div><div class="cg-sub">Pedir un café · A1 · 狐狸店员本地接话，点地面走动</div></div>'+
  '<button class="cg-close" id="cgClose">关闭</button></div>'+
  '<div class="cg-tasks" id="cgTasks"></div>'+
  '<div class="cg-stage" id="cgStage"><img class="cg-bg" src="'+BASE+'cafe-scene.jpg" alt="">'+
@@ -49885,17 +49900,14 @@ function renderTasks(){
   return '<span class="cg-task '+(state.done[x[0]]?'done':'')+'">'+(state.done[x[0]]?'✓ ':'')+x[1]+'</span>';
  }).join('')+'<span class="cg-task done">'+state.price.toFixed(2).replace('.',',')+' €</span>';
 }
-function quotaLine(){
- return isLite()?'AI 实时接话 Lite 以上不限次（仍受全站熔断）'
-  :'AI 实时接话免费版今日 '+usedAI()+'/10 次，Lite 以上不限次；本地评分不耗额度';
-}
+function quotaLine(){return '本地脚本接话 · 不调用 API · 不耗额度 · 不限次';}
 function renderPanel(suggest){
  var panel=document.getElementById('cgPanel');
  panel.innerHTML=
  '<div class="cg-log" id="cgLog"></div><div id="cgScoreBox"></div>'+
  '<div class="cg-chips" id="cgChips"></div>'+
  '<div class="cg-row"><button class="cg-btn ghost" id="cgMic">🎙️ 说</button>'+
- '<input class="cg-input" id="cgInput" maxlength="160" placeholder="自由打字，或点🎙️说话，狐狸实时接…" autocomplete="off">'+
+ '<input class="cg-input" id="cgInput" maxlength="160" placeholder="自由打字，或点🎙️说话，狐狸本地接…" autocomplete="off">'+
  '<button class="cg-btn" id="cgSend">发送</button></div>'+
  '<div class="cg-hint" id="cgHint">'+quotaLine()+' · 语音识别用浏览器谷歌识别（0 积分），声音发送给谷歌识别，不保存录音。</div>';
  panel.querySelector('#cgSend').onclick=function(){
@@ -49932,11 +49944,10 @@ function setBusy(b){
  document.querySelectorAll('#cafeGame .cg-opt').forEach(function(x){x.disabled=b;});
 }
 function startGame(){
- state={done:{},price:0,scores:[],history:[],busy:false,finished:false};
- lastCache=null;
+ state={done:{},price:0,scores:[],history:[],busy:false,finished:false,drink:null,size:null,foodItem:false,turn:0};
  renderTasks();renderPanel();
  walkTo('fox',60,16);walkTo('unicorn',42,3);
- var es='¡Hola, hola! Buenos días. ¿Qué desea?',zh='早上好！您想要什么？随便说，我实时接话。';
+ var es='¡Hola, hola! Buenos días. ¿Qué desea?',zh='早上好！您想要什么？随便说，我本地接话，不耗额度。';
  bubble(es,zh);addMsg('🦊',esc(es),zh);
  state.history.push({role:'assistant',content:es});
  playGreet();startIdle();
@@ -50015,29 +50026,12 @@ function submit(input,mode,confidence,dur){
    suggest:['Quisiera un café, por favor.','Quisiera un té, por favor.']},null,'','');
   return;
  }
- var canAI=typeof window._aiCall==='function'&&(isLite()||usedAI()<10);
- if(!canAI){
-  var lr=localReply(input);
-  finishTurn(input,mode,ls,vs,lr,null,ls.fixes.join(' '),'');
-  return;
- }
- var think=addMsg('🦊','<span class="cg-think">正在想怎么接你…</span>','');
- bubble('…','');
- talk('fox',60000);
- aiReply(input).then(function(j){
+ var think=addMsg('🦊','<span class="cg-think">…</span>','');
+ bubble('…','');talk('fox',900);
+ setTimeout(function(){
   if(think)think.remove();
-  if(!isLite())bumpAI();
-  finishTurn(input,mode,ls,vs,
-   {es:j.es,zh:j.zh||'',tasks:j.tasks||[],price:j.price,suggest:j.suggest||[],done:!!j.done},
-   typeof j.grammar==='number'?j.grammar:null,j.fix||ls.fixes.join(' '),j.better||'');
- }).catch(function(r){
-  if(think)think.remove();
-  stopTalk('fox');
-  var lr=localReply(input);
-  var note=(r&&/LIMIT|CAP|DISABLED|FEATURE_OFF/.test(r.code||''))
-   ?'AI 额度暂时用完，狐狸先用本地脚本接你，不扣次数。':'AI 没接上，狐狸先用本地脚本接你，不扣次数。';
-  finishTurn(input,mode,ls,vs,lr,null,(ls.fixes.join(' ')+' '+note).trim(),'');
- });
+  finishTurn(input,mode,ls,vs,localReply(input),null,ls.fixes.join(' '),'');
+ },420);
 }
 function open(){build();document.getElementById('cafeGame').classList.add('on');
  if(!state||state.finished)startGame();else startIdle();
