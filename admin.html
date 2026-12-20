@@ -5425,7 +5425,7 @@ function aqFmtCredits(sec){return Math.ceil(Math.max(0,Number(sec||0))/6)+' 积�
 function aqFmtCreditsVal(c){return Math.ceil(Math.max(0,Number(c||0)))+' 积分';}
 function aqCreditValue(plan){var m={free:0,entry:9.9/1200,plus:19.9/3600,pro:29.9/6000,proplus:49.9/9600};return m[plan]!=null?m[plan]:29.9/6000;}
 function aqProfitTxt(plan,credits,cost){var inc=Math.ceil(Number(credits)||0)*aqCreditValue(plan);var prof=inc-(Number(cost)||0);var rate=inc>0?(prof/inc*100).toFixed(1)+'%':'—';return '收入折算 '+aqFmtYuan(inc)+' · 毛利 '+aqFmtYuan(prof)+' · 毛利率 '+rate;}
-function aqFmtYuan(y){return '¥'+(Math.round(Math.max(0,Number(y||0))*10000)/10000).toFixed(4).replace(/0+$/,'').replace(/\.$/,'.0');}
+function aqFmtYuan(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0');}
 function aqFmtDT(ts){
   if(!ts)return '—';
   var d=new Date(Number(ts));if(isNaN(d))return '—';
@@ -5492,7 +5492,7 @@ function aqPaint(){
   }).join('');
   el.innerHTML=''
     +'<div class="card" style="margin-bottom:13px">'
-    +'<h3><span class="ic">🎙️</span>全用户语音测评额度 · '+esc(d.periodMonth||'')+'</h3>'
+    +'<h3><span class="ic">🎙️</span>全用户积分额度（语音与 AI 共用） · '+esc(d.periodMonth||'')+'</h3>'
     +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">站长和管理员可见全部用户本月最新额度（与用户自己账户页同源账本）。打开时实时拉取、不自动轮询；要看最新点「刷新」。更新于 '+updTxt
     +' · 共 '+(d.total||0)+' 人 · 本月 '+(d.activeUsers||0)+' 人用过 · 合计已用 '+aqFmtDur(d.monthUsedSec)+' · '+(d.monthCalls||0)+' 次'
     +(d.truncated?' · <span style="color:var(--warn)">账本行数超上限，本表为部分数据</span>':'')+'</div>'
@@ -5540,7 +5540,7 @@ async function aqOpenDetail(uid){
 function aqGroup(g){_aqState.group=g;aqPaint();}
 function aqDetailHtml(){
   var d=_aqState.detail;if(!d)return '';
-  var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',unknown:'其他识别'};
+  var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',ai:'AI 对话与精批',unknown:'其他识别'};
   var upd=new Date(_aqState.detailAt);
   var updTxt=String(upd.getHours()).padStart(2,'0')+':'+String(upd.getMinutes()).padStart(2,'0')+':'+String(upd.getSeconds()).padStart(2,'0');
   var head=d.voiceExempt
@@ -7382,7 +7382,7 @@ function aiuModelName(id){
   return id;
 }
 function aiuFmtTok(n){ n = Number(n || 0); return n >= 10000 ? (Math.round(n / 1000) / 10) + ' 万' : String(n); }
-function aiuFmtYuan(n){ return '¥' + (Math.round(Number(n || 0) * 1000) / 1000); }
+function aiuFmtYuan(n){ var v=Number(n||0); return '¥' + (Math.round(v*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0'); }
 
 async function loadAiStats(force){
   var days = _aiuDays, seq = ++_aiuSeq;
