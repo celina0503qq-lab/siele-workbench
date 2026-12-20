@@ -788,6 +788,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div class="nsg">系统调控</div>
       <button class="ni" data-tab="sys" onclick="go('users');switchAdminTab('sys')">系统调控（闸门/签名/水印/开关）</button>
       <div class="nsg">内容审核</div>
+      <button class="ni" data-tab="reports" onclick="go('users');switchAdminTab('reports')">举报处理</button>
       <button class="ni" data-tab="qedits" onclick="go('users');switchAdminTab('qedits')">题库编辑</button>
       <button class="ni" data-tab="audit" onclick="go('users');switchAdminTab('audit')">编辑留痕</button>
       <div class="nsg">游客</div>
@@ -1123,6 +1124,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm gh" id="tabInvitesBtn" onclick="switchAdminTab('invites')">🎫 注册邀请码</button>
     <button class="btn sm gh" id="tabRedeemBtn" onclick="switchAdminTab('redeem')">🎁 会员兑换码</button>
     <button class="btn sm gh" id="tabSecurityBtn" onclick="switchAdminTab('security')">🔐 安全日志</button>
+    <button class="btn sm gh" id="tabReportsBtn" onclick="switchAdminTab('reports')">🚩 举报处理</button>
     <button class="btn sm gh" id="tabQEditsBtn" onclick="switchAdminTab('qedits')">📝 题库编辑</button>
     <button class="btn sm gh" id="tabAuditBtn" onclick="switchAdminTab('audit')">🕘 编辑留痕</button>
     <button class="btn sm gh" id="tabAntibrushBtn" onclick="switchAdminTab('antibrush')">🛡️ 防刷调控</button>
@@ -1135,6 +1137,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminInvitesContent" style="display:none"></div>
   <div id="adminRedeemContent" style="display:none"></div>
   <div id="adminSecurityContent" style="display:none"></div>
+  <div id="adminReportsContent" style="display:none"></div>
   <div id="adminQEditsContent" style="display:none"></div>
   <div id="adminAuditContent" style="display:none"></div>
   <div id="adminAntibrushContent" style="display:none"></div>
@@ -5303,11 +5306,92 @@ async function antibrushResetCounters(){
 }
 
 // ============ 管理员 · 用户管理 ============
+
+/* ===== 举报处理（2026-12-20 补：后端 community_reports 本就落库，
+   后台此前无入口看不见；本页签拉 communityAdminListReports，
+   打开/手动刷新才拉、不轮询省点；结案走 communityAdminResolveReport） ===== */
+var _repState={status:'open',list:null,at:0,loading:false};
+function repKindTxt(k){return k==='user'?'举报用户':k==='post'?'举报帖子':k==='voice'?'举报语音条':'举报';}
+function repFmtDT(ts){
+  if(!ts)return '—';
+  var d=new Date(Number(ts));if(isNaN(d))return '—';
+  var p=function(n){return String(n).padStart(2,'0');};
+  return (d.getFullYear())+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+async function renderAdminReports(force){
+  var el=$('adminReportsContent');if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){
+    el.innerHTML='<div class="note err">仅站长和管理员可看举报处理。</div>';return;
+  }
+  if(_repState.loading)return;
+  _repState.loading=true;
+  el.innerHTML='<div class="empty">正在读取举报记录…</div>';
+  try{
+    var r=await callSieleAuth({action:'communityAdminListReports',sessionToken:ses.sessionToken,status:_repState.status});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    _repState.list=r.reports||[];_repState.at=Date.now();
+    repPaint();
+  }catch(e){
+    el.innerHTML='<div class="note err">读取失败：'+esc(e.message||e)+'</div>'
+      +'<button class="btn sm ol" type="button" onclick="renderAdminReports(true)" style="margin-top:8px">⟳ 重试</button>';
+  }finally{_repState.loading=false;}
+}
+function repSetStatus(st){_repState.status=st;renderAdminReports(true);}
+function repPaint(){
+  var el=$('adminReportsContent');if(!el)return;
+  var list=_repState.list||[];
+  var open=_repState.status==='open';
+  var rows=list.map(function(r){
+    var target=r.targetName?('<b>'+esc(r.targetName)+'</b>'):'<span style="color:var(--soft)">目标 '+esc(r.targetId||'—')+'</span>';
+    var snap=r.targetSnapshot?('<div style="font-size:12px;color:var(--soft);margin-top:3px;line-height:1.6">'+esc(r.targetSnapshot)+'</div>'):'';
+    var handled=r.status==='closed'
+      ? '<div style="font-size:11.5px;color:var(--soft);margin-top:3px">已处理 · '+esc(r.handledByName||'')+' · '+repFmtDT(r.handledAt)+(r.handleNote?' · '+esc(r.handleNote):'')+'</div>' : '';
+    var btn=open
+      ? '<button class="btn xs t" type="button" onclick="repResolve(\''+esc(r._id||r.id||'')+'\',\'closed\')">标记已处理</button>'
+      : '<button class="btn xs t" type="button" onclick="repResolve(\''+esc(r._id||r.id||'')+'\',\'open\')">重新打开</button>';
+    return '<tr>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+repFmtDT(r.createdAt)+'</td>'
+      +'<td style="padding:9px 10px"><b>'+esc(r.byName||r.byUid||'—')+'</b></td>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+repKindTxt(r.kind)+'</td>'
+      +'<td style="padding:9px 10px">'+target+snap+handled+'</td>'
+      +'<td style="padding:9px 10px;white-space:nowrap">'+btn+'</td>'
+      +'</tr>';
+  }).join('');
+  el.innerHTML=''
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🚩</span>举报处理</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">学苑讨论/私聊/语音条的举报落库后在这里看（打开或点刷新才拉，不自动轮询）。同一人重复举报同一目标只记一条。处理完点「标记已处理」结案，记录保留可查。</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">'
+    +'<button class="btn sm'+(open?'':' gh')+'" type="button" onclick="repSetStatus(\'open\')">待处理</button>'
+    +'<button class="btn sm'+(!open?'':' gh')+'" type="button" onclick="repSetStatus(\'closed\')">已处理</button>'
+    +'<button class="btn sm ol" type="button" onclick="renderAdminReports(true)">⟳ 刷新</button>'
+    +'<span style="font-size:12px;color:var(--soft)">共 '+list.length+' 条</span>'
+    +'</div>'
+    +(list.length
+      ? '<div class="tblwrap"><div class="tscroll"><table class="vt"><thead><tr><th style="padding:8px 10px;text-align:left">时间</th><th style="padding:8px 10px;text-align:left">举报人</th><th style="padding:8px 10px;text-align:left">类型</th><th style="padding:8px 10px;text-align:left">被举报对象</th><th style="padding:8px 10px;text-align:left">操作</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
+      : '<div class="empty">'+(open?'暂无待处理举报。':'暂无已处理举报。')+'</div>')
+    +'</div>';
+}
+async function repResolve(reportId,status){
+  if(!reportId)return;
+  var ses=cloudSession();if(!ses||!ses.sessionToken)return;
+  try{
+    var r=await callSieleAuth({action:'communityAdminResolveReport',sessionToken:ses.sessionToken,reportId:reportId,status:status});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    renderAdminReports(true);
+  }catch(e){
+    var el=$('adminReportsContent');
+    if(el)el.insertAdjacentHTML('afterbegin','<div class="note err">处理失败：'+esc(e.message||e)+'</div>');
+  }
+}
+
 function switchAdminTab(tab){
   var tabs={users:['adminUsersContent','tabUsersBtn',function(){renderAdminUsers();}],
     invites:['adminInvitesContent','tabInvitesBtn',function(){renderAdminInvites();}],
     redeem:['adminRedeemContent','tabRedeemBtn',function(){renderAdminRedeem();}],
     security:['adminSecurityContent','tabSecurityBtn',function(){renderAdminSecurityLogs();}],
+    reports:['adminReportsContent','tabReportsBtn',function(){renderAdminReports();}],
     qedits:['adminQEditsContent','tabQEditsBtn',function(){renderAdminQEdits();}],
     audit:['adminAuditContent','tabAuditBtn',function(){renderAdminAudit();}],
     antibrush:['adminAntibrushContent','tabAntibrushBtn',function(){renderAntibrush();}],
