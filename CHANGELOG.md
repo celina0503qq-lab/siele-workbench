@@ -1,3 +1,6 @@
+## v103.27
+- Daily sentences navigation, review and icon updates.
+
 ## v103.26-20261220224500
 - 修复每日造句选级别页卡死：词汇包就绪后不再重复触发加载渲染循环。
 
