@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v102.97-20261220031500';
+window.swVer = 'v102.98-20261220093000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20248,7 +20248,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v102.97-20261220031500';
+  sc.src='modelo0-data.js?v='+'v102.98-20261220093000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30758,7 +30758,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v102.97-20261220031500" defer></script>
+<script src="./refine_data.js?v=v102.98-20261220093000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33171,7 +33171,8 @@ async function cloudSync(silent){
       /* v102.60 降耗项2：带 knownRevision 轻查，云端无变化回 unchanged 不下发全量快照 */
       var _knownRev=Number(window.__wbSyncRevision||0);
       try{ if(!_knownRev)_knownRev=Number(localStorage.getItem('wb_sync_rev_'+AU)||0); }catch(e){}
-      var pull=await window._deleCloudCall('pull',{knownRevision:_knownRev});
+      var _skipPull=!_csDefer&&_knownRev>0&&(Date.now()-(window.__wbLastPullAt||0)<30000);
+      var pull=_skipPull?{ok:true,unchanged:true}:await window._deleCloudCall('pull',{knownRevision:_knownRev}); /* v102.98 降耗：30s内刚拉过的数据变化轮跳过pull，冲突走合并重试 */
       if(!pull||pull.ok===false)throw new Error(cloudSyncErrMsg(pull&&pull.code));
       var _unchanged=!!(pull&&pull.unchanged);
       var remote=_unchanged?null:pull.snapshot;
@@ -33201,6 +33202,7 @@ async function cloudSync(silent){
       try{ var _newRev=(push&&push.revision)?Number(push.revision):revision;
         if(_newRev){window.__wbSyncRevision=_newRev;try{localStorage.setItem('wb_sync_rev_'+AU,String(_newRev));}catch(e){}}
         window.__wbSyncSig=_cloudPayloadSig(serializeCloud(ADB)); }catch(e){}
+      if(!_skipPull)window.__wbLastPullAt=Date.now();
       ADB.meta.lastSync=Date.now();ADB.meta.lastPushTs=Date.now();
       lss(dataKey(AU),ADB);
       hydrate();
@@ -33275,7 +33277,7 @@ save=function(){
   _save0();
   if(!AU)return;
   clearTimeout(pushT);
-  pushT=setTimeout(doPush,300); // 缩短防抖：做题/加错题后尽快持久化到 ADB
+  pushT=setTimeout(doPush,2000); /* v102.98 降耗：防抖300ms→2s，连答合并一轮同步；切后台/关页仍即时冲刷 */
 };
 
 /* ---------- 导航：站内后台管理面板 ---------- */
@@ -33599,13 +33601,13 @@ window.wbLogout=wbLogout;
       q.push(ev); _seSave(q); _seSchedule();
     }catch(e){}
   };
-  function _seSchedule(delay){ if(_seTimer) return; _seTimer=setTimeout(function(){ _seTimer=null; _seFlush(); }, typeof delay==='number'?delay:1500); }
+  function _seSchedule(delay){ if(_seTimer) return; _seTimer=setTimeout(function(){ _seTimer=null; _seFlush(); }, typeof delay==='number'?delay:10000 /* v102.98 降耗：事件攒批10s，切后台仍即时冲刷 */); }
   var SE_MAX_ATTEMPTS=5;
   function _seFlush(){
     if(_seFlushing) return;
     var q=_seLoad(); if(!q.length) return;
     if(!_seHasLogin() || typeof window._deleCloudCall!=='function') return;
-    var batch=q.slice(0,20);
+    var batch=q.slice(0,50); /* v102.98 降耗：批20→50 */
     _seFlushing=true;
     var _call;
     try{ _call=window._deleCloudCall('reportStudyEvents',{payload:{events:batch, deviceTag:_seDeviceTag()}}); }
@@ -36152,7 +36154,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v102.97-20261220031500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v102.98-20261220093000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
