@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.03-20261220101000';
+window.swVer = 'v103.04-20261220101500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7411,6 +7411,39 @@ function renderModuleAccentToggle(module){
     '<button class="chip '+(acc==='es'?'on':'')+'" style="padding:2px 7px;font-size:10px;border-radius:10px" onclick="setModuleAccent(\''+module+'\',\'es\');event.stopPropagation()" title="西班牙口音">🇪🇸</button>'+
     '</span>';
 }
+
+/* v103.04: 落地页脚「关于我们」修复——原绑 _wbLandingToLogin，已登录点它被送登录浮层跳不动；
+   已登录直达我的页关于面板，未登录/游客在落地页内弹关于我们，不逼登录。 */
+window._wbAboutOpen=function(){
+  var ses=null; try{ ses=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
+  if(ses&&ses.username&&!window.__guestActive){
+    try{ if(typeof window._wbLandingHide==='function')window._wbLandingHide(); }catch(e){}
+    try{ var ld=document.getElementById('wbLanding'); if(ld)ld.style.display='none'; document.body.style.overflow=''; }catch(e){}
+    try{ go('me'); }catch(e){}
+    setTimeout(function(){ var r=document.querySelector('[data-act=about]'); if(r)r.click(); },450);
+    return;
+  }
+  var old=document.getElementById('wbAboutMask'); if(old)old.remove();
+  var mask=document.createElement('div'); mask.id='wbAboutMask';
+  mask.setAttribute('style','position:fixed;inset:0;z-index:100000;background:rgba(74,63,56,.38);display:flex;align-items:flex-end;justify-content:center');
+  mask.innerHTML='<div role="dialog" aria-label="关于我们" style="background:#FFFDF8;color:#4a3f38;width:min(640px,100%);max-height:88vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:22px 22px 30px;box-sizing:border-box">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><b style="font-size:20px">关于我们</b>'
+    +'<button type="button" id="wbAboutClose" style="border:1px solid #ECE5DC;background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;color:#8a5a44;cursor:pointer">关闭</button></div>'
+    +'<p style="line-height:1.85;margin:14px 0 0"><b>Ánimo 西班牙语学苑</b> · Academia de Español<br>为西班牙语学习者而建，按 A1–B2 分级备考 SIELE 与 DELE：从背单词、学语法，到专项模考与口语跟读，陪你一步步练到走进考场。¡Ánimo, que tú puedes!</p>'
+    +'<p style="margin:18px 0 8px;font-weight:700">你能在这里练什么</p>'
+    +'<p style="line-height:1.9;margin:0">分级词汇 5,523 词 · 例句跟读<br>语法讲解 111 条 · A1–B2<br>SIELE 专项 阅读 · 听力 · 写作 · 口语<br>真题与题库 专四真题 · 分级练习<br>外刊精炼 双语精读 · 朗读<br>口语跟读 录音评分 · 逐句纠音</p>'
+    +'<p style="margin:18px 0 8px;font-weight:700">学习方式</p>'
+    +'<p style="line-height:1.85;margin:0">按你的等级与目标排学习计划，错题与生词自动回收复习；登录后进度云同步，手机与电脑接着学。游客可先试看部分内容，注册后解锁完整练习与学习记录。</p>'
+    +'<p style="line-height:1.85;margin:18px 0 0;color:#8a7466;font-size:13.5px">版本 '+(window.swVer||'')+'<br>许可与署名：本站自有代码以 MIT License 开源；第三方素材按其各自许可证使用：Daniela by larcanio（Piper 语音音色，CC BY-SA 4.0）、Sharvard（Piper 语音音色，CC BY 3.0）、Microsoft Fluent Emoji（界面图标，MIT License）。</p>'
+    +'<p style="line-height:1.85;margin:12px 0 0;color:#8a7466;font-size:13.5px">本站为独立的西班牙语学习工具，与 SIELE、DELE 等考试主办及认证机构无隶属或授权关系，相关名称仅用于说明备考方向。本站原创讲解与练习未经许可不得转载或商用。学习记录仅用于提供本站学习服务。© 2026 Ánimo 西班牙语学苑</p>'
+    +'</div>';
+  document.body.appendChild(mask);
+  function close(){ mask.remove(); document.removeEventListener('keydown',onKey); }
+  function onKey(e){ if(e.key==='Escape')close(); }
+  mask.addEventListener('click',function(e){ if(e.target===mask)close(); });
+  document.getElementById('wbAboutClose').addEventListener('click',close);
+  document.addEventListener('keydown',onKey);
+};
 window._sf2Foot=function(mode){
   var landing=(mode==='landing');
   var items=[
@@ -7460,7 +7493,7 @@ window._sf2Foot=function(mode){
     +'<div class="sf2-bottom"><span>'+(landing?'© 2026 Ánimo 西班牙语学苑':'Ánimo 西班牙语学苑 '+(window.swVer||''))+'</span><span>'+(landing?(window.swVer||''):'¡Mucha suerte en tu examen!')+'</span></div>'
     +'</div>';
   if(landing) return '<div class="foot sf2 sf2d sf2-land-big">'+h+'</div>'
-    +'<div class="sf2-land-mini">Ánimo 西班牙语学苑 '+(window.swVer||'')+' · <a onclick="_wbLandingToLogin&&_wbLandingToLogin()">关于我们</a> · ¡Mucha suerte en tu examen!</div>';
+    +'<div class="sf2-land-mini">Ánimo 西班牙语学苑 '+(window.swVer||'')+' · <a onclick="window._wbAboutOpen&&window._wbAboutOpen()">关于我们</a> · ¡Mucha suerte en tu examen!</div>';
   return '<footer style="text-align:center;padding:18px 16px 26px;color:#a08a7a;font-size:12.5px;line-height:1.9">Ánimo 西班牙语学苑 '+(window.swVer||'')+' · <a style="color:#a96a80;cursor:pointer" onclick="go(\'me\');setTimeout(function(){var r=document.querySelector(\'[data-act=about]\');if(r)r.click();},350)">关于我们</a> · ¡Mucha suerte en tu examen!</footer>';
 };
 const NAV = [
@@ -20248,7 +20281,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.03-20261220101000';
+  sc.src='modelo0-data.js?v='+'v103.04-20261220101500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30765,7 +30798,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.03-20261220101000" defer></script>
+<script src="./refine_data.js?v=v103.04-20261220101500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36161,7 +36194,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.03-20261220101000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.04-20261220101500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
