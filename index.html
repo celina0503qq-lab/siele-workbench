@@ -5933,7 +5933,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.45-20261221072252';
+window.swVer = 'v103.46-20261221072613';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20326,7 +20326,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.45-20261221072252';
+  sc.src='modelo0-data.js?v='+'v103.46-20261221072613';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -20822,7 +20822,7 @@ function _md0CaPlayerHtml(t,review){
     +'<button class="md0-skip" id="md0CaFwd'+t.n+'" onclick="_md0CaSkip('+t.n+',15)" aria-label="前进15秒">15秒 ↻</button></div>'
     +(review
       ?'<div class="md0-pmeta"><span><b>解析模式</b> · 点段精听</span><span>语速 <b>1.0×</b></span></div>'
-       +'<p class="tnote" style="font-size:12px;color:#B8A696;margin:10px 0 0">交卷后复盘播放不占作答的限播 2 次；拖动、快调、点段都不重复扣次。</p></div>'
+       +'<p class="tnote" style="font-size:12px;color:#B8A696;margin:10px 0 0">交卷后解析播放不限次数；点段精听、拖动、快调、整段重播都可反复听，不占作答限播。</p></div>'
       :'<div class="md0-pmeta"><span>剩余播放 <b id="md0CaLeft'+t.n+'">第 '+((_md0.caCurQ&&_md0.caCurQ[t.n])||1)+' 题 '+(2-(_md0.caPlays[_md0CaKey(t.n,(_md0.caCurQ&&_md0.caCurQ[t.n])||1)]||0))+' / 2 次</b></span><span>语速 <b>1.0×</b></span>'
        +'<span>原文交卷后解锁复盘</span></div>'
        +'<div class="md0-locklines"><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i></div>'
@@ -20841,6 +20841,13 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
     window.__caAudioController.seek(tareaN,seekTo,{segEnd:(segEnd!=null?segEnd:null),play:true});
     return;
   }
+  if(review&&cur&&cur.audio&&seekTo==null&&cur.audio.ended){
+    /* 解析整段重播复用已加载音频，不重新签发、不限次数 */
+    cur.segEnd=null;try{cur.audio.currentTime=0;}catch(e){}
+    var _p=cur.audio.play();if(_p&&_p.catch)_p.catch(function(){});
+    var _b=document.getElementById('md0CaBtn'+tareaN);if(_b)_b.textContent='⏸';
+    return;
+  }
   if(cur&&cur.audio&&!cur.audio.paused&&cur.qN===qN&&seekTo==null){cur.audio.pause();var b0=document.getElementById('md0CaBtn'+tareaN);if(b0)b0.textContent='▶';return;}
   if(!review&&cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&!cur.audio.ended&&cur.segEnd!=null&&cur.audio.currentTime<cur.segEnd-0.2&&seekTo!=null&&Math.abs(cur.audio.currentTime-seekTo)>1){
     /* 点同一小题题号重听该段：走下方计数签发，不免费重播 */
@@ -20852,12 +20859,12 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
   var btn=document.getElementById('md0CaBtn'+tareaN);if(btn){btn.disabled=true;btn.textContent='…';}
   var anon='';
   try{anon=(window.GuestMode&&window.GuestMode.anon&&window.GuestMode.anon())||'';}catch(e){}
-  window._deleCloudCall('getCaAudio',{tarea:tareaN,q:review?0:qN,attemptId:_md0.attemptId+(review?'-rev':''),anon:anon}).then(function(resp){
+  window._deleCloudCall('getCaAudio',{tarea:tareaN,q:review?0:qN,review:review?1:0,attemptId:_md0.attemptId+(review?'-rev':''),anon:anon}).then(function(resp){
     _md0.caBusy[tareaN]=false;
     if(btn)btn.disabled=false;
     if(!resp||!resp.ok||!resp.url){
       if(btn)btn.textContent='▶';
-      var msg=(resp&&resp.code==='CA_PLAY_LIMIT')?('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题')
+      var msg=review?'解析音频加载失败，请再点一次重试':(resp&&resp.code==='CA_PLAY_LIMIT')?('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题')
         :(resp&&resp.code==='CA_PLAY_DAILY_LIMIT')?'今天听力播放次数已达上限，明天再继续'
         :(resp&&resp.code==='ENTITLEMENT_DISABLED')?'SIELE 专项当前未开放'
         :'音频加载失败，请再点一次重试';
@@ -30886,7 +30893,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.45-20261221072252" defer></script>
+<script src="./refine_data.js?v=v103.46-20261221072613" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36392,7 +36399,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.45-20261221072252"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.46-20261221072613"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
