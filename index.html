@@ -5936,7 +5936,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.54-20261222002000';
+window.swVer = 'v103.55-20261222011841';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7159,6 +7159,26 @@ window._ttsPlayMp3 = function(text, accent, rate){
       var pp = a.play();
       if(pp && pp.catch) pp.catch(function(){});
       return a;
+    }
+/* 例句录音 CDN（A1/A2 已全检 2880 条，静态托管直下不经云函数；未命中回落原链） */
+    var _exm = window.__EX_AUDIO_MANIFEST;
+    if(_exm){
+      var _exk = String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+      var _exEnt = _exm[_exk];
+      if(_exEnt){
+        var _exOrder = (accent==='es') ? ['es_f','es_m','la_f'] : ['la_f','es_f','es_m'];
+        for(var _ei=0;_ei<_exOrder.length;_ei++){
+          var _exf = _exEnt[_exOrder[_ei]]; if(!_exf) continue;
+          if(window._curTtsMp3){ try{ window._curTtsMp3.pause(); }catch(e){} }
+          var _exa = new Audio(window.__EX_AUDIO_BASE + _exf); _exa.volume = window.__wbSoundVol('tts');
+          _exa.playbackRate = Math.min(2, Math.max(0.5, (rate || 0.92) / 0.92));
+          if('preservesPitch' in _exa) _exa.preservesPitch = true;
+          window._curTtsMp3 = _exa;
+          if(window.__mediaWmWatch) window.__mediaWmWatch(_exa);
+          var _exp = _exa.play(); if(_exp && _exp.catch) _exp.catch(function(){});
+          return _exa;
+        }
+      }
     }
     return null;
   }catch(e){ return null; }
@@ -20356,7 +20376,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.54-20261222002000';
+  sc.src='modelo0-data.js?v='+'v103.55-20261222011841';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31039,7 +31059,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.54-20261222002000" defer></script>
+<script src="./refine_data.js?v=v103.55-20261222011841" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36596,7 +36616,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.54-20261222002000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.55-20261222011841"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -51288,5 +51308,10 @@ window.__frDebug={poolFromVocab:poolFromVocab,conjPool:conjPool,pickConj:pickCon
 })();
 </script>
 
+<script>
+/* 例句录音清单懒加载：空闲时拉一次静态 manifest，点播走腾讯静态托管 CDN */
+window.__EX_AUDIO_BASE='https://siele-prod-d2g15w3ug65796f47-1462979427.tcloudbaseapp.com/assets/example-audio/';
+setTimeout(function(){ try{ fetch(window.__EX_AUDIO_BASE+'manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(m){ if(m) window.__EX_AUDIO_MANIFEST=m; }).catch(function(){}); }catch(e){} },3000);
+</script>
 </body>
 </html>
