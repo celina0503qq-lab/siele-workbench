@@ -3799,6 +3799,33 @@ window.addEventListener('message',function(ev){
     })();
   }
   // === 管理员内容编辑同步（写作练习 / SIELE 口语，content_edits 集合，按 namespace 分文档） ===
+  if(ev.data&&ev.data.type==='siele-content-edits-batch-fetch'){
+    (async function(){
+      var token = ev.data.sessionToken || null;
+      var namespaces = Array.isArray(ev.data.namespaces) ? ev.data.namespaces : [];
+      try {
+        var result = await callSieleAuth({action:'getContentEditsBatch', sessionToken: token, namespaces: namespaces});
+        if(result && result.ok && result.editsByNs){
+          namespaces.forEach(function(ns){
+            window.parent.postMessage({type:'siele-content-edits-result', namespace: ns, edits: result.editsByNs[ns] || {}}, location.origin);
+          });
+          return;
+        }
+        throw new Error((result && result.code) || 'BATCH_FAILED');
+      } catch(e) {
+        /* 旧后端未部署 batch: 回退逐域拉, 前后端可分开上 */
+        for(var i=0;i<namespaces.length;i++){
+          var ns2 = namespaces[i];
+          try {
+            var r2 = await callSieleAuth({action:'getContentEdits', sessionToken: token, namespace: ns2});
+            window.parent.postMessage({type:'siele-content-edits-result', namespace: ns2, edits: (r2 && r2.ok && r2.edits) ? r2.edits : {}}, location.origin);
+          } catch(e2) {
+            window.parent.postMessage({type:'siele-content-edits-result', namespace: ns2, edits: {}}, location.origin);
+          }
+        }
+      }
+    })();
+  }
   if(ev.data&&ev.data.type==='siele-content-edits-fetch'){
     (async function(){
       try {

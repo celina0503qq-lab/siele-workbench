@@ -5936,7 +5936,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.53-20261221235618';
+window.swVer = 'v103.54-20261222002000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -12932,8 +12932,18 @@ window._wbFlagsFetchInner = async function(force){
   window._wbFlagsLastChk = t;
   try{
     if(typeof window._deleCloudCall !== 'function') return false;
+    /* batch5: ping 回带 flags 新鲜(<90s)直接用, 不再单独 getUserFlags; force 时直查 */
+    if(!force && window._wbPingFlags && Date.now()-(window._wbPingFlagsAt||0)<90000){
+      return window._wbApplyFlags(window._wbPingFlags);
+    }
     var r = await window._deleCloudCall('getUserFlags', {sessionToken: ses.sessionToken});
     if(!(r && r.ok)) return false;
+    return window._wbApplyFlags(r);
+  }catch(e){ return false; }
+};
+window._wbApplyFlags = function(r){
+  try{
+    if(!r) return false;
     var prev = (window._wbFlags.quizBack?1:0)+'|'+(window._wbFlags.deleSpecial?1:0)+'|'+(window._wbFlags.refinePack?1:0)+'|'+(window._wbFlags.sieleSpecial?1:0)+'|'+(window._wbFlags.writingEnabled?1:0)+'|'+(window._wbFlags.oralEnabled?1:0)+'|'+(window._wbFlags.asrCloudEnabled?1:0)+'|'+(window._wbFlags.aiEnabled?1:0);
     window._wbFlags.quizBack = !!r.quizBackEnabled; window._wbFlags.deleSpecial = !!r.deleSpecialEnabled; window._wbFlags.refinePack = !!r.refinePackEnabled; window._wbFlags.sieleSpecial = !!r.sieleSpecialEnabled; window._wbFlags.writingEnabled = !!r.writingEnabled; window._wbFlags.oralEnabled = !!r.oralEnabled; window._wbFlags.asrCloudEnabled = !!r.asrCloudEnabled; window._wbEntitlements = r.entitlements||null; window._wbEntEngines = r.entEngines||null; window._wbFlagSources = r.flagSources||null;
     window._wbFlags.aiEnabled = (r.aiEnabled !== false); /* 占位字段：函数未回带时恒开，回带 false 才关 */
@@ -20346,7 +20356,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.53-20261221235618';
+  sc.src='modelo0-data.js?v='+'v103.54-20261222002000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -27143,8 +27153,18 @@ window._deleFetchContentEdits = function(namespace, callback){
     if(window._ceInflight[namespace]) return;
     window._ceInflight[namespace]=Date.now();
   }
-  window._deleCloudBridgeInit();
-  window._delePostToBridge({type:'siele-content-edits-fetch', namespace: namespace});
+  /* batch5: 300ms 窗口内收集的域合并一次批量拉(开页 11 域 1 次调用);
+     单独调用同样走批量通道, 旧后端由桥回退逐域。 */
+  window._ceQueue=window._ceQueue||{};
+  window._ceQueue[namespace]=1;
+  if(window._ceQueueTimer) return;
+  window._ceQueueTimer=setTimeout(function(){
+    window._ceQueueTimer=null;
+    var _ns=Object.keys(window._ceQueue||{}); window._ceQueue={};
+    if(!_ns.length) return;
+    window._deleCloudBridgeInit();
+    window._delePostToBridge({type:'siele-content-edits-batch-fetch', namespaces:_ns});
+  },300);
 };
 // 保存 content_edits（仅管理员可写，云函数 requireAdmin 校验）
 window._deleSyncContentEdits = function(namespace, edits){
@@ -31019,7 +31039,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.53-20261221235618" defer></script>
+<script src="./refine_data.js?v=v103.54-20261222002000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -34004,6 +34024,7 @@ function triggerCloudKickCheck(reason){
     /* v102.60 降耗项1：三合一 ping——配置/未读/前端版本随 60s 心跳一并回带，
        独立 getSiteConfig / communityUnreadCount / version.txt 探针在 ping 新鲜时跳过 */
     try{ if(ev.data.ping && window.__animoApplyPing) window.__animoApplyPing(ev.data.ping); }catch(e){}
+    try{ if(ev.data.ping && ev.data.ping.flags){ window._wbPingFlags=ev.data.ping.flags; window._wbPingFlagsAt=Date.now(); if(window._wbApplyFlags) window._wbApplyFlags(ev.data.ping.flags); } }catch(e){} /* batch5 */
     /* batch4降耗: ping回包已带role/plan, 直接自愈会话, 开页不再单独checkStatus */
     try{ if(ev.data.role && window._wbApplyRoleResp) window._wbApplyRoleResp(ev.data); window._wbPingOkAt=Date.now(); }catch(e){}
     try{ if(ev.data.ping && window.__animoTabBroadcast) window.__animoTabBroadcast({type:'ping',ping:ev.data.ping}); }catch(e){}
@@ -34388,20 +34409,20 @@ function activate(){
   try{migrateWritingKeys();}catch(e){}
   try{
     if(typeof window._deleFetchContentEdits==='function'){
-      setTimeout(function(){window._deleFetchContentEdits('writing');},1000);
-      setTimeout(function(){window._deleFetchContentEdits('oral');},1200);
-      setTimeout(function(){window._deleFetchContentEdits('essays');},1400);
-      setTimeout(function(){window._deleFetchContentEdits('speakingTopics');},1600);
-      setTimeout(function(){window._deleFetchContentEdits('tareas');},1800);
-      setTimeout(function(){window._deleFetchContentEdits('oralbank');},2000);
-      setTimeout(function(){window._deleFetchContentEdits('verbUsage');},2200);
-      setTimeout(function(){window._deleFetchContentEdits('grammar');},2400);
-      setTimeout(function(){window._deleFetchContentEdits('verbConj');},2600);
-      setTimeout(function(){window._deleFetchContentEdits('quiz');},2800);
-      setTimeout(function(){window._deleFetchContentEdits('lexicon');},2900);
+      window._deleFetchContentEdits('writing');
+      window._deleFetchContentEdits('oral');
+      window._deleFetchContentEdits('essays');
+      window._deleFetchContentEdits('speakingTopics');
+      window._deleFetchContentEdits('tareas');
+      window._deleFetchContentEdits('oralbank');
+      window._deleFetchContentEdits('verbUsage');
+      window._deleFetchContentEdits('grammar');
+      window._deleFetchContentEdits('verbConj');
+      window._deleFetchContentEdits('quiz');
+      window._deleFetchContentEdits('lexicon');
       // v42: 编辑留痕（仅管理员拉取，避免普通用户无谓流量）
-      try{ if(typeof isContentAdmin==='function' && isContentAdmin()) setTimeout(function(){window._deleFetchContentEdits('__audit');},3000); }catch(e2){}
-      try{ if(typeof isContentAdmin==='function' && isContentAdmin()) setTimeout(function(){window._deleFetchContentEdits('oralbank_hist');},3100); }catch(e2){}
+      try{ if(typeof isContentAdmin==='function' && isContentAdmin()) window._deleFetchContentEdits('__audit'); }catch(e2){}
+      try{ if(typeof isContentAdmin==='function' && isContentAdmin()) window._deleFetchContentEdits('oralbank_hist'); }catch(e2){}
     }
   }catch(e){}
 }
@@ -36575,7 +36596,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.53-20261221235618"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.54-20261222002000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
