@@ -5936,7 +5936,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.50-20261221231623';
+window.swVer = 'v103.51-20261221233220';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20338,7 +20338,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.50-20261221231623';
+  sc.src='modelo0-data.js?v='+'v103.51-20261221233220';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31011,7 +31011,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.50-20261221231623" defer></script>
+<script src="./refine_data.js?v=v103.51-20261221233220" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36404,15 +36404,25 @@ function aiRunAnalyze(infoArg){
    等自动路径零调用（本模块唯一 _aiCall('comment') 位于 click 处理器内）。
    分数归内置引擎，评语只补语义；失败只在本卡内报错重试，
    绝不触碰分数与结算 DOM。游客不显示（写作/口语为登录板块）。 */
+function _aiCommentNorm(t){ return String(t||'').replace(/\s+/g,' ').trim(); }
 function _aiCommentKey(payload){
-  var s = String((payload && payload.kind) || '') + '|' + String((payload && payload.task) || '') + '|' + String((payload && payload.text) || '');
+  var s = String((payload && payload.kind) || '') + '|' + _aiCommentNorm(payload && payload.text);
   var h1 = 5381; for(var i=0;i<s.length;i++){ h1 = ((h1<<5)+h1+s.charCodeAt(i)) >>> 0; }
   return 'c' + h1.toString(36) + '_' + s.length;
 }
+function _aiCommentStore(){
+  var all={};
+  try{ var raw=localStorage.getItem('wb_ai_comments_v1'); if(raw) all=JSON.parse(raw)||{}; }catch(e){}
+  try{ if(typeof ST!=='undefined'&&ST.aiComments){ Object.keys(ST.aiComments).forEach(function(k){ if(!all[k]) all[k]=ST.aiComments[k]; }); } }catch(e){}
+  return all;
+}
 function _aiCommentSaved(payload){
   try{
-    var all = (typeof ST !== 'undefined' && ST.aiComments) || {};
-    return all[_aiCommentKey(payload)] || null;
+    var all = _aiCommentStore();
+    if(all[_aiCommentKey(payload)]) return all[_aiCommentKey(payload)];
+    var nt=_aiCommentNorm(payload&&payload.text); var ks=Object.keys(all);
+    for(var i=0;i<ks.length;i++){ if(all[ks[i]]&&all[ks[i]].normText===nt) return all[ks[i]]; }
+    return null;
   }catch(e){ return null; }
 }
 function _aiCommentSave(payload, r){
@@ -36420,12 +36430,13 @@ function _aiCommentSave(payload, r){
     if(typeof ST === 'undefined') return;
     ST.aiComments = ST.aiComments || {};
     ST.aiComments[_aiCommentKey(payload)] = { comment: String(r.comment || '').slice(0, 2500),
-      model: r.model || '', ts: Date.now(), kind: (payload && payload.kind) || '' };
+      model: r.model || '', ts: Date.now(), kind: (payload && payload.kind) || '', normText: _aiCommentNorm(payload && payload.text) };
     var keys = Object.keys(ST.aiComments);
     if(keys.length > 30){
       keys.sort(function(a,b){ return (ST.aiComments[a].ts||0) - (ST.aiComments[b].ts||0); });
       keys.slice(0, keys.length - 30).forEach(function(k){ delete ST.aiComments[k]; });
     }
+    try{ localStorage.setItem('wb_ai_comments_v1', JSON.stringify(ST.aiComments)); }catch(e2){}
     if(typeof save === 'function') save();
   }catch(e){}
 }
@@ -36556,7 +36567,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.50-20261221231623"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.51-20261221233220"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
