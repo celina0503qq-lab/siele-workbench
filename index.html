@@ -5902,7 +5902,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.35-20261221060807';
+window.swVer = 'v103.36-20261221061100';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20295,7 +20295,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.35-20261221060807';
+  sc.src='modelo0-data.js?v='+'v103.36-20261221061100';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30820,7 +30820,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.35-20261221060807" defer></script>
+<script src="./refine_data.js?v=v103.36-20261221061100" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36326,7 +36326,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.35-20261221060807"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.36-20261221061100"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -50853,25 +50853,30 @@ window.__frDur=function(d){var s=st();s.dur=d;save(s);newSess('daily');rerender(
 window.__frStart=function(mode){window.__frKeep=false;newSess(mode);rerender();window.scrollTo(0,0);};
 window.__frPick=function(idx){var sess=window.__frSess;if(!sess||sess.checked)return;sess.picked.push(sess.bank[idx]);rerender();};
 window.__frUnpick=function(idx){var sess=window.__frSess;if(!sess||sess.checked)return;sess.picked.splice(idx,1);rerender();};
-window.__frClear=function(){var sess=window.__frSess;if(!sess||sess.checked)return;sess.picked=[];rerender();};
+window.__frClear=function(){var sess=window.__frSess;if(!sess)return;sess.picked=[];sess.checked=false;rerender();};
 window.__frListen=function(){var sess=window.__frSess;var item=sess&&sess.set[sess.i];if(item&&typeof speak==='function')speak(item.es);};
 window.__frCheck=function(){
   var sess=window.__frSess,item=sess&&sess.set[sess.i];if(!item||sess.checked)return;
   sess.checked=true;
   var ok=sess.picked.join(' ')===item.es;
   var s=st(),t=today();
+  sess.counted=sess.counted||{};sess.results=sess.results||{};
+  var firstCheck=!sess.counted[sess.i];sess.counted[sess.i]=true;
+  var prevRes=sess.results[sess.i];sess.results[sess.i]=ok;
+  if(prevRes===true&&!ok)sess.right=Math.max(0,sess.right-1);
+  if(prevRes!==true&&ok)sess.right++;
   s.stats[item.tag]=s.stats[item.tag]||{r:0,w:0};
-  if(ok){sess.right++;s.stats[item.tag].r++;
-    if(s.review[item.id]){var box=(s.review[item.id].box||1)+1;
+  if(ok){if(firstCheck)s.stats[item.tag].r++;
+    if(firstCheck&&s.review[item.id]){var box=(s.review[item.id].box||1)+1;
       if(box>=3)delete s.review[item.id];
       else{var d=new Date();d.setDate(d.getDate()+(box===2?3:1));
         s.review[item.id]={box:box,due:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),item:item};}
     }
-  }else{s.stats[item.tag].w++;
+  }else{if(firstCheck)s.stats[item.tag].w++;
     var d2=new Date();d2.setDate(d2.getDate()+1);
     s.review[item.id]={box:1,due:d2.getFullYear()+'-'+String(d2.getMonth()+1).padStart(2,'0')+'-'+String(d2.getDate()).padStart(2,'0'),item:item};
   }
-  s.days[t]=s.days[t]||{done:0};s.days[t].done++;
+  s.days[t]=s.days[t]||{done:0};if(firstCheck)s.days[t].done++;
   save(s);rerender();
   var fb=document.getElementById('frFb');
   if(fb){fb.className='fr-fb '+(ok?'ok':'no');
