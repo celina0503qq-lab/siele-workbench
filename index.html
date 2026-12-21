@@ -5923,7 +5923,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.39-20261221062408';
+window.swVer = 'v103.40-20261221062613';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20316,7 +20316,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.39-20261221062408';
+  sc.src='modelo0-data.js?v='+'v103.40-20261221062613';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30841,7 +30841,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.39-20261221062408" defer></script>
+<script src="./refine_data.js?v=v103.40-20261221062613" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36347,7 +36347,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.39-20261221062408"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.40-20261221062613"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -36452,7 +36452,7 @@ window._wbStorageSlim = function(force){
   }
   function avatarHtml(r){
     var a = r && typeof r.avatar === 'string' ? r.avatar : '';
-    if(a.length <= 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a)){
+    if(a.length <= 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a)){ /* 存量头像兼容显示上限400KB,新上传已限100KB */
       return '<span class="lb-av"><img alt="" src="' + esc(a) + '"></span>';
     }
     return '<span class="lb-av">匿</span>';
@@ -45843,7 +45843,8 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   var MAX_FILE = 10 * 1024 * 1024;
   var MAX_EDGE = 8000;
   var MAX_PIXELS = 40 * 1000 * 1000;
-  var MAX_DATAURL = 400000;
+  var MAX_DATAURL = 100000; /* 新上传上限100KB(字符) */
+  var LEGACY_MAX_DATAURL = 400000; /* 存量大头像兼容显示,不强制清除 */
   var JPEG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 
   /* C 版母版（probe VARIANTS.C）：全屏底 #FFF7ED→#FDF2F8 52%→#F5F3FF，
@@ -45900,7 +45901,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     if (!name) return '';
     try {
       var v = localStorage.getItem(LS_PREFIX + encodeURIComponent(name.toLowerCase())) || '';
-      return (v.length <= MAX_DATAURL && JPEG_RE.test(v)) ? v : '';
+      return (v.length <= LEGACY_MAX_DATAURL && JPEG_RE.test(v)) ? v : '';
     } catch (e) { return ''; }
   }
 
@@ -46185,7 +46186,18 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       ctx.drawImage(bmp, sx, sy, side, side, 0, 0, 256, 256);
       if (bmp.close) bmp.close();
       var data = cv.toDataURL('image/jpeg', 0.86);
-      if (data.length > MAX_DATAURL) data = cv.toDataURL('image/jpeg', 0.7);
+      var _qs = [0.7, 0.55, 0.4];
+      for (var _qi = 0; _qi < _qs.length && data.length > MAX_DATAURL; _qi++) data = cv.toDataURL('image/jpeg', _qs[_qi]);
+      var _edges = [192, 160, 128];
+      for (var _ei = 0; _ei < _edges.length && data.length > MAX_DATAURL; _ei++) {
+        var _cv2 = document.createElement('canvas');
+        _cv2.width = _edges[_ei]; _cv2.height = _edges[_ei];
+        var _ctx2 = _cv2.getContext('2d');
+        _ctx2.fillStyle = '#ffffff'; _ctx2.fillRect(0, 0, _edges[_ei], _edges[_ei]);
+        _ctx2.drawImage(cv, 0, 0, _edges[_ei], _edges[_ei]);
+        data = _cv2.toDataURL('image/jpeg', 0.7);
+        if (data.length > MAX_DATAURL) data = _cv2.toDataURL('image/jpeg', 0.5);
+      }
       if (!JPEG_RE.test(data) || data.length > MAX_DATAURL) {
         throw new Error('图片压缩失败，请换一张。');
       }
