@@ -5933,7 +5933,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.46-20261221072613';
+window.swVer = 'v103.47-20261221075620';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20326,7 +20326,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.46-20261221072613';
+  sc.src='modelo0-data.js?v='+'v103.47-20261221075620';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -20707,7 +20707,7 @@ function _md0CaKnownDur(tareaN){
 }
 function _md0CaBtnPaint(tareaN){
   var cur=_md0CaAudio[tareaN],b=document.getElementById('md0CaBtn'+tareaN);
-  if(b)b.textContent=(cur&&cur.audio&&!cur.audio.paused&&!cur.audio.ended)?'⏸':'▶';
+  if(b){var playing=!!(cur&&cur.audio&&!cur.audio.paused&&!cur.audio.ended);b.textContent=playing?'⏸':'▶';b.setAttribute('aria-label',playing?'暂停听力':'播放听力');}
 }
 /* 包B CA 公共 seek 控制器: 题号跳段/拖进度/±15秒/点段精听共用一条路 */
 window.__caAudioController={
@@ -20830,6 +20830,7 @@ function _md0CaPlayerHtml(t,review){
 }
 function _md0CaPlay(tareaN,seekTo,segEnd,qN){
   if(!_md0)return;
+  var mainBtn=(seekTo==null&&qN==null); /* 主播放键: 播放/暂停切换, 不按跳段重听计数 */
   var review=!!_md0.submitted;
   _md0.caCurQ=_md0.caCurQ||{};
   if(!review&&qN==null&&seekTo==null){qN=_md0.caCurQ[tareaN]||1;var _seg=_md0CaSegForQ(tareaN,qN);if(_seg){seekTo=_seg.s;segEnd=_seg.e;}}
@@ -20848,8 +20849,8 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
     var _b=document.getElementById('md0CaBtn'+tareaN);if(_b)_b.textContent='⏸';
     return;
   }
-  if(cur&&cur.audio&&!cur.audio.paused&&cur.qN===qN&&seekTo==null){cur.audio.pause();var b0=document.getElementById('md0CaBtn'+tareaN);if(b0)b0.textContent='▶';return;}
-  if(!review&&cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&!cur.audio.ended&&cur.segEnd!=null&&cur.audio.currentTime<cur.segEnd-0.2&&seekTo!=null&&Math.abs(cur.audio.currentTime-seekTo)>1){
+  if(cur&&cur.audio&&!cur.audio.paused&&cur.qN===qN&&(mainBtn||seekTo==null)){cur.audio.pause();var b0=document.getElementById('md0CaBtn'+tareaN);if(b0)b0.textContent='▶';return;}
+  if(!mainBtn&&!review&&cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&!cur.audio.ended&&cur.segEnd!=null&&cur.audio.currentTime<cur.segEnd-0.2&&seekTo!=null&&Math.abs(cur.audio.currentTime-seekTo)>1){
     /* 点同一小题题号重听该段：走下方计数签发，不免费重播 */
   }else if(cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&cur.audio.currentTime>0&&!cur.audio.ended&&(cur.segEnd==null||cur.audio.currentTime<cur.segEnd-0.2)){
     cur.audio.play();var b1=document.getElementById('md0CaBtn'+tareaN);if(b1)b1.textContent='⏸';return;}
@@ -20889,6 +20890,8 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
       _md0CaBtnPaint(tareaN);
       try{toast('听力音频加载失败，请再点播放重试','err');}catch(e){}
     });
+    au.addEventListener('play',function(){_md0CaBtnPaint(tareaN);});
+    au.addEventListener('pause',function(){_md0CaBtnPaint(tareaN);});
     au.addEventListener('timeupdate',function(){_md0CaPaintSeek(tareaN,au);_md0CaPaintSeg(tareaN,au);});
     au.addEventListener('ended',function(){
       var b=document.getElementById('md0CaBtn'+tareaN);if(b)b.textContent='▶';
@@ -30893,7 +30896,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.46-20261221072613" defer></script>
+<script src="./refine_data.js?v=v103.47-20261221075620" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36399,7 +36402,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.46-20261221072613"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.47-20261221075620"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
