@@ -5936,7 +5936,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.49-20261221094329';
+window.swVer = 'v103.50-20261221231623';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -12916,6 +12916,14 @@ window._renderNoAccess = function(){
     +'<button class="btn ol" onclick="go(\'dash\')">先逛游客可做功能</button></div></div>';
 };
 window._wbFlagsFetch = async function(force){
+  /* batch4降耗: 开页两路(顶层+activate)重复拉授权, 10秒内合并为一次 */
+  var _nowF=Date.now();
+  if(window._wbFlagsPromise && _nowF-(window._wbFlagsPromiseAt||0)<10000) return window._wbFlagsPromise;
+  window._wbFlagsPromiseAt=_nowF;
+  window._wbFlagsPromise=(async function(){ return await window._wbFlagsFetchInner(force); })();
+  return window._wbFlagsPromise;
+};
+window._wbFlagsFetchInner = async function(force){
   var ses = null;
   try{ ses = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
   if(!ses || !ses.sessionToken) return false;
@@ -13618,7 +13626,7 @@ function _wExamResultHtml(st){
   var _target = (_eff && _eff.target_words) || null;
   var _lvl = (t && t.lvl) || (_eff && _eff.lvl) || null;
   var g = null;
-  try{ if(typeof sieleGradeWriting === 'function' && wc > 0) g = sieleGradeWriting(txt, tareaType, _target, _lvl); }catch(e){ g = null; }
+  try{ if(typeof sieleGradeWriting === 'function' && wc > 0) g = sieleGradeWriting(txt, tareaType, _target, _lvl, ((t&&t.title)||'')+' '+((t&&t.task)||'')); }catch(e){ g = null; }
   var score = g ? g.score : ((tab === 2 ? r.t2 : r.t1) || {}).score || 0;
   var band = (g && g.sieleBand) || ((tab === 2 ? r.t2 : r.t1) || {}).band || '—';
   var sc = score>=85 ? '#15803d' : score>=75 ? '#a16207' : score>=60 ? '#c2410c' : '#b91c1c';
@@ -14416,7 +14424,7 @@ window._wScoreWriting = function(text, writingIdx, opts){
   var _wAdmin = (typeof getEffectiveEssay === 'function' && t && t.id) ? getEffectiveEssay(t.id, writingIdx) : null;
   var _wTarget = (_wEff && _wEff.target_words) || (_wAdmin && _wAdmin.id === t.id && _wAdmin.target_words) || null;
   var _wLvl = (t && t.lvl) || (_wEff && _wEff.lvl) || null;
-  var g = (typeof sieleGradeWriting === 'function') ? sieleGradeWriting(String(text||''), tareaType, _wTarget, _wLvl) : null;
+  var g = (typeof sieleGradeWriting === 'function') ? sieleGradeWriting(String(text||''), tareaType, _wTarget, _wLvl, ((t&&t.title)||'')+' '+((t&&t.task)||'')) : null;
   var _wn = String(text||'').trim().split(/\s+/).filter(function(w){return w;}).length;
   try{
     var _wid = (t && t.id) || ('w' + writingIdx);
@@ -14509,7 +14517,8 @@ function saveWriting(){
       <div style="display:flex;align-items:center;gap:18px;margin:10px 0;flex-wrap:wrap">
         <div style="text-align:center"><div style="font-size:32px;font-weight:800;color:var(--tr);font-family:var(--serif)"><span class="v65roll" data-v="${g.score}">${g.score}</span></div><div style="font-size:10px;color:var(--soft)">分 / 100</div></div>
         <div>
-          <div style="font-size:12px;margin:2px 0"><b>字数：</b>${g.wordCount} 字 (Tarea ${tareaType} 目标 ${g.target[0]}-${g.target[1]}${g.wcOk?' ✓':' ⚠️'})</div>
+          <div style="font-size:12px;margin:2px 0"><b>字数：</b>有效 ${g.effWordCount!=null?g.effWordCount:g.wordCount} 词${g.effWordCount!=null&&g.effWordCount!==g.wordCount?'（原文 '+g.wordCount+'，标点/乱码不计）':''} (Tarea ${tareaType} 目标 ${g.target[0]}-${g.target[1]}${g.wcOk?' ✓':' ⚠️'})</div>
+          ${g.parts?`<div style="font-size:12px;margin:2px 0"><b>五维：</b>任务 ${g.parts.task}/25 · 词汇 ${g.parts.vocab}/20 · 衔接 ${g.parts.conn}/20 · 句构 ${g.parts.struct}/20 · 准确 ${g.parts.acc}/15</div>`:''}
           <div style="font-size:12px;margin:2px 0"><b>连接词：</b>${g.uniqueConnectorCount} 种 (共 ${g.connectorCount} 次) ${g.uniqueConnectorCount>=5?'✓ 优秀':g.uniqueConnectorCount>=3?'○ 良好':'⚠️ 建议 ≥3 种'}</div>
           <div style="font-size:12px;margin:2px 0"><b>虚拟式：</b>${g.subjunctiveCount} 个</div>
           <div style="font-size:12px;margin:2px 0"><b>高级句型 (B2)：</b>${g.advancedPatterns.length} 个</div>
@@ -14735,7 +14744,7 @@ function _renderWritingCompare(taskIdx, t, essay, userText, essayText, highlight
   var target = (essay && essay.target_words) || (tareaType === 2 ? [250, 300] : [100, 150]);
   var lvl = (essay && essay.lvl) || (t && t.lvl);
   var g = null, gm = null;
-  try{ g = sieleGradeWriting(userText, tareaType, target, lvl); }catch(e){}
+  try{ g = sieleGradeWriting(userText, tareaType, target, lvl, ((t&&t.title)||'')+' '+((t&&t.task)||'')); }catch(e){}
   try{ if(essayText) gm = sieleGradeWriting(essayText, tareaType, target, lvl); }catch(e){}
   if(!g) return;
   var marksOn = _wCmpMarksOn();
@@ -20329,7 +20338,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.49-20261221094329';
+  sc.src='modelo0-data.js?v='+'v103.50-20261221231623';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -22035,209 +22044,202 @@ function _wbMergeAdmin(dict, nsKey){
 }
 function _wbConnDict(){ return _wbMergeAdmin(JSON.parse(JSON.stringify(_WB_CONN)),'connectors'); }
 function _wbSubjDict(){ return _wbMergeAdmin(JSON.parse(JSON.stringify(_WB_SUBJ)),'subjunctive'); }
-function sieleGradeWriting(text, tarea, targetOverride, lvlOverride) {
+/* ===== 写作本地评分引擎 v2（2026-12-21 完善）=====
+   五维：任务完成25 / 词汇20 / 衔接20 / 句构20 / 准确15。
+   有效词过滤（标点串/中文/乱码不计）、重复与连接词刷分封顶、
+   常见错误模式逐项扣分、等级按特征+分数双门槛校准。
+   纯本地规则、零 API；返回字段兼容旧渲染，新增 parts/errorPatterns 等。 */
+const _WB_STOP = new Set(('el la los las un una unos unas de del al a ante bajo con contra desde en entre hacia hasta para por segun sin sobre tras y e o u ni que como cuando donde quien quienes cual cuales cuanto cuanta es son era eran fue fueron ser estar estoy estas esta estamos estan estaba he has ha hemos han haber me te se nos os le les lo mi tu su mis tus sus nuestro nuestra nuestros nuestras vuestro vuestra este esta estos estas ese esa esos esas aquel aquella esto eso ello yo tu el ella nosotros vosotros ellos ellas usted ustedes muy mas menos tan tanto tambien tampoco ya no si pero porque pues aunque sino').split(' '));
+const _WB_COMMON = new Set(('hola gracias buenos dias buenas tardes noches casa familia amigo amiga escuela universidad trabajo ciudad tiempo ano mes semana dia noche manana tarde hoy ayer siempre nunca mucho poco grande pequeno bueno malo nuevo viejo joven feliz triste importante necesario posible primero despues luego finalmente ademas tambien porque pero cuando donde como que quiero puedo tengo voy estoy soy gusta encanta creo pienso espero estudio trabajo vivo como bebo duermo levanto acuesto desayuno ceno leo escribo hablo escucho miro compro viajo juego corro camino cocino aprendo enseno ayudo busco encuentro pierdo gano libro mesa silla puerta ventana calle parque tienda mercado restaurante hotel playa montana rio mar sol luna lluvia viento frio calor comida agua cafe leche pan fruta carne pescado arroz sopa ensalada queso huevo pollo perro gato nino nina hombre mujer padre madre hermano hermana hijo hija profesor profesora estudiante medico enfermero cocinero conductor policia').split(' '));
+function _wbTokens(text){
+  const raw = String(text||'').toLowerCase().match(/[a-záéíóúüñ]+/g) || [];
+  return raw;
+}
+function _wbIsSpanishWord(w){
+  const n = _wbNorm(w);
+  if(n.length < 2) return n === 'a' || n === 'e' || n === 'o' || n === 'y' || n === 'u';
+  if(_WB_STOP.has(n) || _WB_COMMON.has(n)) return true;
+  if(!/[aeiou]/.test(n)) return false;               /* 无元音=乱码 */
+  if(/(.)\1\1/.test(n)) return false;                /* 三连同字母 */
+  if(/[^aeiou]{5,}/.test(n)) return false;           /* 辅音串过长 */
+  if(/^[bcdfgjklmnpqrstvwxz]{3}/.test(n) && !/^(str|spr|scr|pl|pr|bl|br|cl|cr|dr|fl|fr|gl|gr|tr)/.test(n)) return false;
+  var vr = (n.match(/[aeiou]/g)||[]).length / n.length;
+  if(n.length >= 4 && (vr < 0.22 || vr > 0.68)) return false;  /* 元音比例异常=乱码 */
+  if(/[^aeiou]{4,}/.test(n)) return false;
+  return true;
+}
+function _wbErrorPatterns(t, tl, effTokens){
+  const errs = [];
+  const add = function(key, label, count, tip){ if(count > 0) errs.push({key:key, label:label, count:count, tip:tip}); };
+  const cnt = function(re){ const m = tl.match(re); return m ? m.length : 0; };
+  add('gender', '名词性别误用', cnt(/\b(la problema|la sistema|la dia|la mapa|la idioma|la tema|la programa|la clima|la poema|el mano|el foto|el moto|el radio|el gente|el noche|el clase|el llave|el madre|el parte|el ciudad|el nacion|el cancion)\b/g), 'problema/sistema/día 用 el；mano/foto/noche 用 la');
+  add('serEstar', 'ser/estar 混用', cnt(/\b(yo es|tu es|el soy|ella soy|nosotros es|yo son|estoy estudiante|estoy profesor|es cansado|es contento|es enfermo|soy en casa|es en la)\b/g), '身份职业用 ser，状态位置用 estar');
+  add('prep', '介词误用', cnt(/\b(me cuesta de|depende en|consiste de|sueno con de|pienso de que|recuerdo de que|a la noche|en el proximo mes|voy a la casa de mi amigo para|gracias por tu ayuda de)\b/g), 'cuesta+不定式不加 de；depende de；por la noche');
+  add('infinitive', '动词未变位', cnt(/\b(yo|tu|el|ella|nosotros|ellos)\s+(ir|comer|vivir|hablar|estudiar|trabajar|ver|hacer|tener|querer|poder|dormir|levantarse)\b/g), '主语后动词要变位，不能用不定式原形');
+  add('accent', '重音缺失', cnt(/\b(tambien|despues|numero|telefono|musica|facil|dificil|ingles|frances|espanol|ademas|asi|aqui|alli|dia|cafe|sofa)\b/g), 'también/después/número/español 等带重音');
+  add('muyAdj', 'muy 冗余/搭配', cnt(/\b(muy inolvidable|muy perfecto|muy unico|muy excelente|mas mejor|mas peor|muy mucho|mucho mejor que mi)\b/g), 'inolvidable/perfecto 本身已是极致，不加 muy；mejor 前不加 más');
+  add('article', '冠词误用', cnt(/\b(el agua fria|la agua|un problema grande de la|en la manana|a la tarde|el lunes pasado yo fui a el)\b/g), 'el agua（阴性词借 el）；por la mañana/tarde');
+  add('agreement', '性数一致', cnt(/\b(las casa|los casa|una libros|un casas|mis amigo|las dia|los noche|buena dias|muchas tiempo|poco personas)\b/g), '冠词、名词、形容词性数要一致');
+  add('punct', '倒置标点缺失', (/[?]/.test(t) && !/¿/.test(t) ? 1 : 0) + (/[!]/.test(t) && !/¡/.test(t) ? 1 : 0), '问号感叹号要倒置：¿...? ¡...!');
+  add('capital', '句首未大写', (t.split(/[.!?]\s+/).filter(function(s){ return /^[a-záéíóúñ]/.test(s.trim()); }).length), '每句首字母大写');
+  return errs;
+}
+function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
   if(!text || !text.trim()) return null;
   const t = text.trim();
-  const wc = t.split(/\s+/).filter(Boolean).length;
-  const _hasContent = wc >= 5; // v94.0: 白送分门槛——不足 5 词视为无有效内容，语法 pass 不再白送，基础分不计
   const tl = t.toLowerCase();
+  const rawWc = t.split(/\s+/).filter(Boolean).length;
+  const tokens = _wbTokens(t);
+  const effTokens = tokens.filter(_wbIsSpanishWord);
+  const effWc = effTokens.length;
+  const normEff = effTokens.map(_wbNorm);
+  const uniq = new Set(normEff);
+  const contentWords = normEff.filter(function(w){ return !_WB_STOP.has(w); });
+  const uniqContent = new Set(contentWords);
+  const _hasContent = effWc >= 5;
+  const target = (targetOverride && targetOverride[0] > 0 && targetOverride[1] >= targetOverride[0]) ? targetOverride : (tarea === 1 ? [100,150] : [250,300]);
+  const wcOk = effWc >= target[0] && effWc <= target[1];
 
-  // ===== 连接词检测 (v68: RAE 分类词典, 共享核心) =====
+  /* 连接词/虚拟式/高级句型（沿用词典） */
   const connectors = _wbConnDict();
-  const connsByCat = {};
-  let totalConns = 0;
-  let uniqueConns = 0;
+  const connsByCat = {}; let totalConns = 0, uniqueConns = 0;
   const _normText = _wbNorm(tl);
-  Object.keys(connectors).forEach(cat => {
+  Object.keys(connectors).forEach(function(cat){
     const found = _wbDetect(connectors[cat], _normText);
     if(found.length){ connsByCat[cat] = found; totalConns += found.length; uniqueConns += new Set(found).size; }
   });
-
-  // ===== 虚拟式触发器 (v68: 共享词典, 移除 cuando/mientras + subj 误报源) =====
   const subjTriggers = _wbSubjDict();
-  const subjByCat = {};
-  let subjCount = 0;
-  Object.keys(subjTriggers).forEach(cat => {
+  const subjByCat = {}; let subjCount = 0;
+  Object.keys(subjTriggers).forEach(function(cat){
     const found = _wbDetect(subjTriggers[cat], _normText);
     if(found.length){ subjByCat[cat] = found; subjCount += found.length; }
   });
+  const _morphSubj = (tl.match(/\b(hubiera|hubiese|debiera|pudiera|quisiera|tuviera|estuviera|fuera|fueran|hubieran)\b/g) || []).length;
+  if(_morphSubj) subjCount += Math.min(2, _morphSubj);
+  const advancedPatterns = ['no solo...sino también','no solo...sino que','por más que','a no ser que','como si + subj','es como si','mientras que','en la medida en que','a medida que','gracias a que','debido a que','habida cuenta','lejos de','no en vano','a todas luces','en última instancia','pese a','en detrimento de','a expensas de','si hubiera','hubiera + participio'];
+  const advFound = advancedPatterns.filter(function(p){ return tl.includes(p.split(' + ')[0].split('...')[0]); });
 
-  const _morphSubj=(tl.match(/\b(hubiera|hubiese|debiera|pudiera|quisiera|tuviera|estuviera|fuera|fueran|hubieran)\b/g)||[]).length;
- if(_morphSubj) subjCount+=Math.min(2,_morphSubj);
+  /* 句子与段落 */
+  const sentences = t.split(/[.!?…]+/).map(function(s){ return s.trim(); }).filter(function(s){ return _wbTokens(s).filter(_wbIsSpanishWord).length >= 2; });
+  const sentLens = sentences.map(function(s){ return _wbTokens(s).filter(_wbIsSpanishWord).length; });
+  const avgSentLen = sentLens.length ? sentLens.reduce(function(a,b){ return a+b; },0) / sentLens.length : 0;
+  const paragraphs = t.split(/\n\s*\n/).filter(function(p){ return p.trim(); });
 
- // ===== 高级句型 (B2) =====
-  const advancedPatterns = ['no solo...sino también','no solo...sino que','por más que','a no ser que','si + subj','como si + subj','es como si','dar igual que','lo + adj que','mientras que','en la medida en que','a medida que','gracias a que','debido a que','habida cuenta','lejos de','no en vano','a todas luces','en última instancia','pese a','en detrimento de','a expensas de','si hubiera','hubiera + participio'];
-  const advFound = advancedPatterns.filter(p => {
-    const key = p.split(' + ')[0].split('...')[0];
-    return tl.includes(key);
-  });
+  /* 错误模式 */
+  const errorPatterns = _hasContent ? _wbErrorPatterns(t, tl, effTokens) : [];
+  const errTotal = errorPatterns.reduce(function(a,e){ return a + e.count; }, 0);
 
-  // ===== 西语语法模式检测 (新 #233) =====
-  const grammarChecks = [];
+  /* 时态多样性（词形+标记） */
+  const tenseSet = new Set();
+  if(/\b(hoy|siempre|normalmente|generalmente|cada dia|todos los dias)\b/.test(_normText)) tenseSet.add('present');
+  if(/\b(ayer|anoche|el ano pasado|el mes pasado|la semana pasada)\b/.test(_normText)) tenseSet.add('indefinido');
+  if(/\b(antes|de pequeno|cuando era|en aquel entonces)\b/.test(_normText)) tenseSet.add('imperfecto');
+  if(/\b(manana|el proximo ano|la semana que viene|en el futuro)\b/.test(_normText)) tenseSet.add('futuro');
+  if(/\b(me gustaria|podria|deberia|seria|quisiera)\b/.test(_normText)) tenseSet.add('condicional');
+  const pastMorph = (tl.match(/[a-záéíóúñ]{3,}(ó|é|í|aron|aste|iste|ieron)\b/g) || []).filter(function(w){ return !/^(café|sofá|aquí|así|sí|mí)$/.test(w); });
+  if(pastMorph.length >= 2) tenseSet.add('indefinido');
+  const futMorph = (tl.match(/\b\w+(ré|rás|rá|remos|rán)\b/g) || []).length;
+  if(futMorph >= 1) tenseSet.add('futuro');
+  if(effWc >= 10 && tenseSet.size === 0) tenseSet.add('present');
 
-  // 1. 标点符号 (¡¿) - 仅在有疑问句/感叹句时检查,A1 自我介绍等陈述文不适用
-  const hasQuestion = /[?¿]/.test(t);
-  const hasExclaim = /[¡!]/.test(t);
-  if(_hasContent && (hasQuestion || hasExclaim)){ // v94.0: 空内容不产语法项
-    const invertedMark = /[¿¡]/.test(t) ? 1 : 0;
-    if(!invertedMark) grammarChecks.push({key:'invertedPunct', label:'倒置标点 (¿? ¡!)', pass:false, tip:'西语问号感叹号要倒置: ¿Cómo estás? ¡Hola!'});
-    else grammarChecks.push({key:'invertedPunct', label:'倒置标点 (¿? ¡!)', pass:true});
-  }
-  // 纯陈述文则跳过此项,不扣分
-
-  // 2. 性别一致 - 简单检测 (la problema/el problema, la sistema/el sistema)
-  const genderMistakes = [];
-  // 阳性以 -o 结尾的常见名词 (problema, sistema, día, mapa, idioma, tema)
-  const mWords = ['problema','sistema','día','mapa','idioma','tema','programa','esquema','clima','poema','drama','síntoma','símbolo'];
-  mWords.forEach(w => {
-    const re = new RegExp('\\bla\\s+' + w + '\\b', 'gi');
-    if(re.test(t)) genderMistakes.push('la ' + w);
-  });
-  // 阴性以 -a 结尾的常见名词 (mano, foto, moto, radio, gente, noche, clase, llave, madre, parte)
-  const fWords = ['mano','foto','moto','radio','gente','noche','clase','llave','madre','parte','ciudad','nación','canción','razón','lección'];
-  fWords.forEach(w => {
-    const re = new RegExp('\\bel\\s+' + w + '\\b', 'gi');
-    if(re.test(t)) genderMistakes.push('el ' + w);
-  });
-  if(_hasContent){ // v94.0: 白送分门槛——空内容不送 pass
-    if(genderMistakes.length === 0) grammarChecks.push({key:'gender', label:'名词性别', pass:true});
-    else grammarChecks.push({key:'gender', label:'名词性别', pass:false, tip:`检查: ${genderMistakes.slice(0,3).join(', ')} - 注意: problema/sistema/día 是阳性用 el`});
-  }
-
-  // 3. 段落结构 (至少 2 段, 即至少 1 个空行)
-  const paragraphs = t.split(/\n\s*\n/).filter(p => p.trim());
-  if(paragraphs.length >= 2) grammarChecks.push({key:'paragraphs', label:`段落结构 (${paragraphs.length}段)`, pass:true});
-  else grammarChecks.push({key:'paragraphs', label:`段落结构 (${paragraphs.length}段)`, pass:false, tip:'建议至少分 2-3 段(空行分隔),结构更清晰'});
-
-  // 4. 动词时态多样性 - 简单检测 (A1/A2 阶段不强制,B1+ 要求至少 2 种)
-  const tenseMarkers = {
-    present: ['hoy','siempre','nunca','generalmente','normalmente','todos los días','cada día'],
-    indefinido: ['ayer','anoche','el año pasado','el mes pasado','el lunes pasado','hace dos años'],
-    imperfecto: ['antes','de pequeño','cuando era niño','en aquel entonces','siempre + imperfecto'],
-    futuro: ['mañana','el próximo año','la semana que viene','en el futuro'],
-    condicional: ['me gustaría','podría','debería','sería','quisiera'],
-  };
-  const tensesFound = [];
-  Object.keys(tenseMarkers).forEach(tense => {
-    if(tenseMarkers[tense].some(m => tl.includes(m))) tensesFound.push(tense);
-  });
-  if(tensesFound.indexOf('indefinido')<0){
-    const _morphHits = (tl.match(/[a-záéíóúñ]{3,}(ó|é|í|aron|aste|iste|ieron|imos)\b/g)||[]).filter(w => !/^(café|sofá|aquí|así|sí|mí|tocino)$/i.test(w));
-    if(_morphHits.length >= 2) tensesFound.push('indefinido (词形识别)');
-  }
-  // 仅 B1+ 强制要求时态多样性,A1/A2 标注建议但不扣分
-  if(tensesFound.length >= 2) grammarChecks.push({key:'tenses', label:`时态多样性 (${tensesFound.length}种: ${tensesFound.join('/')})`, pass:true});
-  else if(wc >= 100) grammarChecks.push({key:'tenses', label:`时态多样性 (${tensesFound.length}种)`, pass:false, tip:'建议混用至少 2 种时态(现在/过去/未来/条件),体现语法多样性'});
-  // A1/A2 短文(<100词)只显示提示,不计入扣分项
-  else if(tensesFound.length === 1) grammarChecks.push({key:'tenses', label:`时态多样性 (${tensesFound.length}种 - A1/A2 阶段合理)`, pass:true, tip:'B1+ 写作建议混用现在时 + 过去时/未来时'});
-  else grammarChecks.push({key:'tenses', label:`时态多样性 (0种)`, pass:false, tip:'建议至少使用现在时'});
-
-
-  // 5. 重音符号 (常见缺失)
-  const missingAccent = [];
-  if(/\bdia\b/.test(tl)) missingAccent.push('día');
-  if(/\bestudie\b/.test(tl)) missingAccent.push('estudié');
-  if(/\bmas\b/.test(tl) && !/pero\s+mas\b/.test(t)) missingAccent.push('más');
-  if(/\btambien\b/.test(tl)) missingAccent.push('también');
-  if(/\bnumero\b/.test(tl) && !/\bnúmero de teléfono\b/.test(tl)) missingAccent.push('número');
-  if(/\bcafe\b/.test(tl) && !/\bcafé con\b/.test(tl)) missingAccent.push('café');
-  if(/\btambien\b/.test(tl)) missingAccent.push('también');
-  if(_hasContent){ // v94.0: 白送分门槛
-    if(missingAccent.length === 0) grammarChecks.push({key:'accents', label:'重音符号', pass:true});
-    else grammarChecks.push({key:'accents', label:'重音符号', pass:false, tip:`检查重音: ${missingAccent.slice(0,3).join(', ')}`});
-  }
-
-  // 6. 首字母大写
-  const sentences = t.split(/[.!?]\s+/).filter(s => s.length > 5);
-  const lowerStart = sentences.filter(s => /^[a-záéíóúñ]/.test(s)).length;
-  if(_hasContent){ // v94.0: 白送分门槛
-    if(lowerStart === 0) grammarChecks.push({key:'capital', label:'句首大写', pass:true});
-    else grammarChecks.push({key:'capital', label:'句首大写', pass:false, tip:`有 ${lowerStart} 句未大写开头`});
-  }
-
-  // 7. 名词化误用（v94.9 B2：物主限定词+形容词当名词用 → 应名词化，如 mi enfadado→mi enfado）
-  const NOM_MAP = {enfadado:'enfado',enfadada:'enfado',aburrido:'aburrimiento',aburrida:'aburrimiento',preocupado:'preocupación',preocupada:'preocupación',cansado:'cansancio',cansada:'cansancio',sorprendido:'sorpresa',sorprendida:'sorpresa',avergonzado:'vergüenza',avergonzada:'vergüenza'};
-  const nominalMistakes = [];
+  /* ===== 五维评分 ===== */
+  let pTask = 0, pVocab = 0, pConn = 0, pStruct = 0, pAcc = 0;
   if(_hasContent){
-    const nomRe = /\b(mi|mis|tu|tus|su|sus|nuestro|nuestra|nuestros|nuestras|vuestro|vuestra|vuestros|vuestras)\s+(enfadad[oa]s?|aburrid[oa]s?|preocupad[oa]s?|cansad[oa]s?|sorprendid[oa]s?|avergonzad[oa]s?)\b/gi;
-    let nm;
-    while((nm = nomRe.exec(t)) !== null){
-      const adj = nm[2].toLowerCase();
-      const nom = NOM_MAP[adj] || NOM_MAP[adj.replace(/s$/,'')];
-      if(nom) nominalMistakes.push(nm[0] + ' → ' + nm[1] + ' ' + nom);
-      if(nominalMistakes.length >= 5) break;
+    /* 任务完成 25：有效词达标曲线（低于下限按比例陡降，超上限缓降） */
+    if(wcOk) pTask = 25;
+    else if(effWc < target[0]) pTask = 25 * Math.pow(effWc / target[0], 1.3);
+    else pTask = Math.max(14, 25 - (effWc - target[1]) / target[1] * 18);
+    if(effWc >= 20) pTask *= Math.min(1, (uniq.size / effWc) * 2.5);  /* 重复刷词任务分打折 */
+    if(taskText){
+      var _tk = new Set(_wbTokens(taskText).map(_wbNorm).filter(function(w){ return w.length>=4 && !_WB_STOP.has(w); }));
+      if(_tk.size >= 3){
+        var _hit = 0; _tk.forEach(function(w){ if(uniq.has(w)) _hit++; });
+        var _overlap = _hit / _tk.size;
+        if(_overlap < 0.08) pTask *= 0.55;          /* 与任务关键词几乎无重合=疑似跑题 */
+        else if(_overlap < 0.18) pTask *= 0.8;
+      }
     }
-    if(nominalMistakes.length === 0) grammarChecks.push({key:'nominal', label:'名词化 (名物化表达)', pass:true});
-    else grammarChecks.push({key:'nominal', label:'名词化', pass:false, tip:`形容词误作名词: ${nominalMistakes.slice(0,3).join(' · ')} —— 情绪/状态表达请用名词化 (RAE: sustantivación)`});
+    /* 词汇 20：实词丰富度（去重实词/实词）+ 实词量 */
+    const richness = contentWords.length ? uniqContent.size / contentWords.length : 0;
+    pVocab = Math.min(12, uniqContent.size / Math.max(22, target[0] * 0.65) * 12)
+           + Math.max(0, Math.min(8, (richness - 0.4) / 0.45 * 8));
+    if(richness < 0.25) pVocab *= 0.4;                 /* 重复刷词 */
+    pVocab *= Math.min(1, effWc / (target[0] * 0.8));  /* 短文词汇分按篇幅缩放 */
+    /* 衔接 20：连接词种类边际递减，且密度过高（刷连接词）封顶 */
+    const connDensity = effWc ? uniqueConns / effWc : 0;
+    pConn = Math.min(13, 2.6 * Math.min(uniqueConns,3) + 1.3 * Math.min(Math.max(uniqueConns-3,0),3) + 0.5 * Math.max(uniqueConns-6,0));
+    pConn += Math.min(5, Object.keys(connsByCat).length * 1.2);   /* 类别广度 */
+    if(connDensity > 0.18) pConn = Math.min(pConn, 6);            /* 连接词占比异常=刷分 */
+    if(sentences.length < 3) pConn = Math.min(pConn, 5);           /* 无完整句不给衔接高分 */
+    /* 句构 20：句数/平均句长/段落/时态/虚拟式/高级句型 */
+    pStruct += Math.min(6, sentences.length / Math.max(4, target[0] / 12) * 6);
+    pStruct += avgSentLen >= 6 && avgSentLen <= 22 ? 4 : (avgSentLen >= 4 ? 2.5 : avgSentLen > 0 ? 1 : 0);
+    pStruct += paragraphs.length >= 3 ? 3 : paragraphs.length === 2 ? 2.2 : (effWc <= target[1] && tarea === 1 ? 1 : 0.4);
+    pStruct += Math.min(3, tenseSet.size * 1.2);
+    const _loLvl = (lvlOverride === 'A1' || lvlOverride === 'A2');
+    pStruct += _loLvl ? Math.min(2, subjCount) : Math.min(4, subjCount * 2 + advFound.length * 1.5);
+    pStruct = Math.min(20, pStruct);
+    /* 准确 15：错误密度扣分 */
+    const errDensity = effWc ? errTotal / effWc * 100 : 0;   /* 每百词错误数 */
+    pAcc = Math.max(0, 15 - errDensity * 0.85 - Math.min(3, errTotal * 0.3));
   }
+  let score = Math.round(Math.min(100, pTask + pVocab + pConn + pStruct + pAcc));
+  if(effWc < 5) score = Math.min(score, effWc);              /* 标点串/1词≈0-1分 */
+  else if(effWc < 15) score = Math.min(score, 25);
+  const uniqRatio = effWc ? uniq.size / effWc : 0;
+  if(effWc >= 20 && uniqRatio < 0.2) score = Math.min(score, 30);  /* 重复刷词封顶 */
+  if(effWc >= 15 && sentences.length < 2) score = Math.min(score, 35);  /* 无完整句封顶（词串/连接词串） */
 
-  // ===== SIELE 4 级映射 (新 #231) =====
-  // 根据词数 + 高级特征判定目标等级
-  let sieleBand = 'A1';
-  let sieleBandTarget = '';
-  if(wc >= 200 && uniqueConns >= 6 && subjCount >= 2 && advFound.length >= 1) { sieleBand = 'C1'; sieleBandTarget = '200+字/6+连接/2+虚拟/高级句型'; }
-  else if(wc >= 150 && uniqueConns >= 5 && subjCount >= 1) { sieleBand = 'B2'; sieleBandTarget = '150+字/5+连接/1+虚拟'; }
-  else if(wc >= 120 && uniqueConns >= 4) { sieleBand = 'B1'; sieleBandTarget = '120+字/4+连接'; }
-  else if(wc >= 80 && uniqueConns >= 2) { sieleBand = 'A2'; sieleBandTarget = '80+字/2+连接'; }
-  else { sieleBand = 'A1'; sieleBandTarget = '基础词汇 + 1+连接'; }
+  /* ===== 等级校准：特征门槛 + 分数门槛双满足 ===== */
+  let sieleBand = 'A1', sieleBandTarget = '基础词汇 + 完整句';
+  if(effWc >= 180 && uniqueConns >= 6 && subjCount >= 2 && advFound.length >= 1 && score >= 80){ sieleBand = 'C1'; sieleBandTarget = '180+有效词/6+连接/2+虚拟/高级句型/80分'; }
+  else if(effWc >= 130 && uniqueConns >= 5 && subjCount >= 1 && score >= 68){ sieleBand = 'B2'; sieleBandTarget = '130+有效词/5+连接/1+虚拟/68分'; }
+  else if(effWc >= 90 && uniqueConns >= 4 && score >= 58){ sieleBand = 'B1'; sieleBandTarget = '90+有效词/4+连接/58分'; }
+  else if(effWc >= 55 && uniqueConns >= 2 && score >= 48){ sieleBand = 'A2'; sieleBandTarget = '55+有效词/2+连接/48分'; }
 
-  // ===== Length target by tarea =====
-  const target = (targetOverride && targetOverride[0]>0 && targetOverride[1]>=targetOverride[0]) ? targetOverride : (tarea===1 ? [100,150] : [250,300]);
-  const wcOk = wc >= target[0] && wc <= target[1];
-
-  // ===== 评分 (满分 100; v67: 字数按任务自身目标 + A1/A2 权重分档) =====
-  const grammarPass = grammarChecks.filter(c => c.pass).length;
-  const _loLvl = (lvlOverride === 'A1' || lvlOverride === 'A2');
-  let s = 0;
-  if(_loLvl){
-    // 低级别: 字数30/连接词30/语法25/基础15; 虚拟式与高级句型仅展示不计分
-    if(wcOk) s += 30; else {
-      const dist = Math.min(Math.abs(wc - target[0]), Math.abs(wc - target[1]));
-      s += Math.max(0, 30 - dist * 0.4);
-    }
-    s += Math.min(30, uniqueConns * 6);
-    s += Math.min(25, grammarPass * 4.2);
-    s += wc >= 5 ? 15 : 0; // v94.0: 白送分门槛（>=5 词才计基础分）
+  /* 兼容旧渲染的语法检查清单 */
+  const grammarChecks = [];
+  if(_hasContent){
+    grammarChecks.push({key:'paragraphs', label:'段落结构 (' + paragraphs.length + '段)', pass: paragraphs.length >= 2, tip: paragraphs.length >= 2 ? '' : '建议至少分 2-3 段（空行分隔）'});
+    grammarChecks.push({key:'tenses', label:'时态多样性 (' + tenseSet.size + '种' + (tenseSet.size ? ': ' + Array.from(tenseSet).join('/') : '') + ')', pass: tenseSet.size >= (effWc >= 100 ? 2 : 1), tip: tenseSet.size >= 2 ? '' : 'B1+ 建议混用现在时 + 过去/未来/条件式'});
+    grammarChecks.push({key:'sentences', label:'完整句 (' + sentences.length + '句 · 均长 ' + avgSentLen.toFixed(1) + ' 词)', pass: sentences.length >= 3 && avgSentLen >= 5, tip: sentences.length >= 3 ? '' : '至少写 3 个完整句'});
+    grammarChecks.push({key:'vocab', label:'词汇丰富度 (实词去重 ' + uniqContent.size + '/' + contentWords.length + ')', pass: contentWords.length > 0 && uniqContent.size / contentWords.length >= 0.45, tip: '少重复同一词，换同义词和具体名词'});
+    errorPatterns.slice(0, 6).forEach(function(e){
+      grammarChecks.push({key:'err_' + e.key, label:e.label + ' ×' + e.count, pass:false, tip:e.tip});
+    });
+    if(!errorPatterns.length) grammarChecks.push({key:'errors', label:'常见错误模式', pass:true, tip:'未检出性别/变位/介词等高频错误'});
   } else {
-    // 标定 v2 (2026-12-10 范文整改): T2 字数目标对齐题目; 连接词边际递减防刷; T1 权重向字数/语法倾斜
-    const _connScore = Math.min(25, 4*Math.min(uniqueConns,3) + 2*Math.min(Math.max(uniqueConns-3,0),3) + 0.5*Math.max(uniqueConns-6,0));
-    if(tarea===1){
-      if(wcOk) s += 25; else { const dist = Math.min(Math.abs(wc - target[0]), Math.abs(wc - target[1])); s += Math.max(0, 25 - dist * 0.4); }
-      s += _connScore;
-      s += Math.min(10, subjCount * 5);
-      s += Math.min(5, advFound.length * 5);
-      s += Math.min(25, grammarPass * 5);
-      s += wc >= 5 ? 10 : 0;
-    } else {
-      if(wcOk) s += 20; else { const dist = Math.min(Math.abs(wc - target[0]), Math.abs(wc - target[1])); s += Math.max(0, 20 - dist * 0.35); }
-      s += _connScore;
-      s += Math.min(15, subjCount * 4);
-      s += Math.min(10, advFound.length * 4);
-      s += Math.min(20, grammarPass * 3.5);
-      s += wc >= 5 ? 10 : 0;
-    }
+    grammarChecks.push({key:'paragraphs', label:'段落结构 (' + paragraphs.length + '段)', pass:false, tip:'先写出完整西语句子再评分'});
+    grammarChecks.push({key:'tenses', label:'时态多样性 (0种)', pass:false, tip:'建议至少使用现在时完整句'});
   }
-  s = Math.min(100, Math.round(s));
+  const grammarPass = grammarChecks.filter(function(c){ return c.pass; }).length;
 
   return {
-    wordCount:wc,
-    target,
-    wcOk,
+    wordCount: rawWc,
+    effWordCount: effWc,
+    target: target,
+    wcOk: wcOk,
     connectors: connsByCat,
     connectorCount: totalConns,
     uniqueConnectorCount: uniqueConns,
     subjunctive: subjByCat,
     subjunctiveCount: subjCount,
     advancedPatterns: advFound,
-    grammarChecks,
+    grammarChecks: grammarChecks,
     grammarPassCount: grammarPass,
-    sieleBand,
-    sieleBandTarget,
-    score:s,
-    maxScore:100,
+    sieleBand: sieleBand,
+    sieleBandTarget: sieleBandTarget,
+    score: score,
+    maxScore: 100,
+    parts: { task: Math.round(pTask*10)/10, vocab: Math.round(pVocab*10)/10, conn: Math.round(pConn*10)/10, struct: Math.round(pStruct*10)/10, acc: Math.round(pAcc*10)/10 },
+    errorPatterns: errorPatterns,
+    sentenceCount: sentences.length,
+    avgSentLen: Math.round(avgSentLen*10)/10,
+    uniqContent: uniqContent.size,
+    contentWords: contentWords.length,
+    engineVer: 'local-v2'
   };
 }
-
 
 /* WP8（v99 备版）：阅读文章数据已外链至 data_reading.js，进入阅读页时按需加载（与 data_daily.js 同组） */
 
@@ -26925,7 +26927,7 @@ window._wbBundleManifestFetch = function(){
   /* v101.42 降耗：清单 session 内 10 分钟复用（登录/游客分键） */
   var _mfKey = 'wb_manifest_v1_' + ((window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')) ? 'u' : 'g');
   try{
-    var _mf = JSON.parse(sessionStorage.getItem(_mfKey) || 'null');
+    var _mf = JSON.parse(localStorage.getItem(_mfKey) || 'null');
     if(_mf && _mf.manifest && (Date.now() - _mf.at) < 600000){
       window.__bundleManifest = _mf.manifest;
       window.__bundleManifestPromise = Promise.resolve(_mf.manifest);
@@ -26934,17 +26936,17 @@ window._wbBundleManifestFetch = function(){
     }
   }catch(e){}
   var _mfCached = null;
-  try{ var _mf2 = JSON.parse(sessionStorage.getItem(_mfKey) || 'null'); if(_mf2 && _mf2.manifest) _mfCached = _mf2.manifest; }catch(e){}
+  try{ var _mf2 = JSON.parse(localStorage.getItem(_mfKey) || 'null'); if(_mf2 && _mf2.manifest) _mfCached = _mf2.manifest; }catch(e){}
   window.__bundleManifestPromise = window._deleCloudCall('getBundleManifest',
     {__bg:1, knownManifestSig: (_mfCached && _mfCached.sig) || ''}).then(function(resp){
     if(resp && resp.ok && resp.code === 'MANIFEST_NOT_MODIFIED' && _mfCached){
       window.__bundleManifest = _mfCached;
-      try{ sessionStorage.setItem(_mfKey, JSON.stringify({at:Date.now(), manifest:_mfCached})); }catch(e){}
+      try{ localStorage.setItem(_mfKey, JSON.stringify({at:Date.now(), manifest:_mfCached})); }catch(e){}
       return _mfCached;
     }
     if(!resp || !resp.ok || !resp.manifest) return null;
     window.__bundleManifest = resp.manifest;
-    try{ sessionStorage.setItem(_mfKey, JSON.stringify({at:Date.now(), manifest:resp.manifest})); }catch(e){}
+    try{ localStorage.setItem(_mfKey, JSON.stringify({at:Date.now(), manifest:resp.manifest})); }catch(e){}
     try{
       var c = resp.manifest.counts;
       if(c && window._wbLandingStatsApply) window._wbLandingStatsApply(c);
@@ -27068,6 +27070,22 @@ window.addEventListener('load', function(){ setTimeout(function(){ try{ window._
 // ===== v98.18 身份自愈：开页向云端核对有效身份，刷新本机会话 role 并重渲染导航 =====
 // 本机会话里的 role 是登录那一刻存下的，升/降级与临时管理员到期都不会自动更新，
 // 导航的管理员入口按它显隐——曾出现站长被旧会话误藏入口、靠重登才恢复。开页静默核对一次即可自愈。
+window._wbApplyRoleResp = function(resp){
+      try{
+        if(!resp || !resp.role) return;
+        var cur = null; try{ cur = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
+        if(!cur || !cur.sessionToken) return;
+        var _dirty = cur.role !== resp.role;
+        cur.role = resp.role;
+        if(resp.plan && cur.plan !== resp.plan){cur.plan = resp.plan;_dirty = true;}
+        if(Number(cur.memberUntil||0) !== Number(resp.memberUntil||0)){cur.memberUntil = resp.memberUntil;cur.planExpiresAt = resp.memberUntil;_dirty = true;}
+        if(JSON.stringify(cur.planQueue||[]) !== JSON.stringify(resp.planQueue||[])){cur.planQueue = resp.planQueue||[];_dirty = true;}
+        if(Number(cur.roleExpiresAt||0) !== Number(resp.roleExpiresAt||0)){cur.roleExpiresAt = resp.roleExpiresAt||null;_dirty = true;}
+        if(!_dirty) return;
+        try{ localStorage.setItem('swa_cloud_session_v1', JSON.stringify(cur)); }catch(e){ return; }
+        if(typeof renderNav === 'function') renderNav();
+      }catch(e){}
+};
 window._wbRoleRefresh = function(){
   try{
     var ses = null; try{ ses = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
@@ -27091,7 +27109,7 @@ window._wbRoleRefresh = function(){
     }).catch(function(){});
   }catch(e){}
 };
-window.addEventListener('load', function(){ setTimeout(function(){ try{ window._wbRoleRefresh(); }catch(e){} }, 2500); });
+window.addEventListener('load', function(){ setTimeout(function(){ try{ if(!window._wbPingOkAt) window._wbRoleRefresh(); }catch(e){} }, 20000); }); /* batch4: ping已自愈则不单独checkStatus, 20秒兜底 */
 
 // ===== 管理员内容编辑（写作练习 / SIELE 口语，content_edits 集合，按 namespace） =====
 window._contentEdits = { writing: {tasks: null, essays: {}}, oral: {}, essays: {}, speakingTopics: {}, tareas: {}, oralbank: {}, verbUsage: {}, grammar: {}, verbConj: {}, quiz: {}, __audit: {v:1, log:[]} };
@@ -27100,12 +27118,29 @@ try{ var _wbAuditLs = JSON.parse(localStorage.getItem('wb_content_edits_audit_v1
 window._contentEditsCb = {};
 // 拉取 content_edits（namespace: writing / oral），结果经 message 监听写入 _contentEdits[ns]
 window._deleFetchContentEdits = function(namespace, callback){
+  /* batch4降耗: 11个内容域开页逐域拉云函数; 本机缓存10分钟内直接用, 在途去重。
+     quiz/__audit 有逐条合并语义不走缓存; 管理员保存时清对应域缓存(见 _deleSyncContentEdits)。 */
+  window._ceInflight=window._ceInflight||{};
+  if(callback) window._contentEditsCb[namespace] = callback;
+  if(namespace!=='quiz' && namespace!=='__audit'){
+    try{
+      var _ce=JSON.parse(localStorage.getItem('wb_ce_cache_v1_'+namespace)||'null');
+      if(_ce && _ce.edits && Date.now()-(_ce.at||0)<600000){
+        window._contentEdits[namespace]=_ce.edits;
+        var _cb=window._contentEditsCb[namespace];
+        if(_cb){ _cb(_ce.edits); delete window._contentEditsCb[namespace]; }
+        return;
+      }
+    }catch(e){}
+    if(window._ceInflight[namespace]) return;
+    window._ceInflight[namespace]=Date.now();
+  }
   window._deleCloudBridgeInit();
   window._delePostToBridge({type:'siele-content-edits-fetch', namespace: namespace});
-  if(callback) window._contentEditsCb[namespace] = callback;
 };
 // 保存 content_edits（仅管理员可写，云函数 requireAdmin 校验）
 window._deleSyncContentEdits = function(namespace, edits){
+  try{ localStorage.removeItem('wb_ce_cache_v1_'+namespace); }catch(e){} /* batch4: 保存清缓存防旧值回放 */
   // v42: 保存前留痕（quiz 已有 v41 __hist；__audit 自身不记）
   try{ if(namespace !== 'quiz' && namespace !== '__audit' && typeof window._wbAuditRecord === 'function') window._wbAuditRecord(namespace, edits); }catch(e){}
   window._delePostToBridge({type:'siele-content-edits-save', namespace: namespace, edits: edits});
@@ -27373,6 +27408,8 @@ window._deleAdminSyncToCloud = function(){
 };
 // 拉取编辑 → 云函数 getAdminEdits (所有登录用户)
 window._deleAdminFetchFromCloud = function(){
+  /* batch4降耗: 开页两路重复拉, 10秒内只发一次 */
+  var _nowA=Date.now(); if(_nowA-(window._deleAdminFetchAt||0)<10000) return; window._deleAdminFetchAt=_nowA;
   window._deleCloudBridgeInit();
   window._delePostToBridge({type:'siele-admin-edits-fetch'});
   /* v43: 移除 GitHub Pages 静态 JSON 兜底（dele_admin_edits.json 恒为空、云函数通道已稳定，省一次启动请求） */
@@ -27432,6 +27469,10 @@ window.addEventListener('message', function(e){
       try{ localStorage.setItem('wb_content_edits_audit_v1', JSON.stringify(_MA)); }catch(e5){}
     } else {
       window._contentEdits[ns] = e.data.edits || {};
+      try{ if(window._ceInflight) delete window._ceInflight[ns];
+        var _ceJson=JSON.stringify({at:Date.now(),edits:window._contentEdits[ns]});
+        if(_ceJson.length<300000) localStorage.setItem('wb_ce_cache_v1_'+ns,_ceJson);
+      }catch(e3){}
     }
     var cb = window._contentEditsCb && window._contentEditsCb[ns];
     if (cb) { cb(e.data.edits || {}); delete window._contentEditsCb[ns]; }
@@ -30970,7 +31011,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.49-20261221094329" defer></script>
+<script src="./refine_data.js?v=v103.50-20261221231623" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33955,6 +33996,8 @@ function triggerCloudKickCheck(reason){
     /* v102.60 降耗项1：三合一 ping——配置/未读/前端版本随 60s 心跳一并回带，
        独立 getSiteConfig / communityUnreadCount / version.txt 探针在 ping 新鲜时跳过 */
     try{ if(ev.data.ping && window.__animoApplyPing) window.__animoApplyPing(ev.data.ping); }catch(e){}
+    /* batch4降耗: ping回包已带role/plan, 直接自愈会话, 开页不再单独checkStatus */
+    try{ if(ev.data.role && window._wbApplyRoleResp) window._wbApplyRoleResp(ev.data); window._wbPingOkAt=Date.now(); }catch(e){}
     try{ if(ev.data.ping && window.__animoTabBroadcast) window.__animoTabBroadcast({type:'ping',ping:ev.data.ping}); }catch(e){}
     if(ev.data.code==='UNAUTHORIZED'){
       try{ window._wbHandleAuthExpired({}); }catch(e){}
@@ -36361,6 +36404,31 @@ function aiRunAnalyze(infoArg){
    等自动路径零调用（本模块唯一 _aiCall('comment') 位于 click 处理器内）。
    分数归内置引擎，评语只补语义；失败只在本卡内报错重试，
    绝不触碰分数与结算 DOM。游客不显示（写作/口语为登录板块）。 */
+function _aiCommentKey(payload){
+  var s = String((payload && payload.kind) || '') + '|' + String((payload && payload.task) || '') + '|' + String((payload && payload.text) || '');
+  var h1 = 5381; for(var i=0;i<s.length;i++){ h1 = ((h1<<5)+h1+s.charCodeAt(i)) >>> 0; }
+  return 'c' + h1.toString(36) + '_' + s.length;
+}
+function _aiCommentSaved(payload){
+  try{
+    var all = (typeof ST !== 'undefined' && ST.aiComments) || {};
+    return all[_aiCommentKey(payload)] || null;
+  }catch(e){ return null; }
+}
+function _aiCommentSave(payload, r){
+  try{
+    if(typeof ST === 'undefined') return;
+    ST.aiComments = ST.aiComments || {};
+    ST.aiComments[_aiCommentKey(payload)] = { comment: String(r.comment || '').slice(0, 2500),
+      model: r.model || '', ts: Date.now(), kind: (payload && payload.kind) || '' };
+    var keys = Object.keys(ST.aiComments);
+    if(keys.length > 30){
+      keys.sort(function(a,b){ return (ST.aiComments[a].ts||0) - (ST.aiComments[b].ts||0); });
+      keys.slice(0, keys.length - 30).forEach(function(k){ delete ST.aiComments[k]; });
+    }
+    if(typeof save === 'function') save();
+  }catch(e){}
+}
 window._aiCommentMount = function(slot, payloadFn){
   if(!slot || typeof payloadFn !== 'function') return;
   if(!aiAllowed() || !aiHasSession()){ slot.innerHTML = ''; return; }
@@ -36370,6 +36438,17 @@ window._aiCommentMount = function(slot, payloadFn){
   var btn = slot.querySelector('.ai-cmt-btn');
   var out = slot.querySelector('.ai-cmt-out');
   if(!btn || !out) return;
+  /* 已保存评语回显：刷新/重进不丢，不重复调用 AI、不重复扣分 */
+  try{
+    var _saved = _aiCommentSaved(payloadFn() || {});
+    if(_saved && _saved.comment){
+      btn.textContent = '再生成一条评语';
+      out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 参考评语</span>'
+        + '<span class="ai-model">' + aiEsc(aiModelName(_saved.model)) + '</span></div>'
+        + '<div class="ai-cmt-text">' + aiEsc(_saved.comment) + '</div>'
+        + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内引擎为准。已保存，刷新不丢失。</div></div>';
+    }
+  }catch(e){}
   btn.addEventListener('click', function(){
     if(btn.disabled) return;
     var payload;
@@ -36384,6 +36463,7 @@ window._aiCommentMount = function(slot, payloadFn){
     window._aiCall('comment', payload, 90000).then(function(r){
       btn.disabled = false;
       if(r && r.ok && r.code === 'AI_COMMENT'){
+        _aiCommentSave(payload, r);
         btn.textContent = '再生成一条评语';
         var quota = r.quota ? ('今日评语已用 ' + r.quota.used + ' / ' + r.quota.limit + ' 次') : '';
         out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 参考评语</span>'
@@ -36476,7 +36556,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.49-20261221094329"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.50-20261221231623"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -36523,7 +36603,7 @@ window._wbStorageSlim = function(force){
   function openBoard(){
     ensureView();
     document.getElementById('lbView').classList.add('open');
-    loadBoard(state.period, true); /* 点开榜单才拉最新头像：不预拉、不轮询；有缓存先渲染再刷新 */
+    loadBoard(state.period, !(cache[state.period] && Date.now()-(cache[state.period]._at||0)<60000)); /* batch4: 60秒内重开用缓存不重拉 */
   }
   function closeBoard(){
     var v = document.getElementById('lbView');
@@ -36687,7 +36767,7 @@ window._wbStorageSlim = function(force){
     callLb('getPublicBoard', { periodType: period }).then(function(res){
       clearTimeout(timer); inflight[period] = false;
       if(timedOut) return;
-      if(res && res.ok){ cache[period] = res; if(state.period===period) renderData(res); syncTopFromData(res); }
+      if(res && res.ok){ res._at=Date.now(); cache[period] = res; if(state.period===period) renderData(res); syncTopFromData(res); }
       else if(!cache[period]) renderError();
     }).catch(function(){ clearTimeout(timer); inflight[period] = false; if(!timedOut && !cache[period]) renderError(); });
   }
@@ -36756,7 +36836,7 @@ window._wbStorageSlim = function(force){
     b.innerHTML = '🏆<span class="lb-txt">排行榜</span><span class="lb-rank"></span><span class="lb-ranknum"></span>';
     b.addEventListener('click', function(){ openBoard(); });
     fbx.parentNode.insertBefore(b, fbx);
-    refreshTopBtn(true);
+    refreshTopBtn(false); /* batch4降耗: 顶栏钮不预拉榜单(原每开页拉一次含头像), 点开才拉 */
     return true;
   }
 
@@ -44771,6 +44851,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     return (v==null||isNaN(Number(v)))?null:Number(v);
   }
   var acctState={data:null,at:0,loading:false,error:'',uid:''};
+  /* batch4降耗: 明细缓存落本机(按uid), 刷新5分钟内零调用且秒显, 过期后台刷新 */
+  try{ var _ac=JSON.parse(localStorage.getItem('wb_acct_cache_v1')||'null');
+    if(_ac&&_ac.data&&_ac.uid){acctState.data=_ac.data;acctState.at=_ac.at||0;acctState.uid=String(_ac.uid);} }catch(e){}
   function summary(s){
     var key=planOf(s),p=PLANS[key],used=usedSec(s);
     var d=(acctState.data&&s&&acctState.uid===String(s.uid||''))?acctState.data:null;
@@ -44793,7 +44876,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       bonus:d?Number(d.voiceBonusSec||0):0,
       exempt:d?!!d.voiceExempt:!!(s&&s.role==='owner'),calls:d?Number(d.voiceCalls||0):null,
       tencentCalls:d?Number(d.tencentCalls||0):null,
-      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,
+      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
       detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,
       loading:acctState.loading,error:acctState.error,server:!!d,
       queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
@@ -44818,6 +44901,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       acctState.loading=false;
       if(r&&r.ok){
         acctState.data=r;acctState.at=Date.now();acctState.uid=uid;acctState.error='';
+        try{localStorage.setItem('wb_acct_cache_v1',JSON.stringify({uid:uid,at:acctState.at,data:r}));}catch(e){}
         try{
           var cur=sess();
           if(cur&&String(cur.uid||'')===uid){
@@ -44945,6 +45029,22 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
         +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本周期积分 '+fmtCreditsVal(sum.totalCredits)+' · 未用完不结转，加量池结转')+'</p>';
       var grp=(window.__acctDetailGroup==='engine')?'engine':'day';
+      /* 站长不限额：今日 AI 行常驻显示次数/真实价格/扣0/原因，整行不消失；
+         后端 todayAi 未回时从 byDay 今日行推导。普通账号不渲染此行、扣分照常。 */
+      var ownerAiHtml='';
+      if(sum.exempt||(s&&s.role==='owner')){
+        var _sh=new Date(Date.now()+8*3600000); var _today=_sh.toISOString().slice(0,10);
+        var _ta=sum.todayAi;
+        if(!_ta){
+          var _td=(sum.byDay||[]).filter(function(x){return x.day===_today;})[0];
+          _ta=_td?{calls:_td.aiCalls||0,costYuan:_td.aiCostYuan,credits:0}:{calls:0,costYuan:0,credits:0};
+        }
+        ownerAiHtml='<div class="ac-group-title">今日 · AI 调用（站长）</div><section class="ac-list">'
+          +'<div class="ac-row"><span class="ic">◷</span><div><div class="t">AI 对话与精批 · 今天</div>'
+          +'<div class="d">今日 '+(_ta.calls||0)+' 次 · 真实价格 '+(_ta.costYuan!=null?fmtYuan6(_ta.costYuan):'—（后端未回传）')
+          +' · 站长不限额：记账不扣积分池</div></div>'
+          +'<span class="v">扣 0 积分</span></div></section>';
+      }
       var bar='<div class="ac-groupbar" role="tablist" aria-label="额度明细分组">'
         +'<button type="button" data-ac-group="day" class="'+(grp==='day'?'on':'')+'">按日期</button>'
         +'<button type="button" data-ac-group="engine" class="'+(grp==='engine'?'on':'')+'">按用途</button></div>';
@@ -44955,7 +45055,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
           var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条已按新口径重算':'';
           var d;
           if(x.engine==='ai'){
-            d='本周期 '+x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):'')+early;
+            d='本周期 '+x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):'')
+              +((sum.exempt||(s&&s.role==='owner'))?' · 站长不限额，记账不扣池':'')+early;
+            if(sum.exempt||(s&&s.role==='owner')) cr=0;
           }else if(!engName[x.engine]||x.engine==='unknown'){
             d='本周期 '+x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'
               +(isAdm&&x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':'')+early;
@@ -44992,7 +45094,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
             var parts=[];
             if(x.aiCalls)parts.push('AI '+x.aiCalls+' 次'
               +(isAdm&&x.aiCostYuan!=null?' · 真实价格 '+fmtYuan6(x.aiCostYuan):'')
-              +' · 扣 '+fmtCreditsVal(x.aiCredits||0));
+              +' · 扣 '+fmtCreditsVal((sum.exempt||(s&&s.role==='owner'))?0:(x.aiCredits||0))
+              +((sum.exempt||(s&&s.role==='owner'))?'（站长不限额）':''));
             if(x.voiceCalls)parts.push('语音 '+x.voiceCalls+' 次'
               +(isAdm?(' · 真实 '+Math.round(x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0))+' 秒'):'')
               +' · 扣 '+fmtCreditsVal(x.voiceCredits||0));
@@ -45009,6 +45112,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
           +(dayRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 30 天暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
           +'</section>';
       }
+      body=ownerAiHtml+body;
       /* v103.21 旧账生效期前标注（她 2026-12-20 定）：会员生效期前旧账单独一组，
          不计入本周期池；后端 r115 回 preSegment{byEngine,byDay,calls,credits} 后自动显示，
          未补前不编造分组。未生效排队段不提前扣、明细不出现未来账。 */
