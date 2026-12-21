@@ -5933,7 +5933,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.44-20261221070759';
+window.swVer = 'v103.45-20261221072252';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20326,21 +20326,32 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.44-20261221070759';
+  sc.src='modelo0-data.js?v='+'v103.45-20261221072252';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
 }
 function _md0ScrollTop(){try{window.scrollTo(0,0);}catch(e){}try{requestAnimationFrame(function(){window.scrollTo(0,0);});}catch(e){}}
 function _md0Open(mod,tarea){
+  try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};_md0CaPending={};}catch(e){}
   _md0={mod:mod,tarea:tarea,answers:{},submitted:false,loading:!_md0Data(),error:'',choice:0,reqDone:{},hl:false,vocab:false,noteMode:false,marks:_md0Marks(),notes:_md0Notes(),
-        deadline:(tarea===0?Date.now()+((mod==='cl'?60:mod==='ca'?55:50)*60000):0),attemptId:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),caPlays:{},caBusy:{}};
+        deadline:(tarea===0?Date.now()+((mod==='cl'?60:mod==='ca'?55:50)*60000):0),attemptId:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),caPlays:{},caBusy:{},caCurQ:{}};
   _smPractice=true;
   if(typeof renderMain==='function')renderMain();
   _md0ScrollTop();
   _md0Load(function(){if(_md0){_md0.loading=false;if(typeof renderMain==='function')renderMain();_md0ScrollTop();}});
 }
 function _md0Back(){try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};}catch(e){}try{document.body.classList.remove('md0-open');}catch(e){}_md0=null;_smPractice=false;if(_md0TimerId){clearInterval(_md0TimerId);_md0TimerId=null;}if(typeof renderMain==='function')renderMain();_md0ScrollTop();}
+function _md0Redo(){
+  if(!_md0)return;
+  try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};_md0CaPending={};}catch(e){}
+  _md0.answers={};_md0.submitted=false;_md0.reqDone={};_md0.choice=0;
+  _md0.attemptId='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  _md0.caPlays={};_md0.caBusy={};_md0.caCurQ={};
+  if(_md0.tarea===0)_md0.deadline=Date.now()+((_md0.mod==='cl'?60:_md0.mod==='ca'?55:50)*60000);
+  try{toast('已重做，播放次数已重置','ok');}catch(e){}
+  if(typeof renderMain==='function')renderMain();_md0ScrollTop();
+}
 function _md0Mod(){var d=_md0Data();return d?d[_md0.mod.toUpperCase()]:null;}
 function _md0Tareas(){var m=_md0Mod();if(!m)return[];if(_md0.tarea>0)return m.tareas.filter(function(t){return t.n===_md0.tarea;});return m.tareas;}
 function _md0Pick(qid,key,multi){
@@ -20403,6 +20414,17 @@ function _md0MarkCurQ(qid){
   document.querySelectorAll('.md0-dots button').forEach(function(b){b.classList.toggle('cur',b.getAttribute('data-qid')===qid);});
   document.querySelectorAll('.md0-q').forEach(function(el){el.classList.toggle('curq',el.id==='md0q-'+qid);});
 }
+function _md0CaKey(tareaN,qN){return tareaN+':'+(qN||1);}
+function _md0CaSegForQ(tareaN,qN){
+  var segs=_md0CaSegs(tareaN),hit=segs.filter(function(g){return g.q&&g.q.indexOf(qN)>=0;});
+  if(!hit.length)return null;
+  return {s:hit[0].s,e:hit[hit.length-1].e};
+}
+function _md0CaPaintLeft(tareaN){
+  var qN=(_md0&&_md0.caCurQ&&_md0.caCurQ[tareaN])||1;
+  var left=document.getElementById('md0CaLeft'+tareaN);
+  if(left)left.textContent='第 '+qN+' 题 '+(2-((_md0.caPlays[_md0CaKey(tareaN,qN)])||0))+' / 2 次';
+}
 function _md0CaSyncQ(qid){
   _md0MarkCurQ(qid);
   /* 包B: 题号点击跳出处段首。解析页点段精听照旧自动播该段; 作答中跳段自动播: 已加载 seek 段首并播放(不重复扣限播), 未加载走既有播放流程签发(限播计数照旧) */
@@ -20419,9 +20441,9 @@ function _md0CaSyncQ(qid){
       pane.scrollTo({top:pane.scrollTop+sr.top-pr.top-pane.clientHeight/2+sr.height/2,behavior:'smooth'});}
     else seg.scrollIntoView({behavior:'smooth',block:'center'});}
   if(_md0.submitted){_md0CaSegPlay(hit.t.n,idx);return;}
-  var cur=_md0CaAudio[hit.t.n];
-  if(cur&&cur.audio)window.__caAudioController.seek(hit.t.n,segs[idx].s,{play:true});
-  else _md0CaPlay(hit.t.n,segs[idx].s);
+  _md0.caCurQ=_md0.caCurQ||{};_md0.caCurQ[hit.t.n]=hit.q.n;_md0CaPaintLeft(hit.t.n);
+  var segQ=_md0CaSegForQ(hit.t.n,hit.q.n);
+  _md0CaPlay(hit.t.n,segQ?segQ.s:segs[idx].s,segQ?segQ.e:null,hit.q.n);
 }
 function _md0Jump(qid){
   var el=document.getElementById('md0q-'+qid);
@@ -20696,9 +20718,11 @@ window.__caAudioController={
     if(!au){this.setPending(tareaN,sec);
       if(opts.notify){try{toast('先点播放，音频加载后可拖动进度','warn');}catch(e){}}
       return false;}
-    if(au.ended&&!(_md0&&_md0.submitted)){
-      try{toast('本题音频已播完，播放次数用完后不能回拖重听','warn');}catch(e){}
-      return false;}
+    if(au.ended&&!(_md0&&_md0.submitted)&&opts.play){
+      var _qN=(_md0.caCurQ&&_md0.caCurQ[tareaN])||1;
+      if((_md0.caPlays[_md0CaKey(tareaN,_qN)]||0)>=2){
+        try{toast('第 '+_qN+' 题播放次数已用完，点其他题号可听其他小题','warn');}catch(e){}
+        return false;}}
     cur.segEnd=(opts.segEnd!=null?opts.segEnd:null);cur.segIdx=-1;
     var dur=au.duration||_md0CaKnownDur(tareaN);
     var target=Math.max(0,+sec||0);
@@ -20799,43 +20823,51 @@ function _md0CaPlayerHtml(t,review){
     +(review
       ?'<div class="md0-pmeta"><span><b>解析模式</b> · 点段精听</span><span>语速 <b>1.0×</b></span></div>'
        +'<p class="tnote" style="font-size:12px;color:#B8A696;margin:10px 0 0">交卷后复盘播放不占作答的限播 2 次；拖动、快调、点段都不重复扣次。</p></div>'
-      :'<div class="md0-pmeta"><span>剩余播放 <b id="md0CaLeft'+t.n+'">'+(2-(_md0.caPlays[t.n]||0))+' / 2 次</b></span><span>语速 <b>1.0×</b></span>'
+      :'<div class="md0-pmeta"><span>剩余播放 <b id="md0CaLeft'+t.n+'">第 '+((_md0.caCurQ&&_md0.caCurQ[t.n])||1)+' 题 '+(2-(_md0.caPlays[_md0CaKey(t.n,(_md0.caCurQ&&_md0.caCurQ[t.n])||1)]||0))+' / 2 次</b></span><span>语速 <b>1.0×</b></span>'
        +'<span>原文交卷后解锁复盘</span></div>'
        +'<div class="md0-locklines"><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i></div>'
-       +'<p class="tnote" style="font-size:12px;color:#B8A696;margin:10px 0 0">每题限播 2 次（服务端计数），播放中可拖动进度或前后快调 15 秒，暂停、拖动、快调不重复扣次。</p></div>');
+       +'<p class="tnote" style="font-size:12px;color:#B8A696;margin:10px 0 0">每小题限播 2 次、各自独立计数（服务端计数），点题号切换小题听对应段；一题用完不影响其他小题。暂停、拖动、快调不重复扣次，重做重置次数。</p></div>');
 }
-function _md0CaPlay(tareaN,seekTo,segEnd){
+function _md0CaPlay(tareaN,seekTo,segEnd,qN){
   if(!_md0)return;
   var review=!!_md0.submitted;
+  _md0.caCurQ=_md0.caCurQ||{};
+  if(!review&&qN==null&&seekTo==null){qN=_md0.caCurQ[tareaN]||1;var _seg=_md0CaSegForQ(tareaN,qN);if(_seg){seekTo=_seg.s;segEnd=_seg.e;}}
+  if(qN!=null)_md0.caCurQ[tareaN]=qN;
+  qN=qN||_md0.caCurQ[tareaN]||1;
+  _md0CaPaintLeft(tareaN);
   var cur=_md0CaAudio[tareaN];
-  if(cur&&cur.audio&&seekTo!=null){
+  if(review&&cur&&cur.audio&&seekTo!=null){
     window.__caAudioController.seek(tareaN,seekTo,{segEnd:(segEnd!=null?segEnd:null),play:true});
     return;
   }
-  if(cur&&cur.audio&&!cur.audio.paused){cur.audio.pause();var b0=document.getElementById('md0CaBtn'+tareaN);if(b0)b0.textContent='▶';return;}
-  if(cur&&cur.audio&&cur.audio.paused&&cur.audio.currentTime>0&&!cur.audio.ended){cur.segEnd=null;cur.audio.play();var b1=document.getElementById('md0CaBtn'+tareaN);if(b1)b1.textContent='⏸';return;}
-  if(!review&&(_md0.caPlays[tareaN]||0)>=2){try{toast('本题播放次数已用完（限播 2 次）','warn');}catch(e){}return;}
+  if(cur&&cur.audio&&!cur.audio.paused&&cur.qN===qN&&seekTo==null){cur.audio.pause();var b0=document.getElementById('md0CaBtn'+tareaN);if(b0)b0.textContent='▶';return;}
+  if(!review&&cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&!cur.audio.ended&&cur.segEnd!=null&&cur.audio.currentTime<cur.segEnd-0.2&&seekTo!=null&&Math.abs(cur.audio.currentTime-seekTo)>1){
+    /* 点同一小题题号重听该段：走下方计数签发，不免费重播 */
+  }else if(cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&cur.audio.currentTime>0&&!cur.audio.ended&&(cur.segEnd==null||cur.audio.currentTime<cur.segEnd-0.2)){
+    cur.audio.play();var b1=document.getElementById('md0CaBtn'+tareaN);if(b1)b1.textContent='⏸';return;}
+  if(!review&&(_md0.caPlays[_md0CaKey(tareaN,qN)]||0)>=2){try{toast('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题','warn');}catch(e){}return;}
   if(_md0.caBusy[tareaN])return;
   _md0.caBusy[tareaN]=true;
   var btn=document.getElementById('md0CaBtn'+tareaN);if(btn){btn.disabled=true;btn.textContent='…';}
   var anon='';
   try{anon=(window.GuestMode&&window.GuestMode.anon&&window.GuestMode.anon())||'';}catch(e){}
-  window._deleCloudCall('getCaAudio',{tarea:tareaN,attemptId:_md0.attemptId+(review?'-rev':''),anon:anon}).then(function(resp){
+  window._deleCloudCall('getCaAudio',{tarea:tareaN,q:review?0:qN,attemptId:_md0.attemptId+(review?'-rev':''),anon:anon}).then(function(resp){
     _md0.caBusy[tareaN]=false;
     if(btn)btn.disabled=false;
     if(!resp||!resp.ok||!resp.url){
       if(btn)btn.textContent='▶';
-      var msg=(resp&&resp.code==='CA_PLAY_LIMIT')?'本题播放次数已用完（限播 2 次）'
+      var msg=(resp&&resp.code==='CA_PLAY_LIMIT')?('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题')
         :(resp&&resp.code==='CA_PLAY_DAILY_LIMIT')?'今天听力播放次数已达上限，明天再继续'
         :(resp&&resp.code==='ENTITLEMENT_DISABLED')?'SIELE 专项当前未开放'
         :'音频加载失败，请再点一次重试';
       try{toast(msg,'err');}catch(e){}
       return;
     }
-    if(!review)_md0.caPlays[tareaN]=resp.used;
-    var left=document.getElementById('md0CaLeft'+tareaN);if(left)left.textContent=resp.remaining+' / 2 次';
+    if(!review)_md0.caPlays[_md0CaKey(tareaN,qN)]=resp.used;
+    _md0CaPaintLeft(tareaN);
     var au=new Audio(resp.url);au.preload='auto';
-    _md0CaAudio[tareaN]={audio:au,segEnd:(segEnd!=null?segEnd:null),segIdx:-1};
+    _md0CaAudio[tareaN]={audio:au,segEnd:(segEnd!=null?segEnd:null),segIdx:-1,qN:qN};
     au.addEventListener('loadedmetadata',function(){
       var target=(seekTo!=null?seekTo:null);
       if(target==null&&_md0CaPending[tareaN]!=null){
@@ -20854,9 +20886,8 @@ function _md0CaPlay(tareaN,seekTo,segEnd){
     au.addEventListener('ended',function(){
       var b=document.getElementById('md0CaBtn'+tareaN);if(b)b.textContent='▶';
       if(_md0&&_md0.submitted){_md0CaPaintSeg(tareaN,au);return;}
-      _md0CaSkipEnabled(tareaN,false);
-      var sk=document.getElementById('md0CaSeek'+tareaN);if(sk){sk.value=1000;sk.disabled=true;
-        sk.style.background='linear-gradient(90deg,#5F6F5A 100%,rgba(95,111,90,.18) 100%)';}
+      _md0CaSkipEnabled(tareaN,true);
+      var sk=document.getElementById('md0CaSeek'+tareaN);if(sk){sk.disabled=false;}
     });
     au.play().then(function(){if(btn)btn.textContent='⏸';}).catch(function(){if(btn)btn.textContent='▶';try{toast('播放失败，请再点一次','err');}catch(e){}});
   }).catch(function(){
@@ -20971,6 +21002,7 @@ function _renderModelo(){
   }
   if(_md0.submitted&&_md0.mod==='eie')scoreHtml='<span class="md0-score">已交卷，草稿保留在本机</span>';
   var bar=(_md0.tarea===-1)?'':('<div class="md0-bar">'+dots+scoreHtml
+    +'<button class="md0-submit" onclick="_md0Redo()">重做</button>'
     +(_md0.submitted
       ?'<button class="md0-submit" onclick="_md0Back()">完成，返回</button>'
       :'<button class="md0-submit" onclick="_md0Submit()">交卷</button>')+'</div>');
@@ -30854,7 +30886,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.44-20261221070759" defer></script>
+<script src="./refine_data.js?v=v103.45-20261221072252" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36360,7 +36392,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.44-20261221070759"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.45-20261221072252"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
