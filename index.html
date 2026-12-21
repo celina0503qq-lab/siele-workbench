@@ -5892,7 +5892,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.33-20261221034749';
+window.swVer = 'v103.34-20261221055618';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20285,7 +20285,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.33-20261221034749';
+  sc.src='modelo0-data.js?v='+'v103.34-20261221055618';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30810,7 +30810,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.33-20261221034749" defer></script>
+<script src="./refine_data.js?v=v103.34-20261221055618" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33735,12 +33735,22 @@ function _wbStatusFrameReady(cb){
    切页/回前台走 user/nav/visible 触发，不受静默门挡，按 60 秒节流补查，
    活动时钟随之刷新、自动恢复活跃节奏。隐藏页原本全停不变。
    代价：静默期间账号被停用/令牌被撤销最迟约 30 分钟才发现，操作即发现。 */
-window.__wbHeartbeatIdleAfterMs=1800000;
+/* r121 闲置停跑(她定): 只认真实操作(点击/切页/输入/做题数据变化)重置闲置
+   计时, 定时器/自动保存/轮询本身不算活动。5分钟无操作降频, 15分钟停跑
+   (心跳/云同步监管/讨论轮询/信箱检查全停), 回前台或有操作立即恢复补拉;
+   页面不可见立即停(既有)。闲置期红点/新消息不实时, 恢复时补齐。 */
+window.__animoIdleDegradeMs=300000;
+window.__animoIdleStopMs=900000;
+window.__animoIdleMs=function(){var la=(typeof window.__wbSyncLastActivityAt==='number')?window.__wbSyncLastActivityAt:Date.now();return Date.now()-la;};
+window.__animoIdleTier=function(idleMs){return idleMs>=window.__animoIdleStopMs?'stopped':(idleMs>=window.__animoIdleDegradeMs?'degraded':'active');};
+window.__wbHeartbeatIdleAfterMs=900000;
 window.__wbHeartbeatIdleIntervalMs=1800000;
 function _wbHeartbeatTimerDue(now){
-  var lastAct=(typeof window.__wbSyncLastActivityAt==='number')?window.__wbSyncLastActivityAt:now;
-  if(now-lastAct<window.__wbHeartbeatIdleAfterMs)return true;
-  return now-_wbLastPingAt>=window.__wbHeartbeatIdleIntervalMs;
+  var idle=now-((typeof window.__wbSyncLastActivityAt==='number')?window.__wbSyncLastActivityAt:now);
+  var tier=window.__animoIdleTier(idle);
+  if(tier==='stopped')return false; /* 15分钟无真实操作: 定时心跳停跑, 操作/回前台触发恢复 */
+  if(tier==='degraded')return now-_wbLastPingAt>=300000; /* 5分钟降频: 5分钟一跳 */
+  return true;
 }
 window.__wbHeartbeatState=function(){
   var now=Date.now();
@@ -34214,7 +34224,7 @@ window.__wbSyncLastSuperviseAt=Date.now();
    页面开着人不理、或切去别的页面玩，都不再周期刷云同步烧点。
    一有操作立即恢复：清静默标记，若距上次监管已满 5 分钟或有待同步，马上补查一次。
    做题/数据变化（wb-saved）算活动并照常即时同步；手动「立即同步」不受静默影响。 */
-window.__wbSyncIdleStopMs=1800000;
+window.__wbSyncIdleStopMs=900000; /* r121 闲置停跑 15 分钟(原30) */
 window.__wbSyncLastActivityAt=Date.now();
 window.__wbSyncIdleStopped=false;
 function _wbSyncMarkActivity(){
@@ -34228,7 +34238,7 @@ function _wbSyncMarkActivity(){
     }
   }
 }
-['pointerdown','keydown','touchstart','wheel'].forEach(function(ev){
+['pointerdown','keydown','touchstart'] /* r121 只认点击/输入/触摸, 滚轮不算真实使用 */.forEach(function(ev){
   try{document.addEventListener(ev,_wbSyncMarkActivity,{passive:true});}catch(e){}
 });
 var _syncSuperviseTick=0;
@@ -36306,7 +36316,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.33-20261221034749"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.34-20261221055618"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -45094,6 +45104,7 @@ window.__animoApplyPing=function(p){
    try{localStorage.setItem('animo_red_dot_poll_v1',JSON.stringify(window.__animoRedDotPoll))}catch(e){}}
   if(p.unread&&(typeof p.unread.total==='number'||typeof p.unread.replyUnread==='number')){
    unread=unreadTotal(p.unread);_vbPollLast=Date.now();paintBadges();}
+  if(p.feedback&&typeof p.feedback.totalUnseen==='number'&&window.__fbxApplyPing)window.__fbxApplyPing(p.feedback);
   if(p.frontendVersion){window.__animoPingFrontendVersion=String(p.frontendVersion);
    if(window.__animoVerFromPing)window.__animoVerFromPing(window.__animoPingFrontendVersion);}
  }catch(e){}};
@@ -45101,6 +45112,7 @@ window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-wi
 var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
 function pollUnread(force){var _g=window.__animoRedDotPoll;
  if(_g&&_g.enabled===false)return;
+ if(!force&&window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='stopped')return; /* r121 闲置停跑 */
  if(!force&&window.__animoIsTabLeader&&!window.__animoIsTabLeader())return;/* v102.70 多标签只主标签查未读，其余广播跟随 */
  if(!force&&window.__animoPingFresh&&window.__animoPingFresh()&&(!_g||(_g.intervalSec||30)>=60))return;/* v102.60 未读已并入 60s ping（管理员设 <60s 时保留独立查） */
  if(window.__animoCmLayerOpen&&window.__animoCmLayerOpen())return;/* v102.01 讨论打开时合并轮询已更新角标，顶栏不重复查 */
@@ -46777,12 +46789,16 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   function cmPollOnce(force) {
     var _g = window.__animoRedDotPoll;
     if (_g && _g.enabled === false) return;
+    /* r121 闲置停跑: 15分钟无真实操作停讨论轮询(force=回前台/聚焦恢复补拉放行);
+       5分钟降频在下方 _eff 放宽。操作后活动时钟刷新, 1秒tick内自动补拉。 */
+    if (!force && window.__animoIdleTier && window.__animoIdleTier(window.__animoIdleMs()) === 'stopped') return;
     /* v102.70 降耗·讨论轮询自适应：管理员间隔为基准，静置无新消息
        连续 2 轮放宽 2 倍、4 轮放宽 3 倍（上限 90s，基准 >30s 时
        不放宽）；一有新消息或正在输入立即回基准间隔。 */
     var _base = Math.max(30, (_g && _g.intervalSec) || 30);
     var _eff = cmInputBusy() ? _base
       : Math.min(Math.max(_base, 90), _base * (cmIdleRounds >= 4 ? 3 : cmIdleRounds >= 2 ? 2 : 1));
+    if (window.__animoIdleTier && window.__animoIdleTier(window.__animoIdleMs()) === 'degraded') _eff = Math.max(_eff, 120);
     if (!force && _g && Date.now() - cmRtLast < _eff * 1000) return;
     if (cmRtBusy || document.hidden || !loggedIn() || !cmLayerOpen()) return;
     cmRtLast = Date.now();

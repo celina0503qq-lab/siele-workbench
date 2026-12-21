@@ -123,6 +123,11 @@
     refreshSummary().then(res, res);
   }
   function unseenTotal(){ return (summary.totalUnseen || 0) + (summary.adminUnseen || 0); }
+  /* r121 C: 信箱未读并入 60s ping, 角标随心跳更新, 不再 30 秒独立轮询 */
+  window.__fbxApplyPing = function(fb){
+    if(!fb || typeof fb.totalUnseen !== 'number') return;
+    summary.totalUnseen = fb.totalUnseen; summary.loaded = true; renderSummary();
+  };
   function renderSummary(){
     var n = unseenTotal(), cnt = summary.threads.length;
     var sub = document.getElementById('fbxCardSub');
@@ -731,7 +736,11 @@
   function fbPollTick(force){
     var g = window.__animoRedDotPoll;
     if(g && g.enabled === false) return;
-    if(!force && g && Date.now() - _fbPollLast < Math.max(30, g.intervalSec || 30) * 1000) return;
+    if(!force && window.__animoIdleTier && window.__animoIdleTier(window.__animoIdleMs()) === 'stopped') return; /* r121 闲置停跑, 回前台force恢复补查 */
+    /* r121: ping 新鲜且已登录非管理员时信箱已随心跳更新, 独立轮询停;
+       管理员待回复计数 ping 不带, 仍查但下限 60 秒 */
+    if(window.__animoPingFresh && window.__animoPingFresh() && loggedIn() && !isAdminSes()) return;
+    if(!force && g && Date.now() - _fbPollLast < Math.max(60, g.intervalSec || 60) * 1000) return;
     if(document.hidden) return;
     _fbPollLast = Date.now();
     refreshSummary();
