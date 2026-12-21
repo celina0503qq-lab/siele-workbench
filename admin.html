@@ -5479,7 +5479,8 @@ function aqFmtDur(sec){
 function aqFmtCredits(sec){return Math.ceil(Math.max(0,Number(sec||0))/6)+' 积分';}
 function aqFmtCreditsVal(c){return Math.ceil(Math.max(0,Number(c||0)))+' 积分';}
 function aqCreditValue(plan){var m={free:0,entry:9.9/1200,plus:19.9/3600,pro:29.9/6000,proplus:49.9/9600};return m[plan]!=null?m[plan]:29.9/6000;}
-function aqProfitTxt(plan,credits,cost){var inc=Math.ceil(Number(credits)||0)*aqCreditValue(plan);var prof=inc-(Number(cost)||0);var rate=inc>0?(prof/inc*100).toFixed(1)+'%':'—';return '收入折算 '+aqFmtYuan(inc)+' · 毛利 '+aqFmtYuan(prof)+' · 毛利率 '+rate;}
+function aqIsExempt(d){return !!(d&&(d.voiceExempt||d.role==='owner'||d.role==='admin'));}
+function aqProfitTxt(plan,credits,cost,exempt){var inc=exempt?0:Math.ceil(Number(credits)||0)*aqCreditValue(plan);var prof=inc-(Number(cost)||0);var rate=inc>0?(prof/inc*100).toFixed(1)+'%':'—';return '收入折算 '+aqFmtYuan(inc)+' · '+(prof<0?'亏损 ':'毛利 ')+aqFmtYuan(prof)+' · 毛利率 '+rate+(exempt?'（站长/管理员免扣，纯成本）':'');}
 function aqFmtYuan(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0');}
 function aqFmtYuan6(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6);} /* v103.21 AI 真实价格固定6位小数 */
 /* r111 后台转写日/月统计：只后台账本看，用户面不单独显示 */
@@ -5708,14 +5709,14 @@ function aqDetailHtml(){
       var mid;
       if(x.engine==='ai'){
         mid=x.calls+' 次 · 真实价格 '+(x.costYuan!=null?aqFmtYuan6(x.costYuan):'—（后端未回传）')
-          +' · '+aqProfitTxt(d.plan,cr,x.costYuan)+early;
+          +' · '+aqProfitTxt(d.plan,cr,x.costYuan,aqIsExempt(d))+early;
       }else if(!engName[x.engine]||x.engine==='unknown'){
         mid=x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'
           +(x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':'')
-          +' · 成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan)+early;
+          +' · 成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan,aqIsExempt(d))+early;
       }else{
         mid=x.calls+' 次 · 真实 '+Math.round(x.rawSec||0)+' 秒'
-          +' · 成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan)+early;
+          +' · 成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan,aqIsExempt(d))+early;
       }
       return '<tr><td style="padding:8px 10px">'+esc(label)+'</td>'
         +'<td style="padding:8px 10px">'+mid+'</td>'
@@ -5751,10 +5752,10 @@ function aqDetailHtml(){
         if(x.otherCalls)parts.push('旧账未分类 '+x.otherCalls+' 次 · 扣 '+aqFmtCreditsVal(x.otherCredits||0));
         mid=(parts.join('；')||(x.calls+' 次'))
           +(x.costYuan!=null?' · 总成本 '+aqFmtYuan(x.costYuan):'')
-          +' · '+aqProfitTxt(d.plan,cr,x.costYuan)+early;
+          +' · '+aqProfitTxt(d.plan,cr,x.costYuan,aqIsExempt(d))+early;
       }else{
         mid=x.calls+' 次 · 真实语音 '+Math.round(x.rawSec||0)+' 秒 · AI 按次数未拆分（后端待补）'
-          +' · 总成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan)+early;
+          +' · 总成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan,aqIsExempt(d))+early;
       }
       return '<tr><td style="padding:8px 10px">'+esc(dayLabel(x.day))+'</td>'
         +'<td style="padding:8px 10px">'+mid+'</td>'
@@ -5767,7 +5768,7 @@ function aqDetailHtml(){
   return '<div class="card" style="margin-bottom:13px">'
     +'<h3><span class="ic">🎙️</span>'+esc(d.username)+' 的额度明细</h3>'
     +'<div style="font-size:13px;line-height:1.8">'+aqRoleTxt(d)+' · '+esc(d.planLabel||d.plan||'')+' · '+head+'</div>'
-    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。AI 只显次数+真实价格（6位小数）+积分、不套秒；语音显真实秒+积分；无引擎记录显「旧账 · 未分类」；按日期 AI/语音拆分待后端补字段后自动拆开。旧账全部按新口径重算显示（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改；毛利随换算后积分同口径。本周期总毛利：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan)+'（积分收入按档位月价折算）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。AI 只显次数+真实价格（6位小数）+积分、不套秒；语音显真实秒+积分；无引擎记录显「旧账 · 未分类」；按日期 AI/语音拆分待后端补字段后自动拆开。旧账全部按新口径重算显示（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改；毛利随换算后积分同口径。本周期总毛利：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan,aqIsExempt(d))+'（积分收入按档位月价折算）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
     +bar+body+aqTranscriptHtml(d)
     +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
     +'<button class="btn sm ol" type="button" onclick="aqOpenDetail(\''+esc(d.uid)+'\')">⟳ 刷新明细</button>'
@@ -7640,7 +7641,7 @@ function aiuRenderStats(){
   if($('aiuAllTimeNote')){ var seg = r.bySegment || {}, feat = r.byFeature || {};
     var segTxt = ['owner','registered','guest'].map(function(k){ var s = seg[k] || {}; return ({owner:'站长（免扣积分，成本照记）',registered:'注册用户',guest:'游客'})[k] + ' ' + (s.calls || 0) + ' 次 · ' + aiuFmtYuan(s.costYuan); }).join('；');
     var featTxt = Object.keys(feat).map(function(k){ return ({ask:'答疑',analyze:'析句',comment:'AI评语'})[k] || k; }).map(function(n,i){ var k = Object.keys(feat)[i]; return n + ' ' + feat[k].calls + ' 次 · ' + aiuFmtYuan(feat[k].costYuan); }).join('；');
-    $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊，保守口径，不与会员费重复计），毛利=收入−成本，亏损标红；站长免扣与游客收入 0、纯成本。本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : '') + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
+    $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊，保守口径，不与会员费重复计），毛利=收入−成本，亏损标红；站长/管理员免扣与游客收入 0、纯成本。本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : '') + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
   /* 逐 API/模型 */
   var pricing = r.pricing || {}, byModel = r.byModel || {};
   var mids = Object.keys(byModel).sort(function(a,b){ return (byModel[b].costYuan||0) - (byModel[a].costYuan||0); });
@@ -8221,7 +8222,7 @@ function asrRenderStats(){
   if($('asrAllTime')) $('asrAllTime').textContent = (at.calls || 0) + ' 次 · ' + asrFmtDur(at.rawSec) + ' · ' + aiuFmtYuan(at.costYuan);
   var pr = r.pricing || {};
   if($('asrPricingNote')){ var src = r.bySource || {}, seg = r.bySegment || {};
-    $('asrPricingNote').textContent = '真实调用数据；收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊），毛利=收入−成本、亏损标红，站长免扣与转写收入 0 纯成本。成本按真实单价最高口径换算：腾讯 ¥' + (pr.tencentYuanPer1000 || 3) + '/千次（每月前 ' + (pr.tencentFreeCalls || 5000) + ' 次免费，逐天按免费池先到先得分配）、火山流式 ¥' + (pr.volcStreamYuanPerHour || 1) + '/小时、火山录音 ¥' + (pr.volcFileYuanPerHour || 0.8) + '/小时、谷歌 ¥0（不落账）。'
+    $('asrPricingNote').textContent = '真实调用数据；收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊），毛利=收入−成本、亏损标红，站长/管理员免扣与转写收入 0 纯成本。成本按真实单价最高口径换算：腾讯 ¥' + (pr.tencentYuanPer1000 || 3) + '/千次（每月前 ' + (pr.tencentFreeCalls || 5000) + ' 次免费，逐天按免费池先到先得分配）、火山流式 ¥' + (pr.volcStreamYuanPerHour || 1) + '/小时、火山录音 ¥' + (pr.volcFileYuanPerHour || 0.8) + '/小时、谷歌 ¥0（不落账）。'
       + '本范围分列：口语识别 ' + ((src.recognition||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((src.recognition||{}).costYuan) + '；学苑聊天转写 ' + ((src.transcription||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((src.transcription||{}).costYuan)
       + '；站长（免扣积分，成本照记）' + ((seg.owner||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((seg.owner||{}).costYuan) + '；注册用户 ' + ((seg.registered||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((seg.registered||{}).costYuan)
       + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
