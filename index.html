@@ -5891,7 +5891,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.28-20261221004700';
+window.swVer = 'v103.29-20261221031521';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20284,7 +20284,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.28-20261221004700';
+  sc.src='modelo0-data.js?v='+'v103.29-20261221031521';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -30801,7 +30801,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.28-20261221004700" defer></script>
+<script src="./refine_data.js?v=v103.29-20261221031521" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36295,7 +36295,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.28-20261221004700"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.29-20261221031521"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -46084,7 +46084,8 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       });
       apply();
       closeModal();
-      toast('已恢复默认头像，正在同步到云端', 'ok');
+      toast('已恢复默认头像，正在同步…', 'ok');
+      try { document.dispatchEvent(new CustomEvent('animo-avatar-changed', { detail: { avatar: '' } })); } catch (e) {}
     });
     document.addEventListener('keydown', onModalKey, true);
     var pick = m.querySelector('#animoAvaPick');
@@ -46134,7 +46135,8 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       });
       apply();
       closeModal();
-      toast('头像已更换，正在同步到云端', 'ok');
+      toast('头像已更换，正在同步…', 'ok');
+      try { document.dispatchEvent(new CustomEvent('animo-avatar-changed', { detail: { avatar: data } })); } catch (e) {}
     }).catch(function (err) {
       setStatus(err && err.message ? err.message : '这张图片读不出来，请换一张。');
     });
@@ -47361,15 +47363,59 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       try { window.__animoAvatar.refresh(); } catch (e) {}
     }
   }
+  var pullOkFor = '';
   function pullProfile() {
-    if (!loggedIn() || typeof window._deleCloudCall !== 'function') return;
-    call('communityGetMyProfile', {}).then(function (r) {
-      if (!r || !r.ok) return;
+    if (!loggedIn() || typeof window._deleCloudCall !== 'function') return Promise.resolve(false);
+    var who = (sess() || {}).username || '';
+    return call('communityGetMyProfile', {}).then(function (r) {
+      if (!r || !r.ok) return false;
       state.me = Object.assign({}, state.me || {}, r.me || {});
       state.profile = r.profile || state.profile;
       syncSessionPlan(state.me);
       applyCloudProfile(state.profile);
       renderProfileBits();
+      pullOkFor = who;
+      return true;
+    }).catch(function () { return false; });
+  }
+  var pullTimers = [];
+  function pullWithRetry() {
+    pullTimers.forEach(clearTimeout); pullTimers = [];
+    [0, 3800, 13800].forEach(function (ms) {
+      pullTimers.push(setTimeout(function () {
+        var who = (sess() || {}).username || '';
+        if (who && pullOkFor !== who) pullProfile();
+      }, ms));
+    });
+  }
+  var pendingAvatar = null;
+  function pushAvatarNow(avatar) {
+    var s = sess(); if (!s || !s.username) return;
+    if (typeof window._deleCloudCall !== 'function') { pendingAvatar = avatar; return; }
+    /* 本地为空且从未拉取成功：先拉，避免空值覆盖云端已有头像 */
+    if (!avatar && pullOkFor !== s.username) {
+      pullProfile().then(function (ok) {
+        if (ok && lastPushed.avatar) { toast('头像已从云端同步'); return; }
+        if (ok) doPushAvatar('');
+        else { pendingAvatar = ''; toast('头像已存本机，云同步待重试', 'warn'); }
+      });
+      return;
+    }
+    doPushAvatar(avatar);
+  }
+  function doPushAvatar(avatar) {
+    call('communitySetAvatar', { avatarDataUrl: avatar }).then(function (r) {
+      if (r && r.ok) {
+        lastPushed.avatar = avatar;
+        if (pendingAvatar === avatar) pendingAvatar = null;
+        toast(avatar ? '头像已同步到云端，换设备也在' : '默认头像已同步到云端');
+      } else {
+        pendingAvatar = avatar;
+        toast('头像已存本机，云同步待重试', 'warn');
+      }
+    }).catch(function () {
+      pendingAvatar = avatar;
+      toast('头像已存本机，云同步待重试', 'warn');
     });
   }
   function setStatusPublic(on) {
@@ -47392,11 +47438,11 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       avatar = localStorage.getItem(avatarKey(s.username)) || '';
       statusKey = localStorage.getItem('animo_status_v1');
     } catch (e) {}
-    if (lastPushed.avatar !== null && avatar !== lastPushed.avatar) {
-      lastPushed.avatar = avatar;
-      call('communitySetAvatar', { avatarDataUrl: avatar }).then(function (r) {
-        if (r && r.ok) toast('头像已同步到云端，换设备也在');
-      });
+    if (pendingAvatar !== null && pendingAvatar !== lastPushed.avatar) {
+      doPushAvatar(pendingAvatar);
+    } else if (avatar && avatar !== lastPushed.avatar && pullOkFor === s.username) {
+      /* 拉取成功后本地与云端不同才轮询推，避免旧本地覆盖新云端；换头像直推不受此限 */
+      doPushAvatar(avatar);
     }
     if (statusKey && STATUS_LABEL[statusKey] && lastPushed.statusKey !== null && statusKey !== lastPushed.statusKey) {
       lastPushed.statusKey = statusKey;
@@ -47554,8 +47600,24 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   }
   /* 登录态下开页即拉头像/状态/档位；之后轮询本机变更推送 */
-  setTimeout(pullProfile, 1200);
-  setInterval(function () { try { pushLocalChanges(); } catch (e) {} }, 3000);
+  setTimeout(pullWithRetry, 1200);
+  var seenUser = (sess() || {}).username || '';
+  setInterval(function () {
+    try {
+      var who = (sess() || {}).username || '';
+      if (who !== seenUser) { seenUser = who; if (who) pullWithRetry(); }
+      pushLocalChanges();
+    } catch (e) {}
+  }, 3000);
+  document.addEventListener('animo-avatar-changed', function (e) {
+    try { pushAvatarNow((e.detail && e.detail.avatar) || ''); } catch (err) {}
+  });
+  document.addEventListener('click', function (e) {
+    try {
+      var t = e.target && e.target.closest ? e.target.closest('[data-sec="me"]') : null;
+      if (t && loggedIn()) setTimeout(pullProfile, 300);
+    } catch (err) {}
+  }, true);
 
   startCmRealtime();
   setTimeout(maybeRestoreCm, 600);
