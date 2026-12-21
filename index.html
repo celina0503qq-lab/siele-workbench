@@ -4524,6 +4524,16 @@ button.btn.sm[onclick*="deleA"],button.btn.sm[onclick*="deleB"]{min-height:44px;
 .rf2-scope .rf2-flow-es,.rf2-scope .rf2-flow-zh,.rf2-scope .refine-para-es,.rf2-scope .refine-para-zh{overflow-wrap:break-word;word-break:normal;min-width:0}
 @media(max-width:760px){.rf2-scope .rf2-pair,.rf2-scope .refine-para-row,.rf2-scope .rf2-flow{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style id="v10342-refine-paint-guard">
+/* v103.42 外刊横屏正文空白修复: 背景/气泡在、文字不绘制(截图考点条/recibo在、正文与跟读条空白)。
+   精炼区 backdrop-filter 层叠过多+节容器 overflow:clip+zoom 下 Chrome 合成层丢字;
+   精炼区内撤 backdrop-filter(底色渐变保留)、节容器改 overflow:visible、撤节身 fade 动画、漂浮气泡停无限动画。 */
+.rf2-scope,.rf2-scope *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.rf2-scope .rf2-sec{overflow:visible}
+.rf2-scope .rf2-sec.open>.rf2-sec-b{animation:none}
+.rf2-scope .rf2-float{animation:none}
+.rf2-scope .refine-bilingual,.rf2-scope .rf2-pair,.rf2-scope .rf2-flow-es,.rf2-scope .rf2-flow-zh{content-visibility:visible}
+</style>
 </head>
 <body>
 <script>
@@ -5923,7 +5933,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.41-20261221142832';
+window.swVer = 'v103.42-20261221063853';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20316,7 +20326,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.41-20261221142832';
+  sc.src='modelo0-data.js?v='+'v103.42-20261221063853';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -23172,6 +23182,9 @@ async function renderRefineBody(force){
         }
         return { i, esHtml, zh: esc(p.zh||'') };
       });
+      if(!sents.length || !sents.some(x => String(x.esHtml||'').replace(/<[^>]+>/g,'').trim())){
+        return '<div class="empty" style="text-align:center;padding:26px 18px">本篇正文没加载完整，点下面重新加载。<br><button type="button" class="btn" style="margin-top:10px" onclick="window.__rfRenderedKey=null;if(window.__REFINE_CACHE)delete window.__REFINE_CACHE[currentRefineDate];renderRefineBody(true)">重新加载本篇</button></div>';
+      }
       let out = '';
       for(let g = 0; g < sents.length; g += 5){
         const grp = sents.slice(g, g + 5);
@@ -30841,7 +30854,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.41-20261221142832" defer></script>
+<script src="./refine_data.js?v=v103.42-20261221063853" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36347,7 +36360,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.41-20261221142832"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.42-20261221063853"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -45134,7 +45147,10 @@ window.__animoApplyPing=function(p){
    _rdpCfgAt=Date.now();
    try{localStorage.setItem('animo_red_dot_poll_v1',JSON.stringify(window.__animoRedDotPoll))}catch(e){}}
   if(p.unread&&(typeof p.unread.total==='number'||typeof p.unread.replyUnread==='number')){
-   unread=unreadTotal(p.unread);_vbPollLast=Date.now();paintBadges();}
+   var _ut=unreadTotal(p.unread);
+   /* v103.42 刚看群/回复清未读后 8 秒内,ping 旧计数不许把红点顶回来;真新消息下一跳 ping 仍会亮 */
+   if(!(window.__animoCmClearedAt&&Date.now()-window.__animoCmClearedAt<8000&&_ut>unread)){unread=_ut;paintBadges();}
+   _vbPollLast=Date.now();}
   if(p.feedback&&typeof p.feedback.totalUnseen==='number'&&window.__fbxApplyPing)window.__fbxApplyPing(p.feedback);
   if(p.frontendVersion){window.__animoPingFrontendVersion=String(p.frontendVersion);
    if(window.__animoVerFromPing)window.__animoVerFromPing(window.__animoPingFrontendVersion);}
@@ -46589,7 +46605,11 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   function clearCurrentGroupUnread() {
     delete state.groupUnread[state.group]; paintUnread();
     var _sg = serverGroup(); if (_sg) delete cmPostAfterSeq[_sg.id];
-    return pollMerged(true);
+    cmPollSeq++; /* 作废回复前发出的旧轮询,防旧未读数回挂 */
+    window.__animoCmClearedAt = Date.now();
+    var _p = pollMerged(true);
+    window.__animoCmClearPromise = _p;
+    return _p;
   }
   window.__animoCmClearCurrentGroupUnread = clearCurrentGroupUnread;
   function applyUnread(r) {
@@ -46632,9 +46652,11 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
      me 只合并覆盖（canCreate/profile/voicePilot 等 listGroups 独有字段保留）。
      后端回 UNKNOWN_ACTION（旧版云函数）时本会话降级回旧三路、功能不变。 */
   var cmPollUnsupported = false;
+  var cmPollSeq = 0; /* v103.42 旧轮询响应不覆盖新已读状态 */
   var cmPostAfterSeq = {}; /* r120: 每群增量水位, 0=首拉全量 */
   var cmDmAfterSeq = 0;    /* r120: 私聊增量水位 */
   function pollMerged(includePosts, groupKey) {
+    var _seq = ++cmPollSeq;
     cmRtLast = Date.now(); /* 初载/轮询同源记时，实时 tick 不紧跟重复一轮 */
     var g = includePosts ? (serverGroup() || (groupKey ? { id: groupKey } : null)) : null;
     if (cmPollUnsupported) {
@@ -46687,7 +46709,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
           if (r.dmNextSeq) cmDmAfterSeq = Number(r.dmNextSeq);
           else cmDmAfterSeq = state.threads.reduce(function (a, t) { return Math.max(a, Number(t.seq || 0)); }, 0);
         }
-        if (r.unread) applyUnread(Object.assign({ ok: true }, r.unread));
+        if (r.unread && _seq === cmPollSeq) applyUnread(Object.assign({ ok: true }, r.unread));
         if (r.me) { state.me = Object.assign({}, state.me || {}, r.me); syncSessionPlan(r.me); }
         return r;
       }
@@ -47195,7 +47217,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
         var _cached = state.postsByGroup[state.group];
         if (_cached) { state.posts = _cached; state.postsSig = ''; renderPosts(); }
         else { state.posts = []; state.postsSig = ''; cmSkeleton(); }
-        var _sg = serverGroup(); if (_sg) delete cmPostAfterSeq[_sg.id]; /* r120: 打开群组首拉全量+清未读 */
+        var _sg = serverGroup(); if (_sg) delete cmPostAfterSeq[_sg.id]; cmPollSeq++; window.__animoCmClearedAt = Date.now(); /* r120 打开清未读+v103.42 作废旧轮询 */
         pollMerged(true); return; }
       var chip = t.closest('[data-cm-chip]');
       if (chip) { state.chip = chip.getAttribute('data-cm-chip'); render(); renderPosts(); return; }
@@ -47466,7 +47488,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     if (!loggedIn()) { promptLogin(); return; }
     buildLayer();
     render();
-    if (state.view === 'groups') { delete state.groupUnread[state.group]; paintUnread(); var _og = serverGroup(); if (_og) delete cmPostAfterSeq[_og.id]; state.loadedAt = 0; }
+    if (state.view === 'groups') { delete state.groupUnread[state.group]; paintUnread(); var _og = serverGroup(); if (_og) delete cmPostAfterSeq[_og.id]; cmPollSeq++; window.__animoCmClearedAt = Date.now(); state.loadedAt = 0; }
     load();
     prevOverflow = document.body.style.overflow || '';
     layer.style.display = 'block';
@@ -47484,7 +47506,8 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     /* v101.77 看完返回主页红点立即消失：关闭时复查未读，不需回复才清；
        v102.01 loadUnread 已同源更新顶栏角标，不再叠加 pollUnread 重复查一次 */
     if(window.__animoRepaintBadges)window.__animoRepaintBadges(); /* v103.31 关层立即按最近未读数重绘角标 */
-    loadUnread();
+    if(window.__animoCmClearPromise) window.__animoCmClearPromise.then(function(){ loadUnread(); }, function(){ loadUnread(); });
+    else loadUnread();
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && layer && layer.style.display !== 'none') close();

@@ -150,6 +150,14 @@
   }
   /* v101.75 缓存先行（SWR）：有本地缓存立即用缓存渲染，后台刷新更新缓存；
      旧版每次打开都等云端往返才出目录/正文，拉包慢且页面半截。 */
+  function refinePayloadOk(d){
+    try{
+      var arts=(d&&d.ARTICLES)||{}; var keys=Object.keys(arts);
+      if(!keys.length) return false;
+      return keys.some(function(k){ var ps=(arts[k]&&arts[k].paragraphs)||[];
+        return ps.some(function(p){ return p&&String(p.es||'').trim(); }); });
+    }catch(e){ return false; }
+  }
   function cachedBundle(key){
     var cur = cache()[key];
     if(!cur || typeof cur.data !== 'string') return null;
@@ -206,7 +214,7 @@
     if(window.__REFINE_INFLIGHT[dateKey]) return window.__REFINE_INFLIGHT[dateKey];
     var key='refine_'+String(dateKey).replace(/-/g,'_');
     var __cached = cachedBundle(key);
-    if(__cached && __cached.data){
+    if(__cached && __cached.data && refinePayloadOk(__cached.data)){
       var __payload = {WORDS:__cached.data.WORDS||[],ARTICLES:__cached.data.ARTICLES||{},orderVer:(__cached.data.orderVer!=null?__cached.data.orderVer:null)};
       window.__REFINE_CACHE[dateKey] = __payload;
       refreshBundleBg(key, function(p, updatedAt){
@@ -221,7 +229,7 @@
     }
     window.__REFINE_INFLIGHT[dateKey]=idbReady.then(function(){
       var c3=cachedBundle(key);
-      if(c3&&c3.data){
+      if(c3&&c3.data&&refinePayloadOk(c3.data)){
         var pl={WORDS:c3.data.WORDS||[],ARTICLES:c3.data.ARTICLES||{},orderVer:(c3.data.orderVer!=null?c3.data.orderVer:null)};
         window.__REFINE_CACHE[dateKey]=pl;
         delete window.__REFINE_INFLIGHT[dateKey];
