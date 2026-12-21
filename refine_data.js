@@ -109,6 +109,23 @@
   }
   function fetchBundle(key){
     var c=cache(), cur=c[key];
+    /* v103.39 公开目录/清单走清单签名直下；单期包有解锁执法，绝不走 CDN。 */
+    if((key==='refine_index'||key==='refine_tts_manifest') && typeof window._wbBundleManifestFetch==='function'){
+      return window._wbBundleManifestFetch().then(function(manifest){
+        var ent=manifest&&manifest.bundles&&manifest.bundles[key];
+        if(ent&&cur&&String(ent.updatedAt)===String(cur.updatedAt||'')) return JSON.parse(cur.data);
+        if(ent&&ent.url&&typeof fetch==='function'){
+          return fetch(ent.url,{credentials:'omit'}).then(function(r){ if(!r.ok)throw new Error('cdn '+r.status); return r.text(); })
+            .then(function(txt){ if(!txt)throw new Error('cdn empty'); saveEntry(key,{data:txt,updatedAt:ent.updatedAt}); return JSON.parse(txt); })
+            .catch(function(){ return fetchBundleCloud(key); });
+        }
+        return fetchBundleCloud(key);
+      }).catch(function(){ return fetchBundleCloud(key); });
+    }
+    return fetchBundleCloud(key);
+  }
+  function fetchBundleCloud(key){
+    var c=cache(), cur=c[key];
     var action=hasSession()?'getDataBundle':'getGuestBundle';
     var params={key:key,knownUpdatedAt:(cur&&cur.updatedAt)||''};
     if(action==='getGuestBundle') params.anon=guestAnon();
