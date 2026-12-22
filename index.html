@@ -5975,7 +5975,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.138-20261223001500';
+window.swVer = 'v103.139-20261223003000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20613,7 +20613,12 @@ function _renderSieleSimple(){
     +'<button class="sm-bigrow" onclick="_smStartFull()"><b>EIO 口语模考</b><span>5 个 Tarea · 每题 50 分 · 管理员 / Plus 及以上内测</span><em>约 15 分钟</em><span class="go">开始模考 ›</span></button>'
     +'<button class="sm-bigrow" onclick="window._sieleMockHistOpen=!window._sieleMockHistOpen;renderMain()"><b>口语模考历史报告</b><span>与练习页记录互通 · 逐题转录回看</span><em>'+(((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).length)+' 份</em><span class="go">回看 ›</span></button>'
     +'<button class="sm-bigrow" onclick="window.__clMockStart()"><b>CL 阅读模考</b><span>5 个 Tarea · 38 题 · 60 分钟 · 管理员 / Plus 及以上内测</span><em>约 60 分钟</em><span class="go">开始模考 ›</span></button>'
-    +'<button class="sm-bigrow" onclick="window.__clMockHist()"><b>阅读模考历史报告</b><span>报告与草稿云同步 · 逐 Tarea 回看</span><em>'+(((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).length)+' 份</em><span class="go">回看 ›</span></button>'+(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function'?_sieleMockHistHtml():'')+'</section>'
+    +'<button class="sm-bigrow" onclick="window.__clMockHist()"><b>阅读模考历史报告</b><span>报告与草稿云同步 · 逐 Tarea 回看</span><em>'+(((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).length)+' 份</em><span class="go">回看 ›</span></button>'
+    +'<button class="sm-bigrow" onclick="_smStartWhole(\'ca\')"><b>CA 听力模考</b><span>6 个 Tarea · 38 题 · 55 分钟整模块计时</span><em>约 55 分钟</em><span class="go">开始模考 ›</span></button>'
+    +'<button class="sm-bigrow" onclick="_s4HistToggle(\'ca\')"><b>听力模考历史报告</b><span>整卷报告 · 交卷后保存在这里回看</span><em>'+_s4MockHistCount('ca')+' 份</em><span class="go">回看 ›</span></button>'+_s4HistInlineHtml('ca')
+    +'<button class="sm-bigrow" onclick="_smStartWhole(\'eie\')"><b>EIE 写作模考</b><span>2 个 Tarea · 50 分钟整模块计时</span><em>约 50 分钟</em><span class="go">开始模考 ›</span></button>'
+    +'<button class="sm-bigrow" onclick="_s4HistToggle(\'eie\')"><b>写作模考历史报告</b><span>整卷报告 · 交卷后保存在这里回看</span><em>'+_s4MockHistCount('eie')+' 份</em><span class="go">回看 ›</span></button>'+_s4HistInlineHtml('eie')
+    +(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function'?_sieleMockHistHtml():'')+'</section>'
     +admin+'</div>';
 }
 
@@ -20715,29 +20720,84 @@ function _eioHistBackfill(){
   }catch(e){ window._eioHistBackfillTried=false; }
 }
 function _eioPracticeStats(){try{var S=ST.sieleOralScores||{};var ids=Object.keys(S);var n=0;ids.forEach(function(id){n+=((S[id]&&S[id].history)||[]).length;});return{items:ids.length,attempts:n};}catch(e){return{items:0,attempts:0};}}
-function _eioHistZoneHtml(mode){
-  _eioHistBackfill();
-  var H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];
-  var eio=H.filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).slice().reverse();
-  var ps=_eioPracticeStats();
-  var h='<section class="s4-zone" id="'+(mode===4?'eioWrongZone':'eioHistZone')+'" style="margin:14px 0"><h3>'+(mode===4?'04 · 错题与复盘':'03 · 口语模考 · 历史报告')+'</h3>'
-    +'<div class="hint">'+(mode===4?'错题重做与模考整卷复盘：点错题复盘重做做错的题，下方回看模考逐题转录、录音与评语。':'模考报告与练习页记录同一账号互通：练习页记录保留不动（已练 '+ps.items+' 题 · '+ps.attempts+' 次作答），模考逐题转录也计入练习记录；这里回看整卷历史报告。')+'</div>'
-    +(mode===4?'<button class="s4-mode" onclick="_s4WrongGo()"><span class="go">重做 ›</span><b>错题复盘</b><small>只重做做错的题 · 不限时 · 查漏补缺</small></button>':'')
-    +'<button class="s4-mode" onclick="_smStartFull()"><span class="go">开始模考 ›</span><b>EIO 口语模考</b><small>5 个 Tarea · 每题 50 分 · 管理员 / Plus 及以上内测 · 约15分钟</small></button>'
-    +'<button class="s4-mode" onclick="_smStartTarea(\'eio\',1)"><span class="go">去练习页 ›</span><b>练习页记录</b><small>单题练习成绩与转录（保留不动，与模考互通）</small></button>';
-  if(!eio.length){h+='<div class="sm-empty">暂无口语模考历史报告。完成一次模考后，报告会自动保存在这里，刷新重进不丢。</div>';}
-  else{
-    h+='<div style="display:grid;gap:8px;margin-top:10px">'+eio.map(function(r){
+/* v103.139 她令：03位不能只放口语模考、04错题与复盘不能被口语占满。
+   03=整卷模考（四模块各自模考入口+各自历史），04=当前选中模块的错题与复盘，
+   四模块历史报告都在各自练习方式下就地展开，不再从子菜单跳04。 */
+function _s4ModOf(id){return _SM_MODS.filter(function(x){return x.id===id;})[0]||_SM_MODS[0];}
+function _s4MockHistCount(mod){
+  try{
+    if(mod==='cl')return ((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).length;
+    if(mod==='eio')return ((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).length;
+  }catch(e){}
+  return 0;
+}
+function _s4MockStartBtn(mod){
+  var m=_s4ModOf(mod),meta=_S4_META[mod];
+  if(mod==='cl')return '<button class="s4-mode" onclick="window.__clMockStart()"><span class="go">开始模考 ›</span><b>CL 阅读模考</b><small>5 个 Tarea · 38 题 · 60 分钟 · 管理员 / Plus 及以上内测</small></button>';
+  if(mod==='eio')return '<button class="s4-mode" onclick="_smStartFull()"><span class="go">开始模考 ›</span><b>EIO 口语模考</b><small>5 个 Tarea · 每题 50 分 · 管理员 / Plus 及以上内测 · 约15分钟</small></button>';
+  return '<button class="s4-mode" onclick="_smStartWhole(\''+mod+'\')"><span class="go">开始模考 ›</span><b>'+m.code+' '+m.name+'模考</b><small>'+m.meta+' · '+meta.time+'整模块计时 · 练考试节奏</small></button>';
+}
+function _s4HistToggle(mod){
+  _smMod=mod;
+  window._s4HistInline=(window._s4HistInline===mod?null:mod);
+  if(mod==='eio')window._sieleMockHistOpen=(window._s4HistInline==='eio');
+  if(typeof renderMain==='function')renderMain();
+  var el=document.getElementById('s4HistInline-'+mod);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function _s4HistBtn(mod){
+  var m=_s4ModOf(mod),n=_s4MockHistCount(mod);
+  var desc=mod==='eio'?'整卷报告 · 逐题转录与录音回看 · 与练习页记录互通'
+    :mod==='cl'?'整卷报告 · 逐 Tarea 回看 · 报告与草稿云同步'
+    :m.code+' 整卷报告 · 交卷后保存在这里回看';
+  return '<button class="s4-mode" onclick="_s4HistToggle(\''+mod+'\')"><span class="go">'+(window._s4HistInline===mod?'收起 ›':'回看 ›')+'</span><b>'+m.code+' 模考历史报告</b><small>'+desc+' · '+n+' 份</small></button>';
+}
+function _s4HistInlineHtml(mod){
+  if(window._s4HistInline!==mod)return '';
+  var m=_s4ModOf(mod);
+  var h='<div id="s4HistInline-'+mod+'" style="margin:4px 0 10px">';
+  if(mod==='eio'){
+    _eioHistBackfill();
+    var eio=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(x){return x&&(x.tag==='eio'||x.total250!=null);}).slice().reverse();
+    if(!eio.length)h+='<div class="sm-empty">暂无口语模考历史报告。完成一次模考后，报告会自动保存在这里，刷新重进不丢。</div>';
+    else h+='<div style="display:grid;gap:8px;margin-top:10px">'+eio.map(function(r){
       return '<button class="s4-row s4-row-mockhist" onclick="window._sieleMockHistOpen=true;window._sieleMockHistRow='+(window._sieleMockHistRow===r.created?'null':r.created)+';renderMain()"><b>'+esc(r.date||'')+'</b><span>口语模考报告 · '+(r.total250!=null?r.total250+' / 250':'均分 '+r.avg)+' · '+esc(r.level||'')+'</span><em>'+(r.done||0)+'/'+(r.total||11)+'小题有转录</em><span class="go">回看逐题 ›</span></button>';
     }).join('')+'</div>';
+    if(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function')h+=_sieleMockHistHtml();
+  }else if(mod==='cl'){
+    var list=((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).slice();
+    if(!list.length)h+='<div class="sm-empty">暂无阅读模考历史报告。完成一次阅读模考后，报告与草稿会自动云同步保存在这里。</div>';
+    else h+='<div style="display:grid;gap:8px;margin-top:10px">'+list.map(function(r){
+      return '<button class="s4-row s4-row-mockhist" onclick="window.__clMockHist()"><b>'+esc(r.date||'')+'</b><span>阅读模考报告 · '+(r.scaled!=null?r.scaled+' / 250':'')+' · '+esc(r.level||'')+'</span><em>'+(r.correct!=null?r.correct+'/38 题答对':'')+'</em><span class="go">回看逐题 ›</span></button>';
+    }).join('')+'</div>';
+  }else{
+    h+='<div class="sm-empty">暂无'+m.code+'模考历史报告。先点上方整模块计时完成一整套，交卷报告会保存在这里回看。</div>';
   }
-  if(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function')h+=_sieleMockHistHtml();
+  return h+'</div>';
+}
+function _s4MockZoneHtml(){
+  var h='<section class="s4-zone" id="s4MockZone" style="margin:14px 0"><h3>03 · 整卷模考</h3>'
+    +'<div class="hint">四模块各自模考、各自历史报告：点哪一科就考哪一科，历史在本科下面就地展开，不串到别的模块。</div>';
+  _SM_MODS.forEach(function(m){
+    h+=_s4MockStartBtn(m.id)+_s4HistBtn(m.id)+_s4HistInlineHtml(m.id);
+  });
   return h+'</section>';
 }
+function _s4WrongZoneHtml(){
+  var m=_s4ModOf(_smMod),wn=_s4WrongCount(m.id);
+  var h='<section class="s4-zone" id="s4WrongZone" style="margin:14px 0"><h3>04 · 错题与复盘 · '+m.code+' '+m.name+'</h3>'
+    +'<div class="hint">这里只看当前选中的 '+m.code+'：错题重做与本科模考整卷复盘。换模块请先点上方四选一模块卡，再进本科练习方式。</div>'
+    +'<button class="s4-mode" onclick="_s4WrongGo()"><span class="go">重做 ›</span><b>'+m.code+' 错题复盘</b><small>只重做做错的题 · 不限时 · 查漏补缺'+(wn===null?'':' · '+wn+' 道待复盘')+'</small></button>'
+    +_s4MockStartBtn(m.id)+_s4HistBtn(m.id)+_s4HistInlineHtml(m.id);
+  if(m.id==='eio')h+='<button class="s4-mode" onclick="_smStartTarea(\'eio\',1)"><span class="go">去练习页 ›</span><b>练习页记录</b><small>单题练习成绩与转录（保留不动，与模考互通）</small></button>';
+  return h+'</section>';
+}
+function _eioHistZoneHtml(mode){return mode===4?_s4WrongZoneHtml():_s4MockZoneHtml();}
+
 function _s4MenuGo(i){
   _s4MenuOn=i;
-  if(i===2){if(typeof renderMain==='function')renderMain();var el2=document.getElementById('eioHistZone');if(el2)el2.scrollIntoView({behavior:'smooth',block:'start'});return;}
-  if(i===3){if(typeof renderMain==='function')renderMain();var el3=document.getElementById('eioWrongZone');if(el3)el3.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(i===2){if(typeof renderMain==='function')renderMain();var el2=document.getElementById('s4MockZone');if(el2)el2.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(i===3){if(typeof renderMain==='function')renderMain();var el3=document.getElementById('s4WrongZone');if(el3)el3.scrollIntoView({behavior:'smooth',block:'start'});return;}
   if(typeof renderMain==='function')renderMain();
   if(i===1){var el=document.getElementById('s4TareaZone');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 }
@@ -20748,10 +20808,12 @@ function _renderSieleStandard(){
   var wn=_s4WrongCount(m.id);
   _eioHistBackfill();
   var _s4EioHist=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).slice().sort(function(a,b){return (b.created||b.ts||0)-(a.created||a.ts||0);});
-  var _s4StatSets=(m.id==='eio'&&_s4EioHist.length)?_s4EioHist.length:'—';
-  var _s4StatLast=(m.id==='eio'&&_s4EioHist.length&&_s4EioHist[0].total250!=null)?(_s4EioHist[0].total250+' / 250'):'—';
+  var _s4ClHist=((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).slice();
+  var _s4StatSets=_s4MockHistCount(m.id)||'—';
+  var _s4StatLast=(m.id==='eio'&&_s4EioHist.length&&_s4EioHist[0].total250!=null)?(_s4EioHist[0].total250+' / 250')
+    :(m.id==='cl'&&_s4ClHist.length&&_s4ClHist[0].scaled!=null)?(_s4ClHist[0].scaled+' / 250'):'—';
   var menu=[['01','全部模块','四模块总览，先选一科'],['02','按题型单练','只练某一类 Tarea'],
-            ['03','口语模考','管理员 / Plus 及以上 · 内测'],['04','错题与复盘','回看错题与原文定位']];
+            ['03','整卷模考','四模块各自模考与历史'],['04','错题与复盘','当前模块错题与整卷复盘']];
   var admin=(typeof isContentAdmin==='function'&&isContentAdmin())
     ?'<div class="s4-admin"><button class="sm-back" onclick="renderTareasAdmin()">管理员编辑五项任务 ›</button></div>':'';
   return '<div class="s4">'
@@ -20782,7 +20844,7 @@ function _renderSieleStandard(){
     +'<button class="s4-mode" onclick="_s4MenuGo(1)"><span class="go">›</span><b>按题型单练</b><small>只做一类 Tarea · 不限时 · 补单项弱项时用</small></button>'
     +'<button class="s4-mode" onclick="_smStartWhole(\''+m.id+'\')"><span class="go">›</span><b>整模块计时</b><small>'+m.code+' 全部 Tarea 连做 · '+meta.time+'倒计时 · 练考试节奏</small></button>'
     +'<button class="s4-mode" onclick="_s4WrongGo()"><span class="go">›</span><b>错题复盘</b><small>只重做做错的题 · 不限时 · 查漏补缺</small></button>'
-    +(m.id==='eio'?'<button class="s4-mode" onclick="_s4MenuGo(3)"><span class="go">回看 ›</span><b>模考历史报告</b><small>整卷报告 · 逐题转录与录音回看 · 与练习页记录互通</small></button>':'')
+    +_s4HistBtn(m.id)+_s4HistInlineHtml(m.id)
     +'<div class="s4-stats"><div class="s4-stat"><b>'+_s4StatSets+'</b><span>已练套数</span></div>'
     +'<div class="s4-stat"><b>'+_s4StatLast+'</b><span>最近成绩</span></div>'
     +'<div class="s4-stat"><b>'+(wn===null?'—':wn)+'</b><span>待复盘</span></div></div>'
@@ -53725,7 +53787,7 @@ window._sieleMockStartCustom=function(){if(!window.__eioMockCan()){try{toast('�
       [0,250,700,1400].forEach(function(ms){setTimeout(function(){
         try{
           if((window.__wbScrollRestoreCancelAt||0)>_applyAt) return; /* 用户已动手，不抢滚动 */
-          var zone=st.page==='siele'&&st.siele&&(st.siele.menu===2?document.getElementById('eioHistZone'):st.siele.menu===3?document.getElementById('eioWrongZone'):null);
+          var zone=st.page==='siele'&&st.siele&&(st.siele.menu===2?document.getElementById('s4MockZone'):st.siele.menu===3?document.getElementById('s4WrongZone'):null);
           if(st.scrollY>0) window.scrollTo(0,st.scrollY);
           else if(zone) zone.scrollIntoView({block:'start'});
         }catch(e){}
