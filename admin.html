@@ -1145,7 +1145,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminAiContent" style="display:none">
     <h3 style="margin:0 0 4px">额度与成本总览 / AI 调控</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:13px;line-height:1.6">AI 答疑／析句与口语识别的调用账与管控（原 API 用量页已迁入此处）：用量可切换近 7／30／90 日，AI 按真实 token 记账折算，并管理可用模型、额度与封顶（配置仅站长可改）。</div>
-    <div class="acts" style="margin-bottom:13px"><button class="btn sm ol" id="aiuRefreshBtn" onclick="renderAiUsagePage(true)">↻ 刷新</button></div>
+    <div class="card" style="margin-bottom:13px;background:linear-gradient(150deg,rgba(148,219,203,.16),rgba(255,253,248,.35))"><h3 style="margin:0 0 6px"><span class="ic">📐</span>统一口径（语音额度／额度与成本／AI 调控三页同源）</h3><div style="font-size:12px;color:var(--soft);line-height:1.8"><b>身份</b>按调用当时记：站长／管理员／注册（付费·免费）／游客，旧账无身份才用当前名单兜底并标注。<b>周期</b>上海自然日：近 N 日含今日，今日／本月为自然日月，累计为全时段，额度页「本周期」为开通日周期、与自然月分开标。<b>收入</b>只算付费注册用户消耗积分的<b>面值</b>（按其档位月价÷积分折算，非现金到账）；免费档、站长、管理员、游客、转写面值恒 0，成本含全部身份；成本 0 只称「不亏」，不称挣钱／毛利。<b>引擎</b>账记实际引擎＋原选引擎＋回退原因＋菜单，回退每次明示，后台可查回退汇总；谷歌站长不落账。</div></div><div class="acts" style="margin-bottom:13px"><button class="btn sm ol" id="aiuRefreshBtn" onclick="renderAiUsagePage(true)">↻ 刷新</button></div>
 <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center">
     <button class="btn sm" id="aiuTabAi" type="button" onclick="aiuTab('ai')">AI 答疑</button>
     <button class="btn sm ol" id="aiuTabAsr" type="button" onclick="aiuTab('asr')">口语识别</button>
@@ -1323,7 +1323,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="card" style="margin-bottom:13px">
     <h3 class="aiuRangeText"><span class="ic">🧾</span>近 7 日 · 逐引擎用量与成本</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="asrEngineTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
-    <div class="hint" id="asrPricingNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">腾讯按次、火山按真实时长换算；谷歌识别不落账、成本 0。</div>
+    <div class="hint" id="asrFallbackNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6"></div><div class="hint" id="asrPricingNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">腾讯按次、火山按真实时长换算；谷歌识别不落账、成本 0。</div>
   </div>
 
   <div class="card" style="margin-bottom:13px">
@@ -5584,7 +5584,7 @@ function aqFmtCredits(sec){return Math.ceil(Math.max(0,Number(sec||0))/6)+' 积�
 function aqFmtCreditsVal(c){return Math.ceil(Math.max(0,Number(c||0)))+' 积分';}
 function aqCreditValue(plan){var m={free:0,entry:9.9/1200,plus:19.9/3600,pro:29.9/6000,proplus:49.9/9600};return m[plan]!=null?m[plan]:29.9/6000;}
 function aqIsExempt(d){return !!(d&&(d.voiceExempt||d.role==='owner'||d.role==='admin'));}
-function aqProfitTxt(plan,credits,cost,exempt){var inc=exempt?0:Math.ceil(Number(credits)||0)*aqCreditValue(plan);var prof=inc-(Number(cost)||0);var rate=inc>0?(prof/inc*100).toFixed(1)+'%':'—';return '收入折算 '+aqFmtYuan(inc)+' · '+(prof<0?'亏损 ':'毛利 ')+aqFmtYuan(prof)+' · 毛利率 '+rate+(exempt?'（站长/管理员免扣，纯成本）':'');}
+function aqProfitTxt(plan,credits,cost,exempt){var inc=exempt?0:Math.ceil(Number(credits)||0)*aqCreditValue(plan);var prof=inc-(Number(cost)||0);var tail=exempt?'（面值0：站长不扣池/管理员照扣池，均纯成本）':(plan==='free'||!plan?'（免费档面值0，非现金）':'（付费档积分面值，非现金）');if(prof<0)return '面值收入 '+aqFmtYuan(inc)+' · 亏损 '+aqFmtYuan(prof)+(inc>0?' · 面值差率 '+(prof/inc*100).toFixed(1)+'%':'')+tail;if((Number(cost)||0)<=0)return '面值收入 '+aqFmtYuan(inc)+' · 不亏（成本0，非现金盈利）'+tail;return '面值收入 '+aqFmtYuan(inc)+' · 面值差额 +'+aqFmtYuan(prof)+(inc>0?' · 面值差率 '+(prof/inc*100).toFixed(1)+'%':'')+tail;}
 function aqFmtYuan(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0');}
 function aqFmtYuan6(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6);} /* v103.21 AI 真实价格固定6位小数 */
 /* r111 后台转写日/月统计：只后台账本看，用户面不单独显示 */
@@ -5676,7 +5676,7 @@ function aqPaint(){
   el.innerHTML=''
     +'<div class="card" style="margin-bottom:13px">'
     +'<h3><span class="ic">🎙️</span>全用户积分额度（语音与 AI 共用） · '+esc(d.periodMonth||'')+'</h3>'
-    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">站长和管理员可见全部用户本月最新额度（与用户自己账户页同源账本）。打开时实时拉取、不自动轮询；要看最新点「刷新」。更新于 '+updTxt
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">统一口径：身份按调用当时、周期分本周期（开通日）与自然月、收入只算付费档积分面值（非现金，免费/站长/管理员面值0）、引擎记实际+原选+回退原因。站长和管理员可见全部用户本周期最新额度（与用户自己账户页同源账本）。打开时实时拉取、不自动轮询；要看最新点「刷新」。更新于 '+updTxt
     +' · 共 '+(d.total||0)+' 人 · 本月 '+(d.activeUsers||0)+' 人用过 · 合计已用 '+aqFmtDur(d.monthUsedSec)+' · '+(d.monthCalls||0)+' 次'
     +(d.transcriptSiteMonth?'<br>语音条转写（后台账本，用户面不单独显示）：'+aqTranscriptTxt(d.transcriptSiteToday,'全站今日')+'；'+aqTranscriptTxt(d.transcriptSiteMonth,'全站本月'):'')
     +(d.truncated?' · <span style="color:var(--warn)">账本行数超上限，本表为部分数据</span>':'')+'</div>'
@@ -5827,7 +5827,7 @@ function aqDetailHtml(){
         +'<td style="padding:8px 10px">'+mid+'</td>'
         +'<td style="padding:8px 10px;text-align:right"><b>扣 '+aqFmtCreditsVal(cr)+'</b></td></tr>';
     }).join('');
-    body='<div style="font-weight:700;margin-bottom:6px">本月 · 按识别方式汇总</div>'
+    body='<div style="font-weight:700;margin-bottom:6px">本周期（开通日周期）· 按识别方式汇总</div>'
       +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse"><tbody>'
       +(er||'<tr><td style="padding:12px;color:var(--soft)">本月暂无记录</td></tr>')+'</tbody></table></div></div>';
   }else{
@@ -5874,7 +5874,7 @@ function aqDetailHtml(){
   return '<div class="card" style="margin-bottom:13px">'
     +'<h3><span class="ic">🎙️</span>'+esc(d.username)+' 的额度明细</h3>'
     +'<div style="font-size:13px;line-height:1.8">'+aqRoleTxt(d)+' · '+esc(d.planLabel||d.plan||'')+' · '+head+'</div>'
-    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。AI 只显次数+真实价格（6位小数）+积分、不套秒；语音显真实秒+积分；无引擎记录显「旧账 · 未分类」；按日期已拆 AI/语音/旧账未分类，逐日右侧=分项合计；逐日窗口与本周期窗口不同，差额为周期外旧账不重复加。旧账全部按新口径重算显示（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改；毛利随换算后积分同口径。本周期总毛利：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan,aqIsExempt(d))+'（积分收入按档位月价折算）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。AI 只显次数+真实价格（6位小数）+积分、不套秒；语音显真实秒+积分；无引擎记录显「旧账 · 未分类」；按日期已拆 AI/语音/旧账未分类，逐日右侧=分项合计；逐日窗口与本周期窗口不同，差额为周期外旧账不重复加。旧账全部按新口径重算显示（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改；面值随换算后积分同口径。本周期面值差额：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan,aqIsExempt(d))+'（面值按档位月价折算、非现金；免费档面值0）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
     +bar+body+aqTranscriptHtml(d)
     +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
     +'<button class="btn sm ol" type="button" onclick="aqOpenDetail(\''+esc(d.uid)+'\')">⟳ 刷新明细</button>'
@@ -7732,8 +7732,8 @@ function asrUserPerPage(v){ _asrUserView.per=Number(v)||0; _asrUserView.page=1; 
 function asrUserPageGo(d){ _asrUserView.page+=d; asrRenderStats(); }
 function idBadge(u){ var r=(u&&u.role)||((u&&u.type)==='guest'?'guest':'user'); var m={owner:['站长','#C2410C'],admin:['管理员','#7C3AED'],guest:['游客','#6B7280'],user:['注册','#15803D']}; var x=m[r]||m.user; return '<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;background:'+x[1]+'">'+x[0]+'</span>'; }
 function marginYuan(credits,cost){ return (Number(credits)||0)*(29.9/6000)-(Number(cost)||0); }
-function marginHtml(credits,cost){ var rev=(Number(credits)||0)*(29.9/6000) /* credits入参须为收入积分(revenueCredits)，站长/管理员0 */, m=rev-(Number(cost)||0); var rate=rev>0?(m/rev*100).toFixed(1)+'%':'—'; return '收入 ' + aiuFmtYuan(rev) + '（' + (Number(credits)||0) + ' 收入积分×¥29.9/6000）· <b style="color:' + (m<0?'#C2410C':'#15803D') + '">' + (m<0?'亏损 ':'毛利 ') + aiuFmtYuan(m) + ' · 毛利率 ' + rate + '</b>'; } /* merge: 毛利率沿用 aqProfitTxt 口径(毛利/收入) */
-function identitySplitHtml(o){ var bi=(o&&o.byIdentity)||{}; var names={owner:'站长',admin:'管理员',guest:'游客',registered:'注册'}; var parts=['owner','admin','guest','registered'].filter(function(k){return bi[k]&&bi[k].calls;}).map(function(k){ var x=bi[k]; return names[k]+' '+x.calls+'次·成本'+aiuFmtYuan(x.costYuan)+(k==='registered'?'·收入积分'+(x.revenueCredits||0):'·收入0'); }); return parts.length?'<div style="font-size:11px;color:var(--soft);line-height:1.6">逐调用身份：'+parts.join('；')+'</div>':''; }
+function marginHtml(credits,cost,revYuan){ var rev=(revYuan!=null?Number(revYuan)||0:(Number(credits)||0)*(29.9/6000)), m=rev-(Number(cost)||0); var head='面值收入(非现金) '+aiuFmtYuan(rev)+'（'+(Number(credits)||0)+' 付费收入积分）· '; if(m<0)return head+'<b style="color:#C2410C">亏损 '+aiuFmtYuan(m)+(rev>0?' · 面值差率 '+(m/rev*100).toFixed(1)+'%':'')+'</b>'; if((Number(cost)||0)<=0)return head+'<b style="color:#15803D">不亏（成本0，非现金盈利）</b>'; return head+'<b style="color:#15803D">面值差额 +'+aiuFmtYuan(m)+(rev>0?' · 面值差率 '+(m/rev*100).toFixed(1)+'%':'')+'</b>'; }
+function identitySplitHtml(o){ var bi=(o&&o.byIdentity)||{}; var names={owner:'站长',admin:'管理员',guest:'游客',registered:'注册'}; var parts=['owner','admin','guest','registered'].filter(function(k){return bi[k]&&bi[k].calls;}).map(function(k){ var x=bi[k]; return names[k]+' '+x.calls+'次·成本'+aiuFmtYuan(x.costYuan)+(k==='registered'?'·付费收入积分'+(x.revenueCredits||0):'·面值0'); }); return parts.length?'<div style="font-size:11px;color:var(--soft);line-height:1.6">逐调用身份：'+parts.join('；')+'</div>':''; }
 function aiuRenderStats(){
   var r = _aiStats; if(!r) return;
   var t = r.totals || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
@@ -7747,9 +7747,9 @@ function aiuRenderStats(){
   var at = r.allTime || {};
   if($('aiuAllTime')) $('aiuAllTime').textContent = (at.calls || 0) + ' 次 · ' + aiuFmtTok((at.inTokens || 0) + (at.outTokens || 0)) + ' token · ' + aiuFmtYuan(at.costYuan);
   if($('aiuAllTimeNote')){ var seg = r.bySegment || {}, feat = r.byFeature || {};
-    var segTxt = ['owner','admin','registered','guest'].map(function(k){ var s = seg[k] || {}; return ({owner:'站长（免扣池，成本照记，收入0）',admin:'管理员（照扣池，收入0）',registered:'注册用户（唯一计收入积分）',guest:'游客（收入0）'})[k] + ' ' + (s.calls || 0) + ' 次 · ' + aiuFmtYuan(s.costYuan); }).join('；');
+    var segTxt = ['owner','admin','registered','guest'].map(function(k){ var s = seg[k] || {}; return ({owner:'站长（免扣池，成本照记，收入0）',admin:'管理员（照扣池，收入0）',registered:'注册用户（仅付费档计面值收入）',guest:'游客（收入0）'})[k] + ' ' + (s.calls || 0) + ' 次 · ' + aiuFmtYuan(s.costYuan); }).join('；');
     var featTxt = Object.keys(feat).map(function(k){ return ({ask:'答疑',analyze:'析句',comment:'AI评语'})[k] || k; }).map(function(n,i){ var k = Object.keys(feat)[i]; return n + ' ' + feat[k].calls + ' 次 · ' + aiuFmtYuan(feat[k].costYuan); }).join('；');
-    $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入怎么算：每笔调用先按峰值成本算应扣积分=max(3,ceil(成本×3000))（成本0则0分），只有注册用户（调用当时身份）的积分算收入积分，收入=收入积分×¥29.9/6000（Pro档分摊、积分面值非现金到账，含免费档积分），毛利=收入−本范围全部调用成本（含站长/管理员/游客成本），毛利率=毛利/收入；站长/管理员/游客收入恒0纯成本。所以模型块收入低、毛利薄甚至亏损，通常是这段时间主要站长/管理员在用。本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : '') + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
+    $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入怎么算：每笔调用先按峰值成本算应扣积分=max(3,ceil(成本×3000))（成本0则0分），只有付费注册用户（调用当时档位）的积分算收入积分，面值收入按其档位月价÷积分折算（非现金到账，免费档不算）；差额=面值收入−本范围全部调用成本（含站长/管理员/游客成本）；站长/管理员/游客/免费档面值恒0纯成本，成本0只称不亏。所以模型块面值低甚至亏损，通常是这段时间主要站长/管理员/免费档在用。本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : '') + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
   /* 逐 API/模型 */
   var pricing = r.pricing || {}, byModel = r.byModel || {};
   var mids = Object.keys(byModel).sort(function(a,b){ return (byModel[b].costYuan||0) - (byModel[a].costYuan||0); });
@@ -7757,10 +7757,10 @@ function aiuRenderStats(){
     return '<tr><td>' + aiuDot(aiuModelColor(mid)) + esc(aiuModelName(mid)) + '<div style="font-size:11px;color:var(--soft)">' + esc(mid) + '</div></td>'
       + '<td>' + (pr.inPerM != null ? pr.inPerM : '—') + ' / ' + (pr.outPerM != null ? pr.outPerM : '—') + ' / ' + (pr.cachedPerM != null ? pr.cachedPerM : '—') + '</td>'
       + '<td>' + m.calls + '</td><td>' + aiuFmtTok(m.inTokens) + '</td><td>' + aiuFmtTok(m.outTokens) + '</td><td>' + aiuFmtTok(m.cachedTokens) + '</td>'
-      + '<td><b>' + aiuFmtYuan(m.costYuan) + '</b></td><td>' + marginHtml(m.revenueCredits!=null?m.revenueCredits:m.credits,m.costYuan) + identitySplitHtml(m) + '</td><td>累计 ' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
-  if($('aiuModelTable')) $('aiuModelTable').innerHTML = '<thead><tr><th>API／模型</th><th>峰值价 入/出/缓存<br>元/百万token</th><th>' + aiuRangeLabel() + '调用</th><th>入 token</th><th>出 token</th><th>缓存 token</th><th>' + aiuRangeLabel() + '成本</th><th>收入／毛利／毛利率</th><th>累计（全时段）</th></tr></thead><tbody>'
+      + '<td><b>' + aiuFmtYuan(m.costYuan) + '</b></td><td>' + marginHtml(m.revenueCredits!=null?m.revenueCredits:m.credits,m.costYuan,m.revenueYuan) + identitySplitHtml(m) + '</td><td>累计 ' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
+  if($('aiuModelTable')) $('aiuModelTable').innerHTML = '<thead><tr><th>API／模型</th><th>峰值价 入/出/缓存<br>元/百万token</th><th>' + aiuRangeLabel() + '调用</th><th>入 token</th><th>出 token</th><th>缓存 token</th><th>' + aiuRangeLabel() + '成本</th><th>面值收入／差额（非现金）</th><th>累计（全时段）</th></tr></thead><tbody>'
     + (mrows || '<tr><td colspan="9">' + aiuRangeLabel() + '暂无调用记录</td></tr>')
-    + (mrows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + aiuFmtTok(t.inTokens) + '</b></td><td><b>' + aiuFmtTok(t.outTokens) + '</b></td><td><b>' + aiuFmtTok(t.cachedTokens) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.revenueCredits!=null?t.revenueCredits:t.credits,t.costYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
+    + (mrows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + aiuFmtTok(t.inTokens) + '</b></td><td><b>' + aiuFmtTok(t.outTokens) + '</b></td><td><b>' + aiuFmtTok(t.cachedTokens) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.revenueCredits!=null?t.revenueCredits:t.credits,t.costYuan,t.revenueYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
   /* 按天×模型 */
   var models = mids.slice();
   var byDay = r.byDayModel || {};
@@ -7773,7 +7773,7 @@ function aiuRenderStats(){
     var dm = byDay[d] || {};
     var cells = models.map(function(m){ var c = dm[m]; if(!c) return '<td>—</td>'; var heat = maxCell > 0 ? (' style="background:' + aiuTint(aiuModelColor(m), 0.05 + 0.22 * (c.calls / maxCell)) + '"') : ''; return '<td' + heat + '>' + c.calls + ' 次 · ' + aiuFmtTok((c.inTokens||0)+(c.outTokens||0)) + ' tok · ' + aiuFmtYuan(c.costYuan) + '</td>'; }).join('');
     var dt = dayTot[d] || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
-    return '<tr><td>' + esc(d) + '</td>' + cells + '<td><b>' + dt.calls + ' 次 · ' + aiuFmtTok((dt.inTokens||0)+(dt.outTokens||0)) + ' tok · ' + aiuFmtYuan(dt.costYuan) + '</b><br>' + marginHtml(dt.revenueCredits!=null?dt.revenueCredits:dt.credits,dt.costYuan) + '</td></tr>';
+    return '<tr><td>' + esc(d) + '</td>' + cells + '<td><b>' + dt.calls + ' 次 · ' + aiuFmtTok((dt.inTokens||0)+(dt.outTokens||0)) + ' tok · ' + aiuFmtYuan(dt.costYuan) + '</b><br>' + marginHtml(dt.revenueCredits!=null?dt.revenueCredits:dt.credits,dt.costYuan,dt.revenueYuan) + '</td></tr>';
   }).join('');
   $('aiuDayTable').innerHTML = head + '<tbody>' + (rows || '<tr><td>' + aiuRangeLabel() + '暂无调用记录</td></tr>') + '</tbody>';
   /* 按用户 + 展开逐天 */
@@ -7789,20 +7789,20 @@ function aiuRenderStats(){
     var ratio = maxCost > 0 ? (u.costYuan || 0) / maxCost : 0;
     var tierStyle = ratio >= 0.66 ? ' style="color:#C2410C;font-weight:800"' : (ratio >= 0.33 ? ' style="color:#8F5E0C;font-weight:700"' : '');
     var rowStyle = ratio >= 0.66 ? ' style="background:rgba(194,65,12,.045)"' : '';
-    var main = '<tr' + rowStyle + '><td><button class="btn sm ol" onclick="aiuUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(who) + '</td><td>' + (u.type === 'guest' ? '游客' : '注册') + '</td><td' + tierStyle + '>' + u.calls + '</td><td>' + aiuFmtTok(u.inTokens) + '</td><td>' + aiuFmtTok(u.outTokens) + '</td><td' + tierStyle + '>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
+    var main = '<tr' + rowStyle + '><td><button class="btn sm ol" onclick="aiuUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(who) + '</td><td>' + (u.type === 'guest' ? '游客' : '注册') + '</td><td' + tierStyle + '>' + u.calls + '</td><td>' + aiuFmtTok(u.inTokens) + '</td><td>' + aiuFmtTok(u.outTokens) + '</td><td' + tierStyle + '>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan,u.revenueYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
     if(!open) return main;
     var drows = (r.days || []).slice().reverse().map(function(d){ var ud = (u.byDay || {})[d];
       if(!ud) return '<tr><td>' + esc(d) + '</td><td>0</td><td>0</td><td>0</td><td>' + aiuFmtYuan(0) + '</td><td>—</td></tr>';
       var dd = Object.keys(ud.byModel || {}).map(function(m){ return esc(aiuModelName(m)) + ' ×' + ud.byModel[m].calls + ' · ' + aiuFmtYuan(ud.byModel[m].costYuan); }).join('、');
-      return '<tr><td>' + esc(d) + '</td><td>' + ud.calls + '</td><td>' + aiuFmtTok(ud.inTokens) + '</td><td>' + aiuFmtTok(ud.outTokens) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.revenueCredits!=null?ud.revenueCredits:ud.credits,ud.costYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
+      return '<tr><td>' + esc(d) + '</td><td>' + ud.calls + '</td><td>' + aiuFmtTok(ud.inTokens) + '</td><td>' + aiuFmtTok(ud.outTokens) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.revenueCredits!=null?ud.revenueCredits:ud.credits,ud.costYuan,ud.revenueYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
     var ta = u.totalAll || {};
     var detail = '<tr><td colspan="9" style="background:rgba(255,253,248,.6)"><div style="font-size:12px;margin-bottom:6px"><b>' + esc(who) + '</b> · ' + aiuRangeLabel() + '合计 ' + u.calls + ' 次 · ' + aiuFmtTok((u.inTokens||0)+(u.outTokens||0)) + ' token · ' + aiuFmtYuan(u.costYuan)
       + '；累计总用量 ' + (ta.calls || 0) + ' 次 · ' + aiuFmtTok((ta.inTokens||0)+(ta.outTokens||0)) + ' token · 总金额 ' + aiuFmtYuan(ta.costYuan) + '（与全站逐天同源账本对账）</div>'
-      + '<table class="vt"><thead><tr><th>日期</th><th>调用</th><th>入 token</th><th>出 token</th><th>成本</th><th>收入／毛利／毛利率</th><th>模型分布</th></tr></thead><tbody>' + drows + '</tbody></table></td></tr>';
+      + '<table class="vt"><thead><tr><th>日期</th><th>调用</th><th>入 token</th><th>出 token</th><th>成本</th><th>面值收入／差额（非现金）</th><th>模型分布</th></tr></thead><tbody>' + drows + '</tbody></table></td></tr>';
     return main + detail;
   }).join('');
   if($('aiuUserPager')) $('aiuUserPager').textContent = _uv.total + ' 人 · 第 ' + _uv.page + '/' + _uv.pages + ' 页';
-  $('aiuUserTable').innerHTML = '<thead><tr><th>用户</th><th>身份</th><th>调用</th><th>入 token</th><th>出 token</th><th>成本</th><th>收入／毛利／毛利率</th><th>模型分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="8">' + aiuRangeLabel() + '暂无调用记录</td></tr>') + '</tbody>';
+  $('aiuUserTable').innerHTML = '<thead><tr><th>用户</th><th>身份</th><th>调用</th><th>入 token</th><th>出 token</th><th>成本</th><th>面值收入／差额（非现金）</th><th>模型分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="8">' + aiuRangeLabel() + '暂无调用记录</td></tr>') + '</tbody>';
 }
 
 /* ---------- 模型链编辑器（档位与单用户共用） ---------- */
@@ -8377,7 +8377,8 @@ function asrRenderStats(){
   if($('asrAllTime')) $('asrAllTime').textContent = (at.calls || 0) + ' 次 · ' + asrFmtDur(at.rawSec) + ' · ' + aiuFmtYuan(at.costYuan);
   var pr = r.pricing || {};
   if($('asrPricingNote')){ var src = r.bySource || {}, seg = r.bySegment || {};
-    $('asrPricingNote').textContent = '真实调用数据；收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊），毛利=收入−成本、亏损标红，站长/管理员与转写收入 0 纯成本（积分列仍记账显应扣，收入只按普通用户revenueCredits折算）。成本按真实单价最高口径换算：腾讯 ¥' + (pr.tencentYuanPer1000 || 3) + '/千次（每月前 ' + (pr.tencentFreeCalls || 5000) + ' 次免费，逐天按免费池先到先得分配）、火山流式 ¥' + (pr.volcStreamYuanPerHour || 1) + '/小时、火山录音 ¥' + (pr.volcFileYuanPerHour || 0.8) + '/小时、谷歌 ¥0（不落账）。'
+    $('asrPricingNote').textContent = '真实调用数据；面值收入只算付费注册用户积分、按其档位月价÷积分折算（非现金），差额=面值−成本、亏损标红，站长/管理员/免费档/转写面值 0 纯成本（积分列仍记账显应扣）。腾讯免费池内成本0只称不亏、不称挣钱。成本按真实单价最高口径换算：腾讯 ¥' + (pr.tencentYuanPer1000 || 3) + '/千次（每月前 ' + (pr.tencentFreeCalls || 5000) + ' 次免费，逐天按免费池先到先得分配）、火山流式 ¥' + (pr.volcStreamYuanPerHour || 1) + '/小时、火山录音 ¥' + (pr.volcFileYuanPerHour || 0.8) + '/小时、谷歌 ¥0（不落账）。'
+    var _fb=r.fallback||{}; if($('asrFallbackNote'))$('asrFallbackNote').innerHTML='引擎回退（'+aiuRangeLabel()+'）：<b>'+(_fb.calls||0)+' 次</b>'+((_fb.byPair&&Object.keys(_fb.byPair).length)?' · '+Object.keys(_fb.byPair).map(function(k){return esc(k)+' '+_fb.byPair[k]+'次';}).join('；'):'')+((_fb.byReason&&Object.keys(_fb.byReason).length)?' · 原因 '+Object.keys(_fb.byReason).map(function(k){return esc(k)+' '+_fb.byReason[k]+'次';}).join('；'):'')+((_fb.recent&&_fb.recent.length)?'<br>最近回退：'+_fb.recent.map(function(x){return esc(x.day)+' '+esc(x.username||x.uid||'')+' 原选'+esc(x.requestedEngine||'')+'→实际'+esc(x.actualEngine||'')+'（'+esc(x.fallbackReason||'')+(x.scope?'·'+esc(x.scope):'')+'）';}).join('；'):' · 旧账无回退字段不回填');
       + '本范围分列：口语识别 ' + ((src.recognition||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((src.recognition||{}).costYuan) + '；学苑聊天转写 ' + ((src.transcription||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((src.transcription||{}).costYuan)
       + '；站长（免扣积分，成本照记）' + ((seg.owner||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((seg.owner||{}).costYuan) + '；注册用户 ' + ((seg.registered||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((seg.registered||{}).costYuan)
       + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
@@ -8387,18 +8388,18 @@ function asrRenderStats(){
     var price = eid === 'tencent' ? ('¥' + (pr.tencentYuanPer1000||3) + '/千次 · 免费 ' + (e.freeCalls||0) + ' / 付费 ' + (e.paidCalls||0))
       : eid === 'volcStream' ? ('¥' + (pr.volcStreamYuanPerHour||1) + '/小时')
       : eid === 'volcFile' ? ('¥' + (pr.volcFileYuanPerHour||0.8) + '/小时') : '—';
-    return '<tr><td>' + esc(ASR_ENGINE_LABEL[eid] || eid) + '</td><td>' + price + '</td><td>' + e.calls + '</td><td>' + asrFmtDur(e.rawSec) + '</td><td>' + (e.credits || 0) + '</td><td><b>' + aiuFmtYuan(e.costYuan) + '</b></td><td>' + marginHtml(e.revenueCredits!=null?e.revenueCredits:e.credits,e.costYuan) + '</td><td>' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
-  if($('asrEngineTable')) $('asrEngineTable').innerHTML = '<thead><tr><th>引擎</th><th>单价</th><th>' + aiuRangeLabel() + '调用</th><th>真实时长</th><th>积分</th><th>' + aiuRangeLabel() + '成本</th><th>收入／毛利／毛利率</th><th>累计（全时段）</th></tr></thead><tbody>'
+    return '<tr><td>' + esc(ASR_ENGINE_LABEL[eid] || eid) + '</td><td>' + price + '</td><td>' + e.calls + '</td><td>' + asrFmtDur(e.rawSec) + '</td><td>' + (e.credits || 0) + '</td><td><b>' + aiuFmtYuan(e.costYuan) + '</b></td><td>' + marginHtml(e.revenueCredits!=null?e.revenueCredits:e.credits,e.costYuan,e.revenueYuan)+identitySplitHtml(e) + '</td><td>' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
+  if($('asrEngineTable')) $('asrEngineTable').innerHTML = '<thead><tr><th>引擎</th><th>单价</th><th>' + aiuRangeLabel() + '调用</th><th>真实时长</th><th>积分</th><th>' + aiuRangeLabel() + '成本</th><th>面值收入／差额（非现金）</th><th>累计（全时段）</th></tr></thead><tbody>'
     + (erows || '<tr><td colspan="7">' + aiuRangeLabel() + '暂无识别记录</td></tr>')
-    + (erows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + asrFmtDur(t.rawSec) + '</b></td><td><b>' + (t.credits || 0) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.revenueCredits!=null?t.revenueCredits:t.credits,t.costYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
+    + (erows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + asrFmtDur(t.rawSec) + '</b></td><td><b>' + (t.credits || 0) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.revenueCredits!=null?t.revenueCredits:t.credits,t.costYuan,t.revenueYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
   var days = (r.byDay || []).slice().sort(function(a,b){ return String(a.day||a.date) < String(b.day||b.date) ? 1 : -1; });
   var maxC = 0; days.forEach(function(d){ if(d.calls > maxC) maxC = d.calls; });
   var drows = days.map(function(d){
     var heat = maxC > 0 ? (' style="background:rgba(194,65,12,' + (0.04 + 0.18 * (d.calls / maxC)).toFixed(3) + ')"') : '';
     var dist = Object.keys(d.byEngine || {}).map(function(eid){ var e = d.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + asrFmtDur(e.rawSec) + ' · ' + aiuFmtYuan(e.costYuan); }).join('；') || '—';
-    return '<tr><td>' + esc(d.day || d.date || '') + '</td><td' + heat + '>' + d.calls + ' 次</td><td>' + asrFmtDur(d.rawSec != null ? d.rawSec : d.audioSec) + '</td><td><b>' + aiuFmtYuan(d.costYuan) + '</b></td><td>' + marginHtml(d.revenueCredits!=null?d.revenueCredits:d.credits,d.costYuan) + '</td><td>' + dist + '</td></tr>';
+    return '<tr><td>' + esc(d.day || d.date || '') + '</td><td' + heat + '>' + d.calls + ' 次</td><td>' + asrFmtDur(d.rawSec != null ? d.rawSec : d.audioSec) + '</td><td><b>' + aiuFmtYuan(d.costYuan) + '</b></td><td>' + marginHtml(d.revenueCredits!=null?d.revenueCredits:d.credits,d.costYuan,d.revenueYuan) + '</td><td>' + dist + '</td></tr>';
   }).join('');
-  $('asrDayTable').innerHTML = '<thead><tr><th>日期</th><th>调用</th><th>真实时长</th><th>成本</th><th>收入／毛利／毛利率</th><th>逐引擎</th></tr></thead><tbody>' + (drows || '<tr><td colspan="5">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
+  $('asrDayTable').innerHTML = '<thead><tr><th>日期</th><th>调用</th><th>真实时长</th><th>成本</th><th>面值收入／差额（非现金）</th><th>逐引擎</th></tr></thead><tbody>' + (drows || '<tr><td colspan="5">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
   var maxU = 0; (r.byUser || []).forEach(function(u){ if((u.calls || 0) > maxU) maxU = u.calls || 0; });
   var _uv2 = _userViewSlice(r.byUser || [], _asrUserView);
   var urows = _uv2.rows.map(function(u){
@@ -8408,20 +8409,20 @@ function asrRenderStats(){
     var key = String(u.uid || u.username || '');
     var open = !!_asrUserOpen[key];
     var dist = Object.keys(u.byEngine || {}).map(function(eid){ var e = u.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + aiuFmtYuan(e.costYuan); }).join('；') || '—';
-    var main = '<tr><td><button class="btn sm ol" onclick="asrUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(u.username || u.uid || '') + ' ' + idBadge(u) + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.rawSec != null ? u.rawSec : u.audioSec) + '</td><td>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
+    var main = '<tr><td><button class="btn sm ol" onclick="asrUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(u.username || u.uid || '') + ' ' + idBadge(u) + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.rawSec != null ? u.rawSec : u.audioSec) + '</td><td>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan,u.revenueYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
     if(!open) return main;
     var udays = days.map(function(d){ var ud = (u.byDay || {})[d.day || d.date];
       if(!ud) return '<tr><td>' + esc(d.day || d.date) + '</td><td>0</td><td>0 秒</td><td>' + aiuFmtYuan(0) + '</td><td>—</td></tr>';
       var dd = Object.keys(ud.byEngine || {}).map(function(eid){ var e = ud.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + aiuFmtYuan(e.costYuan); }).join('；');
-      return '<tr><td>' + esc(d.day || d.date) + '</td><td>' + ud.calls + '</td><td>' + asrFmtDur(ud.rawSec) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.revenueCredits!=null?ud.revenueCredits:ud.credits,ud.costYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
+      return '<tr><td>' + esc(d.day || d.date) + '</td><td>' + ud.calls + '</td><td>' + asrFmtDur(ud.rawSec) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.revenueCredits!=null?ud.revenueCredits:ud.credits,ud.costYuan,ud.revenueYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
     var ta = u.totalAll || {};
     var detail = '<tr><td colspan="6" style="background:rgba(255,253,248,.6)"><div style="font-size:12px;margin-bottom:6px"><b>' + esc(u.username || u.uid || '') + '</b> · ' + aiuRangeLabel() + '合计 ' + u.calls + ' 次 · ' + asrFmtDur(u.rawSec) + ' · ' + aiuFmtYuan(u.costYuan)
       + '；累计总用量 ' + (ta.calls || 0) + ' 次 · ' + asrFmtDur(ta.rawSec) + ' · 总金额 ' + aiuFmtYuan(ta.costYuan) + '（与全站逐天同源账本对账，AI 积分账不计入）</div>'
-      + '<table class="vt"><thead><tr><th>日期</th><th>调用</th><th>真实时长</th><th>成本</th><th>收入／毛利／毛利率</th><th>逐引擎</th></tr></thead><tbody>' + udays + '</tbody></table></td></tr>';
+      + '<table class="vt"><thead><tr><th>日期</th><th>调用</th><th>真实时长</th><th>成本</th><th>面值收入／差额（非现金）</th><th>逐引擎</th></tr></thead><tbody>' + udays + '</tbody></table></td></tr>';
     return main + detail;
   }).join('');
   if($('asrUserPager')) $('asrUserPager').textContent = _uv2.total + ' 人 · 第 ' + _uv2.page + '/' + _uv2.pages + ' 页';
-  $('asrUserTable').innerHTML = '<thead><tr><th>用户</th><th>调用</th><th>真实时长</th><th>成本</th><th>收入／毛利／毛利率</th><th>引擎分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="6">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
+  $('asrUserTable').innerHTML = '<thead><tr><th>用户</th><th>调用</th><th>真实时长</th><th>成本</th><th>面值收入／差额（非现金）</th><th>引擎分布</th><th>操作</th></tr></thead><tbody>' + (urows || '<tr><td colspan="6">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
 }
 function asrRenderCfgForm(){
   if(!_asrCfg) return;
