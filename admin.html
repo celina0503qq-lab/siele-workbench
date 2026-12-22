@@ -1284,7 +1284,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         <button class="btn sm ol" type="button" onclick="aiPoolAdd()">＋ 加一个模型</button><div id="aiuPoolPick"></div></div>
       </div>
       <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(150deg,rgba(148,219,203,.20),rgba(255,253,248,.35))">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13.5px">③ 人群矩阵</b><span style="font-size:11.5px;color:var(--soft);flex:1;min-width:180px">游客／注册未满 7 天／注册满 7 天三档链序、每日次数与每月封顶；满 7 天不低于未满（游客数值再议、本页不改游客现值）；个人没设到的项回落到这里</span><button class="btn sm" type="button" onclick="aiCfgSaveZone('tiers')">保存本区</button></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13.5px">③ 人群矩阵</b><span style="font-size:11.5px;color:var(--soft);flex:1;min-width:180px">游客／注册未满 7 天／注册满 7 天三档链序、每日次数与每月封顶；满 7 天不低于未满；游客定版：只用默认 GLM-5.3 Flash（官方）不可自选、单人 1 次/日、全部游客 20 次/日、全部月封顶 ¥2；个人没设到的项回落到这里</span><button class="btn sm" type="button" onclick="aiCfgSaveZone('tiers')">保存本区</button></div>
         <div class="fld"><label>人群矩阵（模型链顺序＝主力 → 兜底；仅站长模型不入链、非站长不渲染）</label><div id="aiuTiers"></div></div>
       </div>
       <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(120deg,rgba(249,203,133,.16),rgba(255,138,101,.14))">
@@ -7635,7 +7635,7 @@ async function aiuSetRange(days){
 }
 var _aiUserSel = null;    /* 当前编辑的用户 {uid, username} */
 var _aiUserChain = [];    /* 单用户自定义模型集（编辑态） */
-var AI_TIER_LABELS = { guest:'游客', user:'注册未满 7 天', user7d:'注册满 7 天（不低于未满）' };
+var AI_TIER_LABELS = { guest:'游客（单人1次/日·全部20次/日·月封顶¥2）', user:'注册未满 7 天', user7d:'注册满 7 天（不低于未满）' };
 function aiuIsOwner(){ try{ return cloudIsOwnerSes(cloudSession()); }catch(e){ return false; } }
 function aiuToken(){ var s = cloudSession(); return (s && s.sessionToken) || ''; }
 function aiuModelName(id){
@@ -7777,6 +7777,7 @@ function aiuRenderStats(){
 
 /* ---------- 模型链编辑器（档位与单用户共用） ---------- */
 function aiuChainHtml(scope, key, chain){
+  if(scope === 'tier' && key === 'guest') return '<div style="font-size:12px;color:var(--soft);padding:6px 0">默认模型：<b>GLM-5.3 Flash（官方）</b>，游客不可自选（无 GLM-5.4／Kimi）<input type="hidden" data-chain-scope="tier" data-chain-key="guest" value="glm-official-flash"></div>';
   /* v3.17 仅站长模型不入链、链编辑器不渲染其选项，存量链含之直接剥离显示 */
   var pool = ((_aiCfg && _aiCfg.models) || []).filter(function(m){ return !aiIsOwnerOnlyModel(m); });
   chain = (chain || []).filter(function(id){ return id !== 'glm-5-4-261123' && id !== 'kimi-k3-1-pro-261024'
@@ -7794,7 +7795,7 @@ function aiuChainHtml(scope, key, chain){
 }
 function aiuChainRead(scope, key){
   var out = [];
-  document.querySelectorAll('select[data-chain-scope="' + scope + '"][data-chain-key="' + key + '"]').forEach(function(s){ if(s.value && s.value !== 'glm-5-4-261123' && s.value !== 'kimi-k3-1-pro-261024' && out.indexOf(s.value) < 0) out.push(s.value); });
+  document.querySelectorAll('select[data-chain-scope="' + scope + '"][data-chain-key="' + key + '"],input[type=hidden][data-chain-scope="' + scope + '"][data-chain-key="' + key + '"]').forEach(function(s){ if(s.value && s.value !== 'glm-5-4-261123' && s.value !== 'kimi-k3-1-pro-261024' && out.indexOf(s.value) < 0) out.push(s.value); });
   return out;
 }
 function aiuChainTarget(scope, key){
