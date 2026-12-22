@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.94-20261222194500';
+window.swVer = 'v103.95-20261222195000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -16555,7 +16555,11 @@ window._wbCloudAsrRun = async function(blob, opts){
       var _wavW=window._wbAsrEncodeWav(f32,16000), _b64W=await window._wbAsrBlobToB64(_wavW);
       var _actW=_pick0==='volcStream'?'asrVolcStream':'asrVolcFile';
       var _rW=await window._deleCloudCall(_actW,{audioBase64:_b64W,voiceFormat:'wav',durationSec:_durSec,totalDurationSec:_durSec,segmentCount:1,wholeAudio:true});
-      if(_rW&&_rW.ok){var _bsW=Number((_rW.data&&_rW.data.billedSec)||_rW.billedSec||0);if(_bsW)window._wbAsrLastBilledSec=_bsW;window._wbAsrLastMode='whole';return String((_rW.data&&_rW.data.text)||_rW.text||'').trim();}
+      if(_rW&&_rW.ok){var _bsW=Number((_rW.data&&_rW.data.billedSec)||_rW.billedSec||0);if(_bsW)window._wbAsrLastBilledSec=_bsW;var _txtW=String((_rW.data&&_rW.data.text)||_rW.text||'').trim();var _wordsW=_txtW.split(/\s+/).filter(Boolean).length;window._wbAsrLastMeta={durSec:_durSec,words:_wordsW,mode:'whole',engine:_pick0};
+        /* 完整性闸：长录音词数异常少（T4 60秒仅34词）疑整段只回末句，自动54秒分段重识取更长者，防漏段。 */
+        if(_wordsW>=Math.max(10,_durSec*0.65)){window._wbAsrLastMode='whole';return _txtW;}
+        window._wbAsrWholeShortText=_txtW;window._wbAsrLastMode='whole-short-segment-retry';}
+      else if(_rW&&(_rW.code==='ASR_COST_CAP'||_rW.code==='VOICE_QUOTA_EXCEEDED')){var _eW=new Error(_rW.code);_eW.code=_rW.code;throw _eW;}
       if(_rW&&(_rW.code==='ASR_COST_CAP'||_rW.code==='VOICE_QUOTA_EXCEEDED')){var _eW=new Error(_rW.code);_eW.code=_rW.code;throw _eW;}
     }catch(_errW){ if(_errW&&(_errW.code==='ASR_COST_CAP'||_errW.code==='VOICE_QUOTA_EXCEEDED'))throw _errW; }
     window._wbAsrLastMode='segment-fallback';
@@ -16593,7 +16597,11 @@ window._wbCloudAsrRun = async function(blob, opts){
       throw new Error(msg);
     }
   }
-  return texts.join(' ').replace(/\s+/g, ' ').trim();
+  var _joined=texts.join(' ').replace(/\s+/g, ' ').trim();
+  window._wbAsrLastMeta={durSec:f32.length/16000,words:_joined.split(/\s+/).filter(Boolean).length,mode:window._wbAsrLastMode||'segment',segments:total,segmentWords:texts.map(function(t){return t.split(/\s+/).filter(Boolean).length;})};
+  if(window._wbAsrWholeShortText&&window._wbAsrWholeShortText.split(/\s+/).filter(Boolean).length>_joined.split(/\s+/).filter(Boolean).length)_joined=window._wbAsrWholeShortText;
+  window._wbAsrWholeShortText='';
+  return _joined;
 };
 window._wbAsrCloudRecordStart = async function(onStop, onTick, maxSec){
   try{
@@ -20566,7 +20574,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.94-20261222194500';
+  sc.src='modelo0-data.js?v='+'v103.95-20261222195000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31464,7 +31472,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.94-20261222194500" defer></script>
+<script src="./refine_data.js?v=v103.95-20261222195000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37204,7 +37212,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.94-20261222194500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.95-20261222195000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
