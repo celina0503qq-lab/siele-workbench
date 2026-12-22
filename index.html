@@ -102,8 +102,10 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
   try{ hashPage = decodeURIComponent((location.hash||'').replace(/^#/,'')); }catch(e){ hashPage=''; }
   if(hashPage === 'exam') hashPage = 'dash';
   var lastRoute = '', entered = false, resume = false, portalPref = false, expiredName = '';
+  var routeState = null;
+  try{ routeState = JSON.parse(sessionStorage.getItem('swa_route_state_v2')||localStorage.getItem('swa_route_state_v2')||'null'); }catch(e){}
   try{
-    lastRoute = sessionStorage.getItem('swa_last_route_v1')||localStorage.getItem('swa_last_route_v1')||'';
+    lastRoute = sessionStorage.getItem('swa_last_route_v1')||localStorage.getItem('swa_last_route_v1')||(routeState&&routeState.page)||'';
     entered = sessionStorage.getItem('swa_app_entered_v1')==='1' || localStorage.getItem('swa_app_entered_v1')==='1';
     resume = sessionStorage.getItem('swa_sw_resume_app')==='1';
     portalPref = localStorage.getItem('swa_portal_pref_v1')==='1';
@@ -130,11 +132,10 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
       /* v101.70 路由修复: 裸首页新打开一律仪表盘, 不恢复上次路由(曾自动跳#siele卡死) */
       boot.route = 'dash'; boot.intent = 'app';
     }
-    else if((entered || resume) && !portalPref){
-      boot.route = (validPage(lastRoute) && lastRoute !== 'siele') ? lastRoute : 'dash';
-      boot.intent = 'app';
-    } else if(navType === 'reload' && validPage(lastRoute) && !portalPref){
-      boot.route = lastRoute === 'siele' ? 'dash' : lastRoute; boot.intent = 'app';
+    else if((navType === 'reload' || resume) && validPage(lastRoute) && !portalPref){
+      boot.route = lastRoute; boot.intent = 'app';
+    } else if(entered && !portalPref){
+      boot.route = 'dash'; boot.intent = 'app';
     } else {
       boot.intent = 'portal';
     }
@@ -143,8 +144,10 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
     }
   } else if(boot.state === 'expired'){
     boot.intent = 'relogin';
-    boot.route = validPage(hashPage) ? hashPage : ((validPage(lastRoute) && lastRoute !== 'siele') ? lastRoute : 'dash');
+    boot.route = validPage(hashPage) ? hashPage : (validPage(lastRoute) ? lastRoute : 'dash');
   }
+  boot.routeState = routeState;
+  boot.restorePending = !!(routeState && routeState.page && (navType==='reload' || resume || boot.state==='expired' || validPage(hashPage)));
   window.__wbBoot = boot;
   try{ document.documentElement.classList.add('wb-booting'); }catch(e){}
   window.__wbBootRelease = function(reason){
@@ -5960,7 +5963,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.99-20261222203000';
+window.swVer = 'v103.100-20261222204000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20574,7 +20577,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.99-20261222203000';
+  sc.src='modelo0-data.js?v='+'v103.100-20261222204000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31016,6 +31019,7 @@ window.addEventListener('DOMContentLoaded', () => {
     try{ _hp = decodeURIComponent(_hp); }catch(e){}
     if(_hp === 'exam') _hp = 'dash'; /* FEAT-1: exam 已并入 dash, boot 恢复时与 go('exam') 落点一致 */
     if(_hp && _wbIsValidPage(_hp)) currentPage = _hp;
+    else if(window.__wbBoot && window.__wbBoot.intent==='app' && _wbIsValidPage(window.__wbBoot.route)) currentPage = window.__wbBoot.route;
   }catch(e){}
   // v38 E3: 浏览器前进/后退或手动改 hash 时跟随切换（合法页面才 go, 且与当前页不同才重渲染）
   try{
@@ -31472,7 +31476,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.99-20261222203000" defer></script>
+<script src="./refine_data.js?v=v103.100-20261222204000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -34278,7 +34282,7 @@ async function wbLogout(silent){
   try{var _admSes=JSON.parse(localStorage.getItem('swa_admin_session_v1')||'null');if(_admSes&&_admSes.username===AU)localStorage.removeItem('swa_admin_session_v1');}catch(e){}
   try{localStorage.removeItem('wb_menu_flags_v1');}catch(e){}
   try{sessionStorage.removeItem('swa_app_entered_v1');sessionStorage.removeItem('swa_last_route_v1');
-    localStorage.removeItem('swa_app_entered_v1');localStorage.removeItem('swa_last_route_v1');
+    localStorage.removeItem('swa_app_entered_v1');localStorage.removeItem('swa_last_route_v1');try{sessionStorage.removeItem('swa_route_state_v2');localStorage.removeItem('swa_route_state_v2');}catch(e){}
     localStorage.removeItem('swa_auth_expired_v1');localStorage.removeItem('swa_portal_pref_v1');}catch(e){}
   AU=null;ADB=null;
   /* P0 退出残留: 账号 ST 落回账号桶后切游客桶，游客/未登录不再看到账号计划打卡与问候名 */
@@ -37362,7 +37366,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.99-20261222203000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.100-20261222204000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -52626,5 +52630,66 @@ window._sieleMockStartCustom=function(){if(!window.__eioMockCan()){try{toast('�
 })();
 </script>
 
+<script>
+/* v103.100 刷新恢复原位：保存路由+SIELE模块/菜单/历史报告展开/滚动；刷新或过期重登后回原页面。 */
+(function(){
+  var KEY='swa_route_state_v2', boot=window.__wbBoot||{}, pending=!!boot.restorePending, applied=false, saveT=null;
+  function sess(){try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){return null;}}
+  function read(){try{return JSON.parse(sessionStorage.getItem(KEY)||localStorage.getItem(KEY)||'null');}catch(e){return null;}}
+  function save(){
+    try{
+      var ses=sess(); if(!ses||!ses.username) return;
+      var page=(typeof currentPage!=='undefined'&&currentPage)?String(currentPage):decodeURIComponent((location.hash||'').replace(/^#/,''));
+      if(!page) return;
+      var st={page:page,username:String(ses.username),scrollY:Math.round(window.scrollY||0),ts:Date.now(),
+        siele:{menu:(typeof _s4MenuOn!=='undefined'?_s4MenuOn:0),mod:(typeof _smMod!=='undefined'?_smMod:'cl'),
+          way:(typeof _smWay!=='undefined'?_smWay:'single'),practice:!!(typeof _smPractice!=='undefined'&&_smPractice),
+          histOpen:!!window._sieleMockHistOpen,histRow:(window._sieleMockHistRow==null?null:window._sieleMockHistRow)}};
+      var txt=JSON.stringify(st);
+      sessionStorage.setItem(KEY,txt); localStorage.setItem(KEY,txt);
+      sessionStorage.setItem('swa_last_route_v1',page); localStorage.setItem('swa_last_route_v1',page);
+    }catch(e){}
+  }
+  function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,0);}
+  window._wbRouteStateSave=save;
+  function apply(){
+    if(applied||!pending) return false;
+    var ses=sess(); if(!ses||!ses.username) return false;
+    var st=read()||boot.routeState; if(!st||!st.page) return false;
+    if(st.username&&String(st.username)!==String(ses.username)) {pending=false;return false;}
+    applied=true; pending=false;
+    try{
+      if(st.page==='siele'&&st.siele){
+        if(typeof _s4MenuOn!=='undefined') _s4MenuOn=[0,1,2,3].indexOf(st.siele.menu)>=0?st.siele.menu:0;
+        if(typeof _smMod!=='undefined'&&['cl','ca','eie','eio'].indexOf(st.siele.mod)>=0) _smMod=st.siele.mod;
+        if(typeof _smWay!=='undefined') _smWay=st.siele.way||'single';
+        if(typeof _smPractice!=='undefined') _smPractice=!!st.siele.practice;
+        window._sieleMockHistOpen=!!st.siele.histOpen;
+        window._sieleMockHistRow=(st.siele.histRow==null?null:st.siele.histRow);
+      }
+      if(typeof currentPage==='undefined'||currentPage!==st.page){
+        if(typeof go==='function') go(st.page); else if(typeof renderMain==='function') renderMain();
+      }else if(typeof renderMain==='function') renderMain();
+      [0,250,700,1400].forEach(function(ms){setTimeout(function(){
+        try{
+          var zone=st.page==='siele'&&st.siele&&(st.siele.menu===2?document.getElementById('eioHistZone'):st.siele.menu===3?document.getElementById('eioWrongZone'):null);
+          if(st.scrollY>0) window.scrollTo(0,st.scrollY);
+          else if(zone) zone.scrollIntoView({block:'start'});
+        }catch(e){}
+      },ms);});
+    }catch(e){}
+    return true;
+  }
+  window._wbRouteStateRestore=apply;
+  ['click','pointerup'].forEach(function(ev){document.addEventListener(ev,saveSoon,true);});
+  window.addEventListener('scroll',function(){clearTimeout(saveT);saveT=setTimeout(save,250);},{passive:true});
+  window.addEventListener('pagehide',save); window.addEventListener('beforeunload',save);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)save();});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(apply,0);});
+  else setTimeout(apply,0);
+  window.addEventListener('load',function(){setTimeout(apply,0);});
+  var tries=0,iv=setInterval(function(){if(apply()||!pending||++tries>60)clearInterval(iv);},500);
+})();
+</script>
 </body>
 </html>
