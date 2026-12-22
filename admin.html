@@ -1251,7 +1251,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <!-- 【v98.76】分层重排：全站／每模型／人群档位三区＋个人层入口；每区各自保存＋整卡总保存并存；各区淡 ins 渐变底区分 -->
     <fieldset id="aiuCfgFs" style="border:0;padding:0;margin:0;min-width:0">
       <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(150deg,rgba(249,203,133,.22),rgba(255,253,248,.35))">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13.5px">① 全站闸</b><span style="font-size:11.5px;color:var(--soft);flex:1;min-width:180px">总开关、全站金额封顶、GLM 家族 token 封顶与单次输出上限——最外层；站长不计普通 token 封顶只记账，管理员计入</span><button class="btn sm" type="button" onclick="aiCfgSaveZone('global')">保存本区</button></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:13.5px">① 全站闸</b><span style="font-size:11.5px;color:var(--soft);flex:1;min-width:180px">总开关、全站金额封顶与单次输出上限——最外层；GLM 官方席独立每模型封顶在②区，方舟 GLM 家族封顶已退役</span><button class="btn sm" type="button" onclick="aiCfgSaveZone('global')">保存本区</button></div>
         <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="aiuEnabled" type="checkbox" style="width:auto"> 启用站内 AI（关掉后所有人不可用）</label></div>
         <div class="g g2">
           <div class="fld"><label>全站每日上限·元（0＝不限）</label><input id="aiuGDayCap" type="number" min="0" max="100000" step="0.1"></div>
@@ -1259,11 +1259,6 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         </div>
         <div style="font-size:12px;font-weight:700;margin:8px 0 2px">GLM 官方思考强度</div>
         <div class="fld"><label>思考强度（默认 low＝最弱）</label><select id="aiuGlmReasoningEffort"><option value="low">low · 最弱（默认，省时省钱）</option><option value="high">high · 较强（更慢更贵）</option><option value="max">max · 最强（最慢最贵）</option></select><div style="font-size:11.5px;color:var(--soft);margin-top:4px">只管 GLM 官方席；上下文条数在下方人群档位层，输出上限在本区。管理员可看，只有站长能改。</div></div>
-        <div style="font-size:12px;font-weight:700;margin:8px 0 2px">GLM 家族封顶（按 token 计）</div>
-        <div class="g g2">
-          <div class="fld"><label>GLM 家族总封顶·token（留空＝不改）</label><input id="aiuGlmCap" type="number" min="0" max="100000000" step="1" placeholder="如 300000"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">GLM 全家累计用量到顶后自动跳过 GLM（站长不计只记账、管理员计入）；0＝GLM 全停</div></div>
-          <div class="fld"><label>GLM 家族日封顶·token（留空＝不改）</label><input id="aiuGlmDailyCap" type="number" min="0" max="100000000" step="1" placeholder="如 50000"><div style="font-size:11.5px;color:var(--soft);margin-top:4px">GLM 全家单日用量上限，每天零点（北京时间）重计</div></div>
-        </div>
         <div class="g g2">
           <div class="fld"><label>答疑单次最大输出 token</label><input id="aiuMaxAsk" type="number" min="100" max="8000" step="50"></div>
           <div class="fld"><label>析句单次最大输出 token</label><input id="aiuMaxAna" type="number" min="100" max="8000" step="50"></div>
@@ -7915,8 +7910,6 @@ function aiuRenderCfgForm(keepScroll){
   $('aiuMaxAna').value = _aiCfg.maxTokensAnalyze != null ? _aiCfg.maxTokensAnalyze : 900;
   /* 【v98.75】GLM 家族双封顶回填（函数 v2.5 起归一化必带；旧函数无此键时留空＝不改） */
   if($('aiuGlmReasoningEffort')) $('aiuGlmReasoningEffort').value = ['low','high','max'].indexOf(String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase()) >= 0 ? String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase() : 'low';
-  if($('aiuGlmCap')) $('aiuGlmCap').value = _aiCfg.glmTokenCap != null ? _aiCfg.glmTokenCap : '';
-  if($('aiuGlmDailyCap')) $('aiuGlmDailyCap').value = _aiCfg.glmDailyCap != null ? _aiCfg.glmDailyCap : '';
   /* 【AI 参考评语】总开关/两档日额度/输出上限回填（旧函数无 comment 键时按默认开、3/5 显示） */
   var _cmt = _aiCfg.comment || {};
   if($('aiuCmtEnabled')) $('aiuCmtEnabled').checked = _cmt.enabled !== false;
@@ -8048,9 +8041,6 @@ function aiuHarvestCfgSoft(){
     /* 【v98.75】GLM 双封顶：框里留空＝不覆盖现值（不把空当 0 误存成全停） */
     var _ge = $('aiuGlmReasoningEffort');
     if(_ge) _aiCfg.glmOfficialReasoningEffort = ['low','high','max'].indexOf(String(_ge.value || 'low').toLowerCase()) >= 0 ? String(_ge.value || 'low').toLowerCase() : 'low';
-    var _gc = $('aiuGlmCap'), _gd = $('aiuGlmDailyCap');
-    if(_gc && _gc.value !== '') _aiCfg.glmTokenCap = Math.max(0, Math.floor(Number(_gc.value) || 0));
-    if(_gd && _gd.value !== '') _aiCfg.glmDailyCap = Math.max(0, Math.floor(Number(_gd.value) || 0));
   }catch(e){}
 }
 /* 【v98.76】配置保存共用发送器：setAiConfig 为补丁合并语义（函数 v2.6 已核），只带哪些键就只改哪些 */
@@ -8111,9 +8101,6 @@ async function aiCfgSaveZone(zone){
     patch.glmOfficialReasoningEffort = ['low','high','max'].indexOf(String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase()) >= 0 ? String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase() : 'low';
     if(_aiCfg.maxTokensComment != null) patch.maxTokensComment = _aiCfg.maxTokensComment;
     if(_aiCfg.comment) patch.comment = _aiCfg.comment;
-    var _gcEl = $('aiuGlmCap'), _gdEl = $('aiuGlmDailyCap');
-    if(_gcEl && _gcEl.value !== '') patch.glmTokenCap = Math.max(0, Math.floor(Number(_gcEl.value) || 0));
-    if(_gdEl && _gdEl.value !== '') patch.glmDailyCap = Math.max(0, Math.floor(Number(_gdEl.value) || 0));
   } else if(zone === 'models'){
     var pool = aiPoolRead();
     if(!pool.length){ toast('模型池不能为空', 'err'); return; }
@@ -8145,9 +8132,6 @@ async function aiCfgSave(){
     comment:(_aiCfg.comment || { enabled:true, dailyLimitUser:3, dailyLimitUser7d:5 }) };
   /* 【v98.75】GLM 双封顶随保存一并提交：仅当输入框非空才带（留空＝不改现值）；
      函数 v2.5 起对两键做非负数校验、非法整单拒；保存门禁沿用上方 aiuIsOwner（非 owner 先行拦截＋函数侧 requireOwner 兜底） */
-  var _gcEl = $('aiuGlmCap'), _gdEl = $('aiuGlmDailyCap');
-  if(_gcEl && _gcEl.value !== '') patch.glmTokenCap = Math.max(0, Math.floor(Number(_gcEl.value) || 0));
-  if(_gdEl && _gdEl.value !== '') patch.glmDailyCap = Math.max(0, Math.floor(Number(_gdEl.value) || 0));
   await aiCfgSendPatch(patch);
 }
 
