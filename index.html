@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.75-20261222164600';
+window.swVer = 'v103.76-20261222165500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19736,43 +19736,29 @@ function scoreSieleOral(text){
     updateStreak();
     return;
   }
-  /* ===== 维度分（2026-12-17 评分修复预览：纯本地规则，不接 AI）=====
-     完成度 40%→25%；流利看语速/停顿痕迹/重复填充；词汇看多样度+长词占比；
-     语法看连接词种类与类别覆盖+句式痕迹，三者都不再轻易满分。 */
-  var keys=x.keys||[];
-  var hit=keys.filter(function(k){return norm.includes(normalizeOral(k));}).length;
-  var content=keys.length?Math.round(100*hit/keys.length):50;
+  /* ===== 统一评分引擎 v4（2026-12-22 她定：练习模式与模考模式同一套新引擎，旧引擎下线）=====
+     与模考报告逐题详情同一入口 scoreOralLocalSegments/scoreOralLocal，按 Tarea 分权重
+     （T1切题/T2词汇覆盖/T3礼貌衔接/T4三问/T5论证，API两席定版）；长题分段评汇总。
+     官方两维 Uso/Cumplimiento 各0-5、单题50分由引擎直接给出，不再本地旧公式换算。 */
+  var must=(typeof _sieleMustDo==='function')?_sieleMustDo(x,norm):{items:[],covered:0,total:0,ratio:null};
   var _elapsed=0; try{ _elapsed=Math.max(0,(x.sec||60)-Math.max(0,_sieleOralLeft||0)); }catch(e){}
-  var _lenRatio=Math.min(1,wc/expected);
-  var _wpm=_elapsed>=8?wc/(_elapsed/60):0;
-  var _pace=_wpm?(_wpm<55?_wpm/55*70:_wpm<=165?70+30*Math.min(1,(_wpm-55)/55):Math.max(55,100-(_wpm-165)*0.35)):Math.round(100*_lenRatio);
-  var _fillers=(norm.match(/\b(eh|este|pues|bueno|o sea)\b/g)||[]).length;
-  var _repeats=0; for(var _ri=1;_ri<words.length;_ri++){ if(words[_ri]===words[_ri-1]&&words[_ri].length>2)_repeats++; }
-  var _pausePenalty=Math.min(28,Math.round((_fillers+_repeats*2)/Math.max(1,wc)*220));
-  var fluency=Math.max(0,Math.min(100,Math.round(_pace*0.62+100*_lenRatio*0.38)-_pausePenalty));
-  var _suff=Math.min(1,wc/Math.max(30,expected*0.55));
-  var _longRatio=words.filter(function(w){return w.length>=8;}).length/Math.max(1,wc);
-  var vocab=Math.round(100*(0.58*Math.min(1,(unique/Math.max(1,wc))/0.82)+0.42*Math.min(1,_longRatio/0.20))*_suff);
-  var _oConn=_wbConnDict(),_linkCats=0,_linkKinds=0;
-  Object.keys(_oConn).forEach(function(c){var f=_wbDetect(_oConn[c],norm);if(f.length){_linkCats++;_linkKinds+=f.length;}});
-  var _verbTraces=(norm.match(/\b(es|son|esta|estan|tiene|tienen|hay|puede|pueden|quiero|creo|pienso|fue|era|sera|habia|hace|hacen|va|van|gusta|parece)\b/g)||[]).length;
-  var grammar=Math.round(100*(0.45*Math.min(1,_linkKinds/Math.max(2,wc/22))+0.30*Math.min(1,_linkCats/4)+0.25*Math.min(1,_verbTraces/Math.max(3,wc/14)))*_suff);
-  /* ===== 官方必答项逐项核对 ===== */
-  var must=(typeof _sieleMustDo==='function')?_sieleMustDo(x,norm):{items:[],covered:0,total:0,ratio:0};
-  var task=must.total?Math.round(100*must.ratio):content;
-  var total=Math.round(content*0.22+fluency*0.25+vocab*0.16+grammar*0.17+task*0.20);
-  /* 官方两维（2026-12-19 她定版）：Uso de la lengua / Cumplimiento de la tarea 各0-5，单题50分；内部五维保留诊断 */
-  var _uso100=Math.round(fluency*0.43+vocab*0.28+grammar*0.29);
-  var _cum100=Math.round(content*0.52+task*0.48);
-  var uso=Math.round(_uso100/20*10)/10, cumplimiento=Math.round(_cum100/20*10)/10;
-  var score50=Math.round((uso+cumplimiento)/2*10*10)/10;var score250=Math.round(score50*5);
-  var attempt={score:total,score50:score50,score250:score250,uso:uso,cumplimiento:cumplimiento,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,ts:Date.now()};
+  var _secs=_elapsed>=8?_elapsed:(x.sec||60);
+  var _tarea=Number(x.tarea||(typeof _sieleOralTarea!=='undefined'?_sieleOralTarea:1))||1;
+  var _prompt=[x.esTitle,x.title,x.topic,x.question,x.prompt,(x.keys||[]).join(' ')].filter(Boolean).join(' ');
+  var _eng=(window.scoreOralLocalSegments||window.scoreOralLocal)({text:text,seconds:_secs,targetWords:Math.max(20,Math.round((x.sec||60)*1.6)),tarea:_tarea,prompt:_prompt,keywords:x.keys||[],mustRatio:(must.total?must.ratio:null)});
+  var _dims=_eng.dims||{fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};
+  var content=Math.round(_dims.task||0),fluency=Math.round(_dims.fluency||0),vocab=Math.round(_dims.vocabGrammar||0),grammar=Math.round(_dims.accuracy||0),task=Math.round(_dims.task||0);
+  var uso=_eng.uso,cumplimiento=_eng.cumplimiento;
+  var score50=_eng.score50;var score250=Math.round(score50*5);
+  var total=Math.round(score50*2);
+  var _wpm=_eng.wpm||0,_fillers=_eng.fillers||0,_linkCats=_eng.connectorCats||0;
+  var attempt={score:total,score50:score50,score250:score250,uso:uso,cumplimiento:cumplimiento,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,engine:'v4',tarea:_tarea,dims:_dims,tips:_eng.tips||[],segments:_eng.segments||[],ts:Date.now()};
   if(!ST.sieleOralScores)ST.sieleOralScores={};
   var prev=ST.sieleOralScores[x.id];var history=prev&&prev.history?prev.history.slice():[];
   if(prev&&!prev.history&&prev.score){history=[{score:prev.score,content:prev.content,fluency:prev.fluency,vocab:prev.vocab,grammar:prev.grammar,task:prev.task,words:prev.words,text:prev.text,date:prev.date}];}
   history.push(attempt);if(history.length>20)history=history.slice(-20);
   var bestScore=history.reduce(function(m,a){return Math.max(m,a.score);},0);
-  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score50:attempt.score50,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,ts:attempt.ts};
+  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score50:attempt.score50,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,engine:'v4',tarea:attempt.tarea,dims:attempt.dims,tips:attempt.tips,ts:attempt.ts};
   _sieleOralLogLow(x,total,text,'SIELE口语评分 '+total+' 分 · 必答覆盖 '+must.covered+'/'+must.total+' · '+wc+'词');
   save();
   var box=document.getElementById('soScoreBox');if(box){box.dataset.done='1';box.innerHTML=renderSieleScore(attempt,x);_v65GrowBars(box);}
@@ -20575,7 +20561,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.75-20261222164600';
+  sc.src='modelo0-data.js?v='+'v103.76-20261222165500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31473,7 +31459,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.75-20261222164600" defer></script>
+<script src="./refine_data.js?v=v103.76-20261222165500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37088,7 +37074,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.75-20261222164600"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.76-20261222165500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
