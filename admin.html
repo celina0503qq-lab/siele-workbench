@@ -2377,7 +2377,7 @@ function postLoginLocalPrepare(result){
   try{ checkStorageWaterLevel(); }catch(e){}
   return true;
 }
-// 存储水位检查：>=85% 红色警告，70-85% 黄色提醒
+// 存储水位检查：70-94% 静默清理不弹，>=95% 真爆满只弹一次（标记 swa_storage_warned_v1，降回<85%清标记）
 function checkStorageWaterLevel(){
   try{ autoCleanOtherAccountData(CUR||(cloudSession()&&cloudSession().username)||'',false); }catch(e){}
   try{
@@ -2390,10 +2390,15 @@ function checkStorageWaterLevel(){
   }catch(e){}
   const rep=storageReport();
   const pct=Math.min(100,Math.round(rep.total/10240*100));
-  if(pct>=85){
-    toast('⚠️ 本地存储已用 '+pct+'%，即将占满（下次登录可能被拦截）！旧账号数据已自动清理，请到侧边栏「🧹 存储空间」查看','err');
-  }else if(pct>=70){
-    toast('本地存储已用 '+pct+'%，偏高。建议到侧边栏「🧹 存储空间」适时清理','info');
+  if(pct<85){
+    try{ localStorage.removeItem('swa_storage_warned_v1'); }catch(e){}
+  }else if(pct>=95){
+    let warned=false;
+    try{ warned=!!localStorage.getItem('swa_storage_warned_v1'); }catch(e){}
+    if(!warned){
+      toast('⚠️ 本地存储已用 '+pct+'%，即将占满（下次登录可能被拦截）！旧账号数据已自动清理，请到侧边栏「🧹 存储空间」查看','err');
+      try{ localStorage.setItem('swa_storage_warned_v1','1'); }catch(e){}
+    }
   }
 }
 
