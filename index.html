@@ -5963,7 +5963,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.108-20261222192500';
+window.swVer = 'v103.109-20261222193000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20579,7 +20579,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.108-20261222192500';
+  sc.src='modelo0-data.js?v='+'v103.109-20261222193000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31478,7 +31478,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.108-20261222192500" defer></script>
+<script src="./refine_data.js?v=v103.109-20261222193000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37462,6 +37462,28 @@ window._mockRetranscribeControls=function(created,slot,blob,seconds){
 };
 window._mockRecomputeEntry=function(entry){
   var expected={1:4,2:1,3:2,4:3,5:1};
+  /* 重新转录后本地全链重算（她2026-12-22问）：11小题逐题五维/Uso/Cumplimiento/
+     本题分/解析按现行引擎重算，再聚合每Tarea与整卷总分等级，Plus/Pro同口径；
+     API评语/参考分字段不动（由自动链或手动重新生成处理）。 */
+  (entry.detail||[]).forEach(function(d){
+    var secs=d.seconds||window._mockSlotSeconds[d.slot]||60;
+    if(!String(d.text||'').trim()){
+      d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};
+      d.uso=0;d.cumplimiento=0;d.score50=0;d.words=0;
+      d.tips=['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。'];
+      return;
+    }
+    var fn=window.scoreOralLocalSegments||window.scoreOralLocal;
+    if(!fn)return;
+    var r=fn({text:d.text,seconds:secs,
+      targetWords:Math.max(20,Math.round(secs*1.6)),tarea:d.tarea,
+      prompt:(d.question||'')+' '+(d.range||''),
+      rae:d.rae||(window._raeCheck?window._raeCheck(d.text||''):null),
+      pauseStats:d.pauseStats||null});
+    if(r&&r.dims){d.dims=r.dims;d.tips=r.tips;d.words=r.words;
+      d.segments=r.segments||[];d.uso=r.uso;d.cumplimiento=r.cumplimiento;
+      d.score50=r.score50;}
+  });
   var dims=[1,2,3,4,5].map(function(t){
     var items=(entry.detail||[]).filter(function(d){return d.tarea===t;}).map(function(d){
       return {text:d.text||'',seconds:d.seconds||window._mockSlotSeconds[d.slot]||60,
@@ -37473,7 +37495,7 @@ window._mockRecomputeEntry=function(entry){
   });
   var rows=dims.map(function(d){return [d[0],d[1],Math.round(((d[0]+d[1])/2)*10*10)/10];});
   var total=window.__eioMockScore(dims),info=window.__eioMockLevel(total);
-  entry.rows=rows;entry.total250=total;entry.level=info.level;
+  entry.rows=rows;entry.total250=total;entry.level=info.level;entry.nextLevelGap=info.gap;
   entry.avg=Math.round(total/250*100);entry.byTarea={};
   rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});
   entry.done=(entry.detail||[]).filter(function(d){return String(d.text||'').trim();}).length;
@@ -37485,6 +37507,7 @@ window._mockRecomputeEntry=function(entry){
    任一API失败只留stale标记可补生成，不回滚新转录与本地成绩；转录失败整链不启动、保留旧。 */
 window._mockAutoTotal=async function(entry){
   if(!entry||!entry.detail)return {ok:false,skipped:'no-entry'};
+  if(!(window._mockPerQCan&&window._mockPerQCan()))return {ok:false,skipped:'not-eligible'};
   if(typeof aiAllowed==='function'&&!aiAllowed())return {ok:false,skipped:'not-allowed'};
   if(typeof aiHasSession==='function'&&!aiHasSession())return {ok:false,skipped:'no-session'};
   if(!window._aiCall||!window._mockAiPayload)return {ok:false,skipped:'no-ai'};
@@ -37508,6 +37531,12 @@ window._mockAutoTotal=async function(entry){
 };
 window._mockRetranscribeAutoChain=async function(entry,d,say){
   var out={perQ:null,total:null};
+  /* Plus重新转录只更新本地成绩，不自动调用逐题/总评API（Pro及以上/管理员才自动） */
+  if(!(window._mockPerQCan&&window._mockPerQCan())){
+    out.skipped='plus-local-only';
+    if(say)say('本地成绩已更新（Plus 不自动调用 API）');
+    return out;
+  }
   var refetch=function(){try{var H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];var e=H.filter(function(h){return h&&Number(h.created)===Number(entry.created);})[0];if(e){entry=e;var nd=(e.detail||[]).filter(function(x){return Number(x.slot)===Number(d.slot);})[0];if(nd)d=nd;}}catch(e){}};
   refetch();
   try{
@@ -37562,16 +37591,17 @@ window._mockRetranscribe=async function(created,slot,blob,seconds,engine,btn,st)
     }
     if(typeof save==='function')save();
     try{if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}
-    say('重新转录完成，本地成绩已更新；逐题 API 与总评自动生成中…');
+    var _canApi=!!(window._mockPerQCan&&window._mockPerQCan());
+    say('重新转录完成：本地五维/两维/本Tarea/整卷已更新，总分 '+entry.total250+'/250 · '+entry.level+(_canApi?'；逐题 API 与总评自动生成中…':'（Plus 只更新本地成绩，不自动调用 API）'));
     try{window.dispatchEvent(new CustomEvent('eio-retranscribed',{detail:{created:created,slot:slot}}));}catch(e){}
     if(!document.getElementById('eioMock')&&typeof renderMain==='function')renderMain();
     var chain=await window._mockRetranscribeAutoChain(entry,d,say);
     try{var _H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];var _e=_H.filter(function(h){return h&&Number(h.created)===Number(created);})[0];if(_e){entry=_e;var _d=(_e.detail||[]).filter(function(x){return Number(x.slot)===Number(slot);})[0];if(_d)d=_d;}}catch(_e4){}
     var perOk=!!d.aiComment,totalOk=!!(chain.total&&chain.total.ok);
-    if(!perOk)d.aiStale=1;
-    if(!totalOk)entry.aiTotalStale=1;
+    if(_canApi&&!perOk)d.aiStale=1;
+    if(_canApi&&!totalOk)entry.aiTotalStale=1;
     if(typeof save==='function')save();
-    say('重新转录完成：总分 '+entry.total250+'/250 · '+entry.level+'；逐题 API '+(perOk?'已更新':'未成功可补生成')+'；总评 API '+(totalOk?'已重生成':'未成功可手动生成'));
+    say('重新转录完成：本地五维/两维/本Tarea/整卷已更新，总分 '+entry.total250+'/250 · '+entry.level+(_canApi?('；逐题 API '+(perOk?'已更新':'未成功可补生成')+'；总评 API '+(totalOk?'已重生成':'未成功可手动生成')):'（Plus 只更新本地成绩）'));
     if(typeof toast==='function')toast('重新转录完成，整卷 '+entry.total250+'/250 '+entry.level,'ok');
     try{window.dispatchEvent(new CustomEvent('eio-retranscribed',{detail:{created:created,slot:slot}}));}catch(e){}
     if(!document.getElementById('eioMock')&&typeof renderMain==='function')renderMain();
@@ -37742,7 +37772,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.108-20261222192500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.109-20261222193000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
