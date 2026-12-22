@@ -7686,7 +7686,7 @@ function asrUserFilter(v){ _asrUserView.q=v; _asrUserView.page=1; asrRenderStats
 function asrUserPerPage(v){ _asrUserView.per=Number(v)||0; _asrUserView.page=1; asrRenderStats(); }
 function asrUserPageGo(d){ _asrUserView.page+=d; asrRenderStats(); }
 function marginYuan(credits,cost){ return (Number(credits)||0)*(29.9/6000)-(Number(cost)||0); }
-function marginHtml(credits,cost){ var rev=(Number(credits)||0)*(29.9/6000), m=rev-(Number(cost)||0); var rate=rev>0?(m/rev*100).toFixed(1)+'%':'—'; return '收入 ' + aiuFmtYuan(rev) + ' · <b style="color:' + (m<0?'#C2410C':'#15803D') + '">' + (m<0?'亏损 ':'毛利 ') + aiuFmtYuan(m) + ' · 毛利率 ' + rate + '</b>'; } /* merge: 毛利率沿用 aqProfitTxt 口径(毛利/收入) */
+function marginHtml(credits,cost){ var rev=(Number(credits)||0)*(29.9/6000) /* credits入参须为收入积分(revenueCredits)，站长/管理员0 */, m=rev-(Number(cost)||0); var rate=rev>0?(m/rev*100).toFixed(1)+'%':'—'; return '收入 ' + aiuFmtYuan(rev) + ' · <b style="color:' + (m<0?'#C2410C':'#15803D') + '">' + (m<0?'亏损 ':'毛利 ') + aiuFmtYuan(m) + ' · 毛利率 ' + rate + '</b>'; } /* merge: 毛利率沿用 aqProfitTxt 口径(毛利/收入) */
 function aiuRenderStats(){
   var r = _aiStats; if(!r) return;
   var t = r.totals || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
@@ -7710,10 +7710,10 @@ function aiuRenderStats(){
     return '<tr><td>' + aiuDot(aiuModelColor(mid)) + esc(aiuModelName(mid)) + '<div style="font-size:11px;color:var(--soft)">' + esc(mid) + '</div></td>'
       + '<td>' + (pr.inPerM != null ? pr.inPerM : '—') + ' / ' + (pr.outPerM != null ? pr.outPerM : '—') + ' / ' + (pr.cachedPerM != null ? pr.cachedPerM : '—') + '</td>'
       + '<td>' + m.calls + '</td><td>' + aiuFmtTok(m.inTokens) + '</td><td>' + aiuFmtTok(m.outTokens) + '</td><td>' + aiuFmtTok(m.cachedTokens) + '</td>'
-      + '<td><b>' + aiuFmtYuan(m.costYuan) + '</b></td><td>' + marginHtml(m.credits,m.costYuan) + '</td><td>' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
+      + '<td><b>' + aiuFmtYuan(m.costYuan) + '</b></td><td>' + marginHtml(m.revenueCredits!=null?m.revenueCredits:m.credits,m.costYuan) + '</td><td>' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
   if($('aiuModelTable')) $('aiuModelTable').innerHTML = '<thead><tr><th>API／模型</th><th>峰值价 入/出/缓存<br>元/百万token</th><th>调用</th><th>入 token</th><th>出 token</th><th>缓存 token</th><th>本范围成本</th><th>收入／毛利／毛利率</th><th>累计</th></tr></thead><tbody>'
     + (mrows || '<tr><td colspan="9">' + aiuRangeLabel() + '暂无调用记录</td></tr>')
-    + (mrows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + aiuFmtTok(t.inTokens) + '</b></td><td><b>' + aiuFmtTok(t.outTokens) + '</b></td><td><b>' + aiuFmtTok(t.cachedTokens) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.credits,t.costYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
+    + (mrows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + aiuFmtTok(t.inTokens) + '</b></td><td><b>' + aiuFmtTok(t.outTokens) + '</b></td><td><b>' + aiuFmtTok(t.cachedTokens) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.revenueCredits!=null?t.revenueCredits:t.credits,t.costYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
   /* 按天×模型 */
   var models = mids.slice();
   var byDay = r.byDayModel || {};
@@ -7726,7 +7726,7 @@ function aiuRenderStats(){
     var dm = byDay[d] || {};
     var cells = models.map(function(m){ var c = dm[m]; if(!c) return '<td>—</td>'; var heat = maxCell > 0 ? (' style="background:' + aiuTint(aiuModelColor(m), 0.05 + 0.22 * (c.calls / maxCell)) + '"') : ''; return '<td' + heat + '>' + c.calls + ' 次 · ' + aiuFmtTok((c.inTokens||0)+(c.outTokens||0)) + ' tok · ' + aiuFmtYuan(c.costYuan) + '</td>'; }).join('');
     var dt = dayTot[d] || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
-    return '<tr><td>' + esc(d) + '</td>' + cells + '<td><b>' + dt.calls + ' 次 · ' + aiuFmtTok((dt.inTokens||0)+(dt.outTokens||0)) + ' tok · ' + aiuFmtYuan(dt.costYuan) + '</b><br>' + marginHtml(dt.credits,dt.costYuan) + '</td></tr>';
+    return '<tr><td>' + esc(d) + '</td>' + cells + '<td><b>' + dt.calls + ' 次 · ' + aiuFmtTok((dt.inTokens||0)+(dt.outTokens||0)) + ' tok · ' + aiuFmtYuan(dt.costYuan) + '</b><br>' + marginHtml(dt.revenueCredits!=null?dt.revenueCredits:dt.credits,dt.costYuan) + '</td></tr>';
   }).join('');
   $('aiuDayTable').innerHTML = head + '<tbody>' + (rows || '<tr><td>' + aiuRangeLabel() + '暂无调用记录</td></tr>') + '</tbody>';
   /* 按用户 + 展开逐天 */
@@ -7742,12 +7742,12 @@ function aiuRenderStats(){
     var ratio = maxCost > 0 ? (u.costYuan || 0) / maxCost : 0;
     var tierStyle = ratio >= 0.66 ? ' style="color:#C2410C;font-weight:800"' : (ratio >= 0.33 ? ' style="color:#8F5E0C;font-weight:700"' : '');
     var rowStyle = ratio >= 0.66 ? ' style="background:rgba(194,65,12,.045)"' : '';
-    var main = '<tr' + rowStyle + '><td><button class="btn sm ol" onclick="aiuUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(who) + '</td><td>' + (u.type === 'guest' ? '游客' : '注册') + '</td><td' + tierStyle + '>' + u.calls + '</td><td>' + aiuFmtTok(u.inTokens) + '</td><td>' + aiuFmtTok(u.outTokens) + '</td><td' + tierStyle + '>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
+    var main = '<tr' + rowStyle + '><td><button class="btn sm ol" onclick="aiuUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(who) + '</td><td>' + (u.type === 'guest' ? '游客' : '注册') + '</td><td' + tierStyle + '>' + u.calls + '</td><td>' + aiuFmtTok(u.inTokens) + '</td><td>' + aiuFmtTok(u.outTokens) + '</td><td' + tierStyle + '>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
     if(!open) return main;
     var drows = (r.days || []).slice().reverse().map(function(d){ var ud = (u.byDay || {})[d];
       if(!ud) return '<tr><td>' + esc(d) + '</td><td>0</td><td>0</td><td>0</td><td>' + aiuFmtYuan(0) + '</td><td>—</td></tr>';
       var dd = Object.keys(ud.byModel || {}).map(function(m){ return esc(aiuModelName(m)) + ' ×' + ud.byModel[m].calls + ' · ' + aiuFmtYuan(ud.byModel[m].costYuan); }).join('、');
-      return '<tr><td>' + esc(d) + '</td><td>' + ud.calls + '</td><td>' + aiuFmtTok(ud.inTokens) + '</td><td>' + aiuFmtTok(ud.outTokens) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.credits,ud.costYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
+      return '<tr><td>' + esc(d) + '</td><td>' + ud.calls + '</td><td>' + aiuFmtTok(ud.inTokens) + '</td><td>' + aiuFmtTok(ud.outTokens) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.revenueCredits!=null?ud.revenueCredits:ud.credits,ud.costYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
     var ta = u.totalAll || {};
     var detail = '<tr><td colspan="9" style="background:rgba(255,253,248,.6)"><div style="font-size:12px;margin-bottom:6px"><b>' + esc(who) + '</b> · ' + aiuRangeLabel() + '合计 ' + u.calls + ' 次 · ' + aiuFmtTok((u.inTokens||0)+(u.outTokens||0)) + ' token · ' + aiuFmtYuan(u.costYuan)
       + '；累计总用量 ' + (ta.calls || 0) + ' 次 · ' + aiuFmtTok((ta.inTokens||0)+(ta.outTokens||0)) + ' token · 总金额 ' + aiuFmtYuan(ta.costYuan) + '（与全站逐天同源账本对账）</div>'
@@ -8283,7 +8283,7 @@ function asrRenderStats(){
   if($('asrAllTime')) $('asrAllTime').textContent = (at.calls || 0) + ' 次 · ' + asrFmtDur(at.rawSec) + ' · ' + aiuFmtYuan(at.costYuan);
   var pr = r.pricing || {};
   if($('asrPricingNote')){ var src = r.bySource || {}, seg = r.bySegment || {};
-    $('asrPricingNote').textContent = '真实调用数据；收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊），毛利=收入−成本、亏损标红，站长/管理员免扣与转写收入 0 纯成本。成本按真实单价最高口径换算：腾讯 ¥' + (pr.tencentYuanPer1000 || 3) + '/千次（每月前 ' + (pr.tencentFreeCalls || 5000) + ' 次免费，逐天按免费池先到先得分配）、火山流式 ¥' + (pr.volcStreamYuanPerHour || 1) + '/小时、火山录音 ¥' + (pr.volcFileYuanPerHour || 0.8) + '/小时、谷歌 ¥0（不落账）。'
+    $('asrPricingNote').textContent = '真实调用数据；收入侧按积分折算（会员付费按 Pro 档 ¥29.9/6000 积分分摊），毛利=收入−成本、亏损标红，站长/管理员与转写收入 0 纯成本（积分列仍记账显应扣，收入只按普通用户revenueCredits折算）。成本按真实单价最高口径换算：腾讯 ¥' + (pr.tencentYuanPer1000 || 3) + '/千次（每月前 ' + (pr.tencentFreeCalls || 5000) + ' 次免费，逐天按免费池先到先得分配）、火山流式 ¥' + (pr.volcStreamYuanPerHour || 1) + '/小时、火山录音 ¥' + (pr.volcFileYuanPerHour || 0.8) + '/小时、谷歌 ¥0（不落账）。'
       + '本范围分列：口语识别 ' + ((src.recognition||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((src.recognition||{}).costYuan) + '；学苑聊天转写 ' + ((src.transcription||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((src.transcription||{}).costYuan)
       + '；站长（免扣积分，成本照记）' + ((seg.owner||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((seg.owner||{}).costYuan) + '；注册用户 ' + ((seg.registered||{}).calls || 0) + ' 次 · ' + aiuFmtYuan((seg.registered||{}).costYuan)
       + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
@@ -8293,16 +8293,16 @@ function asrRenderStats(){
     var price = eid === 'tencent' ? ('¥' + (pr.tencentYuanPer1000||3) + '/千次 · 免费 ' + (e.freeCalls||0) + ' / 付费 ' + (e.paidCalls||0))
       : eid === 'volcStream' ? ('¥' + (pr.volcStreamYuanPerHour||1) + '/小时')
       : eid === 'volcFile' ? ('¥' + (pr.volcFileYuanPerHour||0.8) + '/小时') : '—';
-    return '<tr><td>' + esc(ASR_ENGINE_LABEL[eid] || eid) + '</td><td>' + price + '</td><td>' + e.calls + '</td><td>' + asrFmtDur(e.rawSec) + '</td><td>' + (e.credits || 0) + '</td><td><b>' + aiuFmtYuan(e.costYuan) + '</b></td><td>' + marginHtml(e.credits,e.costYuan) + '</td><td>' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
+    return '<tr><td>' + esc(ASR_ENGINE_LABEL[eid] || eid) + '</td><td>' + price + '</td><td>' + e.calls + '</td><td>' + asrFmtDur(e.rawSec) + '</td><td>' + (e.credits || 0) + '</td><td><b>' + aiuFmtYuan(e.costYuan) + '</b></td><td>' + marginHtml(e.revenueCredits!=null?e.revenueCredits:e.credits,e.costYuan) + '</td><td>' + (tot.calls || 0) + ' 次 · ' + aiuFmtYuan(tot.costYuan) + '</td></tr>'; }).join('');
   if($('asrEngineTable')) $('asrEngineTable').innerHTML = '<thead><tr><th>引擎</th><th>单价</th><th>调用</th><th>真实时长</th><th>积分</th><th>本范围成本</th><th>收入／毛利／毛利率</th><th>累计</th></tr></thead><tbody>'
     + (erows || '<tr><td colspan="7">' + aiuRangeLabel() + '暂无识别记录</td></tr>')
-    + (erows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + asrFmtDur(t.rawSec) + '</b></td><td><b>' + (t.credits || 0) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.credits,t.costYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
+    + (erows ? '<tr><td><b>总计</b></td><td>—</td><td><b>' + t.calls + '</b></td><td><b>' + asrFmtDur(t.rawSec) + '</b></td><td><b>' + (t.credits || 0) + '</b></td><td><b>' + aiuFmtYuan(t.costYuan) + '</b></td><td>' + marginHtml(t.revenueCredits!=null?t.revenueCredits:t.credits,t.costYuan) + '</td><td><b>' + (at.calls || 0) + ' 次 · ' + aiuFmtYuan(at.costYuan) + '</b></td></tr>' : '') + '</tbody>';
   var days = (r.byDay || []).slice().sort(function(a,b){ return String(a.day||a.date) < String(b.day||b.date) ? 1 : -1; });
   var maxC = 0; days.forEach(function(d){ if(d.calls > maxC) maxC = d.calls; });
   var drows = days.map(function(d){
     var heat = maxC > 0 ? (' style="background:rgba(194,65,12,' + (0.04 + 0.18 * (d.calls / maxC)).toFixed(3) + ')"') : '';
     var dist = Object.keys(d.byEngine || {}).map(function(eid){ var e = d.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + asrFmtDur(e.rawSec) + ' · ' + aiuFmtYuan(e.costYuan); }).join('；') || '—';
-    return '<tr><td>' + esc(d.day || d.date || '') + '</td><td' + heat + '>' + d.calls + ' 次</td><td>' + asrFmtDur(d.rawSec != null ? d.rawSec : d.audioSec) + '</td><td><b>' + aiuFmtYuan(d.costYuan) + '</b></td><td>' + marginHtml(d.credits,d.costYuan) + '</td><td>' + dist + '</td></tr>';
+    return '<tr><td>' + esc(d.day || d.date || '') + '</td><td' + heat + '>' + d.calls + ' 次</td><td>' + asrFmtDur(d.rawSec != null ? d.rawSec : d.audioSec) + '</td><td><b>' + aiuFmtYuan(d.costYuan) + '</b></td><td>' + marginHtml(d.revenueCredits!=null?d.revenueCredits:d.credits,d.costYuan) + '</td><td>' + dist + '</td></tr>';
   }).join('');
   $('asrDayTable').innerHTML = '<thead><tr><th>日期</th><th>调用</th><th>真实时长</th><th>成本</th><th>收入／毛利／毛利率</th><th>逐引擎</th></tr></thead><tbody>' + (drows || '<tr><td colspan="5">' + aiuRangeLabel() + '暂无识别记录</td></tr>') + '</tbody>';
   var maxU = 0; (r.byUser || []).forEach(function(u){ if((u.calls || 0) > maxU) maxU = u.calls || 0; });
@@ -8314,12 +8314,12 @@ function asrRenderStats(){
     var key = String(u.uid || u.username || '');
     var open = !!_asrUserOpen[key];
     var dist = Object.keys(u.byEngine || {}).map(function(eid){ var e = u.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + aiuFmtYuan(e.costYuan); }).join('；') || '—';
-    var main = '<tr><td><button class="btn sm ol" onclick="asrUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(u.username || u.uid || '') + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.rawSec != null ? u.rawSec : u.audioSec) + '</td><td>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
+    var main = '<tr><td><button class="btn sm ol" onclick="asrUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(u.username || u.uid || '') + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.rawSec != null ? u.rawSec : u.audioSec) + '</td><td>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
     if(!open) return main;
     var udays = days.map(function(d){ var ud = (u.byDay || {})[d.day || d.date];
       if(!ud) return '<tr><td>' + esc(d.day || d.date) + '</td><td>0</td><td>0 秒</td><td>' + aiuFmtYuan(0) + '</td><td>—</td></tr>';
       var dd = Object.keys(ud.byEngine || {}).map(function(eid){ var e = ud.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + aiuFmtYuan(e.costYuan); }).join('；');
-      return '<tr><td>' + esc(d.day || d.date) + '</td><td>' + ud.calls + '</td><td>' + asrFmtDur(ud.rawSec) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.credits,ud.costYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
+      return '<tr><td>' + esc(d.day || d.date) + '</td><td>' + ud.calls + '</td><td>' + asrFmtDur(ud.rawSec) + '</td><td>' + aiuFmtYuan(ud.costYuan) + '</td><td>' + marginHtml(ud.revenueCredits!=null?ud.revenueCredits:ud.credits,ud.costYuan) + '</td><td>' + dd + '</td></tr>'; }).join('');
     var ta = u.totalAll || {};
     var detail = '<tr><td colspan="6" style="background:rgba(255,253,248,.6)"><div style="font-size:12px;margin-bottom:6px"><b>' + esc(u.username || u.uid || '') + '</b> · ' + aiuRangeLabel() + '合计 ' + u.calls + ' 次 · ' + asrFmtDur(u.rawSec) + ' · ' + aiuFmtYuan(u.costYuan)
       + '；累计总用量 ' + (ta.calls || 0) + ' 次 · ' + asrFmtDur(ta.rawSec) + ' · 总金额 ' + aiuFmtYuan(ta.costYuan) + '（与全站逐天同源账本对账，AI 积分账不计入）</div>'
