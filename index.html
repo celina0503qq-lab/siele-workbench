@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.72-20261222163100';
+window.swVer = 'v103.73-20261222164000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20418,8 +20418,83 @@ function _s4WrongGo(){
   try{toast(_smMod.toUpperCase()+' 暂无错题记录（交卷后做错的会出现在这里）');}catch(e){}
 }
 
+
+/* v103.73 历史拼回：持久化上线前跑完的整场模考没进 sieleMockHistory，
+   但逐题作答都在练习记录 ST.sieleOralScores[].history（转录+uso/cumplimiento+ts）。
+   历史为空时按整场顺序 T1x4→T2→T3x2→T4x3→T5、50分钟内找最近一串拼回报告写入历史。 */
+function _eioHistBackfill(){
+  try{
+    if(window._eioHistBackfillTried) return;
+    var H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];
+    if(H.some(function(h){return h&&(h.tag==='eio'||h.total250!=null);})) return;
+    var S=(typeof ST!=='undefined'&&ST.sieleOralScores)||{};
+    var all=[];
+    Object.keys(S).forEach(function(id){ ((S[id]&&S[id].history)||[]).forEach(function(a){
+      if(a&&a.ts&&a.text) all.push({id:id,ts:Number(a.ts),a:a});
+    });});
+    if(all.length<11) return;
+    window._eioHistBackfillTried=true;
+    var load=[1,2,3,4,5].map(function(t){ return window.__oralEnsure?Promise.resolve(window.__oralEnsure(t)):Promise.resolve(); });
+    Promise.all(load).then(function(){
+      var byId={};
+      [1,2,3,4,5].forEach(function(t){ ((typeof SIELE_ORAL_BANK!=='undefined'&&SIELE_ORAL_BANK[t])||[]).forEach(function(q){ if(q&&q.id) byId[q.id]={t:t,q:q}; }); });
+      var seq=all.map(function(x){ var base=x.id.replace(/#(s\d+|a|b)$/,''); var hit=byId[x.id]||byId[base];
+        return hit?{id:x.id,base:base,ts:x.ts,a:x.a,t:hit.t,q:hit.q}:null; }).filter(Boolean)
+        .sort(function(x,y){return x.ts-y.ts;});
+      var want=[1,1,1,1,2,3,3,4,4,4,5], best=null;
+      for(var i=0;i<seq.length;i++){
+        if(seq[i].t!==1) continue;
+        var picked=[seq[i]], wi=1;
+        for(var j=i+1;j<seq.length&&wi<11;j++){
+          if(seq[j].ts-seq[i].ts>50*60000) break;
+          if(seq[j].t===want[wi]){ picked.push(seq[j]); wi++; }
+        }
+        if(wi===11&&(!best||picked[10].ts>best[10].ts)) best=picked;
+      }
+      if(!best){ window._eioHistBackfillTried=false; return; }
+      var ranges={1:'听问题后回答；直接回应问题并补一句细节',2:'准备2分钟，描述1–2分钟：人物关系、衣着动作感受、地点物品',
+        3:'私人+公共共两题各二选一，约1分30秒：问候、说明来意、请求/提供信息、恰当告别',
+        4:'围绕主题短文回答1分钟：观点+理由+例子',5:'准备2分钟，论证3–4分钟：立场、理由、例子、回应反方、结论'};
+      var subs={1:0,2:0,3:0,4:0,5:0};
+      var detail=best.map(function(x,slot){
+        subs[x.t]++;
+        var a=x.a, dims={fluency:Math.round(a.fluency||0),accuracy:Math.round(a.grammar||0),
+          vocabGrammar:Math.round(((a.vocab||0)+(a.grammar||0))/2),cohesion:Math.round(a.content||0),task:Math.round(a.task||0)};
+        try{ if(window.scoreOralLocal){ var r=window.scoreOralLocal({text:a.text,seconds:[0,30,120,90,60,240][x.t],tarea:x.t});
+          if(r&&r.dims) dims=r.dims; } }catch(e){}
+        return {tarea:x.t,sub:subs[x.t],slot:slot,
+          label:'Tarea '+x.t+(x.t===1||x.t===3||x.t===4?' · 第'+subs[x.t]+'题':''),
+          question:String((x.q&&(x.q.q||x.q.title||x.q.esTitle))||x.base).slice(0,800),
+          range:ranges[x.t],text:String(a.text).slice(0,4000),dims:dims,
+          tips:['本场报告由练习记录逐题拼回（原整场报告未保存）；分数为当时两维分 Uso '+(a.uso!=null?a.uso:'—')+' / Cumplimiento '+(a.cumplimiento!=null?a.cumplimiento:'—')+'。'],
+          words:a.words||String(a.text).split(/\s+/).filter(Boolean).length,segments:[]};
+      });
+      var rows=[1,2,3,4,5].map(function(t){
+        var g=best.filter(function(x){return x.t===t;});
+        var uso=Math.round(g.reduce(function(p,x){return p+Number(x.a.uso||0);},0)/g.length*10)/10;
+        var cum=Math.round(g.reduce(function(p,x){return p+Number(x.a.cumplimiento||0);},0)/g.length*10)/10;
+        return [uso,cum,Math.round(((uso+cum)/2)*100)/10];
+      });
+      var total=Math.round(rows.reduce(function(p,r){return p+r[2];},0)*10)/10;
+      var cuts=[40,76,125,176,215],names=['未达A1','A1','A2','B1','B2','C1'],level=names[0];
+      cuts.forEach(function(c,i){ if(total>=c) level=names[i+1]; });
+      var created=best[0].ts, byTarea={};
+      rows.forEach(function(r,i){ byTarea[i+1]=Math.round(r[2]/50*100); });
+      ST.sieleMockHistory=ST.sieleMockHistory||[];
+      if(ST.sieleMockHistory.some(function(h){return h&&h.created===created;})) return;
+      ST.sieleMockHistory.push({created:created,ts:best[10].ts,tag:'eio',recovered:true,
+        date:new Date(created).toLocaleDateString('zh-CN'),avg:Math.round(total/250*100),
+        total250:total,level:level,done:detail.filter(function(d){return d.text;}).length,total:11,
+        byTarea:byTarea,rows:rows,sessionId:'eio-'+created,detail:detail});
+      if(typeof save==='function') save();
+      if(typeof renderMain==='function') renderMain();
+      try{ toast('已从练习记录拼回口语模考报告 '+total+' / 250','ok'); }catch(e){}
+    }).catch(function(){ window._eioHistBackfillTried=false; });
+  }catch(e){ window._eioHistBackfillTried=false; }
+}
 function _eioPracticeStats(){try{var S=ST.sieleOralScores||{};var ids=Object.keys(S);var n=0;ids.forEach(function(id){n+=((S[id]&&S[id].history)||[]).length;});return{items:ids.length,attempts:n};}catch(e){return{items:0,attempts:0};}}
 function _eioHistZoneHtml(){
+  _eioHistBackfill();
   var H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];
   var eio=H.filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).slice().reverse();
   var ps=_eioPracticeStats();
@@ -20448,6 +20523,7 @@ function _renderSieleStandard(){
   var m=_SM_MODS.filter(function(x){return x.id===_smMod;})[0]||_SM_MODS[0];
   var meta=_S4_META[m.id];
   var wn=_s4WrongCount(m.id);
+  _eioHistBackfill();
   var _s4EioHist=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).slice().sort(function(a,b){return (b.created||b.ts||0)-(a.created||a.ts||0);});
   var _s4StatSets=(m.id==='eio'&&_s4EioHist.length)?_s4EioHist.length:'—';
   var _s4StatLast=(m.id==='eio'&&_s4EioHist.length&&_s4EioHist[0].total250!=null)?(_s4EioHist[0].total250+' / 250'):'—';
@@ -20497,7 +20573,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.72-20261222163100';
+  sc.src='modelo0-data.js?v='+'v103.73-20261222164000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31395,7 +31471,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.72-20261222163100" defer></script>
+<script src="./refine_data.js?v=v103.73-20261222164000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37010,7 +37086,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.72-20261222163100"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.73-20261222164000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
