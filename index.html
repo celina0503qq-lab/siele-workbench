@@ -5963,7 +5963,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.101-20261222185000';
+window.swVer = 'v103.102-20261222191000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20577,7 +20577,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.101-20261222185000';
+  sc.src='modelo0-data.js?v='+'v103.102-20261222191000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31476,7 +31476,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.101-20261222185000" defer></script>
+<script src="./refine_data.js?v=v103.102-20261222191000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37366,7 +37366,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.101-20261222185000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.102-20261222191000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -45690,7 +45690,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       bonus:d?Number(d.voiceBonusSec||0):0,
       exempt:d?!!d.voiceExempt:!!(s&&s.role==='owner'),calls:d?Number(d.voiceCalls||0):null,
       tencentCalls:d?Number(d.tencentCalls||0):null,
-      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
+      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],reconcile:d?(d.reconcile||null):null,detailCredits:d?(d.detailCredits!=null?Number(d.detailCredits):null):null,preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
       detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,
       loading:acctState.loading,error:acctState.error,server:!!d,
       queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
@@ -45932,9 +45932,18 @@ run(); setTimeout(run,800); setTimeout(run,2000);
             +'</div><div class="d">'+d+'</div></div>'
             +'<span class="v">扣 '+fmtCreditsVal(cr)+'</span></div>';
         }).join('');
+        /* r137 对账行（全站同口径）：逐日是近30天、本周期是周期窗口，两数差额明示不重复加 */
+        var _daySum=(sum.byDay||[]).reduce(function(a,x){return a+((x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)?((x.voiceCredits||0)+(x.otherCredits||0)+(((s&&s.role==='owner'))?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0))):(x.credits||0));},0);
+        var _recNote='';
+        if(sum.usedCredits!=null&&(sum.byDay||[]).length){
+          var _diff=_daySum-sum.usedCredits;
+          _recNote='<p class="ac-note">对账：近 30 天逐日合计 '+fmtCreditsVal(_daySum)+'；本周期已用 '+fmtCreditsVal(sum.usedCredits)
+            +(_diff>0?'；差额 '+fmtCreditsVal(_diff)+' 是近 30 天内本周期外（含会员生效前）旧账，不计入本周期、不要重复加。'
+              :(_diff<0?'；本周期含 30 天前的账 '+fmtCreditsVal(-_diff)+'，不在逐日列表内。':'；两数对平。'))+'</p>';
+        }
         body='<div class="ac-group-title">近 30 天 · 按日期汇总</div><section class="ac-list">'
           +(dayRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 30 天暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
-          +'</section>';
+          +'</section>'+_recNote;
       }
       body=ownerAiHtml+body;
       /* v103.21 旧账生效期前标注（她 2026-12-20 定）：会员生效期前旧账单独一组，
@@ -45945,7 +45954,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       if(pre&&(pre.calls||((pre.byEngine||[]).length))){
         var preRows=(pre.byEngine||[]).map(function(x){
           var cr=creditsOf(x); var d;
-          if(x.engine==='ai'){ d=x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):''); }
+          if(x.engine==='ai'){ d=x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):''); if(x.wouldCredits!=null)cr=x.wouldCredits; }
           else if(!engName[x.engine]||x.engine==='unknown'){ d=x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'+(isAdm&&x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':''); }
           else{ d=x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒'):''); }
           return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engLabel(x))
@@ -45954,7 +45963,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         }).join('');
         preHtml='<div class="ac-group-title">会员生效前旧账 · 不计入本周期</div><section class="ac-list">'
           +(preRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">会员生效前旧账</div><div class="d">'+(pre.calls||0)+' 次 · 不计入本周期</div></div><span class="v">旧账 '+fmtCreditsVal(pre.credits||0)+'</span></div>')
-          +'</section><p class="ac-note">生效期前旧账只作记录展示，不扣本周期积分池；原始账本不改。</p>';
+          +'</section><p class="ac-note">生效期前旧账只作记录展示，不扣本周期积分池；近 30 天内的这部分已含在上方逐日行里，不要与逐日合计重复加。原始账本不改。</p>';
       }
       return head+bar+body+preHtml
         +'<p class="ac-note">'+(sum.exempt

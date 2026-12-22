@@ -5763,6 +5763,7 @@ function aqDetailHtml(){
     var er=(d.byEngine||[]).map(function(x){
       /* v103.21：AI 按次数+真实价格(6位)+积分不套秒；语音按真实秒+积分+次数（v103.23 撤折算秒）；旧账未分类明示 */
       var cr=x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.billedSec||0)/6);
+      if(x.engine==='ai'&&x.wouldCredits!=null)cr=x.wouldCredits; /* r137 站长AI记账不显0 */
       var label=engName[x.engine]||('旧账 · 未分类'+(x.engine?'（'+x.engine+'）':''));
       var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条已按新口径重算':'';
       var mid;
@@ -5798,13 +5799,14 @@ function aqDetailHtml(){
     var dr=(d.byDay||[]).map(function(x){
       /* v103.21 按日期拆 AI(次数)/语音(秒)：后端补拆分字段后自动拆开，未补前不套秒并明示 */
       var cr=x.credits!=null?x.credits:(x.billedSec||0)/6;
+      if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)cr=(x.voiceCredits||0)+(x.otherCredits||0)+(d.role==='owner'?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0)); /* r137 分项对平 */
       var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条已按新口径重算':'';
       var mid;
       if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null){
         var parts=[];
         if(x.aiCalls)parts.push('AI '+x.aiCalls+' 次'
           +(x.aiCostYuan!=null?' · 真实价格 '+aqFmtYuan6(x.aiCostYuan):'')
-          +' · 扣 '+aqFmtCreditsVal(x.aiCredits||0));
+          +' · 记账扣 '+aqFmtCreditsVal(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0))+(d.role==='owner'?'（站长不扣池）':''));
         if(x.voiceCalls)parts.push('语音 '+x.voiceCalls+' 次 · 真实 '
           +Math.round(x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0))+' 秒'
           +' · 扣 '+aqFmtCreditsVal(x.voiceCredits||0));
@@ -5820,14 +5822,14 @@ function aqDetailHtml(){
         +'<td style="padding:8px 10px">'+mid+'</td>'
         +'<td style="padding:8px 10px;text-align:right"><b>扣 '+aqFmtCreditsVal(cr)+'</b></td></tr>';
     }).join('');
-    body='<div style="font-weight:700;margin-bottom:6px">近 30 天 · 按日期汇总</div>'
+    body='<div style="font-weight:700;margin-bottom:6px">近 '+(d.detailDays||40)+' 天 · 按日期汇总</div>'
       +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse"><tbody>'
-      +(dr||'<tr><td style="padding:12px;color:var(--soft)">近 30 天暂无记录</td></tr>')+'</tbody></table></div></div>';
+      +(dr||'<tr><td style="padding:12px;color:var(--soft)">近 '+(d.detailDays||40)+' 天暂无记录</td></tr>')+'</tbody></table></div></div>';
   }
   return '<div class="card" style="margin-bottom:13px">'
     +'<h3><span class="ic">🎙️</span>'+esc(d.username)+' 的额度明细</h3>'
     +'<div style="font-size:13px;line-height:1.8">'+aqRoleTxt(d)+' · '+esc(d.planLabel||d.plan||'')+' · '+head+'</div>'
-    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。AI 只显次数+真实价格（6位小数）+积分、不套秒；语音显真实秒+积分；无引擎记录显「旧账 · 未分类」；按日期 AI/语音拆分待后端补字段后自动拆开。旧账全部按新口径重算显示（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改；毛利随换算后积分同口径。本周期总毛利：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan,aqIsExempt(d))+'（积分收入按档位月价折算）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">后台账本：用户积分+真实各引擎用量+成本三列；腾讯显示真实时长+调用次数、每次扣12积分，火山显示真实秒+扣积分、每4秒2积分向上取整，谷歌0积分。AI 只显次数+真实价格（6位小数）+积分、不套秒；语音显真实秒+积分；无引擎记录显「旧账 · 未分类」；按日期已拆 AI/语音/旧账未分类，逐日右侧=分项合计；逐日窗口与本周期窗口不同，差额为周期外旧账不重复加。旧账全部按新口径重算显示（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改；毛利随换算后积分同口径。本周期总毛利：'+aqProfitTxt(d.plan,d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6,d.voiceCostYuan,aqIsExempt(d))+'（积分收入按档位月价折算）。最近使用 '+aqFmtDT(d.lastUsedAt)+' · 更新于 '+updTxt+'</div>'
     +bar+body+aqTranscriptHtml(d)
     +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
     +'<button class="btn sm ol" type="button" onclick="aqOpenDetail(\''+esc(d.uid)+'\')">⟳ 刷新明细</button>'
