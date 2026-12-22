@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.87-20261222185000';
+window.swVer = 'v103.88-20261222185500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20566,7 +20566,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.87-20261222185000';
+  sc.src='modelo0-data.js?v='+'v103.88-20261222185500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -27371,7 +27371,7 @@ window._wbBundleManifestFetch = function(){
   var _mfKey = 'wb_manifest_v1_' + ((window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')) ? 'u' : 'g');
   try{
     var _mf = JSON.parse(localStorage.getItem(_mfKey) || 'null');
-    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 600000){
+    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 1800000 /* batch7 manifest缓存30分钟,签名URL时效内 */){
       window.__bundleManifest = _mf.manifest;
       window.__bundleManifestPromise = Promise.resolve(_mf.manifest);
       try{ if(_mf.manifest.counts && window._wbLandingStatsApply) window._wbLandingStatsApply(_mf.manifest.counts); }catch(e){}
@@ -34422,7 +34422,7 @@ function triggerCloudKickCheck(reason){
   if(now-_wbLastPingAt<60000)return;
   /* v102.70 降耗·多标签选主：共享上次 ping 时刻，别的标签刚 ping 过
      本标签定时轮次跳过（主动触发不拦）；ping 回包经广播同步各标签。 */
-  if(reason==='timer'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',60000))return;
+  if(reason!=='first'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',60000))return; /* batch7: 多标签共享ping,点击/切页/回前台不重复 */
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
   /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
@@ -34905,7 +34905,8 @@ setInterval(function(){
   if(!AU||!ADB||!ADB.syncCfg||syncing)return;
   /* v102.70 降耗·多标签选主：别的标签 5 分钟内已监管同步，本标签跳过；
      本机数据变化的即时同步（wb-saved）不受影响。 */
-  if(window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_supervise_at',window.__wbSyncSuperviseMs))return;
+  if(window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='degraded'&&Date.now()-(window.__wbSyncLastSuperviseAt||0)<600000)return; /* batch7闲置5分钟监管降10分钟 */
+   if(window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_supervise_at',window.__wbSyncSuperviseMs))return;
   try{localStorage.setItem('animo_last_supervise_at',String(Date.now()));}catch(e){}
   if(Date.now()-window.__wbSyncLastActivityAt>=window.__wbSyncIdleStopMs){window.__wbSyncIdleStopped=true;return;}
   _syncSuperviseTick++;
@@ -46278,7 +46279,7 @@ window.__animoRepaintBadges=function(){paintBadges()};
 document.addEventListener('visibilitychange',function(){if(!document.hidden){loadRedDotCfg();pollUnread()}});
 window.addEventListener('focus',function(){loadRedDotCfg();pollUnread()});
 setInterval(tick,15000);setInterval(function(){pollUnread(false)},5000);/* r132 batch6 timer merge */
-setInterval(loadRedDotCfg,300000);tick();loadRedDotCfg();pollUnread();
+setInterval(loadRedDotCfg,300000);tick();if(sess()){setTimeout(function(){if(!(window.__animoPingFresh&&window.__animoPingFresh())){loadRedDotCfg();pollUnread();}},15000);}else{loadRedDotCfg();pollUnread();} /* batch7开页去重 */
 })();
 
 </script>
@@ -47771,6 +47772,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     var _eff = cmInputBusy() ? _base
       : Math.min(Math.max(_base, 90), _base * (cmIdleRounds >= 4 ? 3 : cmIdleRounds >= 2 ? 2 : 1));
     if (window.__animoIdleTier && window.__animoIdleTier(window.__animoIdleMs()) === 'degraded') _eff = Math.max(_eff, 120);
+    if (force && Date.now() - cmRtLast < 15000 && !cmInputBusy()) return; /* batch7 focus+visibility双触发去重 */
     if (!force && _g && Date.now() - cmRtLast < _eff * 1000) return;
     if (cmRtBusy || document.hidden || !loggedIn() || !cmLayerOpen()) return;
     cmRtLast = Date.now();
