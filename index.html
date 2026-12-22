@@ -5973,7 +5973,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.123-20261222211500';
+window.swVer = 'v103.124-20261222212000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20705,7 +20705,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.123-20261222211500';
+  sc.src='modelo0-data.js?v='+'v103.124-20261222212000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31616,7 +31616,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.123-20261222211500" defer></script>
+<script src="./refine_data.js?v=v103.124-20261222212000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37934,18 +37934,37 @@ window._mockRetranscribeControls=function(created,slot,blob,seconds){
   var wrap=document.createElement('div');
   wrap.style.cssText='display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px';
   var en=window._wbAsrEngines?window._wbAsrEngines():{google:true};
+  var secs=Number(seconds)||window._mockSlotSeconds[slot]||0;
+  var longAudio=secs>=60;
   var pick=window._wbAsrPick?window._wbAsrPick('sieleOral'):'volcStream';
-  if(pick==='google'||!en[pick])pick=en.volcStream?'volcStream':(en.tencent?'tencent':(en.volcFile?'volcFile':'google'));
-  var sel=document.createElement('select');sel.setAttribute('aria-label','重新转录引擎');
-  [['google','谷歌（浏览器实时，不支持录音文件）'],['tencent','腾讯云'],['volcStream','火山流式'],['volcFile','火山录音']].forEach(function(o){
-    var op=document.createElement('option');op.value=o[0];op.textContent=o[1];
-    if(o[0]==='google'||!en[o[0]])op.disabled=true;
-    sel.appendChild(op);
-  });
-  sel.value=pick;
+  if(longAudio&&en.volcFile)pick='volcFile';
+  if(pick==='google'||!en[pick])pick=en.volcFile&&longAudio?'volcFile':(en.volcStream?'volcStream':(en.tencent?'tencent':(en.volcFile?'volcFile':'google')));
   var btn=document.createElement('button');btn.type='button';btn.textContent='重新转录';
+  btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
   var st=document.createElement('span');st.style.cssText='font-size:11px;color:#96857A';
-  btn.onclick=function(){window._mockRetranscribe(created,slot,blob,seconds,sel.value,btn,st);};
+  var panel=document.createElement('div');
+  panel.setAttribute('data-retranscribe-engine-panel','1');
+  panel.style.cssText='display:none;flex-basis:100%;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid #E7D8CF;border-radius:10px;background:#FFF9F4';panel.style.display='none';
+  var tip=document.createElement('span');tip.style.cssText='font-size:11px;color:#96857A;width:100%';
+  tip.textContent=longAudio?'选择重新转录引擎（长音频默认推荐火山录音，整段识别）：':'选择重新转录引擎：';
+  panel.appendChild(tip);
+  [['google','谷歌（不支持录音文件）'],['tencent','腾讯云'],['volcStream','火山流式'],['volcFile','火山录音']].forEach(function(o){
+    var ob=document.createElement('button');ob.type='button';
+    ob.textContent=o[1]+(o[0]===pick?' · 推荐':'');
+    ob.setAttribute('data-engine',o[0]);
+    if(o[0]==='google'||!en[o[0]]){ob.disabled=true;ob.title=o[0]==='google'?'谷歌为浏览器实时识别，不支持录音文件重新转录':'当前档位不可用';ob.style.opacity='.45';}
+    if(o[0]===pick)ob.style.fontWeight='700';
+    ob.onclick=function(){panel.style.display='none';btn.setAttribute('aria-expanded','false');window._mockRetranscribe(created,slot,blob,seconds,o[0],btn,st);};
+    panel.appendChild(ob);
+  });
+  var cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
+  cancel.onclick=function(){panel.style.display='none';btn.setAttribute('aria-expanded','false');};
+  panel.appendChild(cancel);
+  btn.onclick=function(){
+    var open=panel.style.display!=='none';
+    panel.style.display=open?'none':'flex';
+    btn.setAttribute('aria-expanded',open?'false':'true');
+  };
   var note=document.createElement('span');
   note.setAttribute('data-redo-count',created+':'+slot+':retranscribe');
   note.style.cssText='font-size:11px;color:#96857A';
@@ -37955,7 +37974,7 @@ window._mockRetranscribeControls=function(created,slot,blob,seconds){
     var _d=_e&&(_e.detail||[]).filter(function(x){return Number(x.slot)===Number(slot);})[0];
     note.textContent='已重新转录 '+((_d&&window._mockRedoCounts)?window._mockRedoCounts(_d).retranscribe:0)+' 次';
   }catch(e){ note.textContent='已重新转录 0 次'; }
-  wrap.appendChild(sel);wrap.appendChild(btn);wrap.appendChild(note);wrap.appendChild(st);
+  wrap.appendChild(btn);wrap.appendChild(note);wrap.appendChild(st);wrap.appendChild(panel);
   return wrap;
 };
 window._mockRecomputeEntry=function(entry){
@@ -38263,7 +38282,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.123-20261222211500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.124-20261222212000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
