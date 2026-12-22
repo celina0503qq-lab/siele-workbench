@@ -5973,7 +5973,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.126-20261222214500';
+window.swVer = 'v103.127-20261222220000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20792,7 +20792,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.126-20261222214500';
+  sc.src='modelo0-data.js?v='+'v103.127-20261222220000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31710,7 +31710,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.126-20261222214500" defer></script>
+<script src="./refine_data.js?v=v103.127-20261222220000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -33667,7 +33667,7 @@ function doPush(){
   if(_wbHasSubstance(_wbSnapNow))MIR.wbTs=now;
   ADB.meta.rev=(ADB.meta.rev||0)+1;
   lss(dataKey(AU),ADB);lss(mirKey(AU),MIR);
-  if(ADB.syncCfg){clearTimeout(cloudT);cloudT=setTimeout(function(){cloudSync(true);},dirty?1000:2000); /* v31: 翻词位置 8s→2s 上云 */}
+  if(ADB.syncCfg){if(!cloudT)cloudT=setTimeout(function(){cloudT=null;cloudSync(true);},30000); /* 快照30s聚合flush：窗口内多次变化只推一轮，切后台/手动立即冲刷 */}
 }
 
 /* ---------- 云同步（sessionToken 通道，登录即同步、零配置） ---------- */
@@ -34104,6 +34104,24 @@ function _cloudPayloadSig(p){
     return s.length+':'+(h1>>>0).toString(36)+':'+(h2>>>0).toString(36);
   }catch(e){return null;}
 }
+
+/* 快照增量：按顶层键/wb.data子键签名比对，只上行变化字段，后端合并；
+   无基线签名/冲突重试走全量兜底，本地补写靠pending+切后台冲刷。 */
+function _wbKeySigs(payload){var o={};try{Object.keys(payload||{}).forEach(function(k){if(k==='ts'||k==='device')return;if(k==='wb'){var d=(payload.wb&&payload.wb.data)||{};o.__wb={};Object.keys(d).forEach(function(sk){o.__wb[sk]=_cloudPayloadSig(d[sk]);});}else o[k]=_cloudPayloadSig(payload[k]);});}catch(e){}return o;}
+function _wbDeltaPayload(payload,baseSigs){
+  if(!baseSigs||!Object.keys(baseSigs).length)return null;
+  var _deleted=Object.keys(baseSigs).some(function(k){return k!=='__wb'&&!(k in payload);})||Object.keys(baseSigs.__wb||{}).some(function(sk){return !(payload.wb&&payload.wb.data&&sk in payload.wb.data);});
+  if(_deleted)return null; /* 字段删除走全量，防增量合并复活 */
+  var sigs=_wbKeySigs(payload),delta={v:1,ts:payload.ts,device:payload.device},changed=0;
+  Object.keys(payload).forEach(function(k){if(k==='ts'||k==='device'||k==='v')return;
+    if(k==='wb'){var d=(payload.wb&&payload.wb.data)||{},bd=baseSigs.__wb||{},wd={};
+      Object.keys(d).forEach(function(sk){if(bd[sk]!==sigs.__wb[sk]){wd[sk]=d[sk];changed++;}});
+      if(Object.keys(wd).length)delta.wb={ts:payload.wb&&payload.wb.ts,data:wd};
+    }else if(baseSigs[k]!==sigs[k]){delta[k]=payload[k];changed++;}
+  });
+  return changed?{delta:delta,sigs:sigs,changed:changed}:{delta:null,sigs:sigs,changed:0};
+}
+window.__wbDeltaPayload=_wbDeltaPayload;window.__wbKeySigs=_wbKeySigs;
 window.__animoCloudPayloadSig=_cloudPayloadSig;
 async function cloudSync(silent){
   var _csDefer=_syncPollMark;_syncPollMark=false; /* v98.87：消费轮询标记（用户动作/事件触发恒 false） */
@@ -34142,7 +34160,8 @@ async function cloudSync(silent){
       var _sigLocal=_cloudPayloadSig(_payload);
       var _sigRemote=_unchanged?(window.__wbSyncSig||null):((remote&&remote.payload)?_cloudPayloadSig(remote.payload):null);
       var _skipPush=!!(_sigLocal&&_sigRemote&&_sigLocal===_sigRemote);
-      var push=_skipPush?{ok:true,skipped:true}:await window._deleCloudCall('push',{revision:revision,payload:_payload});
+      var _deltaInfo=(!_skipPush&&revision>0&&window.__wbSyncKeySigs)?_wbDeltaPayload(_payload,window.__wbSyncKeySigs):null;
+      var push=_skipPush?{ok:true,skipped:true}:(_deltaInfo&&_deltaInfo.changed===0?{ok:true,skipped:true}:await window._deleCloudCall('push',_deltaInfo&&_deltaInfo.delta?{revision:revision,payload:_deltaInfo.delta,delta:true}:{revision:revision,payload:_payload}));
       if(push&&push.ok===false&&push.code==='REVISION_CONFLICT'&&push.snapshot&&push.snapshot.payload){
         mergeData(ADB,push.snapshot.payload);
         if(push.snapshot.payload.wb&&push.snapshot.payload.wb.data)mergeWbSnapshot(push.snapshot.payload.wb.data, push.snapshot.payload.wb.ts);
@@ -34156,7 +34175,7 @@ async function cloudSync(silent){
       /* v102.60：记住已同步 revision 与载荷签名，下轮监管轻查/跳推据此判断 */
       try{ var _newRev=(push&&push.revision)?Number(push.revision):revision;
         if(_newRev){window.__wbSyncRevision=_newRev;try{localStorage.setItem('wb_sync_rev_'+AU,String(_newRev));}catch(e){}}
-        window.__wbSyncSig=_cloudPayloadSig(serializeCloud(ADB)); }catch(e){}
+        var _fullNow=serializeCloud(ADB);window.__wbSyncSig=_cloudPayloadSig(_fullNow);window.__wbSyncKeySigs=_wbKeySigs(_fullNow); }catch(e){}
       if(!_skipPull)window.__wbLastPullAt=Date.now();
       ADB.meta.lastSync=Date.now();ADB.meta.lastPushTs=Date.now();
       lss(dataKey(AU),ADB);
@@ -34645,6 +34664,11 @@ window.__animoIdleDegradeMs=300000;
 window.__animoIdleStopMs=900000;
 window.__animoIdleMs=function(){var la=(typeof window.__wbSyncLastActivityAt==='number')?window.__wbSyncLastActivityAt:Date.now();return Date.now()-la;};
 window.__animoIdleTier=function(idleMs){return idleMs>=window.__animoIdleStopMs?'stopped':(idleMs>=window.__animoIdleDegradeMs?'degraded':'active');};
+/* 环境调用降耗口径（2026-12-22思辨定版）：不可见窗口云调用增量必须0；
+   可见无真实操作保留>=30秒兜底（ping60s/监管5min），5分钟降频、15分钟停定时；
+   定时器/自动保存不算使用，真实操作=pointerdown/keydown/touchstart/数据实质变化。 */
+window.__animoEnvCallPolicy={hiddenZero:true,visibleFallbackMinMs:30000,degradeMs:300000,stopMs:900000,snapshotFlushMs:30000,redDotViaPingOnly:true,statsCacheMs:900000};
+window.__animoCloudTimerAllowed=function(){return !document.hidden&&!(window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='stopped');};
 window.__wbHeartbeatIdleAfterMs=900000;
 window.__wbHeartbeatIdleIntervalMs=1800000;
 function _wbHeartbeatTimerDue(now){
@@ -35177,6 +35201,7 @@ document.addEventListener('visibilitychange',function(){
   if(document.hidden){
     // v102.31：切后台先持久化本地；只有真有未上云变化才推云端，无变化零云端调用
     try{clearTimeout(pushT);doPush();}catch(e){}
+    try{clearTimeout(cloudT);cloudT=null;}catch(e){}
     if(window.__wbSyncPending){try{cloudSync(true);}catch(e){}}
   }else{
     try{window.__wbSyncLastActivityAt=Date.now();window.__wbSyncIdleStopped=false;}catch(e){}
@@ -38376,7 +38401,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.126-20261222214500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.127-20261222220000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -47168,7 +47193,7 @@ function paintBadges(){document.querySelectorAll('[data-animo-community-entry],.
    上次成功配置存 localStorage，刷新后先按上次生效值、探到新配置再跟随。 */
 window.__animoRedDotPoll=window.__animoRedDotPoll||(function(){try{var c=JSON.parse(localStorage.getItem('animo_red_dot_poll_v1')||'null');if(c&&typeof c.enabled==='boolean')return{enabled:c.enabled,intervalSec:Math.min(300,Math.max(30,Math.round(Number(c.intervalSec)||30))),version:Number(c.version||0)}}catch(e){}return{enabled:false,intervalSec:30,version:0}})();
 var _rdpCfgBusy=false,_rdpCfgAt=0;
-function loadRedDotCfg(force){if(document.hidden)return;
+function loadRedDotCfg(force){if(document.hidden||sess())return;/* 配置并ping，登录用户不独立getSiteConfig */
  if(!force&&sess()&&window.__animoPingFresh&&window.__animoPingFresh())return;/* v102.60 配置已并入 ping */
  if(_rdpCfgBusy&&Date.now()-_rdpCfgAt<5000)return;
  if(!force&&!_rdpCfgBusy&&_rdpCfgAt&&Date.now()-_rdpCfgAt<60000)return;_rdpCfgBusy=true;_rdpCfgAt=Date.now();
@@ -47207,7 +47232,7 @@ function pollUnread(force){var _g=window.__animoRedDotPoll;
  if(_g&&_g.enabled===false)return;
  if(!force&&window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='stopped')return; /* r121 闲置停跑 */
  if(!force&&window.__animoIsTabLeader&&!window.__animoIsTabLeader())return;/* v102.70 多标签只主标签查未读，其余广播跟随 */
- if(!force&&window.__animoPingFresh&&window.__animoPingFresh()&&(!_g||(_g.intervalSec||30)>=60))return;/* v102.60 未读已并入 60s ping（管理员设 <60s 时保留独立查） */
+ if(sess())return;/* 红点并ping：登录用户未读只随ping带回，零独立communityUnreadCount */
  if(window.__animoCmLayerOpen&&window.__animoCmLayerOpen())return;/* v102.01 讨论打开时合并轮询已更新角标，顶栏不重复查 */
  if(!force&&_g&&Date.now()-_vbPollLast<Math.max(30,_g.intervalSec||30)*1000)return;
  if(document.hidden||!sess())return;_vbPollLast=Date.now();if(_vbPollBusy&&Date.now()-_vbPollAt<4000)return;_vbPollBusy=true;_vbPollAt=Date.now();call('communityUnreadCount',{}).then(function(r){_vbPollBusy=false;if(r&&r.ok){unread=unreadTotal(r);paintBadges();try{if(window.__animoTabBroadcast)window.__animoTabBroadcast({type:'unread',total:unread})}catch(e){}}},function(){_vbPollBusy=false})}
@@ -47438,10 +47463,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 window.__animoPollUnread=pollUnread;
 window.__animoSetUnread=function(n){if(typeof n==='number'&&n!==unread){unread=n;paintBadges()}};
 window.__animoRepaintBadges=function(){paintBadges()};
-document.addEventListener('visibilitychange',function(){if(!document.hidden){loadRedDotCfg();pollUnread()}});
-window.addEventListener('focus',function(){loadRedDotCfg();pollUnread()});
-setInterval(tick,15000);setInterval(function(){pollUnread(false)},5000);/* r132 batch6 timer merge */
-setInterval(loadRedDotCfg,300000);tick();if(sess()){setTimeout(function(){if(!(window.__animoPingFresh&&window.__animoPingFresh())){loadRedDotCfg();pollUnread();}},15000);}else{loadRedDotCfg();pollUnread();} /* batch7开页去重 */
+/* 红点并ping定版：零独立轮询，配置+未读只随60s ping带回；回前台由ping触发补查 */ setInterval(tick,15000);tick();if(sess()){setTimeout(function(){if(!(window.__animoPingFresh&&window.__animoPingFresh())){loadRedDotCfg();pollUnread();}},15000);}else{loadRedDotCfg();pollUnread();} /* batch7开页去重 */
 })();
 
 </script>
