@@ -3613,6 +3613,16 @@ body.md0-open #wbSyncChip{display:none!important}
 .sm-mod-eie .sm-code{color:#4A6FA5}.sm-mod-eio .sm-code{color:#9D5B6B}
 @media(max-width:899px){.md0-tools{gap:8px}.md0-tools .tbtn{padding:6px 11px;font-size:12.5px}}
 
+/* v103.115 历史报告展开区拖拉调高宽: 底柄拖高、右柄拖宽、右下角柄同调, 双击复位; 尺寸按横竖分别记本机 */
+.hist-box-wrap{position:relative;max-width:100%}
+.hist-box{overflow:auto;border-radius:10px}
+.hist-grip-b{position:absolute;left:0;right:18px;bottom:-7px;height:16px;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;z-index:6;user-select:none;-webkit-user-select:none}
+.hist-grip-b i{display:block;width:64px;height:6px;border-radius:3px;background:linear-gradient(90deg,#E1A289,#F091B3);box-shadow:0 2px 6px rgba(192,122,62,.35)}
+.hist-grip-r{position:absolute;top:0;bottom:18px;right:-7px;width:16px;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center;z-index:6;user-select:none;-webkit-user-select:none}
+.hist-grip-r i{display:block;width:6px;height:64px;border-radius:3px;background:linear-gradient(180deg,#E1A289,#F091B3);box-shadow:2px 0 6px rgba(192,122,62,.35)}
+.hist-grip-c{position:absolute;right:-8px;bottom:-8px;width:22px;height:22px;cursor:nwse-resize;touch-action:none;z-index:7;user-select:none;-webkit-user-select:none}
+.hist-grip-c i{display:block;width:12px;height:12px;margin:6px 0 0 6px;border-right:3px solid #E1A289;border-bottom:3px solid #F091B3;border-bottom-right-radius:5px}
+.hist-box-wrap.dragging .hist-box{outline:2px dashed rgba(217,168,108,.7);outline-offset:2px}
 /* v102.45 阅读分界+拖拽柄: 借专四上下分屏骨架, Ánimo暖奶油分界; 专四阅读同用 */
 .split-div{flex:none;display:flex;align-items:center;gap:10px;padding:7px 16px;cursor:ns-resize;touch-action:none;background:linear-gradient(90deg,#FCF3EA,#F7E9D8 55%,#FCF3EA);border-top:2px solid #D9A86C;border-bottom:1px solid rgba(217,168,108,.45);box-shadow:0 4px 14px rgba(192,122,62,.14);position:relative;z-index:5;user-select:none;-webkit-user-select:none}
 .split-div .lab{font-size:12px;font-weight:800;color:#B45309;white-space:nowrap;background:none;border:0;font-family:inherit;cursor:pointer;padding:2px}
@@ -5963,7 +5973,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.114-20261222200500';
+window.swVer = 'v103.115-20261222201000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19205,6 +19215,56 @@ function _sieleMockSaveHistory(flat){
 }
 async function _sieleMockHistClear(){ try{ if(!(await _wbConfirm('确认清空模考回忆库？'))) return; ST.sieleMockHistory=[]; save(); renderMain(); if(typeof toast==='function') toast('已清空模考回忆库','ok'); }catch(e){} }
 window._mockT4Question=function(q,sub){var t=String(q||'');var ms=t.match(/¿[^?]+\?/g);if(ms&&ms.length>=2)return ms[Math.min(ms.length-1,Math.max(0,(sub||1)-1))].trim();var a=t.split('?').map(function(x){return x.trim();}).filter(Boolean);if(a.length>=2)return a[Math.min(a.length-1,Math.max(0,(sub||1)-1))]+'?';return t;};
+/* v103.115 历史报告展开区手动拖拉调高宽（借专四阅读分界拖柄）：底柄上下拖调高、右柄左右拖调宽、
+   右下角柄同调高宽、双击任一柄复位；尺寸按竖屏/横屏分别记 localStorage，下次展开/刷新/重渲都沿用。
+   默认高从原固定 320px 抬到约 58vh（她嫌页面太短），宽默认 100%。 */
+function _histBoxKey(){ try{ return window.matchMedia('(max-width:899px)').matches?'p':'l'; }catch(e){ return 'l'; } }
+function _histBoxSize(){
+  var d={h:Math.round(Math.min(720,Math.max(360,(window.innerHeight||700)*0.58))),w:100};
+  try{
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v1')||'{}'),v=all[_histBoxKey()];
+    if(v){ if(+v.h>=240&&+v.h<=2000)d.h=Math.round(+v.h); if(+v.w>=40&&+v.w<=100)d.w=Math.round(+v.w); }
+  }catch(e){}
+  return d;
+}
+function _histBoxSave(h,w){
+  try{
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v1')||'{}');
+    all[_histBoxKey()]={h:Math.round(h),w:Math.round(w)};
+    localStorage.setItem('wb_hist_box_v1',JSON.stringify(all));
+  }catch(e){}
+}
+function _histBoxDrag(ev,mode){
+  var grip=ev.currentTarget,wrap=grip.parentElement;if(!wrap)return;
+  var box=wrap.querySelector('.hist-box');if(!box)return;
+  var parent=wrap.parentElement,parW=parent?parent.getBoundingClientRect().width:window.innerWidth;
+  var startX=ev.clientX,startY=ev.clientY,startH=box.getBoundingClientRect().height,startW=wrap.getBoundingClientRect().width;
+  var curH=startH,curW=startW/Math.max(1,parW)*100;
+  try{grip.setPointerCapture(ev.pointerId);}catch(e){}
+  wrap.classList.add('dragging');
+  function mv(e){
+    if(mode==='h'||mode==='both'){ curH=Math.max(240,Math.min(2000,startH+(e.clientY-startY))); box.style.height=curH+'px'; }
+    if(mode==='w'||mode==='both'){ curW=Math.max(40,Math.min(100,(startW+(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; }
+  }
+  function up(){
+    grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);
+    wrap.classList.remove('dragging');
+    _histBoxSave(curH,curW);
+    try{toast('报告区尺寸已记住（'+Math.round(curH)+'px 高 · '+Math.round(curW)+'% 宽）','ok');}catch(e){}
+  }
+  grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);
+  ev.preventDefault();ev.stopPropagation();
+}
+function _histBoxReset(ev){
+  try{
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v1')||'{}');
+    delete all[_histBoxKey()];
+    localStorage.setItem('wb_hist_box_v1',JSON.stringify(all));
+  }catch(e){}
+  try{toast('报告区尺寸已复位','ok');}catch(e){}
+  if(typeof renderMain==='function')renderMain();
+  if(ev){ev.preventDefault();ev.stopPropagation();}
+}
 function _sieleMockHistHtml(){
   try{
     var H=(ST.sieleMockHistory||[]).slice().reverse();
@@ -19241,7 +19301,8 @@ function _sieleMockHistHtml(){
       h+='</div>';
     }
     h+='</div>';
-    h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b>'+(window._mockExpBarHtml?window._mockExpBarHtml():'')+'<div style="max-height:320px;overflow:auto;margin-top:5px"><table style="width:100%;border-collapse:collapse">'
+    var _hb=_histBoxSize();
+    h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 右柄拖宽 · 双击复位，尺寸会记住</span>'+(window._mockExpBarHtml?window._mockExpBarHtml():'')+'<div class="hist-box-wrap" style="width:'+_hb.w+'%;margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px"><table style="width:100%;border-collapse:collapse">'
       +'<tr style="font-size:10.5px;color:#B4A69C"><th style="text-align:left;padding:3px 4px">第 N 次</th><th style="text-align:center;padding:3px 4px">均分</th><th style="text-align:left;padding:3px 4px">各 Tarea（1-5）</th></tr>';
     H.forEach(function(r,idx){
       var bt=r.byTarea||{}, opened=(window._sieleMockHistRow===r.created);
@@ -19264,7 +19325,7 @@ function _sieleMockHistHtml(){
         });
       }
     });
-    h+='</table></div></div></div>';
+    h+='</table></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div></div></div></div>';
     return h;
   }catch(e){ return ''; }
 }
@@ -20611,7 +20672,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.114-20261222200500';
+  sc.src='modelo0-data.js?v='+'v103.115-20261222201000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31522,7 +31583,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.114-20261222200500" defer></script>
+<script src="./refine_data.js?v=v103.115-20261222201000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -38084,7 +38145,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.114-20261222200500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.115-20261222201000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
