@@ -5963,7 +5963,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.103-20261222185500';
+window.swVer = 'v103.104-20261222191000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -16559,12 +16559,14 @@ window._wbCloudAsrRun = async function(blob, opts){
       var _actW=_pick0==='volcStream'?'asrVolcStream':'asrVolcFile';
       var _rW=await window._deleCloudCall(_actW,{audioBase64:_b64W,voiceFormat:'wav',durationSec:_durSec,totalDurationSec:_durSec,segmentCount:1,wholeAudio:true});
       if(_rW&&_rW.ok){var _bsW=Number((_rW.data&&_rW.data.billedSec)||_rW.billedSec||0);if(_bsW)window._wbAsrLastBilledSec=_bsW;var _txtW=String((_rW.data&&_rW.data.text)||_rW.text||'').trim();var _wordsW=_txtW.split(/\s+/).filter(Boolean).length;window._wbAsrLastMeta={durSec:_durSec,words:_wordsW,mode:'whole',engine:_pick0};
-        /* 完整性闸：长录音词数异常少（T4 60秒仅34词）疑整段只回末句，自动54秒分段重识取更长者，防漏段。 */
-        if(_wordsW>=Math.max(10,_durSec*0.65)){window._wbAsrLastMode='whole';return _txtW;}
-        window._wbAsrWholeShortText=_txtW;window._wbAsrLastMode='whole-short-segment-retry';}
-      else if(_rW&&(_rW.code==='ASR_COST_CAP'||_rW.code==='VOICE_QUOTA_EXCEEDED')){var _eW=new Error(_rW.code);_eW.code=_rW.code;throw _eW;}
-      if(_rW&&(_rW.code==='ASR_COST_CAP'||_rW.code==='VOICE_QUOTA_EXCEEDED')){var _eW=new Error(_rW.code);_eW.code=_rW.code;throw _eW;}
-    }catch(_errW){ if(_errW&&(_errW.code==='ASR_COST_CAP'||_errW.code==='VOICE_QUOTA_EXCEEDED'))throw _errW; }
+        /* v103.104 整段结果直接采用：撤词数闸分段重识（她定不要拼段；r134已修流式累积、录音文件本就整段完整）。词少只记meta不重识。 */
+        if(_wordsW<Math.max(10,_durSec*0.65))window._wbAsrLastMeta.shortText=true;
+        window._wbAsrLastMode='whole';return _txtW;}
+      var _codeW=(_rW&&_rW.code)||'ASR_UPSTREAM';
+      var _diagW=(_rW&&((_rW.data&&_rW.data.volcCode)||_rW.volcCode))||'';
+      window._wbAsrLastMeta={durSec:_durSec,words:0,mode:'whole-fail',engine:_pick0,code:_codeW,volcCode:_diagW};
+      if(_codeW==='ASR_COST_CAP'||_codeW==='VOICE_QUOTA_EXCEEDED'||opts.wholeOnly){var _eW=new Error(_codeW+(_diagW?('（火山'+_diagW+'）'):''));_eW.code=_codeW;throw _eW;}
+    }catch(_errW){ if(_errW&&(_errW.code==='ASR_COST_CAP'||_errW.code==='VOICE_QUOTA_EXCEEDED'||opts.wholeOnly))throw _errW; }
     window._wbAsrLastMode='segment-fallback';
     if(window.toast&&!window.__wbAsrWholeFallbackNoted){window.__wbAsrWholeFallbackNoted=true;try{toast('火山整段识别失败，已自动分段重试','warn');}catch(_e){}}
   }
@@ -20577,7 +20579,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.103-20261222185500';
+  sc.src='modelo0-data.js?v='+'v103.104-20261222191000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -27160,7 +27162,7 @@ window._deleCloudCall = function(action, params){
         var _te = new Error('云同步请求超时'); _te.code = 'BRIDGE_TIMEOUT';
         reject(_te);
       }
-    }, action === 'getMediaUrls' ? 60000 : 45000); /* v99.2 桥超时分级：签名类 90s 与 SDK 对齐、普通 45s（原固定 20s 开页洪峰下误掐签名） */
+    }, action === 'getMediaUrls' ? 60000 : ((action === 'asrVolcFile' || action === 'asrVolcStream') ? 65000 : 45000)); /* v103.104 火山整段桥超时65s：104秒录音文件处理常超45s，原桥先掐致整段失败转分段 */ /* v99.2 桥超时分级：签名类 90s 与 SDK 对齐、普通 45s（原固定 20s 开页洪峰下误掐签名） */
     window._deleCloudBridgeInit();
     window._delePostToBridge({type:'siele-learning-request', reqId: reqId, action: action, params: params || {}});
   });
@@ -31476,7 +31478,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.103-20261222185500" defer></script>
+<script src="./refine_data.js?v=v103.104-20261222191000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37225,7 +37227,7 @@ window._mockRetranscribe=async function(created,slot,blob,seconds,engine,btn,st)
     var _snap=JSON.stringify({d:d,rows:entry.rows,total250:entry.total250,level:entry.level,avg:entry.avg,byTarea:entry.byTarea,done:entry.done,aiTotalStale:entry.aiTotalStale,aiTotalComment:entry.aiTotalComment||'',ts:entry.ts});
     var text;
     try{
-    text=await window._wbCloudAsrRun(blob,{scope:'sieleOral',engine:engine});
+    text=await window._wbCloudAsrRun(blob,{scope:'sieleOral',engine:engine,wholeOnly:(engine==='volcFile'||engine==='volcStream')}); /* v103.104 重新转录火山整段一次识别，不拼段；失败抛错保留旧转录 */
     text=String(text||'').trim();
     if(!text)throw new Error('未识别到文本');
     var secs=d.seconds||seconds||window._mockSlotSeconds[slot]||60;
@@ -37428,7 +37430,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.103-20261222185500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.104-20261222191000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
