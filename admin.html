@@ -1576,7 +1576,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <h3><span class="ic">📊</span>腾讯云用量（四万点）</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">本计费周期累计 + 每日各区块用量（数据库/云函数/环境调用/云存储/日志/静态托管等）。已结算用量，延迟约 1 小时、数据库等按天结算，今日一行是已结算部分、可能未完整；每日控制线约 1333 点。密钥只在云函数环境变量，后台不显示。</div>
     <div id="cloudUsageBody" style="font-size:13px;line-height:1.7">尚未读取。</div>
-    <button class="btn blk" type="button" onclick="cloudUsageLoad(true)" style="margin-top:6px">刷新用量</button>
+    <button class="btn blk" type="button" onclick="cloudUsageLoad(true)" style="margin-top:6px">刷新用量</button><div style="margin-top:14px;font-weight:700">逐用户云点估算（估算）</div><button class="btn ol" type="button" onclick="cloudPointsEstimate()" style="margin:6px 0">按 AI/语音调用估算并对账</button><div id="cloudPointsBody"></div>
     <div class="hint" id="cloudUsageMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6"></div>
   </div>
 
@@ -7701,6 +7701,7 @@ function aiuUserPageGo(d){ _aiuUserView.page+=d; aiuRenderStats(); }
 function asrUserFilter(v){ _asrUserView.q=v; _asrUserView.page=1; asrRenderStats(); }
 function asrUserPerPage(v){ _asrUserView.per=Number(v)||0; _asrUserView.page=1; asrRenderStats(); }
 function asrUserPageGo(d){ _asrUserView.page+=d; asrRenderStats(); }
+function idBadge(u){ var r=(u&&u.role)||((u&&u.type)==='guest'?'guest':'user'); var m={owner:['站长','#C2410C'],admin:['管理员','#7C3AED'],guest:['游客','#6B7280'],user:['注册','#15803D']}; var x=m[r]||m.user; return '<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;background:'+x[1]+'">'+x[0]+'</span>'; }
 function marginYuan(credits,cost){ return (Number(credits)||0)*(29.9/6000)-(Number(cost)||0); }
 function marginHtml(credits,cost){ var rev=(Number(credits)||0)*(29.9/6000) /* credits入参须为收入积分(revenueCredits)，站长/管理员0 */, m=rev-(Number(cost)||0); var rate=rev>0?(m/rev*100).toFixed(1)+'%':'—'; return '收入 ' + aiuFmtYuan(rev) + ' · <b style="color:' + (m<0?'#C2410C':'#15803D') + '">' + (m<0?'亏损 ':'毛利 ') + aiuFmtYuan(m) + ' · 毛利率 ' + rate + '</b>'; } /* merge: 毛利率沿用 aqProfitTxt 口径(毛利/收入) */
 function aiuRenderStats(){
@@ -8391,7 +8392,7 @@ function asrRenderStats(){
     var key = String(u.uid || u.username || '');
     var open = !!_asrUserOpen[key];
     var dist = Object.keys(u.byEngine || {}).map(function(eid){ var e = u.byEngine[eid]; return esc(ASR_ENGINE_LABEL[eid] || eid) + ' ' + e.calls + ' 次 · ' + aiuFmtYuan(e.costYuan); }).join('；') || '—';
-    var main = '<tr><td><button class="btn sm ol" onclick="asrUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(u.username || u.uid || '') + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.rawSec != null ? u.rawSec : u.audioSec) + '</td><td>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
+    var main = '<tr><td><button class="btn sm ol" onclick="asrUserToggle(\'' + esc(key) + '\')">' + (open ? '收起' : '展开逐天') + '</button> ' + esc(u.username || u.uid || '') + ' ' + idBadge(u) + '</td><td' + cStyle + '>' + u.calls + '</td><td>' + asrFmtDur(u.rawSec != null ? u.rawSec : u.audioSec) + '</td><td>' + aiuFmtYuan(u.costYuan) + '</td><td>' + marginHtml(u.revenueCredits!=null?u.revenueCredits:u.credits,u.costYuan) + '</td><td>' + dist + '</td><td>' + act + '</td></tr>';
     if(!open) return main;
     var udays = days.map(function(d){ var ud = (u.byDay || {})[d.day || d.date];
       if(!ud) return '<tr><td>' + esc(d.day || d.date) + '</td><td>0</td><td>0 秒</td><td>' + aiuFmtYuan(0) + '</td><td>—</td></tr>';
@@ -9006,13 +9007,30 @@ async function globalSwitchSave(){
 }
 
 
+
+/* 逐用户云点估算（估算非腾讯实账）：AI/ASR调用折算+总量对账残差 */
+function cloudPointsEstimate(){
+  var el=$('cloudPointsBody'); if(!el) return;
+  var users={};
+  function add(name,role,ai,asr){ var k=name||'未知'; var u=users[k]||(users[k]={name:k,role:role||'user',ai:0,asr:0}); u.ai+=ai||0; u.asr+=asr||0; if(role) u.role=role; }
+  if(window._aiStats) (_aiStats.byUser||[]).forEach(function(u){ add(u.username||u.subject,u.role,u.calls,0); });
+  if(typeof _asrStats!=='undefined' && _asrStats) (_asrStats.byUser||[]).forEach(function(u){ add(u.username||u.uid,u.role,0,u.calls); });
+  var rows=Object.values(users).map(function(u){ u.points=Math.round((u.ai*0.05+u.asr*0.05)*100)/100; return u; }).sort(function(a,b){return b.points-a.points;});
+  var sum=rows.reduce(function(a,u){return a+u.points;},0);
+  var total=window._cloudUsage?Number(_cloudUsage.totalCredits||0):null;
+  var residual=total!=null?Math.round((total-sum)*100)/100:null;
+  el.innerHTML='<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6">估算口径：AI/ASR 每调用约 0.05 点（云函数调用+DB读写折算），非腾讯逐用户实账；总量以腾讯控制台为准，未分摊残差=总量−逐用户估算合计（静态托管/日志/轮询/快照等公共消耗）。先打开 AI 与口语识别页签加载用量，再刷新腾讯用量对账。</div>'
+    +'<table style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">用户</th><th>身份</th><th>AI调用</th><th>语音调用</th><th>估算云点</th></tr></thead><tbody>'
+    + rows.map(function(u){return '<tr><td>'+esc(u.name)+'</td><td>'+idBadge(u)+'</td><td>'+u.ai+'</td><td>'+u.asr+'</td><td><b>'+u.points+'</b></td></tr>';}).join('')
+    + '</tbody></table><div style="margin-top:6px">逐用户估算合计 <b>'+(Math.round(sum*100)/100)+' 点</b>'+(total!=null?' · 腾讯总量 <b>'+total+' 点</b> · 未分摊残差 <b>'+residual+' 点</b>':' · 腾讯总量未加载，点上方刷新用量对账')+'</div>';
+}
 /* ---------- 腾讯云用量卡（r54：adminGetCloudUsage，只读环境变量密钥） ---------- */
 async function cloudUsageLoad(force){
   var body = $('cloudUsageBody'), meta = $('cloudUsageMeta');
   if(body) body.textContent = '读取中…';
   try{
     var r = await callSieleAuth({ action:'adminGetCloudUsage', sessionToken: aiuToken(), refresh: !!force });
-    if(r && r.ok){
+    if(r && r.ok){ window._cloudUsage = r;
       var pct = Math.min(100, Number(r.percentUsed || 0));
       var barColor = r.alertLevel === 'over' ? '#c0392b' : r.alertLevel === '80' ? '#e67e22' : r.alertLevel === '50' ? '#d4a017' : '#2e9e6b';
       var rows = (r.modules || []).map(function(m){
