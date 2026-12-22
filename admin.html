@@ -1464,6 +1464,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminSysContent" style="display:none">
     <h3 style="margin:0 0 4px">系统调控（闸门/签名/水印/开关）</h3>
     <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:13px;line-height:1.6">数据包闸门、上传与备桶、媒体签名、水印、红点与全站开关、腾讯云用量（原 API 用量页系统卡已迁入此处，配置仅站长可改）。</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><button class="btn sm ol" type="button" onclick="renderSysPane(true)">↻ 重新拉取全部配置</button><span class="hint" id="sysLoadStatus" style="font-size:11.5px;color:var(--soft)">尚未拉取。</span></div>
 <div class="card" id="gateCfgCard" style="margin-top:13px">
     <h3><span class="ic">🚦</span>数据包闸门配置</h3>
     <fieldset id="gateCfgFs" style="border:0;padding:0;margin:0;min-width:0">
@@ -5527,7 +5528,7 @@ function switchAdminTab(tab){
     antibrush:['adminAntibrushContent','tabAntibrushBtn',function(){renderAntibrush();}],
     quota:['adminQuotaContent','tabQuotaBtn',function(){renderAdminQuota(false);}],
     ai:['adminAiContent','tabAiBtn',function(){renderAiUsagePage();}],
-    sys:['adminSysContent','tabSysBtn',function(){renderAiUsagePage();}],
+    sys:['adminSysContent','tabSysBtn',function(){renderSysPane(true);}],
     guest:['adminGuestContent','tabGuestBtn',function(){renderGuestPage();}]};
   if(!tabs[tab])tab='invites';
   Object.keys(tabs).forEach(function(k){
@@ -8343,10 +8344,6 @@ async function renderAsrPane(force){
       var c = await callSieleAuth({ action:'getAsrConfig', sessionToken: aiuToken() });
       if(c && c.ok && c.config){ _asrCfg = c.config; _asrCfg._costUsage = c.costUsage || null; _asrCfg._costAlert = c.costAlert || null; _asrCfg._costCapEffective = c.costCapEffective || null; asrRenderCfgForm(); } }),
     wrap(async function(){ await aiuLoadAllUsers(); asrRenderUserPick(); }),
-    wrap(gateCfgLoad), wrap(mediaSignCfgLoad), wrap(imgWmCfgLoad),
-    wrap(redDotPollLoad), wrap(globalSwitchLoad),
-    wrap(function(){ return cloudUsageLoad(false); }),
-    wrap(async function(){ msRenderUserPick(); await msUserLimitListLoad(); })
   ]);
 }
 var _asrUserOpen = {};
@@ -8558,13 +8555,46 @@ async function asrCfgSave(){
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }
 
+/* ---------- 系统调控进页强制拉取（v103.129：卡片迁出ASR后拉取未跟随修复） ---------- */
+var _sysLoaded = { gate:false, media:false, wm:false, redDot:false, global:false, cloud:false, msList:false };
+var _sysLoading = false;
+function _sysMeta(id, txt){ var e=$(id); if(e) e.textContent = txt; }
+async function renderSysPane(force){
+  if(_sysLoading) return;
+  _sysLoading = true;
+  _sysMeta('sysLoadStatus','正在拉取全部配置…');
+  var jobs = [
+    ['数据包闸门', gateCfgLoad], ['媒体签名', mediaSignCfgLoad], ['图片水印', imgWmCfgLoad],
+    ['红点轮询', redDotPollLoad], ['全站开关', globalSwitchLoad],
+    ['腾讯云用量', function(){ return cloudUsageLoad(false); }],
+    ['单用户覆盖', async function(){ await aiuLoadAllUsers(); msRenderUserPick(); return msUserLimitListLoad(); }]
+  ];
+  var results = await Promise.all(jobs.map(async function(j){
+    try{ return { name:j[0], ok: (await j[1]()) !== false }; }
+    catch(e){ return { name:j[0], ok:false, err:(e && e.message) || String(e) }; }
+  }));
+  _sysLoading = false;
+  var bad = results.filter(function(r){ return !r.ok; });
+  _sysMeta('sysLoadStatus', bad.length
+    ? ('⚠️ ' + bad.length + ' 项拉取失败：' + bad.map(function(r){ return r.name; }).join('、') + '。失败项已禁用保存，点「重新拉取全部配置」重试，勿按未回显的空值保存。')
+    : ('✅ 全部配置已拉取回显（' + new Date().toLocaleTimeString() + '）'));
+  if(bad.length) toast('系统调控 ' + bad.length + ' 项拉取失败，已明示并禁用对应保存', 'err');
+  return bad.length === 0;
+}
+function _sysGuard(key, label){
+  if(_sysLoaded[key]) return true;
+  toast(label + '尚未成功拉取回显，已阻止保存，防空值覆盖线上配置；请重新拉取', 'err');
+  return false;
+}
+
 /* ---------- 数据包闸门配置（siele-auth r24：get/setBundleGateConfig，入参键 policy；空＝不限 null，0＝关闭该档） ---------- */
 var _gateCfg = null;
 function gateNumOrNull(id){ var v = $(id).value; return (v === '' || v == null) ? null : Math.max(0, Math.floor(Number(v) || 0)); }
 function gateSetNum(id, v){ $(id).value = (v == null ? '' : v); }
 async function gateCfgLoad(){
+  _sysLoaded.gate = false; _sysMeta('gateCfgMeta','正在读取…');
   var owner = aiuIsOwner();
-  var fs = $('gateCfgFs'); if(fs) fs.disabled = !owner;
+  var fs = $('gateCfgFs'); if(fs) fs.disabled = true;
   var note = $('gateCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
   try{
     var r = await callSieleAuth({ action:'getBundleGateConfig', sessionToken: aiuToken() });
@@ -8576,10 +8606,12 @@ async function gateCfgLoad(){
       gateSetNum('gateRegPerUser', rg.perUserDaily); gateSetNum('gateRegGlobal', rg.globalDaily);
       gateSetNum('gateAdminPerUser', ad.perUserDaily); gateSetNum('gateAdminGlobal', ad.globalDaily);
       $('gateCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝默认口径，disabled＝已熔断）';
-    } else { $('gateCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
-  }catch(e){ $('gateCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
+      _sysLoaded.gate = true; if(fs) fs.disabled = !owner; return true;
+    } else { $('gateCfgMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
+  }catch(e){ $('gateCfgMeta').textContent = '⚠️ 读取失败：' + (e.message || String(e)) + '（未回显，已禁用保存）'; return false; }
 }
 async function gateCfgSave(){
+  if(!_sysGuard('gate','数据包闸门')) return;
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
   var policy = { enabled: $('gateEnabled').checked,
     guest: { perKeyDaily: gateNumOrNull('gateGuestPerKey'), globalDaily: gateNumOrNull('gateGuestGlobal') },
@@ -8848,8 +8880,9 @@ async function bundleManifestCheck(){
 /* ---------- 媒体签名配置（siele-auth r25：get/setMediaSignConfig，入参键 config） ---------- */
 var _mediaSignCfg = null;
 async function mediaSignCfgLoad(){
+  _sysLoaded.media = false; _sysMeta('mediaSignCfgMeta','正在读取…');
   var owner = aiuIsOwner();
-  var fs = $('mediaSignCfgFs'); if(fs) fs.disabled = !owner;
+  var fs = $('mediaSignCfgFs'); if(fs) fs.disabled = true;
   var note = $('mediaSignCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
   try{
     var r = await callSieleAuth({ action:'getMediaSignConfig', sessionToken: aiuToken() });
@@ -8862,10 +8895,12 @@ async function mediaSignCfgLoad(){
       $('msGuestDaily').value = r.config.guestDailyLimit != null ? r.config.guestDailyLimit : '';
       $('msUserDaily').value = r.config.userDailyLimit != null ? r.config.userDailyLimit : '';
       $('mediaSignCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝默认口径）';
-    } else { $('mediaSignCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
-  }catch(e){ $('mediaSignCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
+      _sysLoaded.media = true; if(fs) fs.disabled = !owner; return true;
+    } else { $('mediaSignCfgMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
+  }catch(e){ $('mediaSignCfgMeta').textContent = '⚠️ 读取失败：' + (e.message || String(e)) + '（未回显，已禁用保存）'; return false; }
 }
 async function mediaSignCfgSave(){
+  if(!_sysGuard('media','媒体签名')) return;
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
   var patch = { enabled: $('msEnabled').checked,
     userTtlSec: Math.floor(Number($('msUserTtl').value) || 0),
@@ -8910,8 +8945,9 @@ function imgWmPreview(){
   if(rot) wm.style.transform = (wm.style.transform ? wm.style.transform + ' ' : '') + 'rotate(' + rot + 'deg)';
 }
 async function imgWmCfgLoad(){
+  _sysLoaded.wm = false; _sysMeta('imgWmCfgMeta','正在读取…');
   var owner = aiuIsOwner();
-  var fs = $('imgWmCfgFs'); if(fs) fs.disabled = !owner;
+  var fs = $('imgWmCfgFs'); if(fs) fs.disabled = true;
   var note = $('imgWmCfgOwnerNote'); if(note) note.style.display = owner ? 'none' : '';
   try{
     var r = await callSieleAuth({ action:'adminGetImageWatermark', sessionToken: aiuToken() });
@@ -8929,10 +8965,12 @@ async function imgWmCfgLoad(){
       $('iwmGapPct').value = r.config.gapPct != null ? r.config.gapPct : 5;
       $('imgWmCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝内置默认）';
       imgWmPreview();
-    } else { $('imgWmCfgMeta').textContent = '读取失败：' + ((r && r.code) || '未知'); }
-  }catch(e){ $('imgWmCfgMeta').textContent = '读取失败：' + (e.message || String(e)); }
+      _sysLoaded.wm = true; if(fs) fs.disabled = !owner; return true;
+    } else { $('imgWmCfgMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
+  }catch(e){ $('imgWmCfgMeta').textContent = '⚠️ 读取失败：' + (e.message || String(e)) + '（未回显，已禁用保存）'; return false; }
 }
 async function imgWmCfgSave(){
+  if(!_sysGuard('wm','图片水印')) return;
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
   var patch = { enabled: $('iwmEnabled').checked, mode: $('iwmMode').value,
     text: $('iwmText').value, imageUrl: $('iwmImageUrl').value.trim(),
@@ -8948,6 +8986,8 @@ async function imgWmCfgSave(){
 
 /* ---------- 红点轮询管理员开关（siele-auth r48：adminGet/adminSetRedDotPoll，入参键 config；admin 读写） ---------- */
 async function redDotPollLoad(){
+  _sysLoaded.redDot = false; _sysMeta('redDotPollMeta','正在读取…');
+  var fs = $('redDotPollFs'); if(fs) fs.disabled = true;
   try{
     var r = await callSieleAuth({ action:'adminGetRedDotPoll', sessionToken: aiuToken() });
     if(r && r.ok && r.config){
@@ -8960,10 +9000,12 @@ async function redDotPollLoad(){
       sel.value = iv;
       $('redDotPollMeta').textContent = '当前生效：' + (r.config.enabled !== false ? '开 · 每 ' + (r.config.intervalSec || 2) + ' 秒一查' : '关 · 全站停查红点')
         + ' · version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝内置默认开/2秒）';
-    } else { $('redDotPollMeta').textContent = '读取失败：' + ((r && r.code) || '未知') + '（云函数 r48 部署后可用）'; }
-  }catch(e){ $('redDotPollMeta').textContent = '读取失败：' + (e.message || String(e)); }
+      _sysLoaded.redDot = true; if(fs) fs.disabled = false; return true;
+    } else { $('redDotPollMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
+  }catch(e){ $('redDotPollMeta').textContent = '⚠️ 读取失败：' + (e.message || String(e)) + '（未回显，已禁用保存）'; return false; }
 }
 async function redDotPollSave(){
+  if(!_sysGuard('redDot','红点轮询')) return;
   var patch = { enabled: $('rdpEnabled').checked, intervalSec: Number($('rdpInterval').value) || 2 };
   try{
     var r = await callSieleAuth({ action:'adminSetRedDotPoll', sessionToken: aiuToken(), config: patch });
@@ -8982,6 +9024,8 @@ async function redDotPollSave(){
 
 /* ---------- 全站开关（r53：adminGet/adminSetGlobalSwitches） ---------- */
 async function globalSwitchLoad(){
+  _sysLoaded.global = false; _sysMeta('globalSwitchMeta','正在读取…');
+  var fs = $('globalSwitchFs'); if(fs) fs.disabled = true;
   try{
     var r = await callSieleAuth({ action:'adminGetGlobalSwitches', sessionToken: aiuToken() });
     if(r && r.ok && r.config){
@@ -8992,10 +9036,12 @@ async function globalSwitchLoad(){
       $('gswAi').checked = r.config.aiEnabled !== false;
       $('gswBoard').checked = r.config.leaderboardEnabled !== false;
       $('globalSwitchMeta').textContent = '当前生效：讨论=' + r.config.community + ' · 信箱轮询=' + (r.config.mailboxPollEnabled!==false?'开/'+r.config.mailboxPollIntervalSec+'秒':'关') + ' · 语音=' + (r.config.voiceEnabled!==false?'开':'关') + ' · AI=' + (r.config.aiEnabled!==false?'开':'关') + ' · 排行榜=' + (r.config.leaderboardEnabled!==false?'开':'关') + ' · version ' + (r.version!=null?r.version:'—') + ' · 来源 ' + (r.source||'—');
-    } else { $('globalSwitchMeta').textContent = '读取失败：' + ((r && r.code) || '未知') + '（云函数 r53 部署后可用）'; }
-  }catch(e){ $('globalSwitchMeta').textContent = '读取失败：' + (e.message || String(e)); }
+      _sysLoaded.global = true; if(fs) fs.disabled = false; return true;
+    } else { $('globalSwitchMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
+  }catch(e){ $('globalSwitchMeta').textContent = '⚠️ 读取失败：' + (e.message || String(e)) + '（未回显，已禁用保存）'; return false; }
 }
 async function globalSwitchSave(){
+  if(!_sysGuard('global','全站开关')) return;
   var patch = { community: $('gswCommunity').value, mailboxPollEnabled: $('gswMailbox').checked,
     mailboxPollIntervalSec: Number($('gswMailboxIv').value) || 30, voiceEnabled: $('gswVoice').checked,
     aiEnabled: $('gswAi').checked, leaderboardEnabled: $('gswBoard').checked };
@@ -9027,8 +9073,9 @@ function cloudPointsEstimate(){
 }
 /* ---------- 腾讯云用量卡（r54：adminGetCloudUsage，只读环境变量密钥） ---------- */
 async function cloudUsageLoad(force){
+  _sysLoaded.cloud = false;
   var body = $('cloudUsageBody'), meta = $('cloudUsageMeta');
-  if(body) body.textContent = '读取中…';
+  if(body) body.textContent = '正在读取…';
   try{
     var r = await callSieleAuth({ action:'adminGetCloudUsage', sessionToken: aiuToken(), refresh: !!force });
     if(r && r.ok){ window._cloudUsage = r;
@@ -9062,12 +9109,15 @@ async function cloudUsageLoad(force){
         dailyHtml = '<div style="margin-top:14px;font-weight:700">每日各区块用量</div><div>暂无每日明细（后端部署新版后刷新）。</div>';
       }
       body.innerHTML += dailyHtml;
+      _sysLoaded.cloud = true;
       meta.textContent = '周期 ' + (r.startDate || '—') + ' ~ ' + (r.endDate || '—') + '（' + (r.periodSource === 'billing-circle' ? '计费周期' : '自然月兜底') + '）· ' + (r.cached ? '缓存 ' + r.cacheAgeSec + ' 秒前' : '刚刷新') + ' · ' + (r.note || '');
+      return true;
     } else if(r && r.code === 'USAGE_NOT_CONFIGURED'){
-      body.textContent = '未配置：' + (r.hint || '云函数环境变量未填用量密钥');
-      meta.textContent = '填好环境变量并部署 r54 后点刷新。';
-    } else { body.textContent = '读取失败：' + ((r && (r.message || r.code)) || '未知'); }
-  }catch(e){ if(body) body.textContent = '读取失败：' + (e.message || String(e)); }
+      body.textContent = '⚠️ 未配置：' + (r.hint || '云函数环境变量未填用量密钥');
+      meta.textContent = '填好环境变量并部署后点刷新。';
+      return false;
+    } else { body.textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知'); return false; }
+  }catch(e){ if(body) body.textContent = '⚠️ 读取失败：' + (e.message || String(e)); return false; }
 }
 
 /* ---------- 媒体签名单用户覆盖（siele-auth r30：get/set/listMediaUserLimit） ---------- */
@@ -9107,14 +9157,17 @@ async function msUserLimitSave(){
   }catch(e){ toast('保存失败：' + (e.message || String(e)), 'err'); }
 }
 async function msUserLimitListLoad(){
+  _sysLoaded.msList = false; $('msUserLimitList').textContent = '正在读取…';
   try{
     var r = await callSieleAuth({ action:'listMediaUserLimits', sessionToken: aiuToken() });
-    if(!r || !r.ok){ $('msUserLimitList').textContent = '读取失败：' + ((r && r.code) || '未知'); return; }
-    if(!r.limits || !r.limits.length){ $('msUserLimitList').textContent = '暂无单用户覆盖，全员走登录档。'; return; }
+    if(!r || !r.ok){ $('msUserLimitList').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知'); return false; }
+    _sysLoaded.msList = true;
+    if(!r.limits || !r.limits.length){ $('msUserLimitList').textContent = '暂无单用户覆盖，全员走登录档。'; return true; }
     $('msUserLimitList').innerHTML = r.limits.map(function(x){
       return '<div>' + esc(x.username || x.uid) + '：每日 ' + (x.dailyLimit == null ? '继承' : x.dailyLimit) + ' 条 · 签名 ' + (x.ttlSec == null ? '继承' : (x.ttlSec + ' 秒')) + '</div>';
     }).join('');
-  }catch(e){ $('msUserLimitList').textContent = '读取失败：' + (e.message || String(e)); }
+    return true;
+  }catch(e){ $('msUserLimitList').textContent = '⚠️ 读取失败：' + (e.message || String(e)); return false; }
 }
 
 function asrRenderUserPick(){ aiuFillUserPick('asrUserPick', 'asrUserPickQ'); }
