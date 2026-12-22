@@ -5975,7 +5975,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.140-20261223004500';
+window.swVer = 'v103.141-20261223004000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -53836,7 +53836,7 @@ window._sieleMockStartCustom=function(){if(!window.__eioMockCan()){try{toast('�
 })();
 </script>
 <script>
-/* ===== SIELE 阅读模考 CL v103.140（2026-12-23 她令）=====
+/* ===== SIELE 阅读模考 CL v103.141（2026-12-23 她令）=====
    Modelo 0 阅读整套注入（5 Tarea/38题，答案页核对入判分，解析自写+定位原文句），
    官网结构/官方指示词/回形针/口语 mk UI，气泡无竖线。判分对标准答案本地算不用引擎/API；
    API 只总评+逐题补生成可追问（管理员/Pro及以上，错题喂对应 Tarea 完整原文+题干）。
@@ -53858,12 +53858,13 @@ function tareaOf(t){return DATA.tareas[t-1];}
 function qid(t,i){return t+'-'+i;}
 function shell(body,foot){
  var tabs=[1,2,3,4,5].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join('');
- return '<div class="mk-card"><div class="mk-title"><span>Comprensión de lectura <small>· 阅读模考 Modelo 0 · 5 Tarea · 38 题</small></span><span>'
- +'<button class="mk-close" onclick="window.__clMockZh()">中文 '+(M&&M.zh?'开':'关')+'</button> '
- +'<button class="mk-close" onclick="window.__clMockSalir()">Salir · 退出</button></span></div><div class="mk-strip"></div>'
+ var zhOn=!(M&&M.zh===false);
+ return '<div class="mk-card"><div class="mk-title"><span>Comprensión de lectura <small>'+(zhOn?'· 阅读模考 Modelo 0 · 5 Tarea · 38 题':'· Modelo 0 · 5 tareas · 38 preguntas')+'</small></span><span>'
+ +'<button class="mk-close" onclick="window.__clMockZh()">中文 '+(zhOn?'开':'关')+'</button> '
+ +'<button class="mk-close" onclick="window.__clMockSalir()">'+(zhOn?'Salir · 退出':'Salir')+'</button></span></div><div class="mk-strip"></div>'
  +'<div class="mk-body"><div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="clClock">'+fmt(M?M.deadline-Date.now():3600000)+'</span></span></div>'
  +body+'</div><div class="mk-foot">'+foot+'</div></div>';}
-function draftHtml(t){return '<div style="margin-top:16px"><label class="mk-note">📝 草稿区 Tarea '+t+'（不计分 · 随报告云同步 · 回顾可看）</label>'
+function draftHtml(t){var zhOn=!(M&&M.zh===false);return '<div style="margin-top:16px"><label class="mk-note">'+(zhOn?'📝 草稿区 Tarea '+t+'（不计分 · 随报告云同步 · 回顾可看）':'📝 Borrador · Tarea '+t+' (no puntúa · se guarda con el informe)')+'</label>'
  +'<textarea id="clDraft" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:0;border-radius:14px;background:#fff;font:inherit" placeholder="Escriba aquí sus notas…" oninput="window.__clMockDraft(this.value)">'+esc(M.drafts[t]||'')+'</textarea></div>';}
 function insHtml(t){var T=tareaOf(t);return '<p class="mk-note" style="margin-top:14px"><b>'+esc(T.ins)+'</b>'+(M.zh?'<br>'+esc(T.insZh):'')+'</p>';}
 function footHtml(prev,nextLabel,prog){return (prev?'<button class="mk-ghost" onclick="window.__clMockPrev()">Anterior</button>':'')
@@ -53876,9 +53877,12 @@ function render(){
  var el=document.getElementById('clMockPage');if(!el)return;
  var body='',foot='';
  if(M.page===0){M.tarea=1;
-  body='<div class="big"><p class="mk-note">Comprensión de lectura · 阅读理解 · Modelo 0</p><h2>5 tareas · 38 preguntas</h2>'
+  body=M.zh===false
+  ?'<div class="big"><p class="mk-note">Comprensión de lectura · Modelo 0</p><h2>5 tareas · 38 preguntas</h2>'
+  +'<p>Tiempo: 60 minutos</p><p class="mk-note">Avance con Siguiente en orden; si deja preguntas sin responder, se le pedirá confirmación. En la Tarea 1 puede volver con Anterior.</p></div>'
+  :'<div class="big"><p class="mk-note">Comprensión de lectura · 阅读理解 · Modelo 0</p><h2>5 tareas · 38 preguntas</h2>'
   +'<p>Tiempo: 60 minutos · 约 60 分钟整卷倒计时</p><p class="mk-note">只能 Siguiente 顺序推进，未答会弹确认；Tarea 1 内可 Anterior 回上一题。<br>判分对标准答案本地算；解析提前备好交卷后逐题看定位句。权限同口语：入口管理员 / Plus 及以上，API 与导出管理员 / Pro 及以上。</p></div>';
-  foot=footHtml(false,'Empezar · 开始','0 / 5');
+  foot=footHtml(false,M.zh===false?'Empezar':'Empezar · 开始','0 / 5');
  }else if(M.page>=1&&M.page<=5){M.tarea=1;var i=M.page-1,T=tareaOf(1);
   body=insHtml(1)+'<div class="cl-clip"><h4>📎 TEXTO '+(i+1)+'</h4><p style="white-space:pre-line">'+esc(T.texts[i])+'</p></div>'
   +'<div class="cl-stem">'+(i+1)+'. '+esc(T.questions[i].prompt)+'</div>'+optBtns(1,i,false)+draftHtml(1);
@@ -53906,12 +53910,13 @@ function render(){
     +T5.questions[i].options.map(function(o,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>';}
    return s;}).join('');
   body=insHtml(5)+'<div class="cl-clip"><h4>📎 '+esc(T5.title)+'</h4><p style="line-height:2.2;white-space:pre-line">'+cloze+'</p></div>'+draftHtml(5);
-  foot=footHtml(false,'Terminar · 交卷','Tarea 5 / 5');
+  foot=footHtml(false,M.zh===false?'Terminar':'Terminar · 交卷','Tarea 5 / 5');
  }else if(M.page===12){body=histHtml();foot='<button class="mk-next" onclick="window.__clMockClose()">Salir</button>';
  }else{body=reportHtml(M.mode||'current');
-  foot='<button class="mk-ghost" onclick="window.__clMockClose()">完成</button>'
-  +(proCan()?'<button class="mk-ghost" onclick="window.__clMockExport()">导出 HTML</button><button class="mk-ghost" onclick="window.__clMockExportPdf()">导出 PDF</button>':'')
-  +'<span>报告与草稿已云同步</span><button class="mk-next" onclick="window.__clMockClose()">Salir</button>';}
+  var zhF=!(M&&M.zh===false);
+  foot='<button class="mk-ghost" onclick="window.__clMockClose()">'+(zhF?'完成':'Terminar')+'</button>'
+  +(proCan()?'<button class="mk-ghost" onclick="window.__clMockExport()">'+(zhF?'导出 HTML':'Exportar HTML')+'</button><button class="mk-ghost" onclick="window.__clMockExportPdf()">'+(zhF?'导出 PDF':'Exportar PDF')+'</button>':'')
+  +'<span>'+(zhF?'报告与草稿已云同步':'Informe y borrador sincronizados')+'</span><button class="mk-next" onclick="window.__clMockClose()">Salir</button>';}
  el.innerHTML=shell(body,foot);el.style.display='block';
  if(M.page===11&&proCan()&&typeof window._aiCommentMount==='function'){
   var slot=document.getElementById('clAiSlot');
@@ -54016,12 +54021,31 @@ window.__clMockDraft=function(v){M.drafts[M.tarea]=v;saveLocal();};
 window.__clMockZh=function(){M.zh=!M.zh;saveLocal();render();};
 window.__clMockPrev=function(){if(M.page>1&&M.page<=5){M.page--;saveLocal();render();}};
 window.__clMockNext=function(){
- if(M.page>=1&&M.page<=10&&!pageAnswered()&&!confirm('¿Seguro que quiere continuar sin responder?\n还有题没答，确定继续吗？'))return;
+ if(M.page>=1&&M.page<=10&&!pageAnswered()&&!confirm(M.zh===false?'¿Seguro que quiere continuar sin responder?':'¿Seguro que quiere continuar sin responder?\n还有题没答，确定继续吗？'))return;
  if(M.page>=10){finish();return;}
  M.page++;saveLocal();render();var el=document.getElementById('clMockPage');if(el)el.scrollTop=0;};
 window.__clMockSalir=function(){
- var c=confirm('Salir · 退出阅读模考？\n确定 = 暂停保存进度退出（可续考）；取消 = 留在考场。');
- if(c){saveLocal();window.__clMockClose();}};
+ /* v103.141 照口语三选 UI：继续考试/暂停保存进度退出/放弃本场不保存退出；中文关全西语 */
+ if(M.page>=11){window.__clMockClose();return;}
+ var old=document.getElementById('clSalirModal');if(old)old.remove();
+ var zhOn=M.zh!==false;
+ var d=document.createElement('div');d.id='clSalirModal';
+ d.style.cssText='position:fixed;inset:0;z-index:3000000;background:rgba(40,25,35,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+ d.innerHTML='<div style="background:#fffaf2;max-width:420px;width:100%;padding:22px;border-radius:4px;color:#3b2a20">'
+  +'<h3 style="margin:0 0 8px">¿Salir del examen?</h3>'
+  +'<p style="margin:0 0 16px;line-height:1.6">'+(zhOn
+    ?'暂停保存后计时全部停止，后台不会继续做题；下次从原题位续考。放弃本场不保存、不进历史、不调用 API。'
+    :'Si pausa y guarda, el temporizador se detiene y podrá continuar desde la misma pregunta. Si abandona, esta prueba no se guarda ni entra en el historial.')+'</p>'
+  +'<div style="display:grid;gap:10px">'
+  +'<button type="button" id="clSalirStay" style="padding:12px;background:#6d5a8f;color:#fff;border:0;font:inherit;cursor:pointer">'+(zhOn?'继续考试':'Seguir con el examen')+'</button>'
+  +'<button type="button" id="clSalirPause" style="padding:12px;background:#e9ddc8;border:0;font:inherit;cursor:pointer">'+(zhOn?'暂停保存进度退出':'Pausar y guardar')+'</button>'
+  +'<button type="button" id="clSalirDrop" style="padding:12px;background:#f3d9d7;border:0;font:inherit;cursor:pointer">'+(zhOn?'放弃本场不保存退出':'Abandonar sin guardar')+'</button>'
+  +'</div></div>';
+ document.body.appendChild(d);
+ document.getElementById('clSalirStay').onclick=function(){d.remove();};
+ document.getElementById('clSalirPause').onclick=function(){d.remove();saveLocal();window.__clMockClose();};
+ document.getElementById('clSalirDrop').onclick=function(){d.remove();try{localStorage.removeItem('wb_cl_mock_v2');}catch(e){}window.__clMockClose();};
+};
 window.__clMockClose=function(){clearInterval(timer);var el=document.getElementById('clMockPage');if(el)el.style.display='none';if(typeof renderMain==='function')renderMain();};
 window.__clMockPerQ=function(idx){
  if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
@@ -54096,13 +54120,13 @@ function ensureEl(){
 window.__clMockStart=function(){
  if(!can()){try{toast('阅读模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}
  var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_cl_mock_v2')||'null');}catch(e){}
- if(saved&&saved.page>0&&saved.page<11&&confirm('有未完成的阅读模考进度，确定续考？取消则重新开始。'))M=saved;
+ if(saved&&saved.page>0&&saved.page<11&&confirm(saved.zh===false?'Tiene una prueba sin terminar. ¿Quiere continuar? Si cancela, empezará de nuevo.':'有未完成的阅读模考进度，确定续考？取消则重新开始。'))M=saved;
  else M={page:0,tarea:1,ans:{},drafts:{},zh:true,created:Date.now(),deadline:Date.now()+3600000};
  if(!M.deadline||M.deadline<Date.now())M.deadline=Date.now()+3600000;
  ensureEl();render();
  clearInterval(timer);timer=setInterval(function(){
   var c=document.getElementById('clClock');if(c)c.textContent=fmt(M.deadline-Date.now());
-  if(Date.now()>=M.deadline&&M.page<11){try{toast('时间到，自动交卷','warn');}catch(e){}finish();}
+  if(Date.now()>=M.deadline&&M.page<11){try{toast(M.zh===false?'Tiempo agotado. La prueba se entrega automáticamente.':'时间到，自动交卷','warn');}catch(e){}finish();}
  },1000);
 };
 })();
