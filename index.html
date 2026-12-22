@@ -5975,7 +5975,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.136-20261222235500';
+window.swVer = 'v103.137-20261222235900';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20612,7 +20612,8 @@ function _renderSieleSimple(){
     +'<section class="sm-step"><div class="sm-steplab"><span class="n">整卷</span><b>整卷模拟</b><span>四模块按考试顺序连做</span></div>'
     +'<button class="sm-bigrow" onclick="_smStartFull()"><b>EIO 口语模考</b><span>5 个 Tarea · 每题 50 分 · 管理员 / Plus 及以上内测</span><em>约 15 分钟</em><span class="go">开始模考 ›</span></button>'
     +'<button class="sm-bigrow" onclick="window._sieleMockHistOpen=!window._sieleMockHistOpen;renderMain()"><b>口语模考历史报告</b><span>与练习页记录互通 · 逐题转录回看</span><em>'+(((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).length)+' 份</em><span class="go">回看 ›</span></button>'
-    +(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function'?_sieleMockHistHtml():'')+'</section>'
+    +'<button class="sm-bigrow" onclick="window.__clMockStart()"><b>CL 阅读模考</b><span>5 个 Tarea · 38 题 · 60 分钟 · 管理员 / Plus 及以上内测</span><em>约 60 分钟</em><span class="go">开始模考 ›</span></button>'
+    +'<button class="sm-bigrow" onclick="window.__clMockHist()"><b>阅读模考历史报告</b><span>报告与草稿云同步 · 逐 Tarea 回看</span><em>'+(((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).length)+' 份</em><span class="go">回看 ›</span></button>'+(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function'?_sieleMockHistHtml():'')+'</section>'
     +admin+'</div>';
 }
 
@@ -53742,6 +53743,209 @@ window._sieleMockStartCustom=function(){if(!window.__eioMockCan()){try{toast('�
   window.addEventListener('load',function(){setTimeout(apply,0);});
   var tries=0,iv=setInterval(function(){if(apply()||!pending||++tries>60)clearInterval(iv);},500);
 })();
+</script>
+<script>
+/* ===== SIELE 阅读模考 CL 正式版 v103.137（2026-12-22 她令：官网样式+口语UI+权限同口语+草稿云同步）=====
+   结构仿官网模拟：5 Tarea/38题/60分钟倒计时/Tarea标签只作进度/Siguiente顺序推进/未答弹确认/T1可Anterior。
+   题干为站内自写一套（不搬官网原文）；指示词为功能性短句。权限：入口管理员/Plus及以上（__eioMockCan），
+   API评语/导出管理员/Pro及以上（__eioMockAiProCan）。报告+每Tarea草稿入 ST.sieleReadingMockHistory 随账号云同步。 */
+(function(){
+var INS={1:['Lea los textos y responda a las preguntas.','读短文，回答问题。每篇一题，三选一。'],
+2:['Lea el correo electrónico y responda a las preguntas.','读长邮件，回答 5 题。'],
+3:['Lea los textos. ¿Quién dice cada frase?','读三篇短文，判断每句是谁说的。'],
+4:['Complete los textos con los fragmentos adecuados. Hay un fragmento que no debe utilizar.','用句段补全两篇文本，每篇有一个多余句段。'],
+5:['Complete el texto con la opción correcta.','完形填空，每空三选一。']};
+var T1=[
+{t:'AVISO · La biblioteca municipal abrirá también los domingos por la mañana, de 9 a 14 horas, a partir de marzo.',q:'¿Cuándo abrirá la biblioteca los domingos?',o:['Por la tarde.','Por la mañana.','Todo el día.'],a:1,e:'原文 de 9 a 14 horas por la mañana。'},
+{t:'CORREO · Hola, Ana: el tren llega a las seis y media. ¿Puedes venir a buscarme a la estación? Gracias, Luis.',q:'¿Qué pide Luis a Ana?',o:['Que lo lleve a la estación.','Que lo recoja en la estación.','Que compre un billete.'],a:1,e:'venir a buscarme = 来接我。'},
+{t:'NOTA · Se vende bicicleta casi nueva. Solo se ha usado dos veces. Precio: 120 euros.',q:'¿Cómo está la bicicleta?',o:['Muy usada.','Casi nueva.','Rota.'],a:1,e:'casi nueva 且只用过两次。'},
+{t:'MENSAJE · La reunión del jueves se pasa al viernes a la misma hora porque la directora está de viaje.',q:'¿Por qué cambia la reunión?',o:['Porque es fiesta.','Porque la directora viaja.','Porque no hay sala.'],a:1,e:'porque la directora está de viaje。'},
+{t:'CARTEL · Curso de cocina mediterránea: los martes, de 18 a 20 horas. Plazas limitadas. Inscripción en recepción.',q:'¿Dónde hay que inscribirse?',o:['Por teléfono.','En recepción.','En la cocina.'],a:1,e:'Inscripción en recepción。'}];
+var T2={text:'Querida Carmen:\n\n¡Por fin tengo vacaciones! La semana que viene voy a Granada con mi hermana. Hemos reservado un apartamento pequeño cerca del centro, porque los hoteles estaban completos. El lunes visitaremos la Alhambra; ya compramos las entradas por internet para no hacer cola. El martes queremos subir a la sierra si hace buen tiempo, y el miércoles volveremos en tren por la tarde.\n\n¿Te apetece cenar con nosotras el lunes? Conocemos un restaurante tranquilo cerca del apartamento. Escríbeme cuando puedas.\n\nUn abrazo,\nLucía',
+qs:[['¿Con quién viaja Lucía?',['Con Carmen.','Con su hermana.','Sola.'],1,'voy a Granada con mi hermana'],
+['¿Dónde se alojan?',['En un hotel.','En un apartamento.','En casa de Carmen.'],1,'Hemos reservado un apartamento'],
+['¿Por qué compraron las entradas antes?',['Para pagar menos.','Para no esperar en la cola.','Porque eran obligatorias.'],1,'para no hacer cola'],
+['¿Qué harán el martes si hace buen tiempo?',['Visitar la Alhambra.','Subir a la sierra.','Volver en tren.'],1,'subir a la sierra si hace buen tiempo'],
+['¿Cuándo vuelven?',['El lunes por la noche.','El martes.','El miércoles por la tarde.'],2,'el miércoles volveremos en tren por la tarde']]};
+var T3={people:[['GABRIELA','Trabajo en un hospital y me encanta ayudar a la gente. En mi tiempo libre toco el piano y leo novelas históricas.'],
+['PAULA','Soy profesora de matemáticas. Los fines de semana hago senderismo con mis amigos y cocino platos nuevos.'],
+['SARA','Trabajo en una librería. Me gusta el cine, viajo siempre que puedo y estudio italiano por las tardes.']],
+qs:[['Trabaja con enfermos.',0],['Enseña matemáticas.',1],['Vende libros.',2],['Toca un instrumento.',0],['Camina por la montaña.',1],['Aprende otro idioma.',2],['Lee novelas del pasado.',0],['Prueba recetas nuevas.',1]]};
+var T4=[{text:'El barrio ha cambiado mucho en los últimos años. Antes había pocas tiendas, __1__. Ahora, en cambio, la calle principal está llena de cafeterías y librerías. Los vecinos están contentos, __2__, porque el alquiler de las viviendas ha subido. El ayuntamiento promete construir un parque, __3__. Mientras tanto, los niños juegan en la plaza, __4__.',
+opts:['pero también más tranquilidad','aunque no todos','que estará listo el próximo año','donde se reúnen las familias','porque era muy caro'],a:[0,1,2,3]},
+{text:'Aprender un idioma lleva tiempo. Al principio todo parece difícil, __1__. Poco a poco, sin embargo, se entienden más palabras. Es importante practicar cada día, __2__. También ayuda escuchar canciones, __3__. Lo más importante es no tener miedo a equivocarse, __4__.',
+opts:['y cuesta hablar','aunque sean diez minutos','porque la música se recuerda bien','ya que los errores enseñan','cuando ya se sabe todo'],a:[0,1,2,3]}];
+var T5={parts:['El sábado pasado fui al mercado con mi madre. Compramos fruta, pan y ',' flores para la casa. El mercado estaba ',' de gente porque era día de fiesta. Mi madre buscaba tomates ',' para hacer una ensalada. Yo quería probar un queso nuevo, ',' al final compramos el de siempre. Después tomamos un café en una terraza ',' de la plaza. Hacía sol y la gente paseaba ',' prisa. Al volver a casa, preparamos la comida ',' y comimos en el balcón. Fue un día sencillo, ',' muy agradable. Por la tarde leí un libro y ',' temprano, porque al día siguiente tenía que ',' pronto para ir a clase.'],
+qs:[[['unas','unos','una'],0],[['lleno','llena','llenos'],0],[['fresco','frescos','fresca'],1],[['pero','porque','cuando'],0],[['cerca','lejos','dentro'],0],[['sin','con','por'],0],[['juntos','junta','junto'],0],[['pero','y','o'],0],[['me acosté','me levanto','me despierto'],0],[['levantarme','acostarme','dormirme'],0],[['de','a','en'],0],[['las','los','la'],0]]};
+T5.parts.push(' clases empezaban ');T5.parts.push(' nueve.');
+var M=null,timer=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function can(){return typeof window.__eioMockCan==='function'&&window.__eioMockCan();}
+function proCan(){return typeof window.__eioMockAiProCan==='function'&&window.__eioMockAiProCan();}
+function saveLocal(){try{localStorage.setItem('wb_cl_mock_v1',JSON.stringify(M));}catch(e){}}
+function fmt(ms){var s=Math.max(0,Math.round(ms/1000));return '00:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function shell(body,foot){
+ var tabs=[1,2,3,4,5].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join('');
+ return '<div class="mk-card"><div class="mk-title"><span>Comprensión de lectura <small>· 阅读模考 · 5 Tarea · 38 题</small></span><span>'
+ +'<button class="mk-close" onclick="window.__clMockZh()">中文 '+(M&&M.zh?'开':'关')+'</button> '
+ +'<button class="mk-close" onclick="window.__clMockSalir()">Salir · 退出</button></span></div><div class="mk-strip"></div>'
+ +'<div class="mk-body"><div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="clClock">'+fmt(M?M.deadline-Date.now():3600000)+'</span></span></div>'
+ +body+'</div><div class="mk-foot">'+foot+'</div></div>';}
+function draftHtml(t){return '<div style="margin-top:16px"><label class="mk-note">📝 草稿区 Tarea '+t+'（不计分 · 随报告云同步 · 回顾可看）</label>'
+ +'<textarea id="clDraft" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid rgba(58,36,24,.25);border-radius:2px;font:inherit" placeholder="Escriba aquí sus notas…" oninput="window.__clMockDraft(this.value)">'+esc(M.drafts[t]||'')+'</textarea></div>';}
+function insHtml(t){return '<p class="mk-note" style="margin-top:14px"><b>'+esc(INS[t][0])+'</b>'+(M.zh?'<br>'+esc(INS[t][1]):'')+'</p>';}
+function footHtml(prev,nextLabel,prog){return (prev?'<button class="mk-ghost" onclick="window.__clMockPrev()">Anterior</button>':'')
+ +'<span>'+prog+'</span><div class="cl-progress"><i style="width:'+Math.round(M.page/9*100)+'%"></i></div>'
+ +'<button class="mk-next" onclick="window.__clMockNext()">'+nextLabel+'</button>';}
+function render(){
+ var el=document.getElementById('clMockPage');if(!el)return;
+ var body='',foot='';
+ if(M.page===0){M.tarea=1;
+  body='<div class="big"><p class="mk-note">Comprensión de lectura · 阅读理解</p><h2>5 tareas · 38 preguntas</h2>'
+  +'<p>Tiempo: 60 minutos · 约 60 分钟整卷倒计时</p><p class="mk-note">只能 Siguiente 顺序推进，未答会弹确认；Tarea 1 内可 Anterior 回上一题。<br>权限同口语：入口管理员 / Plus 及以上，API 评语与导出管理员 / Pro 及以上。</p></div>';
+  foot=footHtml(false,'Empezar · 开始','0 / 5');
+ }else if(M.page>=1&&M.page<=5){M.tarea=1;var i=M.page-1,it=T1[i];
+  body=insHtml(1)+'<div class="cl-clip"><h4>📎 TEXTO '+(i+1)+'</h4><p>'+esc(it.t)+'</p></div>'
+  +'<div class="cl-stem">'+(i+1)+'. '+esc(it.q)+'</div>'
+  +it.o.map(function(o,j){return '<button class="cl-opt'+(M.ans['1-'+i]===j?' on':'')+'" onclick="window.__clMockAns(\'1-'+i+'\','+j+')">'+(M.ans['1-'+i]===j?'◉':'○')+'&nbsp; '+esc(o)+'</button>';}).join('')
+  +draftHtml(1);
+  foot=footHtml(i>0,'Siguiente',(i+1)+' / 5');
+ }else if(M.page===6){M.tarea=2;
+  body=insHtml(2)+'<div class="cl-clip"><h4>📎 CORREO ELECTRÓNICO</h4><p style="white-space:pre-line">'+esc(T2.text)+'</p></div>'
+  +T2.qs.map(function(q,i){return '<div class="cl-stem">'+(i+6)+'. '+esc(q[0])+'</div><div class="cols">'
+   +q[1].map(function(o,j){return '<button class="cl-opt'+(M.ans['2-'+i]===j?' on':'')+'" onclick="window.__clMockAns(\'2-'+i+'\','+j+')">'+(M.ans['2-'+i]===j?'◉':'○')+' '+esc(o)+'</button>';}).join('')+'</div>';}).join('')
+  +draftHtml(2);
+  foot=footHtml(false,'Siguiente','Tarea 2 / 5');
+ }else if(M.page===7){M.tarea=3;
+  body=insHtml(3)+T3.people.map(function(p){return '<div class="cl-clip"><h4>📎 '+p[0]+'</h4><p>'+esc(p[1])+'</p></div>';}).join('')
+  +T3.qs.map(function(q,i){var v=M.ans['3-'+i];
+   return '<div class="row"><span>'+(i+11)+'. '+esc(q[0])+'</span><select onchange="window.__clMockAns(\'3-'+i+'\',this.value===\'\'?null:+this.value)">'
+   +'<option value="">--Elija--</option>'+T3.people.map(function(p,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>'+p[0]+'</option>';}).join('')+'</select></div>';}).join('')
+  +draftHtml(3);
+  foot=footHtml(false,'Siguiente','Tarea 3 / 5');
+ }else if(M.page===8||M.page===9){M.tarea=4;var ti=M.page-8,tx=T4[ti];
+  var txt=esc(tx.text).replace(/__(\d)__/g,function(_,n){var gi=+n-1,v=M.ans['4-'+ti+'-'+gi];
+   return '<select onchange="window.__clMockAns(\'4-'+ti+'-'+gi+'\',this.value===\'\'?null:+this.value)"><option value="">--Elija-- ⊕</option>'
+   +tx.opts.map(function(o,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>('+String.fromCharCode(97+j)+') '+esc(o)+'</option>';}).join('')+'</select>';});
+  body=insHtml(4)+'<div class="cl-clip"><h4>📎 TEXTO '+(ti+1)+'</h4><p style="line-height:2.2">'+txt+'</p></div>'+draftHtml(4);
+  foot=footHtml(false,'Siguiente','Tarea 4 · Texto '+(ti+1)+' / 2');
+ }else if(M.page===10){M.tarea=5;
+  var cloze=T5.parts.map(function(p,i){var s=esc(p);
+   if(i<T5.qs.length){var v=M.ans['5-'+i];
+    s+='<select onchange="window.__clMockAns(\'5-'+i+'\',this.value===\'\'?null:+this.value)"><option value="">--Elija--</option>'
+    +T5.qs[i][0].map(function(o,j){return '<option value="'+j+'"'+(v===j?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>';}
+   return s;}).join('');
+  body=insHtml(5)+'<div class="cl-clip"><h4>📎 TEXTO</h4><p style="line-height:2.2">'+cloze+'</p></div>'+draftHtml(5);
+  foot=footHtml(false,'Terminar · 交卷','Tarea 5 / 5');
+ }else{body=reportHtml();foot='<button class="mk-ghost" onclick="window.__clMockClose()">完成</button>'
+  +(proCan()?'<button class="mk-ghost" onclick="window.__clMockExport()">导出 HTML</button>':'')
+  +'<span>报告与草稿已云同步</span><button class="mk-next" onclick="window.__clMockClose()">Salir</button>';}
+ el.innerHTML=shell(body,foot);el.style.display='block';
+ if(M.page===11&&proCan()&&typeof window._aiCommentMount==='function'){
+  var slot=document.getElementById('clAiSlot');
+  if(slot)window._aiCommentMount(slot,function(){return{kind:'reading',task:'SIELE阅读模考整卷：5 Tarea 38题，答对 '+M.score.correct+'/38，各Tarea '+JSON.stringify(M.score.byTarea)+'。请逐Tarea点评错题类型与下一步练法。',text:M.score.wrongText||'全部答对'};});
+ }
+}
+function score(){
+ var by={1:[0,5],2:[0,5],3:[0,8],4:[0,8],5:[0,12]},wrong=[];
+ T1.forEach(function(it,i){if(M.ans['1-'+i]===it.a)by[1][0]++;else wrong.push('T1Q'+(i+1)+' '+it.q+' 正解:'+it.o[it.a]+' '+it.e);});
+ T2.qs.forEach(function(q,i){if(M.ans['2-'+i]===q[2])by[2][0]++;else wrong.push('T2Q'+(i+1)+' '+q[0]+' 正解:'+q[1][q[2]]+' '+q[3]);});
+ T3.qs.forEach(function(q,i){if(M.ans['3-'+i]===q[1])by[3][0]++;else wrong.push('T3Q'+(i+1)+' '+q[0]+' 正解:'+T3.people[q[1]][0]);});
+ T4.forEach(function(tx,ti){tx.a.forEach(function(a,gi){if(M.ans['4-'+ti+'-'+gi]===a)by[4][0]++;else wrong.push('T4 Texto'+(ti+1)+'空'+(gi+1)+' 正解:'+tx.opts[a]);});});
+ T5.qs.forEach(function(q,i){if(M.ans['5-'+i]===q[1])by[5][0]++;else wrong.push('T5空'+(i+1)+' 正解:'+q[0][q[1]]);});
+ var correct=Object.keys(by).reduce(function(s,k){return s+by[k][0];},0);
+ return{correct:correct,total:38,scaled:Math.round(correct/38*2500)/10,byTarea:by,wrong:wrong,wrongText:wrong.join('\n')};
+}
+function finish(){
+ clearInterval(timer);M.score=score();M.page=11;M.tarea=5;
+ var entry={created:M.created,date:new Date(M.created).toLocaleString('zh-CN'),tag:'cl',correct:M.score.correct,total:38,scaled:M.score.scaled,
+  byTarea:M.score.byTarea,ans:M.ans,drafts:M.drafts,draftNotes:M.drafts,wrong:M.score.wrong};
+ try{if(typeof ST!=='undefined'){ST.sieleReadingMockHistory=ST.sieleReadingMockHistory||[];
+  if(!ST.sieleReadingMockHistory.some(function(h){return h.created===entry.created;}))ST.sieleReadingMockHistory.unshift(entry);
+  if(typeof save==='function')save();
+  if(typeof cloudSync==='function')setTimeout(function(){cloudSync(true);},300);}}catch(e){}
+ try{localStorage.removeItem('wb_cl_mock_v1');}catch(e){}
+ render();
+}
+function reportHtml(){
+ var sc=M.score||score();
+ var bars=[1,2,3,4,5].map(function(t){var b=sc.byTarea[t],pct=Math.round(b[0]/b[1]*100);
+  return '<div class="row"><span>Tarea '+t+'</span><span style="flex:1;margin:0 12px"><span class="cl-progress" style="display:block"><i style="width:'+pct+'%"></i></span></span><b>'+b[0]+' / '+b[1]+' · '+pct+'%</b></div>';}).join('');
+ var drafts=[1,2,3,4,5].map(function(t){return '<div class="cl-clip"><h4>📝 我的草稿 · Tarea '+t+'</h4><p>'+esc(M.drafts[t]||'（未写）')+'</p></div>';}).join('');
+ var wrong=sc.wrong.length?sc.wrong.map(function(w){return '<div class="row"><span>'+esc(w)+'</span></div>';}).join(''):'<p>全部答对 🎉</p>';
+ return '<h2 style="margin-top:18px">阅读模考报告 · '+sc.correct+' / 38 · 站内估分 '+sc.scaled+' / 250</h2>'+bars
+ +'<h3>错题与正解</h3>'+wrong+'<h3>考场草稿（随报告云同步）</h3>'+drafts
+ +(proCan()?'<h3>API 总评（管理员 / Pro 及以上）</h3><div id="clAiSlot"></div>':'<p class="mk-note">API 总评与导出对管理员 / Pro 及以上开放。</p>');
+}
+function pageAnswered(){
+ if(M.page>=1&&M.page<=5)return M.ans['1-'+(M.page-1)]!=null;
+ if(M.page===6)return T2.qs.every(function(_,i){return M.ans['2-'+i]!=null;});
+ if(M.page===7)return T3.qs.every(function(_,i){return M.ans['3-'+i]!=null;});
+ if(M.page===8||M.page===9){var ti=M.page-8;return [0,1,2,3].every(function(gi){return M.ans['4-'+ti+'-'+gi]!=null;});}
+ if(M.page===10)return T5.qs.every(function(_,i){return M.ans['5-'+i]!=null;});
+ return true;
+}
+window.__clMockAns=function(k,v){if(v===null)delete M.ans[k];else M.ans[k]=v;saveLocal();if(k.indexOf('1-')===0||k.indexOf('2-')===0)render();};
+window.__clMockDraft=function(v){M.drafts[M.tarea]=v;saveLocal();};
+window.__clMockZh=function(){M.zh=!M.zh;saveLocal();render();};
+window.__clMockPrev=function(){if(M.page>1&&M.page<=5){M.page--;saveLocal();render();}};
+window.__clMockNext=function(){
+ if(M.page>=1&&!pageAnswered()&&!confirm('¿Seguro que quiere continuar sin responder?\n还有题没答，确定继续吗？'))return;
+ if(M.page>=10){finish();return;}
+ M.page++;saveLocal();render();var el=document.getElementById('clMockPage');if(el)el.scrollTop=0;};
+window.__clMockSalir=function(){
+ var c=confirm('Salir · 退出阅读模考？\n确定 = 暂停保存进度退出（可续考）；取消 = 留在考场。');
+ if(c){saveLocal();window.__clMockClose();}};
+window.__clMockClose=function(){clearInterval(timer);var el=document.getElementById('clMockPage');if(el)el.style.display='none';if(typeof renderMain==='function')renderMain();};
+window.__clMockExport=function(){
+ if(!proCan()){try{toast('导出对管理员 / Pro 及以上开放','err');}catch(e){}return;}
+ var sc=M.score||score();
+ var html='<!doctype html><meta charset="utf-8"><title>Ánimo · SIELE 阅读模考报告</title><h1>Ñ Ánimo · Academia de Español</h1>'
+ +'<p>阅读模考 '+sc.correct+'/38 · 估分 '+sc.scaled+'/250</p><pre>'+esc(JSON.stringify({byTarea:sc.byTarea,wrong:sc.wrong,drafts:M.drafts},null,2))+'</pre>';
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+ a.download='animo-cl-mock-report.html';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);};
+window.__clMockHist=function(){
+ if(!can()){try{toast('阅读模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}
+ var list=(typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[];
+ M={page:11,tarea:5,ans:{},drafts:{},zh:true,created:Date.now(),deadline:Date.now()};
+ if(!list.length){ensureEl();var el=document.getElementById('clMockPage');
+  el.innerHTML=shell('<div class="big"><h2>阅读模考历史报告</h2><p class="mk-note">暂无记录，完成一次模考后报告与草稿会自动云同步保存在这里。</p></div>',
+  '<button class="mk-next" onclick="window.__clMockClose()">Salir</button>');el.style.display='block';return;}
+ var h=list[0];M.ans=h.ans||{};M.drafts=h.drafts||h.draftNotes||{};M.created=h.created;
+ M.score={correct:h.correct,total:38,scaled:h.scaled,byTarea:h.byTarea,wrong:h.wrong||[],wrongText:(h.wrong||[]).join('\n')};
+ ensureEl();render();};
+function ensureEl(){
+ if(!document.getElementById('clMockPage')){
+  var d=document.createElement('div');d.id='clMockPage';
+  d.setAttribute('style','position:fixed;inset:0;z-index:100000;overflow:auto;background:linear-gradient(160deg,#FFFBF5,#FFF7ED)');
+  document.body.appendChild(d);}
+ if(!document.getElementById('clMockStyle')){
+  var st=document.createElement('style');st.id='clMockStyle';
+  st.textContent='.cl-clip{position:relative;background:#fff;border:1px solid rgba(58,36,24,.22);border-radius:2px;padding:20px 22px;margin-top:18px;line-height:1.85}'
+  +'.cl-clip:before{content:"📎";position:absolute;top:-15px;left:18px;font-size:22px;transform:rotate(-18deg)}'
+  +'.cl-clip h4{letter-spacing:.12em;color:#8A5F6E;margin:0 0 10px}.cl-stem{background:#EFE9F6;padding:12px 16px;margin-top:16px;font-weight:800}'
+  +'.cl-opt{display:block;width:100%;text-align:left;margin-top:10px;padding:14px 16px;background:#fff;border:1px solid rgba(58,36,24,.2);border-radius:2px;font:inherit;cursor:pointer}'
+  +'.cl-opt.on{border-color:#B9A6D6;background:#F7F3FB}.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}'
+  +'.cl-progress{height:6px;background:#E6DEF0;flex:1}.cl-progress i{display:block;height:100%;background:#B9A6D6}'
+  +'#clMockPage .big{text-align:center;padding:48px 20px}#clMockPage select{font:inherit;padding:6px;border:1px solid #B9A6D6;border-radius:2px;background:#fff;color:#7A1F2B;font-weight:700}'
+  +'#clMockPage .row{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#EFE9F6;padding:12px 16px;margin-top:10px}'
+  +'@media(max-width:899px){#clMockPage .cols{grid-template-columns:1fr}#clMockPage .mk-card{margin:0;min-height:100vh}}';
+  document.head.appendChild(st);}
+}
+window.__clMockStart=function(){
+ if(!can()){try{toast('阅读模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}
+ var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_cl_mock_v1')||'null');}catch(e){}
+ if(saved&&saved.page>0&&saved.page<11&&confirm('有未完成的阅读模考进度，确定续考？取消则重新开始。'))M=saved;
+ else M={page:0,tarea:1,ans:{},drafts:{},zh:true,created:Date.now(),deadline:Date.now()+3600000};
+ if(!M.deadline||M.deadline<Date.now())M.deadline=Date.now()+3600000;
+ ensureEl();render();
+ clearInterval(timer);timer=setInterval(function(){
+  var c=document.getElementById('clClock');if(c)c.textContent=fmt(M.deadline-Date.now());
+  if(Date.now()>=M.deadline&&M.page<11){try{toast('时间到，自动交卷','warn');}catch(e){}finish();}
+ },1000);
+};
+})();
+
 </script>
 </body>
 </html>
