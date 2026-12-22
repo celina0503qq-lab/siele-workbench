@@ -2150,16 +2150,32 @@ window.renderMainView = function(c){
   }catch(e){ try{ console.warn('[mainview] render failed', e); }catch(e2){} }
 };
 
+/* v103.61 本地存储98%修复：旧账号数据自动清理，不再弹迁移确认框。
+   水位>70%（或登录写入失败 force）时删非当前账号的 swa_data_v1_*，
+   当前账号数据、主数据、游客主数据、登录态一律不动；水位健康时不删。 */
+function autoCleanOtherAccountData(currentUser, force){
+  const out={removed:[],freedKB:0};
+  if(!currentUser) return out;
+  try{
+    if(!force && Math.round(storageReport().total/10240*100)<=70) return out;
+    const keys=[];
+    for(let i=0;i<localStorage.length;i++) keys.push(localStorage.key(i));
+    keys.forEach(function(k){
+      if(!k||k.indexOf('swa_data_v1_')!==0) return;
+      const u=k.slice('swa_data_v1_'.length);
+      if(u===currentUser) return;
+      const v=localStorage.getItem(k)||'';
+      out.freedKB+=Math.round((k.length+v.length)*2/1024);
+      try{localStorage.removeItem(k); out.removed.push(u);}catch(e){}
+    });
+  }catch(e){}
+  return out;
+}
 function maybeMigrateLegacyData(username){
   try{
-    const legacy = detectLegacyLocalData(username);
-    if(!legacy.length) return;
-    const ok = confirm('检测到本机存在旧账号的学习数据（' + legacy.join('、') + '）。\n\n是否迁移到当前账号「' + username + '」？\n迁移后旧数据仍会保留在原位置，可继续在后台访问。');
-    if(ok){
-      const n = migrateLegacyToCurrent(username, legacy);
-      if(n > 0) toast('已迁移 ' + n + ' 个旧账号的学习数据到当前账号', 'ok');
-    }
-  }catch(e){ console.warn('legacy migrate check failed', e); }
+    const r=autoCleanOtherAccountData(username,false);
+    if(r.removed.length) toast('已自动清理 '+r.removed.length+' 个旧账号的本地数据，释放约 '+r.freedKB+' KB，当前账号数据未动','ok');
+  }catch(e){ console.warn('legacy auto-clean failed', e); }
 }
 
 // ---- 种子数据实例化 ----
@@ -2342,10 +2358,19 @@ function cleanOtherAccountData(){
 }
 // 登录/注册成功后的本地写入准备：逐笔校验，任一失败返回 false（不跳转学苑，引导清理）
 function postLoginLocalPrepare(result){
-  const s=saveCloudSession(result);
+  try{ autoCleanOtherAccountData(result&&result.username,false); }catch(e){}
+  let s=saveCloudSession(result);
+  if(!s){
+    try{ autoCleanOtherAccountData(result&&result.username,true);
+      const plan=safeSlimPlan(); plan.del.forEach(function(it){try{localStorage.removeItem(it.k);}catch(e){}});
+      if(plan.slim.length)rebuildSlimBackups(); }catch(e){}
+    s=saveCloudSession(result);
+  }
   if(!s){ openStoragePanel(); return false; }
   if(!lsGet(dataKey(result.username),null)){
-    const ok=lsSet(dataKey(result.username),blankData(true));
+    let ok=lsSet(dataKey(result.username),blankData(true));
+    if(!ok){ try{ autoCleanOtherAccountData(result.username,true); }catch(e){}
+      ok=lsSet(dataKey(result.username),blankData(true)); }
     if(!ok){ openStoragePanel(); return false; }
   }
   // 水位主动预警（每次登录检查一次，预防下一次爆仓）
@@ -2354,6 +2379,7 @@ function postLoginLocalPrepare(result){
 }
 // 存储水位检查：>=85% 红色警告，70-85% 黄色提醒
 function checkStorageWaterLevel(){
+  try{ autoCleanOtherAccountData(CUR||(cloudSession()&&cloudSession().username)||'',false); }catch(e){}
   try{
     const pre=storageReport();
     if(Math.round(pre.total/10240*100)>70){
@@ -2365,7 +2391,7 @@ function checkStorageWaterLevel(){
   const rep=storageReport();
   const pct=Math.min(100,Math.round(rep.total/10240*100));
   if(pct>=85){
-    toast('⚠️ 本地存储已用 '+pct+'%，即将占满（下次登录可能被拦截）！请到侧边栏「🧹 存储空间」清理旧账号数据','err');
+    toast('⚠️ 本地存储已用 '+pct+'%，即将占满（下次登录可能被拦截）！旧账号数据已自动清理，请到侧边栏「🧹 存储空间」查看','err');
   }else if(pct>=70){
     toast('本地存储已用 '+pct+'%，偏高。建议到侧边栏「🧹 存储空间」适时清理','info');
   }
@@ -2522,6 +2548,7 @@ function _writeWorkbenchSession(result){
   var _try=function(){try{localStorage.setItem(WORKBENCH_SESSION_KEY,JSON.stringify(ses));return true;}catch(e){return false;}};
   if(_try())return true;
   try{
+    autoCleanOtherAccountData(result&&result.username,true);
     var plan=safeSlimPlan();
     plan.del.forEach(function(it){try{localStorage.removeItem(it.k);}catch(e){}});
     if(plan.slim.length)rebuildSlimBackups();
