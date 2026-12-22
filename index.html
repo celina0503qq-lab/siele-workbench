@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.73-20261222164000';
+window.swVer = 'v103.74-20261222164500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19760,18 +19760,18 @@ function scoreSieleOral(text){
   var must=(typeof _sieleMustDo==='function')?_sieleMustDo(x,norm):{items:[],covered:0,total:0,ratio:0};
   var task=must.total?Math.round(100*must.ratio):content;
   var total=Math.round(content*0.22+fluency*0.25+vocab*0.16+grammar*0.17+task*0.20);
-  /* 官方两维（2026-12-19 她定版）：Uso de la lengua / Cumplimiento de la tarea 各0-5，250估分；内部五维保留诊断，旧总分影子双算 */
+  /* 官方两维（2026-12-19 她定版）：Uso de la lengua / Cumplimiento de la tarea 各0-5，单题50分；内部五维保留诊断 */
   var _uso100=Math.round(fluency*0.43+vocab*0.28+grammar*0.29);
   var _cum100=Math.round(content*0.52+task*0.48);
   var uso=Math.round(_uso100/20*10)/10, cumplimiento=Math.round(_cum100/20*10)/10;
-  var score250=Math.round((uso+cumplimiento)/2*50);
-  var attempt={score:total,score250:score250,uso:uso,cumplimiento:cumplimiento,shadowDiff:Math.round(score250/2.5)-total,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,ts:Date.now()};
+  var score50=Math.round((uso+cumplimiento)/2*10*10)/10;var score250=Math.round(score50*5);
+  var attempt={score:total,score50:score50,score250:score250,uso:uso,cumplimiento:cumplimiento,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,ts:Date.now()};
   if(!ST.sieleOralScores)ST.sieleOralScores={};
   var prev=ST.sieleOralScores[x.id];var history=prev&&prev.history?prev.history.slice():[];
   if(prev&&!prev.history&&prev.score){history=[{score:prev.score,content:prev.content,fluency:prev.fluency,vocab:prev.vocab,grammar:prev.grammar,task:prev.task,words:prev.words,text:prev.text,date:prev.date}];}
   history.push(attempt);if(history.length>20)history=history.slice(-20);
   var bestScore=history.reduce(function(m,a){return Math.max(m,a.score);},0);
-  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,ts:attempt.ts};
+  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score50:attempt.score50,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,ts:attempt.ts};
   _sieleOralLogLow(x,total,text,'SIELE口语评分 '+total+' 分 · 必答覆盖 '+must.covered+'/'+must.total+' · '+wc+'词');
   save();
   var box=document.getElementById('soScoreBox');if(box){box.dataset.done='1';box.innerHTML=renderSieleScore(attempt,x);_v65GrowBars(box);}
@@ -19809,17 +19809,18 @@ function renderSieleScore(r,x){
   var _uso=_fin(r.uso), _cum=_fin(r.cumplimiento);
   if(_uso==null && _fin(r.fluency)!=null && _fin(r.vocab)!=null && _fin(r.grammar)!=null)_uso=Math.round((r.fluency*0.43+r.vocab*0.28+r.grammar*0.29)/20*10)/10;
   if(_cum==null && _fin(r.content)!=null && _fin(r.task)!=null)_cum=Math.round((r.content*0.52+r.task*0.48)/20*10)/10;
-  var _s250=_fin(r.score250);
-  if(_s250==null && _uso!=null && _cum!=null)_s250=Math.round((_uso+_cum)/2*50);
-  if(_s250==null || _uso==null || _cum==null){
+  var _s50=_fin(r.score50);
+  if(_s50==null && _uso!=null && _cum!=null)_s50=Math.round((_uso+_cum)/2*100)/10;
+  if(_s50==null && _fin(r.score250)!=null)_s50=Math.round(_fin(r.score250)/5*10)/10;
+  if(_s50==null || _uso==null || _cum==null){
     var _old=_fin(r.score);
     return '<div class="so-score"><div class="total">'+(_old==null?'—':_old)+'<small style="font-size:12px;color:#64748b"> /100</small></div></div>'
       +'<div class="sub" style="font-size:11px;color:#64748b;margin:4px 0">历史成绩（旧制评分，无新量表字段）；重新录音后按 Uso / Cumplimiento 两维出分。</div>'
       +(r.text?'<div class="so-feedback"><b>识别：</b>'+esc(r.text)+'</div>':'')
       +'<button class="btn sm ol" style="margin-top:8px" onclick="showSieleModel()">显示范例与重点</button>';
   }
-  return '<div class="so-score"><div class="total">'+_s250+'<small style="font-size:12px;color:#64748b"> /250</small></div><div class="so-bars">'+oralBar('语言运用 Uso '+_uso.toFixed(1)+'/5',Math.round(_uso*20))+oralBar('任务完成 Cumplimiento '+_cum.toFixed(1)+'/5',Math.round(_cum*20))+'</div></div>'
-    +'<div class="sub" style="font-size:11px;color:#64748b;margin:4px 0">内部诊断：内容 '+(_fin(r.content)==null?'—':r.content)+' · 流利 '+(_fin(r.fluency)==null?'—':r.fluency)+' · 词汇 '+(_fin(r.vocab)==null?'—':r.vocab)+' · 语法 '+(_fin(r.grammar)==null?'—':r.grammar)+' · 完成度 '+(_fin(r.task)==null?'—':r.task)+'（旧制 '+(_fin(r.score)==null?'—':r.score)+'/100 影子双算）</div>'
+  return '<div class="so-score"><div class="total">'+_s50+'<small style="font-size:12px;color:#64748b"> /50</small></div><div class="so-bars">'+oralBar('语言运用 Uso '+_uso.toFixed(1)+'/5',Math.round(_uso*20))+oralBar('任务完成 Cumplimiento '+_cum.toFixed(1)+'/5',Math.round(_cum*20))+'</div></div>'
+    +'<div class="sub" style="font-size:11px;color:#64748b;margin:4px 0">内部诊断：内容 '+(_fin(r.content)==null?'—':r.content)+' · 流利 '+(_fin(r.fluency)==null?'—':r.fluency)+' · 词汇 '+(_fin(r.vocab)==null?'—':r.vocab)+' · 语法 '+(_fin(r.grammar)==null?'—':r.grammar)+' · 完成度 '+(_fin(r.task)==null?'—':r.task)+'</div>'
     +mustHtml
     +'<div class="so-feedback"><b>识别：</b>'+esc(r.text||'未识别到有效西语')+'<br><b>改进：</b>'+improve.join('；')+'</div><button class="btn sm ol" style="margin-top:8px" onclick="showSieleModel()">显示范例与重点</button>';
 }
@@ -20573,7 +20574,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.73-20261222164000';
+  sc.src='modelo0-data.js?v='+'v103.74-20261222164500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31471,7 +31472,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.73-20261222164000" defer></script>
+<script src="./refine_data.js?v=v103.74-20261222164500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -37086,7 +37087,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.73-20261222164000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.74-20261222164500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
