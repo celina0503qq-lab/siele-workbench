@@ -5963,7 +5963,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.113-20261222200000';
+window.swVer = 'v103.114-20261222200500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7804,7 +7804,13 @@ try{ if(!window._syncHealthIv){ window._syncHealthIv = setInterval(function(){ t
 /* 播放器保活（修复「播放总是自动退出全屏且暂停」）：记录最近一次用户手势时刻，
    供 renderMain 区分「用户主动触发的重渲」与「后台同步触发的重渲」。 */
 window._wbLastGestureAt = 0;
-['pointerdown','keydown','touchstart'].forEach(function(_ev){ document.addEventListener(_ev, function(){ window._wbLastGestureAt = Date.now(); }, true); });
+['pointerdown','keydown','touchstart'].forEach(function(_ev){ document.addEventListener(_ev, function(){ window._wbLastGestureAt = Date.now(); window.__wbScrollRestoreCancelAt = Date.now(); }, true); });
+/* v103.114 报告页滑动保位：记录最近滚动时刻，供 renderMain 判断「用户正在滑动」——
+   后台重渲（ping/云同步/逐题API回填）若在滑动中整页 innerHTML 替换，页面高度瞬间塌陷、
+   浏览器把 scrollY 钳到顶部，表现为「滑动时自动刷新回顶部」。 */
+window.__wbLastScrollAt = 0;
+window.addEventListener('scroll', function(){ window.__wbLastScrollAt = Date.now(); }, {passive:true});
+window.addEventListener('wheel', function(){ window.__wbLastScrollAt = Date.now(); window.__wbScrollRestoreCancelAt = Date.now(); }, {passive:true});
 window.__wbRoleLabel=function(s){
   if(!s||!s.username)return '游客';
   if(s.role==='owner')return '站长';
@@ -7830,6 +7836,16 @@ function renderMain(){
   var __wbScrollY = window.scrollY||0;
   var __wbSamePage = window.__wbFirstRenderDone && window.__wbLastRenderPage===currentPage;
   if(!main) return;
+  /* v103.114：同页且用户正在滑动（最近滚动晚于最近点按、且在 700ms 内）时，后台重渲先顺延，
+     等滑动停稳再刷；顺延上限约 5 秒防数据永不上屏。用户点按触发的重渲（手势晚于滚动）不顺延。 */
+  if(__wbSamePage && __wbScrollY>0 && (Date.now()-(window.__wbLastScrollAt||0))<700 && (window.__wbLastScrollAt||0)>(window._wbLastGestureAt||0)){
+    window.__wbScrollDeferN=(window.__wbScrollDeferN||0)+1;
+    if(window.__wbScrollDeferN<=6){
+      if(!window.__wbScrollDeferT){ window.__wbScrollDeferT=setTimeout(function(){ window.__wbScrollDeferT=null; try{ renderMain(); }catch(_se){} },800); }
+      return;
+    }
+  }
+  window.__wbScrollDeferN=0;
   if(window._wbPendingUpdate)window._wbPendingUpdate=false; /* v98.87：轮询待生效的新数据已随本次渲染上屏，清标记 */
   /* 播放器保活守卫：元凶链——flash 页 30s 轮询 cloudSync 成功后先给 ADB.wb 打新时间戳再 hydrate，
      hydrate 的 wb 分支守卫因此恒真、无条件置 changed ⇒ 本页例行 renderMain 整页重渲，
@@ -7931,8 +7947,24 @@ function renderMain(){
   main.innerHTML = _dsBanner + _syncB + h + (currentPage==='dash' && typeof _wbDarkFoot==='function' ? _wbDarkFoot() : '') + _sf2Foot('app');
   try{
     if(!window.__wbFirstRenderDone){ window.__wbFirstRenderDone=true; window.__wbLastRenderPage=currentPage; window.scrollTo(0,0); }
-    else if(__wbSamePage){ window.scrollTo(0,__wbScrollY); window.__wbLastRenderPage=currentPage; }
-    else window.__wbLastRenderPage=currentPage;
+    else{
+      window.__wbLastRenderPage=currentPage;
+      if(__wbScrollY>0){
+        var _keepY=__wbScrollY, _keepAt=Date.now(), _keepPage=currentPage;
+        window.scrollTo(0,_keepY);
+        /* 内容异步撑高（音频条/图片）后同步恢复可能被钳位，rAF+120ms+400ms 再对位；
+           期间用户一动手（点按/滚轮）立即取消，不跟用户抢滚动。 */
+        var _reKeep=function(){
+          try{
+            if((window.__wbScrollRestoreCancelAt||0)>_keepAt) return;
+            if(typeof currentPage!=='undefined' && currentPage!==_keepPage) return;
+            if(Math.abs((window.scrollY||0)-_keepY)>2) window.scrollTo(0,_keepY);
+          }catch(_ke){}
+        };
+        if(window.requestAnimationFrame) requestAnimationFrame(_reKeep);
+        setTimeout(_reKeep,120); setTimeout(_reKeep,400);
+      }
+    }
   }catch(e){}
   try{ if(typeof _fcvInitAll==='function') _fcvInitAll(main); }catch(e){}
  try{ if(typeof window.__navBRefresh==='function') window.__navBRefresh();}catch(e){} /* v98.88 navB refresh */ try{ if(typeof window._wbBackSync==='function') window._wbBackSync();}catch(e){} /* v98.89 back-btn visibility sync */ /* 预览十：单词讲解播放器初始化（懒装载＋控制绑定） */
@@ -20579,7 +20611,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.113-20261222200000';
+  sc.src='modelo0-data.js?v='+'v103.114-20261222200500';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31490,7 +31522,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.113-20261222200000" defer></script>
+<script src="./refine_data.js?v=v103.114-20261222200500" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -31560,6 +31592,7 @@ function _swDoReload(){
   try{
     var _sesR=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
     if(_sesR&&_sesR.username){
+      try{ if(typeof window._wbRouteStateSave==='function') window._wbRouteStateSave(); }catch(_rse){}
       sessionStorage.setItem('swa_sw_resume_app','1');
       sessionStorage.setItem('swa_app_entered_v1','1');
       localStorage.setItem('swa_app_entered_v1','1'); localStorage.removeItem('swa_portal_pref_v1');
@@ -31695,7 +31728,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
             'font-size:13px;padding:8px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.12);font-family:inherit';
           bar.innerHTML='🆕 检测到新版本（当前页面 '+pv+' / 已发布 '+swOnly+'）　'+
             '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
-            'border-radius:6px;padding:2px 10px;font-size:13px" onclick="location.reload()">立即刷新</button>'+
+            'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload();else location.reload()">立即刷新</button>'+
             '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
             'onclick="var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
           (document.body||document.documentElement).appendChild(bar);
@@ -31717,7 +31750,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         'font-size:13px;padding:8px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.12);font-family:inherit';
       bar.innerHTML='🆕 检测到新版本（当前页面 '+pv+' / 已发布 '+remote+'）　'+
         '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
-        'border-radius:6px;padding:2px 10px;font-size:13px" onclick="location.reload()">立即刷新</button>'+
+        'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload();else location.reload()">立即刷新</button>'+
         '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
         'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+30*60*1000));}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
       (document.body||document.documentElement).appendChild(bar);
@@ -31767,7 +31800,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         try{
           if(document.visibilityState!=='hidden'||!window.__verMismatch)return;
           if(typeof _swBusyNow==='function'&&_swBusyNow())return;
-          if(typeof _swDoReload==='function')_swDoReload();else location.reload();
+          if(window._swDoReload)_swDoReload();else location.reload();
         }catch(e){}
       },3000);
     }catch(e){}
@@ -38051,7 +38084,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.113-20261222200000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.114-20261222200500"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -53349,8 +53382,10 @@ window._sieleMockStartCustom=function(){if(!window.__eioMockCan()){try{toast('�
       if(typeof currentPage==='undefined'||currentPage!==st.page){
         if(typeof go==='function') go(st.page); else if(typeof renderMain==='function') renderMain();
       }else if(typeof renderMain==='function') renderMain();
+      var _applyAt=Date.now();
       [0,250,700,1400].forEach(function(ms){setTimeout(function(){
         try{
+          if((window.__wbScrollRestoreCancelAt||0)>_applyAt) return; /* 用户已动手，不抢滚动 */
           var zone=st.page==='siele'&&st.siele&&(st.siele.menu===2?document.getElementById('eioHistZone'):st.siele.menu===3?document.getElementById('eioWrongZone'):null);
           if(st.scrollY>0) window.scrollTo(0,st.scrollY);
           else if(zone) zone.scrollIntoView({block:'start'});
