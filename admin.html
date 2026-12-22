@@ -1614,7 +1614,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="card" style="margin-bottom:13px">
     <h3><span class="ic">📈</span>近 14 天用量</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="gsTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">游客数＝当天来过的不同设备数（匿名统计，不含任何个人信息）；其余为各功能当天被使用的次数；数据包拉取＝游客端下载语法/词汇数据包的次数（括号内为不同网络数）。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">游客数＝当天来过的不同设备数（匿名统计，不含任何个人信息）；其余为各功能当天被使用的次数；数据包拉取＝游客端下载语法/词汇等数据包的次数，标作「13次（2个网络）」；点该行「展开」看逐数据包 key 明细与游客功能事件（事件明细自后端 r144 起落账，历史日无明细不回填）。</div>
   </div>
 
   <div class="card">
@@ -4712,6 +4712,35 @@ function applyImport(){
 
 // ================= 游客数据（仅管理员，v98.23/fnbatch-r8） =================
 const GS_KINDS=[['cards','单词卡'],['quiz','题库答题'],['shadow','跟读评分'],['refine','外刊精炼'],['sielePerTarea','SIELE 录音']];
+const GS_EVENT_LABELS={visit:'到访',cards:'单词卡',quiz:'题库答题',shadow:'跟读评分',refine:'外刊精炼',sielePerTarea:'SIELE 录音',feedback:'意见投稿'};
+function gsToggleDetail(day,btn){
+  const row=document.getElementById('gsDetail-'+day); if(!row)return;
+  const open=row.style.display==='none';
+  row.style.display=open?'':'none';
+  if(btn)btn.textContent=open?'收起':'展开';
+}
+function gsDetailHtml(d){
+  let h='<div style="font-size:12.5px;line-height:1.8;text-align:left">';
+  const byKey=Array.isArray(d.bundleByKey)?d.bundleByKey:[];
+  h+='<div><b>逐数据包拉取</b>：';
+  h+=byKey.length?byKey.map(function(x){return esc(x.key)+' '+Number(x.count||0)+'次（'+Number(x.subjects||0)+'个网络）';}).join('；'):'暂无明细（后端未升级或本日无拉取）';
+  h+='</div>';
+  const subs=(d.subCounts&&typeof d.subCounts==='object')?d.subCounts:{};
+  const subParts=[];
+  Object.keys(subs).forEach(function(k){
+    const m=subs[k]||{};
+    Object.keys(m).sort().forEach(function(sub){ subParts.push((GS_EVENT_LABELS[k]||k)+' '+esc(sub)+' '+Number(m[sub]||0)+'次'); });
+  });
+  if(subParts.length)h+='<div><b>功能分键</b>：'+subParts.join('；')+'</div>';
+  const evs=Array.isArray(d.events)?d.events.slice(-20).reverse():[];
+  h+='<div><b>功能事件</b>（最近'+evs.length+'条）：';
+  h+=evs.length?evs.map(function(e){
+    let t=''; try{t=new Date(Number(e.at||0)).toLocaleTimeString('zh-CN',{hour12:false});}catch(_e){}
+    return esc(t)+' '+(GS_EVENT_LABELS[e.kind]||esc(e.kind||''))+(e.sub?' '+esc(e.sub):'')+' ×'+Number(e.n||1)+(e.blocked?'（超限拦截）':'');
+  }).join('；'):'本日暂无功能事件落账（r144 起游客上报即落账）';
+  h+='</div></div>';
+  return h;
+}
 async function renderGuestPage(){
   const tbl=$('gsTable');
   try{
@@ -4731,7 +4760,11 @@ async function renderGuestPage(){
     days.forEach(function(d){
       h+='<tr><td data-l="日期">'+esc(d.day)+'</td><td data-l="游客数">'+(d.visitors||0)+'</td>';
       GS_KINDS.forEach(function(kv){ h+='<td data-l="'+kv[1]+'">'+Number((d.counts||{})[kv[0]]||0)+'</td>'; });
-      h+='<td data-l="数据包拉取">'+(d.bundleDownloads||0)+'（'+(d.bundleIps||0)+'）</td></tr>';
+      const hasDetail=(Array.isArray(d.bundleByKey)&&d.bundleByKey.length)||(Array.isArray(d.events)&&d.events.length);
+      h+='<td data-l="数据包拉取">'+(d.bundleDownloads||0)+'次（'+(d.bundleIps||0)+'个网络）'
+        +(hasDetail?' <button class="btn sm ol" type="button" onclick="gsToggleDetail(\''+esc(d.day)+'\',this)">展开</button>':'')
+        +'</td></tr>';
+      if(hasDetail)h+='<tr id="gsDetail-'+esc(d.day)+'" style="display:none"><td colspan="'+(GS_KINDS.length+3)+'">'+gsDetailHtml(d)+'</td></tr>';
     });
     if(tbl)tbl.innerHTML=h+'</tbody>';
     const lim=(r.policy&&r.policy.limits)||{};
