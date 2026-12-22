@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.82-20261222174500';
+window.swVer = 'v103.83-20261222180000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19159,6 +19159,7 @@ function _sieleMockSaveHistory(flat){
   }catch(e){ console.warn('[mock] 回忆库保存失败', e); }
 }
 async function _sieleMockHistClear(){ try{ if(!(await _wbConfirm('确认清空模考回忆库？'))) return; ST.sieleMockHistory=[]; save(); renderMain(); if(typeof toast==='function') toast('已清空模考回忆库','ok'); }catch(e){} }
+window._mockT4Question=function(q,sub){var t=String(q||'');var ms=t.match(/¿[^?]+\?/g);if(ms&&ms.length>=2)return ms[Math.min(ms.length-1,Math.max(0,(sub||1)-1))].trim();var a=t.split('?').map(function(x){return x.trim();}).filter(Boolean);if(a.length>=2)return a[Math.min(a.length-1,Math.max(0,(sub||1)-1))]+'?';return t;};
 function _sieleMockHistHtml(){
   try{
     var H=(ST.sieleMockHistory||[]).slice().reverse();
@@ -19209,7 +19210,7 @@ function _sieleMockHistHtml(){
         if(r.detail&&r.detail.length){ h+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px"><div id="aiCommentSlotHist'+r.created+'"></div><p style="font-size:11px;color:#96857A;margin:4px 0 0">交卷后逐题 API 评语与 Uso/Cumplimiento 参考分随报告保存回看，与本地引擎分并排显示、不合并、不改总分；缺失的可补生成（只补缺失、每笔单独记账扣积分），整卷总评 API 手动点按钮才生成（读五Tarea全部转录）、不自动跑防重复扣；已生成评语回看不重复扣。</p>'+((window._mockPerQCan&&window._mockPerQCan()&&(r.detail||[]).some(function(d){return (!d.aiComment||(d.aiUso==null&&!d.aiRefMissing))&&String(d.text||'').replace(/\s+/g,'').length>=10;}))?'<button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;margin-top:6px;cursor:pointer" onclick="window._mockHistPerQ(this,'+r.created+')">补生成逐题 API 评语与参考分</button>':'')+'</td></tr>';
           setTimeout(function(){ var _slot=document.getElementById('aiCommentSlotHist'+r.created); if(_slot&&window._aiCommentMount&&window._mockAiPayload) window._aiCommentMount(_slot,function(){ return window._mockAiPayload(r.detail,{total:r.total250,level:r.level,rows:r.rows}); }); },60);
           r.detail.forEach(function(d){ var _dn={fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务'}; var _db=Object.keys(_dn).map(function(k){return _dn[k]+Math.round((d.dims||{})[k]||0);}).join(' · ');
-          h+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118;line-height:1.6"><b>'+esc(d.label||('Tarea '+d.tarea))+'</b><br><b>题目：</b>'+esc(d.question||'')+'<br><b>范围要求：</b>'+esc(d.range||'')+'<br><b>我的转录：</b>'+esc(d.text||'（未识别到文本）')+'<br><b>五维：</b>'+_db+'<br>'+window._mockPerQScoreHtml(d).split('<br>')[0].replace('本地引擎分','本地评分')+'<br><b>解析：</b>'+esc((d.tips||[]).join(' '))+'<br><span data-perq-slot="'+d.slot+'">'+(d.aiComment?window._mockPerQScoreHtml(d)+'<br><b>AI 逐题评语：</b>'+esc(d.aiComment):'<b>AI 逐题评语：</b>未生成（Pro 及以上/管理员可补生成；API参考分与本地分并排、不合并）')+'</span>'+'<br><span data-hist-audio="'+esc(r.sessionId||'')+'" data-slot="'+d.slot+'">录音回听：本机有录音时在此播放</span></td></tr>'; });
+          h+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118;line-height:1.6"><b>'+esc(d.label||('Tarea '+d.tarea))+'</b><br><b>题目：</b>'+esc(d.tarea===4&&window._mockT4Question?window._mockT4Question(d.question,d.sub):(d.question||''))+'<br><b>范围要求：</b>'+esc(d.range||'')+'<br><b>我的转录：</b>'+esc(d.text||'（未识别到文本）')+'<br><b>五维：</b>'+_db+'<br>'+window._mockPerQScoreHtml(d).split('<br>')[0].replace('本地引擎分','本地评分')+'<br><b>解析：</b>'+esc((d.tips||[]).join(' '))+'<br><span data-perq-slot="'+d.slot+'">'+(d.aiComment?window._mockPerQScoreHtml(d)+'<br><b>AI 逐题评语：</b>'+esc(d.aiComment):'<b>AI 逐题评语：</b>未生成（Pro 及以上/管理员可补生成；API参考分与本地分并排、不合并）')+'</span>'+'<br><span data-hist-audio="'+esc(r.sessionId||'')+'" data-slot="'+d.slot+'">录音回听：本机有录音时在此播放</span></td></tr>'; });
           setTimeout(function(){ if(!window.OralRecordingStore)return; OralRecordingStore.list(r.sessionId).then(function(items){ document.querySelectorAll('[data-hist-audio]').forEach(function(el){ if(el.getAttribute('data-hist-audio')!==String(r.sessionId||''))return; var slot=Number(el.getAttribute('data-slot')); var it=items.filter(function(x){return x.slot===slot||(x.slot==null&&((x.tarea===1&&x.sub-1===slot)||(x.tarea===2&&slot===4)||(x.tarea===3&&5+x.sub-1===slot)||(x.tarea===4&&7+x.sub-1===slot)||(x.tarea===5&&slot===10)));})[0]; if(it&&it.blob&&it.blob.size){ el.innerHTML='<b>我的录音回听：</b>'; var a=document.createElement('audio'); a.controls=true; a.src=URL.createObjectURL(it.blob); a.style.width='100%'; el.appendChild(a);} else el.textContent='录音回听：本机暂无本条录音（转录与解析已保留）'; }); }).catch(function(){document.querySelectorAll('[data-hist-audio]').forEach(function(el){el.textContent='录音回听：本机暂无本条录音（转录与解析已保留）';});}); },50);
         }
         (r.steps||[]).forEach(function(s){
@@ -19752,13 +19753,13 @@ function scoreSieleOral(text){
   var score50=_eng.score50;var score250=Math.round(score50*5);
   var total=Math.round(score50*2);
   var _wpm=_eng.wpm||0,_fillers=_eng.fillers||0,_linkCats=_eng.connectorCats||0;
-  var attempt={score:total,score50:score50,score250:score250,uso:uso,cumplimiento:cumplimiento,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,engine:'v5.1',tarea:_tarea,dims:_dims,tips:_eng.tips||[],segments:_eng.segments||[],ts:Date.now()};
+  var attempt={score:total,score50:score50,score250:score250,uso:uso,cumplimiento:cumplimiento,content:content,fluency:fluency,vocab:vocab,grammar:grammar,task:task,words:wc,text:text,date:todayStr(),must:must.items,mustRatio:must.ratio,wpm:Math.round(_wpm),fillers:_fillers,linkCats:_linkCats,engine:'v5.2',tarea:_tarea,dims:_dims,tips:_eng.tips||[],segments:_eng.segments||[],ts:Date.now()};
   if(!ST.sieleOralScores)ST.sieleOralScores={};
   var prev=ST.sieleOralScores[x.id];var history=prev&&prev.history?prev.history.slice():[];
   if(prev&&!prev.history&&prev.score){history=[{score:prev.score,content:prev.content,fluency:prev.fluency,vocab:prev.vocab,grammar:prev.grammar,task:prev.task,words:prev.words,text:prev.text,date:prev.date}];}
   history.push(attempt);if(history.length>20)history=history.slice(-20);
   var bestScore=history.reduce(function(m,a){return Math.max(m,a.score);},0);
-  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score50:attempt.score50,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,engine:'v5.1',tarea:attempt.tarea,dims:attempt.dims,tips:attempt.tips,ts:attempt.ts};
+  ST.sieleOralScores[x.id]={bestScore:bestScore,count:history.length,lastDate:attempt.date,history:history,score:attempt.score,score50:attempt.score50,score250:attempt.score250,uso:attempt.uso,cumplimiento:attempt.cumplimiento,content:attempt.content,fluency:attempt.fluency,vocab:attempt.vocab,grammar:attempt.grammar,task:attempt.task,words:attempt.words,text:attempt.text,date:attempt.date,must:attempt.must,mustRatio:attempt.mustRatio,engine:'v5.2',tarea:attempt.tarea,dims:attempt.dims,tips:attempt.tips,ts:attempt.ts};
   _sieleOralLogLow(x,total,text,'SIELE口语评分 '+total+' 分 · 必答覆盖 '+must.covered+'/'+must.total+' · '+wc+'词');
   save();
   var box=document.getElementById('soScoreBox');if(box){box.dataset.done='1';box.innerHTML=renderSieleScore(attempt,x);_v65GrowBars(box);}
@@ -20448,11 +20449,14 @@ function _eioHistBackfill(){
         subs[x.t]++;
         var a=x.a, dims={fluency:Math.round(a.fluency||0),accuracy:Math.round(a.grammar||0),
           vocabGrammar:Math.round(((a.vocab||0)+(a.grammar||0))/2),cohesion:Math.round(a.content||0),task:Math.round(a.task||0)};
-        try{ if(window.scoreOralLocal){ var r=window.scoreOralLocal({text:a.text,seconds:[0,30,120,90,60,240][x.t],tarea:x.t});
+        var _qq=String((x.q&&(x.q.q||x.q.title||x.q.esTitle))||x.base);
+        if(x.t===4&&window._mockT4Question) _qq=window._mockT4Question(_qq,subs[x.t]);
+        var _sec=x.t===1?(subs[x.t]<=2?15:30):[0,30,120,90,60,240][x.t];
+        try{ if(window.scoreOralLocal){ var r=window.scoreOralLocal({text:a.text,seconds:_sec,tarea:x.t,prompt:_qq+' '+ranges[x.t]});
           if(r&&r.dims) dims=r.dims; } }catch(e){}
-        return {tarea:x.t,sub:subs[x.t],slot:slot,
+        return {tarea:x.t,sub:subs[x.t],slot:slot,uso:(a.uso!=null?Number(a.uso):null),cumplimiento:(a.cumplimiento!=null?Number(a.cumplimiento):null),score50:(a.uso!=null&&a.cumplimiento!=null?Math.round((Number(a.uso)+Number(a.cumplimiento))/2*10):null),
           label:'Tarea '+x.t+(x.t===1||x.t===3||x.t===4?' · 第'+subs[x.t]+'题':''),
-          question:String((x.q&&(x.q.q||x.q.title||x.q.esTitle))||x.base).slice(0,800),
+          question:_qq.slice(0,800),
           range:ranges[x.t],text:String(a.text).slice(0,4000),dims:dims,
           tips:['本场报告由练习记录逐题拼回（原整场报告未保存）；分数为当时两维分 Uso '+(a.uso!=null?a.uso:'—')+' / Cumplimiento '+(a.cumplimiento!=null?a.cumplimiento:'—')+'。'],
           words:a.words||String(a.text).split(/\s+/).filter(Boolean).length,segments:[]};
@@ -20561,7 +20565,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.82-20261222174500';
+  sc.src='modelo0-data.js?v='+'v103.83-20261222180000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -52032,7 +52036,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var longSentPenalty=avgSent>28?Math.min(14,(avgSent-28)*0.8):0;
  /* 校准v5.1：基线68、句长加分封顶8无标点不白送防虚高；每错6分封顶18防一错到底（T1实录准确22→50目标45-60，干净短答68） */
  var sentBonus=(hasPunct&&sentences.length>=2)?Math.min(8,Math.max(0,avgSent-5)*1.2):0;
- var accuracy=clamp(68+sentBonus-Math.min(18,errHits*6)-(sentences.length?frag/sentences.length*30:20)-repeats*3-dupEff*30-longSentPenalty);
+ var accuracy=clamp(68+sentBonus-Math.min(21,errHits*6)-(sentences.length?frag/sentences.length*30:20)-repeats*3-dupEff*30-longSentPenalty);
  if(wc<15)accuracy=Math.min(accuracy,55);
  /* 词汇语法：TTR随篇幅校正(长文TTR天然低)，高级表达去重封顶 */
  var ttr=wc?uniqN/wc:0;
@@ -52040,7 +52044,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var adv=ADVANCED.filter(function(a){return n.indexOf(a)>=0;}).length;
  var verbForms={};words.forEach(function(w){if(VERB_END.test(w)&&w.length>3)verbForms[w.slice(-3)]=1;});
  var vocabGrammar=clamp(28+Math.min(40,ttrAdj*58)+Math.min(18,adv*4)+Math.min(14,Object.keys(verbForms).length*1.8)-dupRatio*42-Math.min(12,fillerRate*90));
- if(wc<20)vocabGrammar=Math.min(vocabGrammar,48);else if(wc<40)vocabGrammar=Math.min(vocabGrammar,60);
+ if(wc<20)vocabGrammar=Math.min(vocabGrammar,48);else if(wc<40)vocabGrammar=Math.min(vocabGrammar,55);
  /* 衔接：类别覆盖为主，同类灌水只计前2个 */
  var cats=0,kinds=0;
  Object.keys(CONNECTORS).forEach(function(k){var hit=CONNECTORS[k].filter(function(c){return n.indexOf(c)>=0;}).length;if(hit)cats++;kinds+=Math.min(2,hit);});
@@ -52083,7 +52087,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(tarea===5){if(stance&&reasons>=2&&conclusion)cum100=Math.min(100,cum100+3);if(!stance||reasons<1)cum100=Math.min(cum100,50);else if(!conclusion)cum100=Math.min(cum100,60);}
  if(tarea===1&&relevance!=null&&relevance<0.10)cum100=Math.min(cum100,40);
  if(relevance!=null&&relevance<0.10)cum100=Math.min(cum100,30);
- uso100=uso100*0.84+Math.max(0,uso100-55)*0.3;cum100=cum100*0.78+Math.max(0,cum100-55)*0.3; /* v5.1校准：T1实录Uso2.0/Cum1.2（API人工2.0/0.5-1.0），防五维中位虚高两维 */
+ uso100=uso100*0.80+Math.max(0,uso100-55)*0.3;cum100=cum100*0.76+Math.max(0,cum100-55)*0.3; /* v5.1校准：T1实录Uso2.0/Cum1.2（API人工2.0/0.5-1.0），防五维中位虚高两维 */
  if(wc===0){uso100=0;cum100=0;}else if(wc<15){uso100=Math.min(uso100,38);cum100=Math.min(cum100,36);}
  var uso=Math.round(Math.max(0,Math.min(5,uso100/20))*10)/10;
  var cumplimiento=Math.round(Math.max(0,Math.min(5,cum100/20))*10)/10;
@@ -52099,7 +52103,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(cohesion<60)tips.push('衔接：用 primero/después/finalmente 排顺序，用 porque、por eso 说清因果。');
  if(task<65&&!(relevance!=null&&relevance<0.25))tips.push('任务完成：逐项回应题目要点，结尾补一句总结或请求确认。');
  if(!tips.length)tips.push('五维均衡，保持现在的组织方式，冲更高等级可加反方观点和具体例子。');
- return{engine:'v5.1',tarea:tarea,weights:w,dims:dims,uso:uso,cumplimiento:cumplimiento,score50:score50,words:wc,effectiveWords:Math.round(effectiveWords),wpm:Math.round(wpm),fillers:fillers,connectorCats:cats,dupRatio:Math.round(dupRatio*100)/100,topicRatio:(topicRatio==null?null:Math.round(topicRatio*100)/100),relevance:(relevance==null?null:Math.round(relevance*100)/100),tips:tips};
+ return{engine:'v5.2',tarea:tarea,weights:w,dims:dims,uso:uso,cumplimiento:cumplimiento,score50:score50,words:wc,effectiveWords:Math.round(effectiveWords),wpm:Math.round(wpm),fillers:fillers,connectorCats:cats,dupRatio:Math.round(dupRatio*100)/100,topicRatio:(topicRatio==null?null:Math.round(topicRatio*100)/100),relevance:(relevance==null?null:Math.round(relevance*100)/100),tips:tips};
 }
 
 root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object')?input:{};var _t=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));var seconds=Math.max(1,Math.min(600,num(input.seconds,TAREA_SEC[_t])||TAREA_SEC[_t]));input=Object.assign({},input,{tarea:_t,seconds:seconds});
@@ -52118,7 +52122,7 @@ root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object
  var _w=W[input.tarea]||W[5];
  if(input.pauseStats&&typeof input.pauseStats==='object'){var _pp=Math.min(20,num(input.pauseStats.pauses,0)*2+Math.max(0,num(input.pauseStats.longestPause,0)-2)*3);dims.fluency=clamp(dims.fluency-_pp);uso=Math.round(Math.max(0,uso-_pp*_w.uso[0]/20)*10)/10;}
  if(input.rae&&typeof input.rae==='object'&&num(input.rae.unknownRatio,0)>0.15){var _ex=num(input.rae.unknownRatio,0)-0.15;dims.accuracy=clamp(dims.accuracy-_ex*60);dims.vocabGrammar=clamp(dims.vocabGrammar-_ex*40);uso=Math.round(Math.max(0,uso-(_ex*60*_w.uso[1]+_ex*40*_w.uso[2])/20)*10)/10;}
- return{engine:'v5.1',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
+ return{engine:'v5.2',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
 /* 逐题聚合：T1四题/T3两题/T4三问逐小题评分后等权平均，漏答/空答按0计入不剔除 */
 root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input:{};
  var tarea=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));
@@ -52131,7 +52135,7 @@ root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input
  keys.forEach(function(k){dims[k]=Math.round(rows.reduce(function(a,r){return a+(r.dims[k]||0);},0)/expected);});
  var uso=Math.round(rows.reduce(function(a,r){return a+r.uso;},0)/expected*10)/10;
  var cum=Math.round(rows.reduce(function(a,r){return a+r.cumplimiento;},0)/expected*10)/10;
- return{engine:'v5.1',tarea:tarea,expected:expected,answered:rows.filter(function(r){return r.words>0;}).length,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10*10)/10,words:rows.reduce(function(a,r){return a+r.words;},0),items:rows,tips:rows[rows.length-1].tips};};
+ return{engine:'v5.2',tarea:tarea,expected:expected,answered:rows.filter(function(r){return r.words>0;}).length,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10*10)/10,words:rows.reduce(function(a,r){return a+r.words;},0),items:rows,tips:rows[rows.length-1].tips};};
 root.scoreOralLocal=scoreOralLocal;
 if(typeof module!=='undefined'&&module.exports)module.exports=scoreOralLocal;
 })(typeof window!=='undefined'?window:globalThis);
@@ -52350,7 +52354,7 @@ else if(M.stage===4){M.chosen[4]=M.items[4][i];M.t4qs=splitQ(M.chosen[4].q);var 
 else if(M.stage===5){M.chosen[5]=M.stances[i];saveState();arm(5,M.items[5],240,120,function(){M.stage=6;M.phase='done';render();});}
 }
 function choiceStage(){M.phase='choose';M.deadline=Date.now()+30000;clearInterval(M.timer);M.timer=setInterval(tick,250);render();}
-function splitQ(q){var a=String(q||'').split('?').map(function(x){return x.trim();}).filter(Boolean).map(function(x){return x+'?';});while(a.length<3)a.push('¿Puede dar un ejemplo?');return a.slice(0,3);}
+function splitQ(q){var t=String(q||''),ms=t.match(/¿[^?]+\?/g);var a=(ms&&ms.length>=2)?ms.map(function(x){return x.trim();}):t.split('?').map(function(x){return x.trim();}).filter(Boolean).map(function(x){return x+'?';});while(a.length<3)a.push('¿Puede dar un ejemplo?');return a.slice(0,3);}
 function stanceTexts(q){var st=q&&q.stances;if(st&&typeof st==='object'){var a=Object.keys(st).map(function(k){return st[k]&&(st[k].statement||st[k].q||st[k].title||st[k]);}).filter(Boolean);if(a.length>=2)return a.slice(0,2);}return ['Estoy a favor de esta idea. Argumente su postura con ejemplos.','Estoy en contra de esta idea. Argumente su postura con ejemplos.'];}
 function armT1(){var i=M.active;M.heard=M.heard||{};M.plays=M.plays||{};arm(1,M.items[1][i],i<2?15:30,3600,function(){M.active++;if(M.active<4)armT1();else{M.stage=2;choiceStage();}});if(!(M.plays['1_'+i]>0))speak(M.items[1][i].q,'1_'+i);}
 function armT4(){var i=M.active;try{window._sieleT4SubSelMap={k:M.chosen[4].id,v:i};}catch(e){}arm(4,M.chosen[4],60,10,function(){M.active++;if(M.active<3)armT4();else{M.stage=5;choiceStage();}});}
