@@ -5936,7 +5936,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.57-20261222084000';
+window.swVer = 'v103.58-20261222091505';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20376,7 +20376,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.57-20261222084000';
+  sc.src='modelo0-data.js?v='+'v103.58-20261222091505';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -20421,7 +20421,7 @@ function _md0Open(mod,tarea){
   try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};_md0CaPending={};}catch(e){}
   if(mod==='eie')_md0MigrateDrafts();
   var _saved=tarea>=0?_md0LoadProg(mod,tarea):null;
-  _md0={mod:mod,tarea:tarea,answers:{},submitted:false,loading:!_md0Data(),error:'',choiceByTarea:{},reqDone:{},hl:false,vocab:false,noteMode:false,marks:_md0Marks(),notes:_md0Notes(),
+  _md0={mod:mod,tarea:tarea,answers:{},submitted:false,loading:!_md0Data(),error:'',choiceByTarea:{},reqDone:{},hl:_md0HlShowPref(),vocab:false,noteMode:false,marks:_md0Marks(),notes:_md0Notes(),
         deadline:(tarea===0?Date.now()+((mod==='cl'?60:mod==='ca'?55:50)*60000):0),attemptId:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),caPlays:{},caBusy:{},caCurQ:{},caRate:1};
   var _restored=false,_expired=false;
   if(_saved){
@@ -20437,6 +20437,7 @@ function _md0Open(mod,tarea){
     }
   }
   _smPractice=true;
+  try{_md0HlStore();}catch(e){}
   _md0SaveProg();
   if(typeof renderMain==='function')renderMain();
   if(_expired){try{toast('上次作答已超时，已按交卷保留，可点「重做」重新开始','warn');}catch(e){}}
@@ -20451,6 +20452,7 @@ function _md0Redo(){
   _md0.answers={};_md0.submitted=false;_md0.reqDone={};_md0.choiceByTarea={};_md0.caRate=1;
   _md0.attemptId='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
   _md0.caPlays={};_md0.caBusy={};_md0.caCurQ={};
+  try{var _hm=_md0HlStore();Object.keys(_hm).forEach(function(k){var v=_hm[k];if(v&&!v.deleted&&v.mod===_md0.mod&&(_md0.tarea===0||+v.tarea===+_md0.tarea))_hm[k]={mod:v.mod,tarea:v.tarea,text:v.text,ts:Date.now(),deleted:1};});_md0HlSave(_hm);}catch(e){}
   _md0ClearDrafts(); /* 重做才清：本范围草稿与进度存档一并清，交卷/退出都保留 */
   if(_md0.tarea===0)_md0.deadline=Date.now()+((_md0.mod==='cl'?60:_md0.mod==='ca'?55:50)*60000);
   _md0SaveProg();
@@ -20592,15 +20594,105 @@ function _md0BindQScroll(){
 
 function _md0Marks(){try{return JSON.parse(localStorage.getItem('wb_modelo0_marks_v1')||'{}');}catch(e){return{};}}
 function _md0Notes(){try{return JSON.parse(localStorage.getItem('wb_modelo0_notes_v1')||'[]');}catch(e){return[];}}
+/* v103.58 划线笔记：长按句子粉波浪线（无底），交卷后答案句绿高亮（无划线），重合绿底+粉线+✓。
+   持久化：localStorage wb_modelo0_hl_v1 + ST.md0Hl 随学习快照云同步（save→wb-saved 即时推，降耗：变化才推）。 */
+function _md0HlShowPref(){try{var t=JSON.parse(localStorage.getItem('wb_md0_tools_v1')||'{}');return t.hlShow!==false;}catch(e){return true;}}
+function _md0HlStore(){
+  var local={},cloud={};
+  try{local=JSON.parse(localStorage.getItem('wb_modelo0_hl_v1')||'{}')||{};}catch(e){}
+  try{if(typeof ST!=='undefined'&&ST&&ST.md0Hl&&typeof ST.md0Hl==='object')cloud=ST.md0Hl;}catch(e){}
+  var merged={},k;
+  for(k in local)merged[k]=local[k];
+  for(k in cloud){if(!merged[k]||((cloud[k]&&cloud[k].ts)||0)>=((merged[k]&&merged[k].ts)||0))merged[k]=cloud[k];}
+  try{if(typeof ST!=='undefined'&&ST)ST.md0Hl=merged;}catch(e){}
+  return merged;
+}
+function _md0HlSave(map){
+  try{localStorage.setItem('wb_modelo0_hl_v1',JSON.stringify(map));}catch(e){}
+  try{if(typeof ST!=='undefined'&&ST){ST.md0Hl=map;if(typeof save==='function')save();}}catch(e){}
+}
+function _md0HlNorm(x){
+  x=String(x||'').toLowerCase();
+  try{x=x.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
+  return x.replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function _md0SentSplit(line){
+  var parts=String(line||'').match(/[^.!?…]+(?:[.!?…]+["»”')\]]*)?/g)||[];
+  return parts.map(function(x){return x.trim();}).filter(Boolean);
+}
+function _md0IsMine(key,text,tareaN){
+  var map=_md0HlStore();
+  if(map[key])return !map[key].deleted;
+  var nt=_md0HlNorm(text);if(!nt)return false;
+  for(var k in map){var v=map[k];if(v&&!v.deleted&&v.mod===_md0.mod&&+v.tarea===+tareaN&&_md0HlNorm(v.text)===nt)return true;}
+  return false;
+}
+function _md0AnsMatch(text,t){
+  if(!_md0||!_md0.submitted||!t||!t.questions)return false;
+  var nt=_md0HlNorm(text);if(nt.length<8)return false;
+  var tw={};nt.split(' ').forEach(function(w){tw[w]=1;});
+  for(var i=0;i<t.questions.length;i++){
+    var ev=String(t.questions[i].evidence||t.questions[i].source||'');
+    var frags=ev.split(/[;；\/]/).filter(function(f){return _md0HlNorm(f).length>12;});
+    if(!frags.length&&ev)frags=[ev];
+    for(var j=0;j<frags.length;j++){
+      var nf=_md0HlNorm(frags[j]);if(!nf)continue;
+      if(nf.indexOf(nt)>=0||nt.indexOf(nf)>=0)return true;
+      var fw=nf.split(' '),hit=0;
+      fw.forEach(function(w){if(tw[w])hit++;});
+      if(fw.length&&hit/fw.length>=0.6)return true;
+    }
+  }
+  return false;
+}
+function _md0ToggleHl(el){
+  if(!_md0||!el)return;
+  var key=el.getAttribute('data-hl-key');if(!key)return;
+  var text='';try{text=decodeURIComponent(el.getAttribute('data-hl-text')||'');}catch(e){text=el.textContent||'';}
+  var tareaN=+(el.getAttribute('data-tarea')||0);
+  var map=_md0HlStore();
+  if(map[key]||_md0IsMine(key,text,tareaN)){
+    map[key]={mod:_md0.mod,tarea:tareaN,text:text,ts:Date.now(),deleted:1};
+    var nt=_md0HlNorm(text);
+    for(var k in map){var v=map[k];if(k!==key&&v&&!v.deleted&&v.mod===_md0.mod&&+v.tarea===tareaN&&_md0HlNorm(v.text)===nt)map[k]={mod:v.mod,tarea:v.tarea,text:v.text,ts:Date.now(),deleted:1};}
+    el.classList.remove('mine');
+    var ok=el.querySelector('.md0-hl-ok');if(ok)ok.remove();
+    var ok2=el.nextElementSibling;if(ok2&&ok2.classList&&ok2.classList.contains('md0-hl-ok'))ok2.remove();
+  }else{
+    map[key]={mod:_md0.mod,tarea:tareaN,text:text,ts:Date.now()};
+    el.classList.add('mine');
+    if(el.classList.contains('ans')&&!el.querySelector('.md0-hl-ok')){
+      var sp=document.createElement('span');sp.className='md0-hl-ok';sp.textContent='✓划对了';
+      if(el.classList.contains('md0-seg'))el.appendChild(sp);else el.after(sp);
+    }
+  }
+  _md0HlSave(map);
+  try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}
+}
+
 function _md0Range(v){
   if(Array.isArray(v)&&v.length>=2)return [+v[0],+v[1]];
   var m=String(v||'').match(/(\d+)\s*[-–~]\s*(\d+)/);
   return m?[+m[1],+m[2]]:null;
 }
-function _md0StimHtml(txt){
-  return String(txt||'').split(/\n{2,}/).map(function(p){
+function _md0StimHtml(txt,t){
+  var tareaN=t?t.n:0;
+  return String(txt||'').split(/\n{2,}/).map(function(p,pi){
     p=p.trim();if(!p)return '';
-    return /^Texto \d/.test(p)?'<p class="md0-th">'+esc(p)+'</p>':'<p>'+esc(p)+'</p>';
+    if(/^Texto \d/.test(p))return '<p class="md0-th">'+esc(p)+'</p>';
+    var si=0;
+    var inner=p.split(/\n/).map(function(line){
+      line=line.trim();if(!line)return '';
+      return _md0SentSplit(line).map(function(sent){
+        var key=_md0.mod+':'+tareaN+':p'+pi+'s'+(si++);
+        var mine=_md0IsMine(key,sent,tareaN);
+        var ans=_md0AnsMatch(sent,t);
+        var cls='md0-sent'+(mine?' mine':'')+(ans?' ans':'');
+        return '<span class="'+cls+'" data-hl-key="'+key+'" data-tarea="'+tareaN+'" data-hl-text="'+encodeURIComponent(sent)+'" title="长按划线">'+esc(sent)+'</span>'
+          +((mine&&ans)?'<span class="md0-hl-ok">✓划对了</span>':'')+' ';
+      }).join('');
+    }).join('<br>');
+    return '<p>'+inner+'</p>';
   }).join('');
 }
 function _md0NotesHtml(tareaN){
@@ -20703,7 +20795,11 @@ function _splitReset(div){
   [prev,next].forEach(function(p){if(p){['height','max-height','flex','min-height'].forEach(function(k){p.style.removeProperty(k);});}});
   try{toast('分隔已复位','ok');}catch(e){}
 }
-function _md0HlToggle(){if(_md0){_md0.hl=!_md0.hl;if(typeof renderMain==='function')renderMain();}}
+function _md0HlToggle(){if(!_md0)return;_md0.hl=!_md0.hl;
+  try{var t=JSON.parse(localStorage.getItem('wb_md0_tools_v1')||'{}');t.hlShow=!!_md0.hl;t.hl=!!_md0.hl;localStorage.setItem('wb_md0_tools_v1',JSON.stringify(t));}catch(e){}
+  try{document.body.classList.toggle('md0-hide-hl',!_md0.hl);}catch(e){}
+  document.querySelectorAll('.md0-head .md0-sw').forEach(function(b){if(b.dataset.k==='hl')b.setAttribute('aria-checked',String(!!_md0.hl));});
+}
 function _md0SelMenuShow(word,rect,tareaN){
   _md0SelWord=word;_md0SelTarea=tareaN||(_md0.tarea>0?_md0.tarea:1);
   _md0SelClose();
@@ -20728,7 +20824,7 @@ function _md0HlUp(ev,tareaN){
   var word=String(sel.toString()||'').trim().replace(/\s+/g,' ');
   if(!word||word.length>60)return;
   var rect=range.getBoundingClientRect();
-  if(_md0.hl){try{var mark=document.createElement('mark');range.surroundContents(mark);}catch(e){}}
+  if(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700)return;
   _md0SelMenuShow(word,rect,tareaN||+(host.getAttribute&&host.getAttribute('data-tarea'))||0);
 }
 var _md0SelDeb=null;
@@ -20885,17 +20981,21 @@ function _md0CaSegs(tareaN){
 }
 function _md0CaSegHtml(t){
   var segs=t.audioSegments||[];
-  if(!segs.length)return '<div class="md0-stim">'+_md0StimHtml(t.transcript||'')+'</div>';
+  if(!segs.length)return '<div class="md0-stim">'+_md0StimHtml(t.transcript||'',t)+'</div>';
   var prevLabel='';
   return '<p class="tnote" style="font-size:12.5px;color:#96857A;margin:14px 0 4px">解析模式 · 原文已按说话与句子自动分段：点任意一段只播该段，整段播放时自动高亮跟随；带题号的是该题出处段。</p>'
     +'<div class="md0-segs" id="md0CaSegs'+t.n+'">'
     +segs.map(function(g,i){
       var lab=(g.label&&g.label!==prevLabel&&(g.label==='HOMBRE'||g.label==='MUJER'))?g.label+': ':'';
       if(g.label)prevLabel=g.label;
-      return '<button type="button" class="md0-seg" id="md0CaSeg'+t.n+'-'+i+'" onclick="_md0CaSegPlay('+t.n+','+i+')" aria-label="播放这一段">'
+      var _hk='ca:'+t.n+':seg'+i;
+      var _mine=_md0IsMine(_hk,g.text,t.n);
+      var _ans=!!(_md0.submitted&&((g.q&&g.q.length)||_md0AnsMatch(g.text,t)));
+      return '<button type="button" class="md0-seg'+(_mine?' mine':'')+(_ans?' ans':'')+'" id="md0CaSeg'+t.n+'-'+i+'" data-hl-key="'+_hk+'" data-tarea="'+t.n+'" data-hl-text="'+encodeURIComponent(g.text||'')+'" onclick="_md0CaSegPlay('+t.n+','+i+')" aria-label="播放这一段，长按划线">'
         +'<span class="tm">'+_md0FmtDur(g.s)+'</span>'
         +'<span class="tx">'+(lab?'<span class="sp">'+esc(lab)+'</span>':'')+esc(g.text)+'</span>'
         +((g.q&&g.q.length)?'<span class="qt">题 '+g.q.join('、')+'</span>':'')
+        +((_mine&&_ans)?'<span class="md0-hl-ok">✓划对了</span>':'')
         +'</button>';
     }).join('')+'</div>';
 }
@@ -21027,7 +21127,7 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
   });
 }
 function _renderModelo(){
-  try{document.body.classList.add('sm-simple-page');document.body.classList.add('md0-open');}catch(e){}
+  try{document.body.classList.add('sm-simple-page');document.body.classList.add('md0-open');document.body.classList.toggle('md0-hide-hl',!_md0.hl);}catch(e){}
   var code=_md0.mod.toUpperCase();
   var back='<button type="button" class="sm-back md0-back" aria-label="返回 SIELE 专项" onclick="_md0Back()">← 返回 SIELE 专项</button>';
   if(_md0.loading)return '<div class="md0"><div class="md0-head">'+back+'</div><p class="md0-lock">练习加载中…</p></div>';
@@ -21059,6 +21159,11 @@ function _renderModelo(){
     +(_md0.mod==='eie'
       ?'<button class="tbtn" disabled>AI 参考评语 · 交卷后可用</button><span class="tnote">草稿自动保存 · 要点逐项打勾</span>'
       :'<button class="tbtn" disabled>'+(_md0.submitted?'解析已打开：绿色为正确答案':'解析 · 交卷后可用')+'</button>')
+    +((_md0.mod==='cl'||_md0.mod==='ca')
+      ?(_md0.submitted
+        ?'<span class="tnote md0-hl-legend"><i class="md0-lg-mine"></i>粉波浪线=你划的 <i class="md0-lg-ans"></i>绿高亮=答案定位句 <b style="color:#1e7d4c">✓划对了</b>=重合</span>'
+        :'<span class="tnote">长按句子划线，右上角「划线」开关控制笔记显隐；交卷后与答案定位句对照</span>')
+      :'')
     +'<span class="tnote">选中单词即可加入生词本 / 写备注 / 朗读</span>'
     +'</div>';
   var body='';
@@ -21082,7 +21187,7 @@ function _renderModelo(){
         return '<button class="'+(i===_ch?'on':'')+'" onclick="_md0Choice('+i+','+t.n+')">选项 '+(i+1)+(o.title?' · '+esc(o.title):'')+'</button>';}).join('')+'</div>'):'';
       var left='<div class="md0-left" data-tarea="'+t.n+'" onmouseup="_md0HlUp(event,'+t.n+')" ontouchend="_md0HlUp(event,'+t.n+')"><p class="md0-inst">'+esc(t.instruction||'')+'</p>'
         +(cur.instruction&&cur.instruction!==t.instruction?'<p class="md0-inst">'+esc(cur.instruction)+'</p>':'')
-        +'<div class="md0-stim">'+_md0StimHtml(cur.stimulus||t.stimulus||'')+'</div>'+_md0NotesHtml(t.n)+'</div>';
+        +'<div class="md0-stim">'+_md0StimHtml(cur.stimulus||t.stimulus||'',t)+'</div>'+_md0NotesHtml(t.n)+'</div>';
       var reqOn=reqs.filter(function(r,i){return _md0.reqDone[t.n+'-'+_ch+'-'+i];}).length;
       var rangeHtml='';
       if(range){
@@ -21112,7 +21217,7 @@ function _renderModelo(){
             ?_md0CaPlayerHtml(t,true)+_md0CaSegHtml(t)
             :_md0CaPlayerHtml(t,false));
       }else{
-        leftInner='<p class="md0-inst">'+esc(t.instruction||'')+'</p><div class="md0-stim">'+_md0StimHtml(t.stimulus||'')+'</div>';
+        leftInner='<p class="md0-inst">'+esc(t.instruction||'')+'</p><div class="md0-stim">'+_md0StimHtml(t.stimulus||'',t)+'</div>';
       }
       var qs=(t.questions||[]);
       var rightInner=qs.map(function(q){return _md0QHtml(q);}).join('');
@@ -31059,7 +31164,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.57-20261222084000" defer></script>
+<script src="./refine_data.js?v=v103.58-20261222091505" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36620,7 +36725,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.57-20261222084000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.58-20261222091505"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -51324,6 +51429,54 @@ window.__frDebug={poolFromVocab:poolFromVocab,conjPool:conjPool,pickConj:pickCon
 /* 例句录音清单懒加载：空闲时拉一次静态 manifest，点播走腾讯静态托管 CDN */
 window.__EX_AUDIO_BASE='https://siele-prod-d2g15w3ug65796f47-1462979427.tcloudbaseapp.com/assets/example-audio/';
 setTimeout(function(){ try{ fetch(window.__EX_AUDIO_BASE+'manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(m){ if(m) window.__EX_AUDIO_MANIFEST=m; }).catch(function(){}); }catch(e){} },3000);
+</script>
+
+<style id="v10358-md0hl">
+.md0-sent{border-radius:4px;padding:0 1px;-webkit-touch-callout:none}
+.md0-sent.mine{background:transparent;text-decoration:underline wavy #e2548a 2px;text-underline-offset:4px}
+.md0-sent.ans{background:#b8ecc9;text-decoration:none}
+.md0-sent.mine.ans{background:#b8ecc9;text-decoration:underline wavy #e2548a 2px;text-underline-offset:4px}
+.md0-hl-ok{color:#1e7d4c;font-weight:800;font-size:12px;margin-left:2px;white-space:nowrap}
+body.md0-hide-hl .md0-sent.mine{text-decoration:none}
+body.md0-hide-hl .md0-sent.mine.ans{background:#b8ecc9}
+body.md0-hide-hl .md0-hl-ok{display:none}
+.md0-seg.mine .tx{text-decoration:underline wavy #e2548a 2px;text-underline-offset:4px}
+.md0-seg.ans .tx{background:#b8ecc9;border-radius:4px;padding:0 2px}
+body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
+.md0-hl-legend i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:-2px;margin:0 3px}
+.md0-lg-mine{background:#fff;border-bottom:3px wavy #e2548a}
+.md0-lg-ans{background:#b8ecc9;border:1px solid #8fd8ab}
+</style>
+<script>
+/* v103.58 长按划线：450ms 触发切换，短按/拖选不误划；听力段长按不触发播放 */
+(function(){
+ if(window.__md0HlLong)return;window.__md0HlLong=true;
+ var timer=null,sx=0,sy=0,target=null;
+ function clear(){if(timer){clearTimeout(timer);timer=null;}target=null;}
+ document.addEventListener('pointerdown',function(e){
+   var el=e.target.closest?e.target.closest('.md0-sent,.md0-seg'):null;
+   if(!el||!window._md0)return;
+   target=el;sx=e.clientX;sy=e.clientY;
+   timer=setTimeout(function(){
+     window.__md0HlLongTs=Date.now();
+     try{var sel=window.getSelection();if(sel)sel.removeAllRanges();}catch(err){}
+     if(typeof window._md0ToggleHl==='function')window._md0ToggleHl(el);
+     clear();
+   },450);
+ },true);
+ document.addEventListener('pointermove',function(e){
+   if(timer&&Math.hypot(e.clientX-sx,e.clientY-sy)>12)clear();
+ },true);
+ ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,clear,true);});
+ document.addEventListener('click',function(e){
+   if(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700&&e.target.closest&&e.target.closest('.md0-seg')){
+     e.preventDefault();e.stopPropagation();
+   }
+ },true);
+ document.addEventListener('contextmenu',function(e){
+   if(e.target.closest&&e.target.closest('.md0-sent,.md0-seg'))e.preventDefault();
+ },true);
+})();
 </script>
 </body>
 </html>
