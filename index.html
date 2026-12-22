@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.69-20261222162000';
+window.swVer = 'v103.70-20261222162700';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19190,7 +19190,9 @@ function _sieleMockHistHtml(){
         +'<td style="text-align:center;font-size:12.5px;font-weight:800;color:'+col(r.avg)+'">'+r.avg+'</td>'
         +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+r.done+'/'+r.total+')</span></td></tr>';
       if(opened){
-        if(r.detail&&r.detail.length){ r.detail.forEach(function(d){ var _dn={fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务'}; var _db=Object.keys(_dn).map(function(k){return _dn[k]+Math.round((d.dims||{})[k]||0);}).join(' · ');
+        if(r.detail&&r.detail.length){ h+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px"><div id="aiCommentSlotHist'+r.created+'"></div><p style="font-size:11px;color:#96857A;margin:4px 0 0">AI参考评语读取本场五Tarea全部转录+本地五维逐题对照生成，总转录太短才拦截。</p></td></tr>';
+          setTimeout(function(){ var _slot=document.getElementById('aiCommentSlotHist'+r.created); if(_slot&&window._aiCommentMount&&window._mockAiPayload) window._aiCommentMount(_slot,function(){ return window._mockAiPayload(r.detail,{total:r.total250,level:r.level,rows:r.rows}); }); },60);
+          r.detail.forEach(function(d){ var _dn={fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务'}; var _db=Object.keys(_dn).map(function(k){return _dn[k]+Math.round((d.dims||{})[k]||0);}).join(' · ');
           h+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118;line-height:1.6"><b>'+esc(d.label||('Tarea '+d.tarea))+'</b><br><b>题目：</b>'+esc(d.question||'')+'<br><b>范围要求：</b>'+esc(d.range||'')+'<br><b>我的转录：</b>'+esc(d.text||'（未识别到文本）')+'<br><b>五维：</b>'+_db+'<br><b>解析：</b>'+esc((d.tips||[]).join(' '))+'<br><span data-hist-audio="'+esc(r.sessionId||'')+'" data-slot="'+d.slot+'">录音回听：本机有录音时在此播放</span></td></tr>'; });
           setTimeout(function(){ if(!window.OralRecordingStore)return; OralRecordingStore.list(r.sessionId).then(function(items){ document.querySelectorAll('[data-hist-audio]').forEach(function(el){ if(el.getAttribute('data-hist-audio')!==String(r.sessionId||''))return; var slot=Number(el.getAttribute('data-slot')); var it=items.filter(function(x){return (x.tarea===1&&x.sub-1===slot)||(x.tarea===2&&slot===4)||(x.tarea===3&&5+x.sub-1===slot)||(x.tarea===4&&7+x.sub-1===slot)||(x.tarea===5&&slot===10);})[0]; if(it&&it.blob){ el.innerHTML='<b>我的录音回听：</b>'; var a=document.createElement('audio'); a.controls=true; a.src=URL.createObjectURL(it.blob); a.style.width='100%'; el.appendChild(a);} else el.textContent='录音回听：本机暂无本条录音（转录与解析已保留）'; }); }).catch(function(){}); },50);
         }
@@ -20476,7 +20478,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.69-20261222162000';
+  sc.src='modelo0-data.js?v='+'v103.70-20261222162700';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -31374,7 +31376,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.69-20261222162000" defer></script>
+<script src="./refine_data.js?v=v103.70-20261222162700" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36808,6 +36810,29 @@ function _aiCommentSave(payload, r){
     if(typeof save === 'function') save();
   }catch(e){}
 }
+/* 口语模考整卷 AI 评语 payload：五 Tarea 11 小题全部转录+本地五维+逐题对照一次送；
+   太短拦截只看总转录（transcript），题目/范围/五维不计入长度，转录全空不再误放行。 */
+window._mockAiPayload = function(detail, meta){
+  var D = Array.isArray(detail) ? detail : [];
+  var names = {fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务完成'};
+  var transcript = D.map(function(d){ return String((d && d.text) || '').trim(); }).filter(Boolean).join('\n');
+  var rows = (meta && meta.rows) || [];
+  var head = 'SIELE口语模考整卷：5个Tarea共11小题（T1四问/T2一题/T3私人+公共两题/T4三问/T5一题）'
+    + (meta && meta.total != null ? '，本地引擎总分 ' + meta.total + '/250' : '')
+    + (meta && meta.level ? '（' + meta.level + '）' : '')
+    + (rows.length ? '；各Tarea Uso/Cumplimiento/得分：' + rows.map(function(r,i){ return 'T'+(i+1)+' '+r[0]+'/'+r[1]+'/'+r[2]+'分'; }).join('，') : '')
+    + '。请结合下面每小题题目、范围要求、我的转录与本地五维分逐题对照点评，只写评语与改进，不改分。';
+  var body = D.map(function(d){
+    var dims = Object.keys(names).map(function(k){ return names[k] + Math.round(((d.dims||{})[k])||0); }).join(' · ');
+    return '【' + (d.label || ('Tarea ' + d.tarea)) + '】\n题目：' + String(d.question||'').slice(0,400)
+      + '\n范围要求：' + String(d.range||'')
+      + '\n我的转录（' + (d.words||0) + '词）：' + (String(d.text||'').trim() ? String(d.text).slice(0,2000) : '（未识别到文本）')
+      + '\n本地五维：' + dims
+      + ((d.tips||[]).length ? '\n本地解析：' + (d.tips||[]).join(' ') : '');
+  }).join('\n\n');
+  return { kind:'oral', task:head, level:(meta && meta.level) || '', text:head + '\n\n' + body,
+           transcript:transcript, transcriptChars:transcript.replace(/\s+/g,'').length };
+};
 window._aiCommentMount = function(slot, payloadFn){
   if(!slot || typeof payloadFn !== 'function') return;
   if(!aiAllowed() || !aiHasSession()){ slot.innerHTML = ''; return; }
@@ -36832,8 +36857,14 @@ window._aiCommentMount = function(slot, payloadFn){
     if(btn.disabled) return;
     var payload;
     try{ payload = payloadFn() || {}; }catch(e){ payload = {}; }
-    if(!payload.text || String(payload.text).trim().length < 10){
-      out.innerHTML = '<div class="ai-err">文本太短，先多写/多说一点再生成评语。这次没扣次数。</div>';
+    /* 整卷 payload 带 transcript：太短只按总转录判，题目/五维再长也不算数；
+       单题写作/口语无 transcript 字段，仍按原文长度判。 */
+    var _isMock = payload.transcript != null;
+    var _judge = _isMock ? String(payload.transcript || '').replace(/\s+/g,'') : String(payload.text || '').trim();
+    if(_judge.length < 10){
+      out.innerHTML = '<div class="ai-err">' + (_isMock
+        ? '整卷转录太短（五 Tarea 合计也没识别到足够文本），先多说一点再生成评语。这次没扣次数。'
+        : '文本太短，先多写/多说一点再生成评语。这次没扣次数。') + '</div>';
       return;
     }
     btn.disabled = true;
@@ -36960,7 +36991,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.69-20261222162000"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.70-20261222162700"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -52001,7 +52032,7 @@ else if(M.stage===4&&!M.chosen[4]){body=prompt(4)+'<div class="em-choice">'+M.it
 else if(M.stage===4){var q4=M.chosen[4],qs=M.t4qs;body=prompt(4)+'<section class="em-passage"><h3>'+esc(q4.title||q4.topic||'')+'</h3>'+esc(q4.passage||'')+'</section><div class="em-grid">'+qs.map(function(q,i){return '<article class="em-q '+(M.active===i?'active':M.active>i?'done':'')+'"><h3>Pregunta '+(i+1)+' · 1 minuto</h3><p>'+esc(q)+'</p><div class="em-actions"><button type="button" data-play="'+i+'">Reproducir</button><button type="button" data-grabar="'+i+'" '+(M.active===i&&M.phase==='prep'?'':'disabled')+'>Grabar</button></div></article>';}).join('')+'</div>'+actions();r.innerHTML=shell('SIELE · Expresión e interacción orales','Tarea 4 de 5 · Texto y tres preguntas en una página',body);}
 else if(M.stage===5&&!M.chosen[5]){body=prompt(5)+'<div class="em-choice">'+M.stances.map(function(q,i){return '<article class="em-q"><p>'+esc(q)+'</p><div class="em-actions"><button type="button" data-choice="'+i+'">Opción '+(i+1)+'</button></div></article>';}).join('')+'</div>';r.innerHTML=shell('SIELE · Expresión e interacción orales','Tarea 5 de 5 · Elija una postura',body);}
 else if(M.stage===5){body=prompt(5)+'<div class="em-split"><section class="em-prompt"><h3>'+esc(M.items[5].title||'')+'</h3><p>'+esc(M.chosen[5])+'</p>'+actions()+'</section>'+notes('t5')+'</div>';r.innerHTML=shell('SIELE · Expresión e interacción orales','Tarea 5 de 5 · Preparación y grabación automática',body);bindNotes('t5');}
-else if(M.stage===6){clearInterval(M.timer);M.phase='done';var rep=reportData();body='<section class="em-prompt"><h2>口语模考报告 · '+rep.total+' / 250 · '+rep.info.level+'</h2><p>'+(rep.info.next?'距下一级还差 '+rep.info.gap+' 分。':'已达最高等级 C1。')+'站内非官方估分，仅供备考参考。识别失败不扣积分。</p></section><table><tr><th>Tarea</th><th>Uso</th><th>Cumplimiento</th><th>得分</th></tr>'+rep.rows.map(function(x,i){return '<tr><td>Tarea '+(i+1)+'</td><td>'+x[0]+' / 5</td><td>'+x[1]+' / 5</td><td><b>'+x[2]+' / 50</b></td></tr>';}).join('')+'</table><p>等级线：A1 40 · A2 76 · B1 125 · B2 176 · C1 215</p><div class="em-actions"><button type="button" id="emDone">完成</button></div>';r.innerHTML=shell('SIELE · 口语模考报告','每 Tarea 50 分 · 总分 250',body);try{var _D=detailData();saveReportHistory(rep,_D);var _sec=document.createElement('section');_sec.className='em-prompt';_sec.innerHTML=detailHtml(_D)+'<div id="aiCommentSlotMock"></div><p>AI参考评语会读取上面11小题全部转录汇总生成（总转录太短才拦截）；报告已保存到模考回忆库，点完成或刷新后仍可回看。</p>';var _w=document.querySelector('#eioMock .em-wrap');if(_w)_w.appendChild(_sec);fillAudio('eio-'+M.created);if(window._aiCommentMount)window._aiCommentMount(document.getElementById('aiCommentSlotMock'),function(){var all=_D.map(function(d){return '【'+d.label+'】题目：'+d.question+'\n范围要求：'+d.range+'\n我的转录：'+(d.text||'（未识别到文本）');}).join('\n\n');return{kind:'oral',task:'SIELE口语模考整卷（5个Tarea共11小题，T3私人+公共两题）总分'+rep.total+'/250 '+rep.info.level,level:rep.info.level,text:all};});}catch(e){}var d=document.getElementById('emDone');if(d)d.onclick=function(){closeMock(false);};}
+else if(M.stage===6){clearInterval(M.timer);M.phase='done';var rep=reportData();body='<section class="em-prompt"><h2>口语模考报告 · '+rep.total+' / 250 · '+rep.info.level+'</h2><p>'+(rep.info.next?'距下一级还差 '+rep.info.gap+' 分。':'已达最高等级 C1。')+'站内非官方估分，仅供备考参考。识别失败不扣积分。</p></section><table><tr><th>Tarea</th><th>Uso</th><th>Cumplimiento</th><th>得分</th></tr>'+rep.rows.map(function(x,i){return '<tr><td>Tarea '+(i+1)+'</td><td>'+x[0]+' / 5</td><td>'+x[1]+' / 5</td><td><b>'+x[2]+' / 50</b></td></tr>';}).join('')+'</table><p>等级线：A1 40 · A2 76 · B1 125 · B2 176 · C1 215</p><div class="em-actions"><button type="button" id="emDone">完成</button></div>';r.innerHTML=shell('SIELE · 口语模考报告','每 Tarea 50 分 · 总分 250',body);try{var _D=detailData();saveReportHistory(rep,_D);var _sec=document.createElement('section');_sec.className='em-prompt';_sec.innerHTML=detailHtml(_D)+'<div id="aiCommentSlotMock"></div><p>AI参考评语会读取上面11小题全部转录汇总生成（总转录太短才拦截）；报告已保存到模考回忆库，点完成或刷新后仍可回看。</p>';var _w=document.querySelector('#eioMock .em-wrap');if(_w)_w.appendChild(_sec);fillAudio('eio-'+M.created);if(window._aiCommentMount)window._aiCommentMount(document.getElementById('aiCommentSlotMock'),function(){return window._mockAiPayload(_D,{total:rep.total,level:rep.info.level,rows:rep.rows});});}catch(e){}var d=document.getElementById('emDone');if(d)d.onclick=function(){closeMock(false);};}
 bindShell();bindActions();
 document.querySelectorAll('#eioMock [data-play]').forEach(function(b){b.onclick=function(){var i=Number(b.getAttribute('data-play'));var text=M.stage===1?M.items[1][i].q:M.t4qs[i];speak(text,M.stage+'_'+i);};});
 document.querySelectorAll('#eioMock [data-grabar]').forEach(function(b){b.onclick=function(){if(Number(b.getAttribute('data-grabar'))===M.active)beginRec();};});
