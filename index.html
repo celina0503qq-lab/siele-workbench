@@ -5960,7 +5960,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.62-20261222124500';
+window.swVer = 'v103.63-20261222150000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20450,7 +20450,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
   var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.62-20261222124500';
+  sc.src='modelo0-data.js?v='+'v103.63-20261222150000';
   sc.onload=function(){cb();};
   sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
   document.head.appendChild(sc);
@@ -20727,7 +20727,7 @@ function _md0ToggleHl(el){
   var text='';try{text=decodeURIComponent(el.getAttribute('data-hl-text')||'');}catch(e){text=el.textContent||'';}
   var tareaN=+(el.getAttribute('data-tarea')||0);
   var map=_md0HlStore();
-  if(map[key]||_md0IsMine(key,text,tareaN)){
+  if(_md0IsMine(key,text,tareaN)){
     map[key]={mod:_md0.mod,tarea:tareaN,text:text,ts:Date.now(),deleted:1};
     var nt=_md0HlNorm(text);
     for(var k in map){var v=map[k];if(k!==key&&v&&!v.deleted&&v.mod===_md0.mod&&+v.tarea===tareaN&&_md0HlNorm(v.text)===nt)map[k]={mod:v.mod,tarea:v.tarea,text:v.text,ts:Date.now(),deleted:1};}
@@ -20784,12 +20784,13 @@ function _md0Mark(qid){
   _md0SaveProg();
   if(typeof renderMain==='function')renderMain();
 }
-var _md0SelWord='',_md0SelTarea=0;
+var _md0SelWord='',_md0SelTarea=0,_md0SelHlEl=null;
 function _md0SelClose(){var m=document.getElementById('md0SelMenu');if(m)m.remove();}
 document.addEventListener('pointerdown',function(e){var m=document.getElementById('md0SelMenu');if(m&&!m.contains(e.target))_md0SelClose();},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')_md0SelClose();});
 function _md0SelAct(act){
-  var w=_md0SelWord;_md0SelClose();
+  var w=_md0SelWord,hlEl=_md0SelHlEl;_md0SelClose();
+  if(act==='hl'){if(hlEl&&document.contains(hlEl))_md0ToggleHl(hlEl);try{var _s=window.getSelection();if(_s)_s.removeAllRanges();}catch(e){}return;}
   if(!w)return;
   if(act==='speak'){try{if(typeof speak==='function')speak(w,null,'es',0.92,true);else toast('朗读不可用','err');}catch(e){try{toast('朗读失败：'+e.message,'err');}catch(_){}}return;}
   if(act==='book'){
@@ -20876,14 +20877,17 @@ function _md0HlToggle(){if(!_md0)return;_md0.hl=!_md0.hl;
   try{document.body.classList.toggle('md0-hide-hl',!_md0.hl);}catch(e){}
   document.querySelectorAll('.md0-head .md0-sw').forEach(function(b){if(b.dataset.k==='hl')b.setAttribute('aria-checked',String(!!_md0.hl));});
 }
-function _md0SelMenuShow(word,rect,tareaN){
-  _md0SelWord=word;_md0SelTarea=tareaN||(_md0.tarea>0?_md0.tarea:1);
+function _md0SelMenuShow(word,rect,tareaN,hlEl){
+  _md0SelWord=word;_md0SelTarea=tareaN||(_md0.tarea>0?_md0.tarea:1);_md0SelHlEl=hlEl||null;
   _md0SelClose();
   var menu=document.createElement('div');
   menu.className='md0-selmenu';menu.id='md0SelMenu';
+  var _mine=false;
+  try{_mine=!!(hlEl&&hlEl.classList.contains('mine'));}catch(e){}
   menu.innerHTML='<button onclick="_md0SelAct(\'book\')">加入生词本</button>'
     +'<button onclick="_md0SelAct(\'note\')">添加备注</button>'
-    +'<button onclick="_md0SelAct(\'speak\')">朗读</button>';
+    +'<button onclick="_md0SelAct(\'speak\')">朗读</button>'
+    +(hlEl?'<button onclick="_md0SelAct(\'hl\')">'+(_mine?'取消划线':'划线')+'</button>':'');
   document.body.appendChild(menu);
   var mw=menu.offsetWidth||260;
   menu.style.left=Math.max(8,Math.min(window.innerWidth-mw-8,rect.left+window.scrollX-40))+'px';
@@ -20900,8 +20904,11 @@ function _md0HlUp(ev,tareaN){
   var word=String(sel.toString()||'').trim().replace(/\s+/g,' ');
   if(!word||word.length>60)return;
   var rect=range.getBoundingClientRect();
-  if(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700)return;
-  _md0SelMenuShow(word,rect,tareaN||+(host.getAttribute&&host.getAttribute('data-tarea'))||0);
+  if(window.__md0HlPressing||(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700))return;
+  var _n=range.commonAncestorContainer;if(_n&&_n.nodeType!==1)_n=_n.parentElement;
+  var _hlEl=_n&&_n.closest?_n.closest('.md0-sent,.md0-seg'):null;
+  if(!_hlEl){var _sn=range.startContainer;if(_sn&&_sn.nodeType!==1)_sn=_sn.parentElement;_hlEl=_sn&&_sn.closest?_sn.closest('.md0-sent,.md0-seg'):null;}
+  _md0SelMenuShow(word,rect,tareaN||+(host.getAttribute&&host.getAttribute('data-tarea'))||0,_hlEl);
 }
 var _md0SelDeb=null;
 document.addEventListener('selectionchange',function(){
@@ -21331,7 +21338,7 @@ function _renderModelo(){
     +((_md0.mod==='cl'||_md0.mod==='ca')
       ?(_md0.submitted
         ?'<span class="tnote md0-hl-legend"><i class="md0-lg-mine"></i>粉波浪线=你划的 <i class="md0-lg-ans"></i>绿高亮=答案定位句 <b style="color:#1e7d4c">✓划对了</b>=重合</span>'
-        :'<span class="tnote">长按句子划线，右上角「划线」开关控制笔记显隐；交卷后与答案定位句对照</span>')
+        :'<span class="tnote">长按句子或选词后点「划线」，点已划线或选词点「取消划线」；右上角开关控制显隐，交卷后与答案句对照</span>')
       :'')
     +'<span class="tnote">选中单词即可加入生词本 / 写备注 / 朗读</span>'
     +'</div>';
@@ -31334,7 +31341,7 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 
 
-<script src="./refine_data.js?v=v103.62-20261222124500" defer></script>
+<script src="./refine_data.js?v=v103.63-20261222150000" defer></script>
 <!-- WP8（v99 备版）：verbconj.js 改按需加载（随动词用法组，见 ensureIndexData('verb')），原 defer 引用已撤 -->
 <!-- WP5 备版：vdata_dele.js / vdata_batch1.js / vdata_batch2.js / vdata_batch3.js 退出加载链，词汇改走云包 vocab_a1/a2/b1/b2（开页预置＋__vocabEnsure 按需拉取＋就绪门）；文件本体保留待观察期后另行删除 -->
 <!-- WP6 备版：DELE 题库 14 件（dele_bank_*）退出加载链，改走云包 dele_a1/a2/b1/b2（getDeleBundle，登录专属）；文件本体保留在 dele_banks/ 待观察期后另行删除 -->
@@ -36913,7 +36920,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js"></script><script src="feedback.js?v=v103.62-20261222124500"></script><script id="lbScript">
+<script src="guest-mode.js"></script><script src="feedback.js?v=v103.63-20261222150000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -51644,12 +51651,12 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
 (function(){
  if(window.__md0HlLong)return;window.__md0HlLong=true;
  var timer=null,sx=0,sy=0,target=null;
- function clear(){if(timer){clearTimeout(timer);timer=null;}target=null;}
+ function clear(){if(timer){clearTimeout(timer);timer=null;}target=null;window.__md0HlPressing=false;}
  document.addEventListener('pointerdown',function(e){
    var el=e.target.closest?e.target.closest('.md0-sent,.md0-seg'):null;
    if(!el||!window._md0)return;
-   target=el;sx=e.clientX;sy=e.clientY;
-   timer=setTimeout(function(){
+   target=el;sx=e.clientX;sy=e.clientY;window.__md0HlPressing=true;
+   timer=setTimeout(function(){window.__md0HlPressing=false;
      window.__md0HlLongTs=Date.now();
      try{var sel=window.getSelection();if(sel)sel.removeAllRanges();}catch(err){}
      if(typeof window._md0ToggleHl==='function')window._md0ToggleHl(el);
@@ -51661,8 +51668,12 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
  },true);
  ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,clear,true);});
  document.addEventListener('click',function(e){
-   if(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700&&e.target.closest&&e.target.closest('.md0-seg')){
+   var el=e.target.closest?e.target.closest('.md0-sent,.md0-seg'):null;
+   if(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700){if(el&&el.classList.contains('md0-seg')){e.preventDefault();e.stopPropagation();}return;}
+   if(el&&el.classList.contains('md0-sent')&&el.classList.contains('mine')){
+     var sel=window.getSelection();if(sel&&!sel.isCollapsed)return;
      e.preventDefault();e.stopPropagation();
+     if(typeof window._md0ToggleHl==='function')window._md0ToggleHl(el);
    }
  },true);
  document.addEventListener('contextmenu',function(e){
@@ -51671,16 +51682,205 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
 })();
 </script>
 <!-- v103.62 SIELE口语模考内测：官方一页式 T1四问/T4短文三问，方形气泡无边框线 -->
+<script>
+/* Ánimo 口语本地非API评分引擎 v2（2026-12-22）
+   内部五维诊断：流利 / 准确 / 词汇语法 / 衔接 / 任务完成（各0-100）
+   映射官方两维：Uso de la lengua / Cumplimiento de la tarea（各0-5）
+   每Tarea得分 = 两维平均 × 10（满分50）。AI评语只参考，不参与评分。 */
+(function (root) {
+  'use strict';
+  var clamp = function (v) { return Math.max(0, Math.min(100, Math.round(v))); };
+  var norm = function (t) {
+    return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zñü\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+  var CONNECTORS = {
+    orden: ['primero', 'segundo', 'despues', 'luego', 'finalmente', 'por ultimo', 'en primer lugar'],
+    causa: ['porque', 'ya que', 'puesto que', 'debido a', 'por eso', 'por lo tanto', 'asi que'],
+    contraste: ['pero', 'sin embargo', 'aunque', 'en cambio', 'mientras que', 'no obstante'],
+    adicion: ['ademas', 'tambien', 'incluso', 'asimismo', 'por otra parte'],
+    ejemplo: ['por ejemplo', 'es decir', 'en concreto', 'como por ejemplo'],
+    opinion: ['creo que', 'pienso que', 'en mi opinion', 'desde mi punto de vista', 'me parece que']
+  };
+  var ADVANCED = ['sin embargo', 'no obstante', 'aunque', 'mientras que', 'por lo tanto', 'en cambio',
+    'es necesario que', 'ojala', 'para que', 'a pesar de', 'en cuanto a', 'por un lado', 'por otro lado',
+    'no solo', 'sino tambien', 'debido a', 'en lugar de', 'a medida que'];
+  var VERB_END = /(o|as|a|amos|ais|an|es|e|emos|eis|en|aba|ia|ado|ido|ando|iendo|are|ere|ire|aria|eria|iria)$/;
+  var ERRORS = [/\byo es\b/, /\byo tiene\b/, /\btu es\b/, /\bel tiene[n]?\b.*\byo\b/, /\bmuy mucho\b/,
+    /\bmas mejor\b/, /\bno se nada de\b/, /\bestoy de acuerdo con que si\b/];
+
+  function scoreOralLocal(input) {
+    input = input || {};
+    var text = String(input.text || '');
+    var n = norm(text);
+    var words = n ? n.split(' ') : [];
+    var wc = words.length;
+    var seconds = Math.max(1, Number(input.seconds || 60));
+    var wpm = wc / seconds * 60;
+    var targetWords = Math.max(10, Number(input.targetWords || 80));
+    var mustRatio = (input.mustRatio == null ? null : Math.max(0, Math.min(1, Number(input.mustRatio))));
+
+    /* 流利：语速贴近110-150wpm最佳，填充词/重复扣分，太短封顶 */
+    var fillers = (n.match(/\b(eh|este|pues|bueno|o sea|a ver)\b/g) || []).length;
+    var repeats = 0;
+    for (var i = 1; i < words.length; i++) if (words[i] === words[i - 1] && words[i].length > 2) repeats++;
+    var speedScore = wpm < 50 ? wpm * 1.1 : wpm <= 160 ? 62 + (wpm - 50) * 0.32 : Math.max(55, 97 - (wpm - 160) * 0.35);
+    var fluency = clamp(speedScore - fillers * 3 - repeats * 4);
+    if (wc < 15) fluency = Math.min(fluency, 35); else if (wc < 30) fluency = Math.min(fluency, 55);
+
+    /* 准确：常见错误模式、残句（无动词迹象的短句占比）、重复 */
+    var sentences = text.split(/[.!?。！？]+/).map(function (s) { return norm(s); }).filter(Boolean);
+    var frag = sentences.filter(function (s) {
+      return !s.split(' ').some(function (w) { return VERB_END.test(w) && w.length > 3; });
+    }).length;
+    var errHits = ERRORS.reduce(function (a, re) { return a + (re.test(n) ? 1 : 0); }, 0);
+    var avgSent = sentences.length ? wc / sentences.length : 0;
+    var accuracy = clamp(66 + Math.min(18, Math.max(0, avgSent - 5) * 2) - errHits * 12 - (sentences.length ? frag / sentences.length * 35 : 20) - repeats * 3);
+    if (wc < 15) accuracy = Math.min(accuracy, 45);
+
+    /* 词汇语法：词种丰富度、高级表达、动词形态多样性 */
+    var uniq = {};
+    words.forEach(function (w) { uniq[w] = 1; });
+    var ttr = wc ? Object.keys(uniq).length / wc : 0;
+    var adv = ADVANCED.filter(function (a) { return n.indexOf(a) >= 0; }).length;
+    var verbForms = {};
+    words.forEach(function (w) { if (VERB_END.test(w) && w.length > 3) verbForms[w.slice(-3)] = 1; });
+    var vocabGrammar = clamp(28 + Math.min(38, ttr * 62) + Math.min(20, adv * 5) +
+      Math.min(14, Object.keys(verbForms).length * 2));
+    if (wc < 20) vocabGrammar = Math.min(vocabGrammar, 42);
+    else if (wc < 40) vocabGrammar = Math.min(vocabGrammar, 62);
+    vocabGrammar = clamp(vocabGrammar - fillers * 4);
+
+    /* 衔接：连接词类别覆盖 + 种数 */
+    var cats = 0, kinds = 0;
+    Object.keys(CONNECTORS).forEach(function (k) {
+      var hit = CONNECTORS[k].filter(function (c) { return n.indexOf(c) >= 0; }).length;
+      if (hit) cats++;
+      kinds += hit;
+    });
+    var cohesion = clamp(24 + cats * 12 + Math.min(16, kinds * 3));
+    if (wc < 25) cohesion = Math.min(cohesion, 45);
+
+    /* 任务完成：必答项覆盖为主，篇幅充足为辅；无必答数据时用篇幅+衔接估 */
+    var lengthScore = Math.min(100, wc / targetWords * 100);
+    var task = mustRatio == null
+      ? clamp(lengthScore * 0.72 + cohesion * 0.28)
+      : clamp(mustRatio * 72 + lengthScore * 0.28);
+    if (wc < 10) task = Math.min(task, 25);
+
+    var dims = { fluency: fluency, accuracy: accuracy, vocabGrammar: vocabGrammar, cohesion: cohesion, task: task };
+    /* 映射官方两维 */
+    var uso100 = (fluency * 0.34 + accuracy * 0.26 + vocabGrammar * 0.25 + cohesion * 0.15) * 0.92;
+    var cum100 = (task * 0.68 + cohesion * 0.14 + accuracy * 0.10 + fluency * 0.08) * 0.94;
+    var uso = Math.round(uso100 / 20 * 10) / 10;
+    var cumplimiento = Math.round(cum100 / 20 * 10) / 10;
+    var score50 = Math.round((uso + cumplimiento) / 2 * 10);
+
+    var tips = [];
+    if (fluency < 60) tips.push('流利度：减少停顿和填充词（eh/este），先说完整句再补细节。');
+    if (accuracy < 65) tips.push('准确度：检查主谓一致和常用动词变位，短句说对胜过长句说错。');
+    if (vocabGrammar < 60) tips.push('词汇语法：换用更具体的词，加入过去时/将来时和 aunque、sin embargo 等结构。');
+    if (cohesion < 60) tips.push('衔接：用 primero/después/finalmente 排顺序，用 porque、por eso 说清因果。');
+    if (task < 65) tips.push('任务完成：逐项回应题目要点，结尾补一句总结或请求确认。');
+    if (!tips.length) tips.push('五维均衡，保持现在的组织方式，冲更高等级可加反方观点和具体例子。');
+
+    return {
+      dims: dims, uso: uso, cumplimiento: cumplimiento, score50: score50,
+      words: wc, wpm: Math.round(wpm), fillers: fillers, connectorCats: cats, tips: tips
+    };
+  }
+  root.scoreOralLocal = scoreOralLocal;
+  if (typeof module !== 'undefined' && module.exports) module.exports = scoreOralLocal;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Ánimo 口语模考本地录音存储（2026-12-22）
+   IndexedDB 存每小题录音 blob：T1×4 + T2×1 + T3×2 + T4×3 + T5×1 = 11条/整卷
+   不上云、不烧云点。容量上限 50MB / 33条（3整卷），超限自动清最旧。 */
+(function (root) {
+  'use strict';
+  var DB = 'animo_oral_mock_recordings', STORE = 'recordings';
+  var MAX_BYTES = 50 * 1024 * 1024, MAX_ITEMS = 33;
+  var SLOTS = [1, 1, 1, 1, 2, 3, 3, 4, 4, 4, 5]; /* 11条所属Tarea */
+  function open() {
+    return new Promise(function (res, rej) {
+      var req = indexedDB.open(DB, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error); };
+    });
+  }
+  function tx(mode, fn) {
+    return open().then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction(STORE, mode), store = t.objectStore(STORE), out;
+        fn(store, function (v) { out = v; });
+        t.oncomplete = function () { db.close(); res(out); };
+        t.onerror = function () { db.close(); rej(t.error); };
+      });
+    });
+  }
+  function all() {
+    return tx('readonly', function (store, done) {
+      var req = store.getAll();
+      req.onsuccess = function () { done((req.result || []).sort(function (a, b) { return a.ts - b.ts; })); };
+    });
+  }
+  function prune() {
+    return all().then(function (rows) {
+      var total = rows.reduce(function (a, r) { return a + (r.size || 0); }, 0);
+      var drop = [];
+      while (rows.length && (total > MAX_BYTES || rows.length > MAX_ITEMS)) {
+        var old = rows.shift();
+        total -= old.size || 0;
+        drop.push(old.id);
+      }
+      if (!drop.length) return { dropped: 0 };
+      return tx('readwrite', function (store) { drop.forEach(function (id) { store.delete(id); }); })
+        .then(function () { return { dropped: drop.length }; });
+    });
+  }
+  /* slot: 0-10（11条顺序），或传 tarea+sub */
+  function save(rec) {
+    var slot = rec.slot != null ? rec.slot : null;
+    var tarea = rec.tarea || (slot != null ? SLOTS[slot] : 1);
+    var sub = rec.sub || (slot != null ? SLOTS.slice(0, slot + 1).filter(function (t) { return t === tarea; }).length : 1);
+    var item = {
+      id: (rec.sessionId || 'session') + '-t' + tarea + '-' + sub,
+      sessionId: rec.sessionId || 'session', tarea: tarea, sub: sub,
+      blob: rec.blob, mime: (rec.blob && rec.blob.type) || rec.mime || 'audio/webm',
+      seconds: rec.seconds || 0, size: rec.blob ? rec.blob.size : 0, ts: rec.ts || Date.now()
+    };
+    return tx('readwrite', function (store) { store.put(item); }).then(prune).then(function () { return item; });
+  }
+  function list(sessionId) {
+    return all().then(function (rows) {
+      return sessionId ? rows.filter(function (r) { return r.sessionId === sessionId; }) : rows;
+    });
+  }
+  function remove(id) { return tx('readwrite', function (store) { store.delete(id); }); }
+  function usage() {
+    return all().then(function (rows) {
+      return { items: rows.length, bytes: rows.reduce(function (a, r) { return a + (r.size || 0); }, 0),
+        maxBytes: MAX_BYTES, maxItems: MAX_ITEMS };
+    });
+  }
+  root.OralRecordingStore = { save: save, list: list, remove: remove, usage: usage, prune: prune, SLOTS: SLOTS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <style>
-#eioMock{position:fixed;inset:0;z-index:999999;overflow:auto;background:#F7F1E8;color:#2B2118;font-family:inherit}
+#eioMock{position:fixed;inset:0;z-index:999999;overflow:auto;background:radial-gradient(900px 480px at 85% -10%,rgba(194,65,12,.14),transparent 60%),radial-gradient(820px 520px at -10% 8%,rgba(248,113,72,.12),transparent 60%),linear-gradient(160deg,#FFFBF5,#FFF7ED);color:#2B2118;font-family:inherit}
 #eioMock *,#eioMock *::before,#eioMock *::after{border:none!important;border-radius:0!important;box-shadow:none!important;outline:none}
 #eioMock .em-wrap{max-width:1180px;margin:0 auto;padding:22px}
 #eioMock .em-top{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#3A2418;color:#FFF7ED;padding:16px 20px}
 #eioMock .em-top b{font-size:21px}#eioMock .em-top small{display:block;opacity:.82;margin-top:3px}
 #eioMock button{font:inherit;font-weight:850;cursor:pointer;background:#EFE6DA;color:#3A2418;padding:10px 16px}
-#eioMock button.on{background:#8A5F6E;color:#fff}#eioMock button:disabled{opacity:.38;cursor:not-allowed}
+#eioMock button.on{background:#6B5796;color:#fff}#eioMock button:disabled{opacity:.38;cursor:not-allowed}
 #eioMock .em-stage{background:#FFF3D6;padding:13px 18px;font-weight:900;text-align:center;margin:14px 0}
-#eioMock .em-stage.rec{background:#FBD5D5;color:#8B1E1E}#eioMock .em-stage.choose{background:#E6DEF0;color:#463A55}
+#eioMock .em-stage.rec{background:#FBD5D5;color:#8B1E1E}#eioMock .em-stage.choose{background:#E9E2F5;color:#463A55}
 #eioMock .em-prompt{background:#FFFBF5;padding:18px 20px;line-height:1.75;margin:14px 0}
 #eioMock .em-prompt h2{margin:0 0 8px;font-size:24px}#eioMock .em-prompt ul{margin:8px 0;padding-left:22px}
 #eioMock .em-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -51693,7 +51893,7 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
 #eioMock .em-opt{background:#FFFBF5;padding:18px;text-align:left;line-height:1.7;width:100%}
 #eioMock .em-opt:hover{background:#FFF0D8}
 #eioMock .em-split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:14px;align-items:start}
-#eioMock .em-media{background:#EFE9F6;aspect-ratio:4/3;overflow:hidden;position:relative}
+#eioMock .em-media{background:#E9E2F5;aspect-ratio:4/3;overflow:hidden;position:relative}
 #eioMock .em-media img{width:100%;height:100%;object-fit:cover;display:block}
 #eioMock .em-media.sprite img{position:absolute;width:200%;height:200%;max-width:none}
 #eioMock .em-media.sprite.p0 img{left:0;top:0}#eioMock .em-media.sprite.p1 img{left:-100%;top:0}
@@ -51757,7 +51957,7 @@ else if(M.stage===4&&!M.chosen[4]){body=prompt(4)+'<div class="em-choice">'+M.it
 else if(M.stage===4){var q4=M.chosen[4],qs=M.t4qs;body=prompt(4)+'<section class="em-passage"><h3>'+esc(q4.title||q4.topic||'')+'</h3>'+esc(q4.passage||'')+'</section><div class="em-grid">'+qs.map(function(q,i){return '<article class="em-q '+(M.active===i?'active':M.active>i?'done':'')+'"><h3>Pregunta '+(i+1)+' · 1 minuto</h3><p>'+esc(q)+'</p><div class="em-actions"><button type="button" data-play="'+i+'">Reproducir</button><button type="button" data-grabar="'+i+'" '+(M.active===i&&M.phase==='prep'?'':'disabled')+'>Grabar</button></div></article>';}).join('')+'</div>'+actions();r.innerHTML=shell('SIELE · Expresión e interacción orales','Tarea 4 de 5 · Texto y tres preguntas en una página',body);}
 else if(M.stage===5&&!M.chosen[5]){body=prompt(5)+'<div class="em-choice">'+M.stances.map(function(q,i){return '<article class="em-q"><p>'+esc(q)+'</p><div class="em-actions"><button type="button" data-choice="'+i+'">Opción '+(i+1)+'</button></div></article>';}).join('')+'</div>';r.innerHTML=shell('SIELE · Expresión e interacción orales','Tarea 5 de 5 · Elija una postura',body);}
 else if(M.stage===5){body=prompt(5)+'<div class="em-split"><section class="em-prompt"><h3>'+esc(M.items[5].title||'')+'</h3><p>'+esc(M.chosen[5])+'</p>'+actions()+'</section>'+notes('t5')+'</div>';r.innerHTML=shell('SIELE · Expresión e interacción orales','Tarea 5 de 5 · Preparación y grabación automática',body);bindNotes('t5');}
-else if(M.stage===6){clearInterval(M.timer);M.phase='done';var rep=reportData();body='<section class="em-prompt"><h2>口语模考报告 · '+rep.total+' / 250 · '+rep.info.level+'</h2><p>'+(rep.info.next?'距下一级还差 '+rep.info.gap+' 分。':'已达最高等级 C1。')+'站内非官方估分，仅供备考参考。识别失败不扣积分。</p></section><table><tr><th>Tarea</th><th>Uso</th><th>Cumplimiento</th><th>得分</th></tr>'+rep.rows.map(function(x,i){return '<tr><td>Tarea '+(i+1)+'</td><td>'+x[0]+' / 5</td><td>'+x[1]+' / 5</td><td><b>'+x[2]+' / 50</b></td></tr>';}).join('')+'</table><p>等级线：A1 40 · A2 76 · B1 125 · B2 176 · C1 215</p><div class="em-actions"><button type="button" id="emDone">完成</button></div>';r.innerHTML=shell('SIELE · 口语模考报告','每 Tarea 50 分 · 总分 250',body);var d=document.getElementById('emDone');if(d)d.onclick=function(){closeMock(false);};}
+else if(M.stage===6){clearInterval(M.timer);M.phase='done';var rep=reportData();body='<section class="em-prompt"><h2>口语模考报告 · '+rep.total+' / 250 · '+rep.info.level+'</h2><p>'+(rep.info.next?'距下一级还差 '+rep.info.gap+' 分。':'已达最高等级 C1。')+'站内非官方估分，仅供备考参考。识别失败不扣积分。</p></section><table><tr><th>Tarea</th><th>Uso</th><th>Cumplimiento</th><th>得分</th></tr>'+rep.rows.map(function(x,i){return '<tr><td>Tarea '+(i+1)+'</td><td>'+x[0]+' / 5</td><td>'+x[1]+' / 5</td><td><b>'+x[2]+' / 50</b></td></tr>';}).join('')+'</table><p>等级线：A1 40 · A2 76 · B1 125 · B2 176 · C1 215</p><div class="em-actions"><button type="button" id="emDone">完成</button></div>';r.innerHTML=shell('SIELE · 口语模考报告','每 Tarea 50 分 · 总分 250',body);try{var _sec=document.createElement('section');_sec.className='em-prompt';_sec.innerHTML='<h3>逐题解析 · 本地录音</h3><p>转写与五维解析见各Tarea记录；录音存本机浏览器，逐小题回放（T1四条/T2一条/T3两条/T4三条/T5一条），不上云。</p>'+'<div id="emRecList"></div><div id="aiCommentSlotMock"></div>';var _w=document.querySelector('#eioMock .em-wrap');if(_w)_w.appendChild(_sec);if(window.OralRecordingStore)OralRecordingStore.list().then(function(items){var el=document.getElementById('emRecList');if(!el)return;el.innerHTML=items.length?items.map(function(it){return '<p>'+esc(it.id)+' <button type="button" data-rec="'+esc(it.id)+'">回放</button> <button type="button" data-recdel="'+esc(it.id)+'">删除</button></p>';}).join(''):'<p>本机暂无模考录音（有麦克风录制后在此回放）。</p>';el.querySelectorAll('[data-recdel]').forEach(function(b){b.onclick=function(){OralRecordingStore.remove(b.getAttribute('data-recdel')).then(function(){render();});};});el.querySelectorAll('[data-rec]').forEach(function(b){b.onclick=function(){OralRecordingStore.list().then(function(all){var it=all.filter(function(x){return x.id===b.getAttribute('data-rec');})[0];if(it&&it.blob){var a=new Audio(URL.createObjectURL(it.blob));a.play();}});};});});if(window._aiCommentMount)window._aiCommentMount(document.getElementById('aiCommentSlotMock'),function(){return{kind:'oral',task:'SIELE口语模考',level:rep.info.level,text:'总分'+rep.total+'/250'};});}catch(e){}var d=document.getElementById('emDone');if(d)d.onclick=function(){closeMock(false);};}
 bindShell();bindActions();
 document.querySelectorAll('#eioMock [data-play]').forEach(function(b){b.onclick=function(){var i=Number(b.getAttribute('data-play'));var text=M.stage===1?M.items[1][i].q:M.t4qs[i];speak(text,M.stage+'_'+i);};});
 document.querySelectorAll('#eioMock [data-grabar]').forEach(function(b){b.onclick=function(){if(Number(b.getAttribute('data-grabar'))===M.active)beginRec();};});
@@ -51777,7 +51977,7 @@ function armT1(){var i=M.active;arm(1,M.items[1][i],i<2?15:30,5,function(){M.act
 function armT4(){var i=M.active;try{window._sieleT4SubSelMap={k:M.chosen[4].id,v:i};}catch(e){}arm(4,M.chosen[4],60,10,function(){M.active++;if(M.active<3)armT4();else{M.stage=5;choiceStage();}});}
 function attempts(id){var rec=(typeof ST!=='undefined'&&ST.sieleOralScores&&ST.sieleOralScores[id])||{};return (rec.history||[]).filter(function(a){return Number(a.ts||0)>=M.created-1000;});}
 function avgDims(list){if(!list.length)return[0,0];return[Math.round(list.reduce(function(a,x){return a+Number(x.uso||0);},0)/list.length*10)/10,Math.round(list.reduce(function(a,x){return a+Number(x.cumplimiento||0);},0)/list.length*10)/10];}
-function reportData(){var groups=[M.items[1].map(function(q){return attempts(q.id)[0];}).filter(Boolean),attempts(M.chosen[2].id),[attempts(M.chosen['3_0'].id)[0],attempts(M.chosen['3_1'].id)[0]].filter(Boolean),[0,1,2].map(function(i){return attempts(M.chosen[4].id+'#s'+i)[0]||attempts(M.chosen[4].id)[i];}).filter(Boolean),[attempts(M.items[5].id+'#a')[0]||attempts(M.items[5].id+'#b')[0]||attempts(M.items[5].id)[0]].filter(Boolean)];var dims=groups.map(avgDims);var rows=dims.map(function(d){return[d[0],d[1],Math.round(((d[0]+d[1])/2)*10*10)/10];});var total=window.__eioMockScore(dims);return{rows:rows,total:total,info:window.__eioMockLevel(total)};}
+function reportData(){var groups=[M.items[1].map(function(q){return attempts(q.id)[0];}).filter(Boolean),attempts(M.chosen[2].id),[attempts(M.chosen['3_0'].id)[0],attempts(M.chosen['3_1'].id)[0]].filter(Boolean),[0,1,2].map(function(i){return attempts(M.chosen[4].id+'#s'+i)[0]||attempts(M.chosen[4].id)[i];}).filter(Boolean),[attempts(M.items[5].id+'#a')[0]||attempts(M.items[5].id+'#b')[0]||attempts(M.items[5].id)[0]].filter(Boolean)];var dims=groups.map(function(g){if(!g.length)return[0,0];var tx=g.map(function(a){return a.text||'';}).join(' ');try{var r=window.scoreOralLocal({text:tx,seconds:60,coverage:tx?0.8:0});return[r.uso,r.cumplimiento];}catch(e){return avgDims(g);}});var rows=dims.map(function(d){return[d[0],d[1],Math.round(((d[0]+d[1])/2)*10*10)/10];});var total=window.__eioMockScore(dims);return{rows:rows,total:total,info:window.__eioMockLevel(total)};}
 function buildItems(){var t3a=pick(3,2,function(q){return q.formal===false||q.formal==='False';});var t3b=pick(3,2,function(q){return q.formal===true||q.formal==='True';});if(t3a.length<2||t3b.length<2){var all=pick(3,4);t3a=all.slice(0,2);t3b=all.slice(2,4);}return{1:pick(1,4),2:pick(2,2),3:t3a.concat(t3b),4:pick(4,2),5:null};}
 window._smStartFull=function(){if(!window.__eioMockCan()){try{toast('口语模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}ensureBanks(function(){var items=buildItems();if(items[1].length<4||items[2].length<2||items[3].length<4||items[4].length<2){try{toast('口语题库加载不完整，请稍后重试','err');}catch(e){}return;}M={stage:1,sub:0,active:0,items:items,chosen:{},notes:{},plays:{},created:Date.now(),phase:'prep',deadline:Date.now()+5000};saveState();armT1();try{toast('口语模考内测开始：5 个 Tarea，每题 50 分','ok');}catch(e){}});};
 window.__eioMockResume=function(){try{var s=JSON.parse(localStorage.getItem('wb_eio_mock_v1')||'null');if(!s||!window.__eioMockCan())return false;ensureBanks(function(){var items={1:s.ids[1].map(function(id){return byId(1,id);}),2:s.ids[2].map(function(id){return byId(2,id);}),3:s.ids[3].map(function(id){return byId(3,id);}),4:s.ids[4].map(function(id){return byId(4,id);}),5:null};M={stage:s.stage||1,sub:0,active:0,items:items,chosen:{},notes:s.notes||{},plays:{},created:s.created||Date.now(),phase:'prep',deadline:Date.now()+5000};if(M.stage===1)armT1();else choiceStage();});return true;}catch(e){return false;}};
