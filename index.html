@@ -5975,7 +5975,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.149-20261223104500';
+window.swVer = 'v103.150-20261223113000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -54665,7 +54665,9 @@ window.__caMockDetailOf=detailOf;
 </script>
 <script>
 /* ===== v103.148 EIE 写作模考 Modelo 0（2026-12-23 她看过预览令推送）=====
-   2 Tarea/50 分钟顺序作答：T1 回复 Nuria 邮件 100–150 词五要点；
+   2 Tarea/50 分钟，T1↔T2 点标签来回切换（官网形制，两边文本/
+   选题/要点勾选都保留，T2 两选项各存草稿、选题无单独限时）：
+   T1 回复 Nuria 邮件 100–150 词五要点；
    T2 二选一 250–300 词（观点文/给报社的信）。官网形制一比一+
    本站 mk UI 骨架（深棕顶栏奶油底淡紫、方形气泡无竖线、回形针、
    中文开关、Salir 简约三选）：要点清单、仿邮件框、大文本框
@@ -54696,13 +54698,31 @@ function tareaData(t){
  if(t===1)return DATA.t1;
  return DATA.t2.options[(M&&M.choice)||0];
 }
+function ensureTexts2(){
+ if(!M)return;
+ M.texts=M.texts||{1:'',2:''};
+ if(!Array.isArray(M.texts2)){
+  M.texts2=['',''];
+  if(M.choice!=null&&M.texts[2])M.texts2[M.choice]=M.texts[2];
+ }
+}
 function capture(){
+ ensureTexts2();
  var ta=document.getElementById('eieText');
- if(ta&&M&&(M.page===1||M.page===3))M.texts[M.page===1?1:2]=ta.value;
+ if(ta&&M&&(M.page===1||M.page===3)){
+  M.texts[M.page===1?1:2]=ta.value;
+  if(M.page===3&&M.choice!=null)M.texts2[M.choice]=ta.value;
+ }
 }
 function shell(body,foot){
  var zh=zhOn();
- var tabs=[1,2].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join('');
+ var inExam=M&&M.page>=1&&M.page<=3;
+ var tabs=[1,2].map(function(i){
+  var cls='mk-tab'+(M&&M.tarea===i?' on':'');
+  return inExam
+   ?'<button type="button" class="'+cls+' eie-tabbtn" onclick="window.__eieMockGo('+i+')" title="'+(zh?'切换到 Tarea '+i+'（文本保留）':'Ir a Tarea '+i)+'">Tarea '+i+'</button>'
+   :'<span class="'+cls+'">Tarea '+i+'</span>';
+ }).join('');
  return '<div class="mk-card"><div class="mk-title"><span>Expresión e interacción escritas <small>'+(zh?'· 写作模考 Modelo 0 · 2 Tarea':'· Modelo 0 · 2 tareas')+'</small></span>'
  +'<span style="display:flex;gap:8px"><button class="mk-close" onclick="window.__eieMockZh()">中文 '+(zh?'开':'关')+'</button> '
  +'<button class="mk-close" onclick="window.__eieMockSalir()">'+(zh?'Salir · 退出':'Salir')+'</button></span></div><div class="eie-strip"></div>'
@@ -54736,23 +54756,27 @@ function wcHint(n,lo,hi){
  if(n>hi)return zh?'超出建议上限 '+(n-hi)+' 词':'Sobran '+(n-hi)+' palabras';
  return zh?'字数在建议范围内 ✓':'Dentro del rango ✓';
 }
-function footHtml(nextLabel,prog){
- return '<span>'+prog+'</span><div class="cl-progress"><i style="width:'+Math.round((M.tarea||1)/2*100)+'%"></i></div>'
+function footHtml(nextLabel,prog,prevHtml){
+ return (prevHtml||'')+'<span>'+prog+'</span><div class="cl-progress"><i style="width:'+Math.round((M.tarea||1)/2*100)+'%"></i></div>'
  +'<button class="mk-next" onclick="window.__eieMockNext()">'+nextLabel+'</button>';
+}
+function prevBtnHtml(){
+ return '<button class="mk-ghost" onclick="window.__eieMockGo(1)">Anterior</button>';
 }
 function render(){
  var el=document.getElementById('eieMockPage');if(!el)return;
  var body='',foot='',zh=zhOn();
  if(M.page===1){M.tarea=1;var D=DATA.t1;
   body='<p class="mk-note" style="margin-top:14px"><b>'+esc(D.instruction)+'</b>'
-  +(zh?'<br>'+esc(D.instructionZh):'')+'</p>'
+  +(zh?'<br>'+esc(D.instructionZh):'')
+  +'<br><span class="eie-zh">'+(zh?'可点上方 Tarea 1 / Tarea 2 标签来回切换，两边文本都保留，整卷 50 分钟不变。':'Puede cambiar entre Tarea 1 y Tarea 2 con las pestañas; se guardan ambos textos.')+'</span></p>'
   +'<div class="eie-grid"><div>'
   +'<div class="eie-mail"><span class="eie-clip">📎</span><p style="white-space:pre-line;margin:0">'+esc(D.stimulus)+'</p></div>'
   +'<div class="eie-bubble" style="margin-top:12px"><b>'+(zh?'回复中须包含：':'En su respuesta debe:')+'</b>'+reqHtml(D.requirements,D.requirementsZh,1)+'</div>'
   +'</div><div>'+writeHtml(1)+'</div></div>';
   foot=footHtml('Siguiente','Tarea 1 / 2');
  }else if(M.page===2){M.tarea=2;
-  body='<p class="mk-note" style="margin-top:14px"><b>'+(zh?'Tarea 2 二选一：选一个题目作答，250–300 词。选定进入后不能换题。':'Tarea 2: elija una de las dos opciones (250–300 palabras). Una vez elegida, no podrá cambiar.')+'</b></p>'
+  body='<p class="mk-note" style="margin-top:14px"><b>'+(zh?'Tarea 2 二选一：选一个题目作答，250–300 词。选题没有单独限时（整卷 50 分钟），可点标签回 Tarea 1，两个选项的草稿各存各的、都保留。':'Tarea 2: elija una de las dos opciones (250–300 palabras). No hay tiempo separado para elegir; puede volver a Tarea 1 con las pestañas y se guarda el borrador de cada opción.')+'</b></p>'
   +'<div class="eie-grid">'+DATA.t2.options.map(function(o,i){
    return '<button type="button" class="eie-opt'+(M.choice===i?' sel':'')+'" onclick="window.__eieMockChoice('+i+')">'
    +'<b><span class="eie-radio">'+(M.choice===i?'◉':'○')+'</span> '+esc(o.title)+'</b>'
@@ -54761,7 +54785,7 @@ function render(){
    +'<p><b>'+esc(o.instruction)+'</b></p>'
    +'<ul class="eie-req">'+o.requirements.map(function(r,j){return '<li>'+esc(r)+(zh&&o.requirementsZh[j]?' <span class="eie-zh">'+esc(o.requirementsZh[j])+'</span>':'')+'</li>';}).join('')+'</ul>'
    +'</button>';}).join('')+'</div>';
-  foot=footHtml(zh?'Siguiente · 开始作答':'Siguiente','Tarea 2 / 2');
+  foot=footHtml(zh?'Siguiente · 开始作答':'Siguiente','Tarea 2 / 2',prevBtnHtml());
  }else if(M.page===3){M.tarea=2;var O=tareaData(2);
   body='<p class="mk-note" style="margin-top:14px"><b>'+esc(O.title)+'</b>'+(zh?' <span class="eie-zh">'+esc(O.titleZh)+'</span>':'')+'</p>'
   +'<div class="eie-grid"><div>'
@@ -54769,7 +54793,8 @@ function render(){
   +'<div class="eie-bubble" style="margin-top:12px"><p style="margin:0"><b>'+esc(O.instruction)+'</b>'+(zh?'<br><span class="eie-zh">'+esc(O.instructionZh)+'</span>':'')+'</p>'
   +reqHtml(O.requirements,O.requirementsZh,2)+'</div>'
   +'</div><div>'+writeHtml(2)+'</div></div>';
-  foot=footHtml(zh?'Terminar · 交卷':'Terminar','Tarea 2 / 2');
+  foot=footHtml(zh?'Terminar · 交卷':'Terminar','Tarea 2 / 2',
+   prevBtnHtml()+'<button class="mk-ghost" onclick="window.__eieMockRechoose()">'+(zh?'Cambiar opción · 换题':'Cambiar opción')+'</button>');
  }else if(M.page===5){body=histHtml();
   foot='<button class="mk-next" onclick="window.__eieMockClose()">Salir</button>';
  }else{body=reportHtml(M.mode||'current');
@@ -54787,7 +54812,9 @@ function render(){
  }
 }
 window.__eieMockInput=function(v){
+ ensureTexts2();
  var t=M.page===1?1:2;M.texts[t]=v;
+ if(t===2&&M.choice!=null)M.texts2[M.choice]=v;
  var D=tareaData(t),n=words(v);
  var c=document.getElementById('eieCount');if(c)c.textContent=n;
  var h=document.getElementById('eieWcHint');if(h)h.textContent=wcHint(n,D.wordRange[0],D.wordRange[1]);
@@ -54806,7 +54833,27 @@ window.__eieMockReq=function(t,i){
  capture();M.reqDone=M.reqDone||{};
  var k=t+'-'+i;M.reqDone[k]=!M.reqDone[k];saveLocal();render();
 };
-window.__eieMockChoice=function(i){M.choice=i;saveLocal();render();};
+window.__eieMockChoice=function(i){
+ capture();ensureTexts2();
+ M.choice=i;M.texts[2]=M.texts2[i]||'';
+ saveLocal();render();
+};
+window.__eieMockGo=function(t){
+ if(!M||M.page<1||M.page>3)return;
+ capture();ensureTexts2();
+ if(t===1){M.page=1;M.tarea=1;}
+ else{
+  M.tarea=2;
+  if(M.choice==null)M.page=2;
+  else{M.page=3;M.texts[2]=M.texts2[M.choice]||'';}
+ }
+ saveLocal();render();
+};
+window.__eieMockRechoose=function(){
+ if(!M||M.page<1||M.page>3)return;
+ capture();ensureTexts2();
+ M.page=2;M.tarea=2;saveLocal();render();
+};
 window.__eieMockZh=function(){capture();M.zh=!M.zh;saveLocal();render();};
 function gradeOne(t){
  var D=tareaData(t),txt=(M.texts[t]||'').trim(),n=words(txt);
@@ -54847,7 +54894,7 @@ function finish(){
  capture();clearInterval(timer);
  M.score=scoreAll();M.page=4;M.tarea=2;M.mode='current';
  var entry={created:M.created,date:new Date(M.created).toLocaleString('zh-CN'),tag:'eie',set:'modelo0',
-  scaled:M.score.scaled,level:M.score.level,choice:M.choice,texts:M.texts,
+  scaled:M.score.scaled,level:M.score.level,choice:M.choice,texts:M.texts,texts2:M.texts2,
   detail:M.score.detail,aiTotalRedoCount:0};
  try{if(typeof ST!=='undefined'){
   ST.sieleWritingMockHistory=ST.sieleWritingMockHistory||[];
@@ -54917,17 +54964,26 @@ function histHtml(){
  +'<p class="mk-note">共 '+list.length+' 场 · 平均估分 '+avg+' / 250 · 点任意一场回看逐 Tarea 作答、五维与总评。</p>'+rows;
 }
 window.__eieMockNext=function(){
- capture();
+ capture();ensureTexts2();
  if(M.page===1){
-  if(words(M.texts[1])===0&&!confirm(zhOn()?'¿Seguro que quiere continuar sin responder?\nTarea 1 还没写，确定继续吗？进入 Tarea 2 后不能返回。':'¿Seguro que quiere continuar sin responder? No podrá volver a esta tarea.'))return;
-  M.page=2;saveLocal();render();return;
+  if(words(M.texts[1])===0&&!confirm(zhOn()?'¿Seguro que quiere continuar sin responder?\nTarea 1 还没写，确定先去 Tarea 2 吗？之后可点 Tarea 1 标签回来写。':'¿Seguro que quiere continuar sin responder? Podrá volver a Tarea 1 con la pestaña.'))return;
+  M.tarea=2;
+  if(M.choice==null)M.page=2;
+  else{M.page=3;M.texts[2]=M.texts2[M.choice]||'';}
+  saveLocal();render();return;
  }
  if(M.page===2){
   if(M.choice==null){alert(zhOn()?'先选一个题目再开始作答。':'Elija primero una opción.');return;}
+  M.texts[2]=M.texts2[M.choice]||'';
   M.page=3;saveLocal();render();return;
  }
  if(M.page===3){
-  if(words(M.texts[2])===0&&!confirm(zhOn()?'¿Seguro que quiere terminar sin responder?\nTarea 2 还没写，确定交卷吗？':'¿Seguro que quiere terminar sin responder?'))return;
+  var missing=[];
+  if(words(M.texts[1])===0)missing.push('Tarea 1');
+  if(words(M.texts[2])===0)missing.push('Tarea 2');
+  if(missing.length&&!confirm(zhOn()
+    ?'¿Seguro que quiere terminar sin responder?\n'+missing.join('、')+' 还没写，确定交卷吗？点取消可点标签回去补写。'
+    :'¿Seguro que quiere terminar sin responder? Falta: '+missing.join(', ')+'.'))return;
   finish();return;
  }
 };
@@ -55004,6 +55060,7 @@ function ensureEl(){
   +'.eie-opt{text-align:left;background:rgba(255,255,255,.72);border:0;border-radius:2px;padding:16px 18px;font:inherit;cursor:pointer;line-height:1.7;box-shadow:0 2px 8px rgba(58,36,24,.05)}'
   +'.eie-opt.sel{outline:2px solid #B03A4B;background:#FFF7F8}'
   +'.eie-radio{color:#B03A4B;font-weight:800}'
+  +'.eie-tabbtn{cursor:pointer;font:inherit}'
   +'@media(max-width:899px){#eieMockPage .mk-card{margin:0;min-height:100vh}.eie-grid{grid-template-columns:1fr}.eie-write{min-height:220px}}';
   document.head.appendChild(st);}
 }
@@ -55026,10 +55083,12 @@ window.__eieMockHist=function(created){
 window.__eieMockStart=function(){
  if(!can()){try{toast('写作模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}
  var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_eie_mock_v1')||'null');}catch(e){}
- if(saved&&saved.page>=1&&saved.page<=3&&confirm(saved.zh===false?'Tiene una prueba sin terminar. ¿Quiere continuar? Si cancela, empezará de nuevo.':'有未完成的写作模考进度（已写文本已保存），确定续考吗？取消则重新开始。')){
-  M=saved;M.texts=M.texts||{1:'',2:''};M.reqDone=M.reqDone||{};
+ if(saved&&saved.page>=1&&saved.page<=3){
+  M=saved;M.texts=M.texts||{1:'',2:''};M.reqDone=M.reqDone||{};ensureTexts2();
+  if(M.page===3&&M.choice!=null)M.texts[2]=M.texts2[M.choice]||M.texts[2]||'';
   M.deadline=Date.now()+(M.remainingMs>0?M.remainingMs:3000000);
- }else M={page:1,tarea:1,texts:{1:'',2:''},choice:null,reqDone:{},kbd:false,zh:true,created:Date.now(),deadline:Date.now()+3000000};
+  try{toast(M.zh===false?'Se ha reanudado su prueba guardada. Para empezar de nuevo, use Salir > Abandonar.':'已恢复暂停保存的进度，两边文本都保留；想重开请 Salir 里点「放弃本场」','ok');}catch(e){}
+ }else M={page:1,tarea:1,texts:{1:'',2:''},texts2:['',''],choice:null,reqDone:{},kbd:false,zh:true,created:Date.now(),deadline:Date.now()+3000000};
  ensureEl();render();startTimer();
 };
 window.__eieMockSaved=function(){try{var s=JSON.parse(localStorage.getItem('wb_eie_mock_v1')||'null');return !!(s&&s.page>=1&&s.page<=3);}catch(e){return false;}};
