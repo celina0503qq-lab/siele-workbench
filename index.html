@@ -5975,7 +5975,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.150-20261223113000';
+window.swVer = 'v103.151-20261223113500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19375,11 +19375,11 @@ function _histBoxReset(ev){
 }
 function _sieleMockHistHtml(){
   try{
-    var H=(ST.sieleMockHistory||[]).slice().reverse();
+    var H=(ST.sieleMockHistory||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null||(h.steps&&h.steps.length)||h.byTarea);}).slice().reverse();
     var order=['1','2','3','4','5'];
     var col=function(v){ return v>=75?'#6E5A7E':(v>=55?'#A99BB5':'#A99BB5'); };
     var h='<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px;color:#2B2118">模块历史报告</b>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px;color:#2B2118">口语模考历次报告</b>'
       +'<span><button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window._sieleMockHistOpen=false;renderMain()">收起</button>'
       +(H.length?'<button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;margin-left:6px;cursor:pointer" onclick="_sieleMockHistClear()">清空</button>':'')+'</span></div>';
     if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次全真模拟后会自动收录，并给出各 Tarea 的强弱。</div></div>'; }
@@ -19389,8 +19389,8 @@ function _sieleMockHistHtml(){
     var qAgg={};
     H.forEach(function(r){ (r.steps||[]).forEach(function(s){ if(s.score==null) return; var k=s.t+'|'+s.id+'|'+(s.sub==null?'':s.sub); if(!qAgg[k]) qAgg[k]={t:s.t,id:s.id,sub:s.sub,name:s.name,scores:[]}; qAgg[k].scores.push(s.score); }); });
     var qByT={}; Object.keys(qAgg).forEach(function(k){ var o=qAgg[k]; o.n=o.scores.length; o.avg=Math.round(o.scores.reduce(function(p,c){return p+c;},0)/o.n); (qByT[o.t]=qByT[o.t]||[]).push(o); });
-    h+='<div style="margin-top:7px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:11.5px">总体平均完成率</b><b style="font-size:22px;color:'+col(allAvg)+'">'+allAvg+'</b><span class="sub" style="font-size:10.5px;color:#96857A">共 '+H.length+' 次模考 · 最近一次 '+H[0].avg+'%</span></div>';
-    h+='<div style="margin-top:7px"><b style="font-size:11.5px">各 Tarea 平均完成率</b><div style="display:grid;gap:4px;margin-top:5px">';
+    h+='<div style="margin-top:7px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:11.5px">总体平均得分率</b><b style="font-size:22px;color:'+col(allAvg)+'">'+allAvg+'</b><span class="sub" style="font-size:10.5px;color:#96857A">共 '+H.length+' 次模考 · 最近一次 '+H[0].avg+'%</span></div>';
+    h+='<div style="margin-top:7px"><b style="font-size:11.5px">各 Tarea 平均得分率</b><div style="display:grid;gap:4px;margin-top:5px">';
     order.forEach(function(t){ var v=tAvg[t]; if(v==null) return;
       h+='<div style="display:flex;align-items:center;gap:7px"><span style="width:34px;font-size:11px;color:#96857A">T'+t+'</span><div style="flex:1;height:9px;background:rgba(183,166,201,.18);border-radius:5px;overflow:hidden"><div style="width:'+v+'%;height:100%;background:'+col(v)+'"></div></div><b style="width:30px;text-align:right;font-size:11px">'+v+'%</b></div>'; });
     h+='</div>';
@@ -20731,7 +20731,7 @@ function _s4MockHistCount(mod){
     if(mod==='cl')return ((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).length;
     if(mod==='ca')return ((typeof ST!=='undefined'&&ST.sieleListeningMockHistory)||[]).length;
     if(mod==='eie')return ((typeof ST!=='undefined'&&ST.sieleWritingMockHistory)||[]).length;
-    if(mod==='eio')return ((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);}).length;
+    if(mod==='eio')return ((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null||(h.steps&&h.steps.length)||h.byTarea);}).length;
   }catch(e){}
   return 0;
 }
@@ -20766,17 +20766,14 @@ function _s4HistInlineHtml(mod){
   var h='<div id="s4HistInline-'+mod+'" style="margin:4px 0 10px">';
   if(mod==='eio'){
     _eioHistBackfill();
-    var eio=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(x){return x&&(x.tag==='eio'||x.total250!=null);}).slice().reverse();
+    var eio=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(x){return x&&(x.tag==='eio'||x.total250!=null||(x.steps&&x.steps.length)||x.byTarea);});
     if(!eio.length)h+='<div class="sm-empty">暂无口语模考历史报告。完成一次模考后，报告会自动保存在这里，刷新重进不丢。</div>';
-    else h+='<div style="display:grid;gap:8px;margin-top:10px">'+eio.map(function(r){
-      return '<button class="s4-row s4-row-mockhist" onclick="window._sieleMockHistOpen=true;window._sieleMockHistRow='+(window._sieleMockHistRow===r.created?'null':r.created)+';renderMain()"><b>'+esc(r.date||'')+'</b><span>口语模考报告 · '+(r.total250!=null?r.total250+' / 250':'均分 '+r.avg)+' · '+esc(r.level||'')+'</span><em>'+(r.done||0)+'/'+(r.total||11)+'小题有转录</em><span class="go">回看逐题 ›</span></button>';
-    }).join('')+'</div>';
-    if(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function')h+=_sieleMockHistHtml();
+    else if(window._sieleMockHistOpen&&typeof _sieleMockHistHtml==='function')h+=_sieleMockHistHtml();
   }else if(mod==='cl'){
     var list=((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).slice();
     if(!list.length)h+='<div class="sm-empty">暂无阅读模考历史报告。完成一次阅读模考后，报告与草稿会自动云同步保存在这里。</div>';
     else h+='<div style="display:grid;gap:8px;margin-top:10px">'+list.map(function(r){
-      return '<button class="s4-row s4-row-mockhist" onclick="window.__clMockHist()"><b>'+esc(r.date||'')+'</b><span>阅读模考报告 · '+(r.scaled!=null?r.scaled+' / 250':'')+' · '+esc(r.level||'')+'</span><em>'+(r.correct!=null?r.correct+'/38 题答对':'')+'</em><span class="go">回看逐题 ›</span></button>';
+      return '<button class="s4-row s4-row-mockhist" onclick="window.__clMockHist('+r.created+')"><b>'+esc(r.date||'')+'</b><span>阅读模考报告 · '+(r.scaled!=null?r.scaled+' / 250':'')+' · '+esc(r.level||'')+'</span><em>'+(r.correct!=null?r.correct+'/38 题答对':'')+'</em><span class="go">回看逐题 ›</span></button>';
     }).join('')+'</div>';
   }else if(mod==='ca'){
     var calist=((typeof ST!=='undefined'&&ST.sieleListeningMockHistory)||[]).slice();
@@ -38387,7 +38384,7 @@ window._aiCommentMount = function(slot, payloadFn){
   if(!slot || typeof payloadFn !== 'function') return;
   if(!aiAllowed() || !aiHasSession()){ slot.innerHTML = ''; return; }
   slot.innerHTML = '<div class="ai-cmt"><button type="button" class="ai-cmt-btn">AI 参考评语</button>'
-    + '<span class="ai-cmt-note">手动生成 · 只评语不给分，分数以站内引擎为准</span>'
+    + '<span class="ai-cmt-note">手动生成 · 只评语不给分，不改站内分数</span>'
     + '<div class="ai-cmt-out"></div></div>';
   var btn = slot.querySelector('.ai-cmt-btn');
   var out = slot.querySelector('.ai-cmt-out');
@@ -38400,7 +38397,7 @@ window._aiCommentMount = function(slot, payloadFn){
       out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 整卷总评</span>'
         + '<span class="ai-model">' + aiEsc(aiModelName(_saved.model)) + '</span></div>'
         + '<div class="ai-cmt-text">' + aiEsc(_saved.comment) + '</div>'
-        + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内引擎为准。已保存，刷新不丢失。'+((_saved&&payloadFn&&payloadFn()._mockCreated)?window._mockTotalRedoHtml(payloadFn()._mockCreated):'')+'</div></div>';
+        + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内判分为准。已保存，刷新不丢失。'+((_saved&&payloadFn&&payloadFn()._mockCreated)?window._mockTotalRedoHtml(payloadFn()._mockCreated):'')+'</div></div>';
     }
   }catch(e){}
   try{ var _p0=payloadFn()||{}; if(_saved&&_saved.comment)btn.dataset.hadTotal='1'; if(_p0.transcript!=null && btn.textContent==='AI 参考评语'){ btn.textContent='整卷总评 API（手动生成）'; var _note=slot.querySelector('.ai-cmt-note'); if(_note)_note.textContent='手动点才生成 · 不自动跑防重复扣 · 每笔进后台账本与用量明细实时扣积分 · 只评语不给分'; } }catch(e){}
@@ -38420,7 +38417,7 @@ window._aiCommentMount = function(slot, payloadFn){
     }
     btn.disabled = true;
     btn.textContent = '评语生成中…';
-    out.innerHTML = '<div class="ai-loading">正在读你的文本，稍等几秒…</div>';
+    out.innerHTML = '<div class="ai-loading">正在分析，稍等几秒…</div>';
     window._aiCall('comment', payload, 90000).then(function(r){
       btn.disabled = false;
       if(r && r.ok && r.code === 'AI_COMMENT'){
@@ -38431,7 +38428,7 @@ window._aiCommentMount = function(slot, payloadFn){
         out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 参考评语</span>'
           + '<span class="ai-model">' + aiEsc(aiModelName(r.model)) + '</span></div>'
           + '<div class="ai-cmt-text">' + aiEsc(r.comment || '') + '</div>'
-          + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内引擎为准。' + (quota ? ' ' + aiEsc(quota) + '。' : '') + (payload._isMockTotal?('已重新生成总评 '+_redoN+' 次 · 随报告云同步。'):'') + '</div></div>';
+          + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内判分为准。' + (quota ? ' ' + aiEsc(quota) + '。' : '') + (payload._isMockTotal?('已重新生成总评 '+_redoN+' 次 · 随报告云同步。'):'') + '</div></div>';
       } else {
         btn.textContent = 'AI 参考评语';
         out.innerHTML = '<div class="ai-err">' + aiEsc(aiErrText(r)) + '</div>';
@@ -53111,10 +53108,12 @@ window.renderFrases=function(){
   var poolAll=poolFromVocab();
   h+='<div class="fr-lvrail">'+LV.map(function(L,i){
       var cnt=poolAll.filter(function(b){return b.lvl===L.k;}).length;
+      var seedCnt=BANK.filter(function(b){return b.lvl===L.k;}).length;
+      var lvFailed=window.__vocabLoadFailed&&window.__vocabLoadFailed[L.k];
       return '<button type="button" class="fr-lvcard'+(s.lvl===L.k?' on':'')+'" onclick="window.__frLvl(\''+L.k+'\')">'
         +'<div class="stage"><div class="big e'+i+'">'+L.em+'</div></div><div class="dot"></div>'
         +'<div class="lvk">'+L.k+'</div><div class="nm">'+L.nm+'</div><div class="ds">'+L.ds+'</div>'
-        +'<span class="ct">'+(cnt?cnt+' 句可选':'例句加载中')+'</span></button>';}).join('')+'</div>';
+        +'<span class="ct">'+(cnt?cnt+' 句可选':(lvFailed?seedCnt+' 句精选可选 · 例句未加载':seedCnt+' 句精选 · 例句加载中'))+'</span></button>';}).join('')+'</div>';
   h+='<div class="fr-dur"><span class="lab">今天学多久？</span><div class="mode-toggle">'
     +[5,10,15,20].map(function(d){return '<button type="button" class="'+(s.dur===d?'on':'')+'" onclick="window.__frDur('+d+')">'+d+' 分钟</button>';}).join('')
     +'</div><span style="color:#9A8570;font-size:12px;font-weight:700">按时长自动配题，不用自己挑 · 本地练习，不扣积分</span></div>';
@@ -53130,7 +53129,7 @@ window.renderFrases=function(){
       +'<button type="button" class="fr-btn ghost" onclick="go(\'dash\')">回首页</button></div></div>';
   }else{
     var srcLabel=sess.source==='vocab'?('词汇例句池 '+esc(sess.lvl||s.lvl)+' · 共 '+sess.poolN+' 句可选')
-      :(sess.source==='mix'?'词汇例句 + 精选句':'精选句（词汇例句暂未加载）');
+      :(sess.source==='mix'?'词汇例句 + 精选句':'精选句');
     h+='<div class="fr-hero"><h3>'+ic('frases_puzzle')+'拼句子 · Construye la frase</h3>'
       +'<div class="hint">把下面的词按顺序点进句子里 · '+esc(item.lvl)+' · '+esc(item.tag)+' · '+srcLabel+(sess.mode==='weak'?' · 弱项专练':sess.mode==='review'?' · 复习队列':'')+'</div>'
       +'<div class="fr-zh">'+esc(item.zh)+'</div>'
@@ -53142,7 +53141,7 @@ window.renderFrases=function(){
           var total=sess.bank.filter(function(p){return p===w;}).length;
           var dis=sess.checked||used>=total;
           return '<button type="button" class="fr-word" '+(dis?'disabled':'')+' onclick="window.__frPick('+idx+')">'+esc(w)+'</button>';}).join('')+'</div>'
-      +'<div class="fr-herofoot"><div class="fr-prog"><i style="width:'+Math.round(sess.i/sess.set.length*100)+'%"></i></div>'
+      +'<div class="fr-herofoot"><div class="fr-prog"><i style="width:'+Math.round((sess.i+(sess.checked?1:0))/sess.set.length*100)+'%"></i></div>'
       +'<span style="font-weight:800;color:#C2410C;font-size:13px">第 '+(sess.i+1)+' / '+sess.set.length+' 句</span>'
       +(sess.checked
         ?'<button type="button" class="fr-btn" onclick="window.__frNext()">'+(sess.i+1>=sess.set.length?'看结果':'下一句')+'</button>'
@@ -53150,7 +53149,7 @@ window.renderFrases=function(){
       +'<button type="button" class="fr-btn ghost" onclick="window.__frListen()">听一遍</button>'
       +'<button type="button" class="fr-btn ghost" onclick="window.__frClear()">重拼</button>'
       +'<button type="button" class="fr-btn ghost" '+(sess.i<=0?'disabled':'')+' onclick="window.__frPrev()">上一题</button>'
-      +'<button type="button" class="fr-btn ghost" '+(sess.i+1>=sess.set.length?'disabled':'')+' onclick="window.__frSkip()">下一题</button></div>'
+      +(sess.checked?'':'<button type="button" class="fr-btn ghost" '+(sess.i+1>=sess.set.length?'disabled':'')+' onclick="window.__frSkip()">下一题</button>')+'</div>'
       +'<div class="fr-fb" id="frFb"></div></div>';
   }
   var cj=pickConj(s);
@@ -53186,11 +53185,41 @@ window.__frStart=function(mode){window.__frKeep=false;newSess(mode);rerender();w
 window.__frPick=function(idx){var sess=window.__frSess;if(!sess||sess.checked)return;sess.picked.push(sess.bank[idx]);rerender();};
 window.__frUnpick=function(idx){var sess=window.__frSess;if(!sess||sess.checked)return;sess.picked.splice(idx,1);rerender();};
 window.__frClear=function(){var sess=window.__frSess;if(!sess)return;sess.picked=[];sess.checked=false;sess.shuffleN=(sess.shuffleN||0)+1;sess.bank=makeBank(sess.set[sess.i],sess.shuffleN);rerender();};
-window.__frListen=function(){var sess=window.__frSess;var item=sess&&sess.set[sess.i];if(item&&typeof speak==='function')speak(item.es);};
+window.__frListen=function(){var sess=window.__frSess;var item=sess&&sess.set[sess.i];if(!item||typeof speak!=='function')return;
+  if(sess.checked){speak(item.es);return;}
+  if(sess.picked&&sess.picked.length){speak(sess.picked.join(' '));return;}
+  try{toast('先拼一句再听你拼的；检查后可听正确句','warn');}catch(e){}};
+function frVerdict(picked,item){
+  var got=picked.join(' '),want=item.es;
+  if(got===want)return{ok:true,note:''};
+  var g=picked.slice(),w=want.split(' ');
+  /* 等价语序：时间副词与地点介词短语互换（Nos vemos en clase mañana = Nos vemos mañana en clase） */
+  var adv=['mañana','hoy','ayer','ahora','siempre','nunca','también','temprano','tarde'];
+  function variants(a){
+    var out=[a.join(' ')];
+    for(var i=0;i<a.length;i++){
+      if(adv.indexOf(a[i].toLowerCase())>=0){
+        var rest=a.slice(0,i).concat(a.slice(i+1));
+        for(var j=0;j<=rest.length;j++){var v=rest.slice(0,j).concat([a[i]]).concat(rest.slice(j));out.push(v.join(' '));}
+      }
+    }
+    return out;
+  }
+  if(variants(g).indexOf(want)>=0||variants(w).indexOf(got)>=0)
+    return{ok:true,note:'语序这样也可以：时间词位置可前可后。'};
+  /* A + 人称代词的 A 可省（A ella le gusta = Ella le gusta） */
+  if(w[0]==='A'&&g.join(' ').toLowerCase()===w.slice(1).join(' ').toLowerCase())
+    return{ok:true,note:'句首 A 可加可省，两种都对。'};
+  /* gusta/encanta：意思相近，encanta 更贴「非常喜欢」 */
+  var swap=function(a){return a.map(function(x){return x==='gusta'?'encanta':x==='gustan'?'encantan':x==='encanta'?'gusta':x==='encantan'?'gustan':x;}).join(' ');};
+  if(swap(g)===want)
+    return{ok:true,note:'这样也通；encanta 比 gusta 语气更强，更贴「非常喜欢」。'};
+  return{ok:false,note:''};
+}
 window.__frCheck=function(){
   var sess=window.__frSess,item=sess&&sess.set[sess.i];if(!item||sess.checked)return;
   sess.checked=true;
-  var ok=sess.picked.join(' ')===item.es;
+  var verdict=frVerdict(sess.picked,item),ok=verdict.ok;
   var s=st(),t=today();
   sess.counted=sess.counted||{};sess.results=sess.results||{};
   var firstCheck=!sess.counted[sess.i];sess.counted[sess.i]=true;
@@ -53212,7 +53241,7 @@ window.__frCheck=function(){
   save(s);rerender();
   var fb=document.getElementById('frFb');
   if(fb){fb.className='fr-fb '+(ok?'ok':'no');
-    fb.innerHTML=(ok?'<b>拼对了。</b>':'<b>还差一点。</b>')+' 正确句子：<b>'+esc(item.es)+esc(item.punct||'.')+'</b><br>'+esc(item.tip);}
+    fb.innerHTML=(ok?'<b>拼对了。</b>':'<b>还差一点。</b>')+' 正确句子：<b>'+esc(item.es)+esc(item.punct||'.')+'</b><br>'+(verdict.note?esc(verdict.note)+'<br>':'')+esc(item.tip);}
 };
 function frStash(){var sess=window.__frSess;if(!sess)return;sess.ans=sess.ans||{};sess.ans[sess.i]={picked:sess.picked.slice(),checked:sess.checked,bank:sess.bank};}
 function frGo(i){var sess=window.__frSess;if(!sess||i<0||i>=sess.set.length)return;frStash();sess.i=i;sess.done=false;window.__frKeep=false;var a=(sess.ans||{})[i];if(a){sess.picked=a.picked.slice();sess.checked=a.checked;sess.bank=a.bank;}else{sess.picked=[];sess.checked=false;sess.bank=makeBank(sess.set[i]);}rerender();}
@@ -53887,12 +53916,13 @@ function nextLevel(correct){for(var i=0;i<LEVELS.length;i++){if(correct<LEVELS[i
 function tareaOf(t){return DATA.tareas[t-1];}
 function qid(t,i){return t+'-'+i;}
 function shell(body,foot){
- var tabs=[1,2,3,4,5].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join('');
+ var exam=M&&M.page>=0&&M.page<=10;
+ var tabs=exam?[1,2,3,4,5].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join(''):'';
  var zhOn=!(M&&M.zh===false);
  return '<div class="mk-card"><div class="mk-title"><span>Comprensión de lectura <small>'+(zhOn?'· 阅读模考 Modelo 0 · 5 Tarea · 38 题':'· Modelo 0 · 5 tareas · 38 preguntas')+'</small></span><span>'
  +'<button class="mk-close" onclick="window.__clMockZh()">中文 '+(zhOn?'开':'关')+'</button> '
  +'<button class="mk-close" onclick="window.__clMockSalir()">'+(zhOn?'Salir · 退出':'Salir')+'</button></span></div><div class="mk-strip"></div>'
- +'<div class="mk-body"><div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="clClock">'+fmt(M?M.deadline-Date.now():3600000)+'</span></span></div>'
+ +'<div class="mk-body">'+(exam?'<div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="clClock">'+fmt(M?M.deadline-Date.now():3600000)+'</span></span></div>':'')
  +body+'</div><div class="mk-foot">'+foot+'</div></div>';}
 function draftHtml(t){var zhOn=!(M&&M.zh===false);return '<div style="margin-top:16px"><label class="mk-note">'+(zhOn?'📝 草稿区 Tarea '+t+'（不计分 · 随报告云同步 · 回顾可看）':'📝 Borrador · Tarea '+t+' (no puntúa · se guarda con el informe)')+'</label>'
  +'<textarea id="clDraft" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:0;border-radius:14px;background:#fff;font:inherit" placeholder="Escriba aquí sus notas…" oninput="window.__clMockDraft(this.value)">'+esc(M.drafts[t]||'')+'</textarea></div>';}
@@ -53941,7 +53971,7 @@ function render(){
    return s;}).join('');
   body=insHtml(5)+'<div class="cl-clip"><h4>📎 '+esc(T5.title)+'</h4><p style="line-height:2.2;white-space:pre-line">'+cloze+'</p></div>'+draftHtml(5);
   foot=footHtml(false,M.zh===false?'Terminar':'Terminar · 交卷','Tarea 5 / 5');
- }else if(M.page===12){body=histHtml();foot='<button class="mk-next" onclick="window.__clMockClose()">Salir</button>';
+ }else if(M.page===12){body=histHtml();foot='';
  }else{body=reportHtml(M.mode||'current');
   var zhF=!(M&&M.zh===false);
   foot='<button class="mk-ghost" onclick="window.__clMockClose()">'+(zhF?'完成':'Terminar')+'</button>'
@@ -54016,10 +54046,10 @@ function reportHtml(mode){
   +'<p>我的答案：'+esc(d.my==null?'未答':d.options[d.my])+'<br>正解：'+esc(d.options[d.correct])+'</p>'
   +'<p>📍 定位原文：<mark>'+esc(d.loc)+'</mark></p>'
   +'<p>解析：'+esc(d.exp)+'</p>'
-  +(proCan()?'<button class="mk-ghost" onclick="window.__clMockPerQ('+idx+')">补生成逐题 API 解析（可追问）</button><div id="clPerQ'+idx+'"></div>':'')
+  +(proCan()?'<button class="mk-ghost" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><div id="clPerQ'+idx+'"></div>':'')
   +'</div>';}).join('');
  return '<h2 style="margin-top:18px">'+(mode==='history'?'阅读模考历史报告':'交卷报告')+' · '+sc.correct+' / 38 · 估分 '+sc.scaled+' / 250 · '+esc(sc.level)+'</h2>'
- +'<p class="mk-note">完成率 '+Math.round(sc.correct/38*100)+'% · 判分对标准答案本地算，不调 API；解析提前备好，定位句已标。</p>'
+ +'<p class="mk-note">答对率 '+Math.round(sc.correct/38*100)+'% · 判分对标准答案本地算，不调 API；解析提前备好，定位句已标。</p>'
  +barsHtml(sc)+lvCard
  +(proCan()?'<h3>API 总评（管理员 / Pro 及以上 · 手动生成）</h3><div id="clAiSlot"></div>'
    +'<p class="mk-note">导出 HTML / PDF 在页脚（管理员 / Pro 及以上）。</p>'
@@ -54038,7 +54068,7 @@ function histHtml(){
   return '<button class="cl-opt" onclick="window.__clMockHist('+h.created+')"><b>'+esc(h.date||'')+'</b> · 阅读模考报告 · '
   +(h.scaled!=null?h.scaled+' / 250':'')+' · '+esc(h.level||levelOf(h.scaled||0))+' · '+(h.correct!=null?h.correct+'/38 题答对':'')+'<span style="float:right">回看逐题 ›</span></button>';}).join('');
  return '<h2 style="margin-top:18px">阅读 · 模块历史报告</h2>'
- +'<p class="mk-note">共 '+list.length+' 场 · 总体平均完成率 '+avg+'% · 点任意一场回看逐题、草稿与总评。</p>'+tAvg+rows;
+ +'<p class="mk-note">共 '+list.length+' 场 · 总体平均答对率 '+avg+'% · 点任意一场回看逐题、草稿与总评。</p>'+tAvg+rows;
 }
 function pageAnswered(){
  if(M.page>=1&&M.page<=5)return M.ans[qid(1,M.page-1)]!=null;
@@ -54076,7 +54106,7 @@ window.__clMockSalir=function(){
  document.getElementById('clSalirDrop').onclick=function(){d.remove();try{localStorage.removeItem('wb_cl_mock_v2');}catch(e){}window.__clMockClose();try{toast('已放弃本场，未保存、不进历史','ok');}catch(e){}};
 };
 window.__clMockClose=function(){clearInterval(timer);var el=document.getElementById('clMockPage');if(el)el.style.display='none';if(typeof renderMain==='function')renderMain();};
-window.__clMockPerQ=function(idx){
+window.__clMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.display='none';}
  if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('clPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
@@ -54199,12 +54229,13 @@ function tareaOf(t){return DATA.tareas[t-1];}
 function qid(t,i){return t+'-'+i;}
 function zhOn(){return !(M&&M.zh===false);}
 function shell(body,foot){
- var tabs=[1,2,3,4,5,6].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join('');
+ var exam=M&&M.page>=0&&M.page<=6;
+ var tabs=exam?[1,2,3,4,5,6].map(function(i){return '<span class="mk-tab'+(M&&M.tarea===i?' on':'')+'">Tarea '+i+'</span>';}).join(''):'';
  var zh=zhOn();
  return '<div class="mk-card"><div class="mk-title"><span>Comprensión auditiva <small>'+(zh?'· 听力模考 Modelo 0 · 6 Tarea · 38 题':'· Modelo 0 · 6 tareas · 38 preguntas')+'</small></span>'
  +'<span style="display:flex;gap:8px"><button class="mk-close" onclick="window.__caMockZh()">中文 '+(zh?'开':'关')+'</button> '
  +'<button class="mk-close" onclick="window.__caMockSalir()">'+(zh?'Salir · 退出':'Salir')+'</button></span></div><div class="mk-strip"></div>'
- +'<div class="mk-body"><div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="caClock">'+fmt(M?M.deadline-Date.now():3300000)+'</span></span></div>'
+ +'<div class="mk-body">'+(exam?'<div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="caClock">'+fmt(M?M.deadline-Date.now():3300000)+'</span></span></div>':'')
  +body+'</div><div class="mk-foot">'+foot+'</div></div>';}
 function insHtml(t){var T=tareaOf(t);return '<p class="mk-note" style="margin-top:14px"><b>'+esc(T.ins)+'</b>'+(zhOn()?'<br>'+esc(T.insZh):'')+'</p>';}
 function footHtml(nextLabel,prog){
@@ -54262,7 +54293,7 @@ function render(){
      return '<button class="cl-opt'+(on?' on':'')+'" onclick="window.__caMockT6('+j+')">'+(on?'☑':'☐')+' ('+o.k+') '+esc(o.text)+'</button>';}).join('')+'</div>';
   }
   foot=footHtml(t===6?(zh?'Terminar · 交卷':'Terminar'):'Siguiente','Tarea '+t+' / 6');
- }else if(M.page===8){body=histHtml();foot='<button class="mk-next" onclick="window.__caMockClose()">Salir</button>';
+ }else if(M.page===8){body=histHtml();foot='';
  }else{body=reportHtml(M.mode||'current');
   foot='<button class="mk-ghost" onclick="window.__caMockClose()">完成</button>'
   +(proCan()?'<button class="mk-ghost" onclick="window.__caMockExport()">导出 HTML</button><button class="mk-ghost" onclick="window.__caMockExportPdf()">导出 PDF</button>':'')
@@ -54509,13 +54540,13 @@ function reportHtml(mode){
   +'<p>📍 定位逐字稿：<mark>'+esc(d.loc)+'</mark></p>'
   +'<p>解析：'+esc(d.exp)+'</p>'
   +(!d.ok?'<p class="mk-note">错因标签：'+esc(caTagOf(d)?CA_TAGS[caTagOf(d)]:'未归类')+'</p>':'')
-  +(proCan()?'<button class="mk-ghost" onclick="window.__caMockPerQ('+idx+')">补生成逐题 API 解析（可追问）</button><div id="caPerQ'+idx+'"></div>':'')
+  +(proCan()?'<button class="mk-ghost" onclick="window.__caMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><div id="caPerQ'+idx+'"></div>':'')
   +'</div>';}).join('');
  var t6wrong='<div class="cl-clip"><h4>Tarea 6 干扰项为什么错</h4><p>'+DATA.t6wrong.map(function(x){return '<b>'+esc(x.k)+'</b> '+esc(x.why);}).join('<br>')+'</p></div>';
  var transcripts=[1,2,3,4,5,6].map(function(t){
   return '<details class="cl-clip"><summary style="cursor:pointer"><b>📎 逐字稿回看 · Tarea '+t+'</b></summary><p style="white-space:pre-line">'+esc(tareaOf(t).transcript)+'</p></details>';}).join('');
  return '<h2 style="margin-top:18px">'+(mode==='history'?'听力模考历史报告':'交卷报告')+' · '+sc.correct+' / 38 · 估分 '+sc.scaled+' / 250 · '+esc(sc.level)+'</h2>'
- +'<p class="mk-note">完成率 '+Math.round(sc.correct/38*100)+'% · 判分对标准答案本地算，不调 API；解析提前备好，定位句已标。</p>'
+ +'<p class="mk-note">答对率 '+Math.round(sc.correct/38*100)+'% · 判分对标准答案本地算，不调 API；解析提前备好，定位句已标。</p>'
  +barsHtml(sc)+lvCard+caLocalReviewHtml(sc)
  +(proCan()?'<h3>API 总评（管理员 / Pro 及以上 · 手动生成）</h3><div id="caAiSlot"></div>'
    +'<p class="mk-note">导出 HTML / PDF 在页脚（管理员 / Pro 及以上）。</p>'
@@ -54534,7 +54565,7 @@ function histHtml(){
   return '<button class="cl-opt" onclick="window.__caMockHist('+h.created+')"><b>'+esc(h.date||'')+'</b> · 听力模考报告 · '
   +(h.scaled!=null?h.scaled+' / 250':'')+' · '+esc(h.level||levelOf(h.scaled||0))+' · '+(h.correct!=null?h.correct+'/38 题答对':'')+'<span style="float:right">回看逐题 ›</span></button>';}).join('');
  return '<h2 style="margin-top:18px">听力 · 模块历史报告</h2>'
- +'<p class="mk-note">共 '+list.length+' 场 · 总体平均完成率 '+avg+'% · 点任意一场回看逐题、逐字稿与总评。</p>'+tAvg+rows;
+ +'<p class="mk-note">共 '+list.length+' 场 · 总体平均答对率 '+avg+'% · 点任意一场回看逐题、逐字稿与总评。</p>'+tAvg+rows;
 }
 function pageAnswered(){
  var t=M.page;
@@ -54575,7 +54606,7 @@ window.__caMockSalir=function(){
  document.getElementById('caSalirDrop').onclick=function(){d.remove();clearFlow();try{localStorage.removeItem('wb_ca_mock_v1');}catch(e){}window.__caMockClose();try{toast('已放弃本场，未保存、不进历史','ok');}catch(e){}};
 };
 window.__caMockClose=function(){clearFlow();clearInterval(timer);var el=document.getElementById('caMockPage');if(el)el.style.display='none';if(typeof renderMain==='function')renderMain();};
-window.__caMockPerQ=function(idx){
+window.__caMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.display='none';}
  if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('caPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
@@ -54726,7 +54757,7 @@ function shell(body,foot){
  return '<div class="mk-card"><div class="mk-title"><span>Expresión e interacción escritas <small>'+(zh?'· 写作模考 Modelo 0 · 2 Tarea':'· Modelo 0 · 2 tareas')+'</small></span>'
  +'<span style="display:flex;gap:8px"><button class="mk-close" onclick="window.__eieMockZh()">中文 '+(zh?'开':'关')+'</button> '
  +'<button class="mk-close" onclick="window.__eieMockSalir()">'+(zh?'Salir · 退出':'Salir')+'</button></span></div><div class="eie-strip"></div>'
- +'<div class="mk-body"><div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="eieClock">'+fmt(M?M.deadline-Date.now():3000000)+'</span></span></div>'
+ +'<div class="mk-body">'+((M&&M.page>=1&&M.page<=3)?'<div class="mk-tabs">'+tabs+'<span class="mk-clock">Tiempo prueba&nbsp; <span id="eieClock">'+fmt(M?M.deadline-Date.now():3000000)+'</span></span></div>':'')
  +body+'</div><div class="mk-foot">'+foot+'</div></div>';
 }
 function reqHtml(reqs,reqsZh,t){
@@ -54795,7 +54826,7 @@ function render(){
   +'</div><div>'+writeHtml(2)+'</div></div>';
   foot=footHtml(zh?'Terminar · 交卷':'Terminar','Tarea 2 / 2',
    prevBtnHtml()+'<button class="mk-ghost" onclick="window.__eieMockRechoose()">'+(zh?'Cambiar opción · 换题':'Cambiar opción')+'</button>');
- }else if(M.page===5){body=histHtml();
+ }else if(M.page===5){body=histHtml();foot='';
   foot='<button class="mk-next" onclick="window.__eieMockClose()">Salir</button>';
  }else{body=reportHtml(M.mode||'current');
   foot='<button class="mk-ghost" onclick="window.__eieMockClose()">'+(zh?'完成':'Terminar')+'</button>'
