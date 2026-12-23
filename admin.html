@@ -951,6 +951,13 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div id="lastBackupInfo" style="font-size:11px;color:var(--soft);margin-top:11px"></div>
     </div>
   </div>
+  <div class="card" id="bundleExportCardIo" style="margin-top:13px">
+    <h3><span class="ic">🗄️</span>content_bundles 全键导出（周全量备份）</h3>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">把数据库 <b>content_bundles</b> 全部键（现行 66 键）逐键写到云存储 backup/content-bundles-20261223/（每键一个 JSON＋manifest.json 清单），调用 adminExportContentBundles 每批 8 键防超时。仅管理员/站长，服务端复核，操作留痕。须 siele-auth r146 及以上。系统调控页 CDN 备桶卡内同款按钮保留，两处共用同一导出逻辑。</div>
+    <button class="btn ol" type="button" id="bundleExportBtnIo" onclick="bundleExportRun('bundleExportBtnIo','bundleExportMetaIo','bundleExportResultIo')">⬇ 导出 content_bundles 全键（备份）</button>
+    <div class="hint" id="bundleExportMetaIo" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未执行。</div>
+    <div id="bundleExportResultIo" style="margin-top:8px"></div>
+  </div>
 </section>
 
 <!-- ===== 密码修改 ===== -->
@@ -9108,9 +9115,11 @@ async function bundleSyncRun(){
     toast('备桶失败：' + (e.message || String(e)), 'err');
   }finally{ btn.disabled = false; btn.textContent = oldTxt; }
 }
-async function bundleExportRun(){
-  var btn = $('bundleExportBtn'), meta = $('bundleExportMeta'), box = $('bundleExportResult');
-  if(btn.disabled) return;
+var _bundleExportRunning = false;
+async function bundleExportRun(btnId, metaId, boxId){
+  var btn = $(btnId || 'bundleExportBtn'), meta = $(metaId || 'bundleExportMeta'), box = $(boxId || 'bundleExportResult');
+  if(!btn || !meta || !box || btn.disabled || _bundleExportRunning) return;
+  _bundleExportRunning = true;
   btn.disabled = true; var oldTxt = btn.textContent;
   var entries = [], errors = [], total = null, offset = 0, BATCH = 8;
   try{
@@ -9142,7 +9151,7 @@ async function bundleExportRun(){
   }catch(e){
     meta.textContent = '导出失败：' + (e.message || String(e)) + '（已导出 ' + entries.length + ' 键，重跑会覆盖同名文件、可续）';
     toast('导出失败：' + (e.message || String(e)), 'err');
-  }finally{ btn.disabled = false; btn.textContent = oldTxt; }
+  }finally{ _bundleExportRunning = false; btn.disabled = false; btn.textContent = oldTxt; }
 }
 async function bundleManifestCheck(){
   var btn = $('bundleManifestBtn'), meta = $('bundleSyncMeta'), box = $('bundleSyncResult');
