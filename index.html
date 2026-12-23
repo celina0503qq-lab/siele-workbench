@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.181-20261223184000';
+window.swVer = 'v103.182-20261223184500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -35355,15 +35355,28 @@ var ST_OWNER_KEY='dele_siele_wb_v3_owner';
 window._deleStOwnerGuard=function(){
   try{
     var prev=localStorage.getItem(ST_OWNER_KEY);
-    if(!prev){ localStorage.setItem(ST_OWNER_KEY,AU); return false; }   // 升级后首次运行：把现有 ST 认领给当前账号
     if(prev===AU) return false;
-    try{ localStorage.setItem('dele_siele_wb_v3_backup_'+prev, JSON.stringify(ST)); }catch(e){}
-    try{ ST=getDefaultState(); localStorage.setItem(STORE_KEY, JSON.stringify(ST)); }catch(e){}
+    /* v103.182 翻牌串号修（Fabian 新账号见已背2次/已掌握4词）：旧逻辑 prev 为空时把
+       现有 ST 无条件认领给当前账号——同浏览器旧账号/游客时代留在账号桶的进度，
+       只要归属键缺失（清缓存残留/首次运行/存储清理误删归属键）就会整包串给新账号，
+       随后 doPush 还会把串来的进度推上新账号云端。改：prev 为空且 ST 无实质进度
+       才认领（真新浏览器）；prev 为空但有实质进度＝无主进度，先备份到
+       dele_siele_wb_v3_backup_unknown（不删数据）再隔离重建，当前账号进度由
+       hydrate 从其 ADB/云端恢复。prev 为他人同理备份隔离。 */
+    var _hasSub=false;
+    try{ _hasSub=(typeof _wbHasSubstance==='function')&&_wbHasSubstance(ST); }catch(e){}
+    if(!prev&&!_hasSub){ localStorage.setItem(ST_OWNER_KEY,AU); return false; }
+    var _bakKey='dele_siele_wb_v3_backup_'+(prev||'unknown');
+    try{
+      if(localStorage.getItem(_bakKey)) _bakKey=_bakKey+'_'+Date.now();
+      localStorage.setItem(_bakKey, JSON.stringify(ST));
+    }catch(e){}
+    try{ ST=getDefaultState(); localStorage.setItem(STORE_KEY, JSON.stringify(ST)); localStorage.setItem(STORE_BACKUP_KEY, JSON.stringify(ST)); }catch(e){}
     // 2026-09-26 补：重建 ST 时必须一并清掉旧账号的 MIR 镜像时间戳。
     // 否则新账号 hydrate() 会被旧 MIR 卡住（"云端那条不比 MIR 新"），数据永远补不进来。
     try{ localStorage.removeItem(mirKey(AU)); }catch(e){}
     localStorage.setItem(ST_OWNER_KEY, AU);
-    try{ console.warn('[账号隔离] 账号切换：'+prev+' → '+AU+'；旧本机进度已备份到 dele_siele_wb_v3_backup_'+prev); }catch(e){}
+    try{ console.warn('[账号隔离] 账号切换：'+(prev||'(无主)')+' → '+AU+'；旧本机进度已备份到 '+_bakKey); }catch(e){}
     return true;
   }catch(e){ return false; }
 };
