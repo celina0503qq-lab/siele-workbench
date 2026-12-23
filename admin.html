@@ -5605,13 +5605,20 @@ async function rstPreview(){
       +(lines?'<br>'+lines:'<br>该范围暂无数据。')
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">'
       +'<input id="rstConfirm" type="text" placeholder="输入用户名或邮箱确认" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;min-width:220px">'
-      +'<button class="btn sm" type="button" style="background:#b3541e" onclick="rstApply()">确认重置</button></div></div>';
+      +'<button class="btn sm" type="button" style="background:#b3541e" onclick="rstApply(this)">确认重置</button></div></div>';
   }catch(e){out.innerHTML='<div class="note err">预览失败：'+esc(e.message||e)+'</div>';}
 }
-async function rstApply(){
+async function rstApply(btn){
   var ses=cloudSession(),sel=_rstSel(),out=$('rstOut'),cf=$('rstConfirm');
   var v=cf?String(cf.value||'').trim():'';if(!v){toast('先输入用户名或邮箱确认','err');return;}
-  if(!confirm('确定重置该用户的「'+sel.scope+'」数据吗？不可恢复。'))return;
+  /* v104.9 站内二次确认替代原生 confirm：原生弹窗会被自动化浏览器自动取消，
+     请求根本发不到后端（Fabian 507 项实测）。首点武装 8 秒，次点才执行。 */
+  if(!_rstState.armed||_rstState.armedUid!==sel.uid||_rstState.armedScope!==sel.scope||Date.now()-_rstState.armedAt>8000){
+    _rstState.armed=true;_rstState.armedUid=sel.uid;_rstState.armedScope=sel.scope;_rstState.armedAt=Date.now();
+    if(btn){btn.textContent='⚠️ 再点一次确认重置「'+sel.scope+'」（不可恢复）';btn.style.background='#8f2d1e';}
+    toast('已武装：8 秒内再点一次确认重置','err');return;
+  }
+  _rstState.armed=false;
   try{
     var r=await callSieleAuth({action:'adminResetUserData',sessionToken:ses.sessionToken,targetUid:sel.uid,scope:sel.scope,apply:true,confirmUsername:v,confirmEmail:v});
     if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code)+'（'+(r&&r.code||'')+'）');
