@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.183-20261223185500';
+window.swVer = 'v103.184-20261223193000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19583,7 +19583,7 @@ function _sieleMockHistHtml(){
       var cells=order.map(function(t){ var v=bt[t]; return v==null?'<span style="color:#C9BCCB">·</span>':'<span style="color:'+col(v)+'">'+v+'%</span>'; }).join(' / ');
       var no=H.length-idx;
       h+='<tr style="border-top:1px solid rgba(216,199,228,.35);cursor:pointer" onclick="window._sieleMockHistRow=(window._sieleMockHistRow==='+r.created+'?null:'+r.created+');renderMain()">'
-        +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap">'+('<input type="checkbox" style="width:18px;height:18px;vertical-align:-3px;cursor:pointer" '+(window._mockExpSel&&window._mockExpSel[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._mockExpToggle(this,'+r.created+')" title="勾选导出/删除"> ')+(opened?'▾':'▸')+' #'+no+' '+esc(r.date||'')+'</td>'
+        +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap">'+('<input type="checkbox" style="width:18px;height:18px;vertical-align:-3px;cursor:pointer" '+(window._mockExpSel&&window._mockExpSel[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._mockExpToggle(this,'+r.created+')" title="勾选导出/删除"> ')+(opened?'▾':'▸')+' #'+no+' '+esc(window._histWhen?window._histWhen(r):(r.date||''))+'</td>'
         +'<td style="text-align:center;font-size:12.5px;font-weight:800;color:'+col(r.avg)+'">'+r.avg+'%</td>'
         +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+r.done+'/'+r.total+')</span></td></tr>';
       if(opened){
@@ -31050,11 +31050,35 @@ function _aiDetailMergePair(o,d){
     x.aiScore50=(win.aiScore50==null?null:win.aiScore50);x.aiRefMissing=win.aiRefMissing||0;
     x.aiModel=win.aiModel||'';x.aiTs=Number(win.aiTs||0)||0;x.aiStale=win.aiStale||0;});
 }
+/* v103.184 四科历史删除墓碑：ST.mockHistDel={键:{created:删除时刻}}随快照上行，
+   合并先并墓碑再过滤，删除不复活；并集保新场，旧设备整包上行前已拉合并。 */
+function _mockHistTombMerge(remote){
+  try{
+    ST.mockHistDel=ST.mockHistDel||{};
+    var rd=remote&&remote.mockHistDel;
+    if(rd&&typeof rd==='object')Object.keys(rd).forEach(function(k){
+      ST.mockHistDel[k]=ST.mockHistDel[k]||{};
+      Object.keys(rd[k]||{}).forEach(function(c){
+        ST.mockHistDel[k][c]=Math.max(Number(ST.mockHistDel[k][c])||0,Number(rd[k][c])||0);
+      });
+    });
+  }catch(e){}
+}
+window._mockHistTombMark=function(key,ids){
+  try{ST.mockHistDel=ST.mockHistDel||{};ST.mockHistDel[key]=ST.mockHistDel[key]||{};
+    (ids||[]).forEach(function(id){ST.mockHistDel[key][id]=Date.now();});}catch(e){}
+};
+window._mockHistTombFilter=function(key,arr){
+  var t=(ST.mockHistDel&&ST.mockHistDel[key])||{};
+  return (arr||[]).filter(function(h){return !(h&&t[h.created]);});
+};
 function _mergeMockHistory(remote){
+  try{_mockHistTombMerge(remote);}catch(e){}
   try{ if(typeof window!=='undefined'&&window.__mergeModuleHistories)window.__mergeModuleHistories(remote); }catch(e){}
   try{
     var rr = remote && remote.sieleMockHistory;
-    if(!Array.isArray(rr) || !rr.length) return;
+    if(!Array.isArray(rr)) rr=[];
+    if(!rr.length){ if(Array.isArray(ST.sieleMockHistory))ST.sieleMockHistory=window._mockHistTombFilter('sieleMockHistory',ST.sieleMockHistory); return; }
     var cur = Array.isArray(ST.sieleMockHistory) ? ST.sieleMockHistory.slice() : [];
     var byKey = {};
     cur.forEach(function(x){ if(x && x.created) byKey[x.created] = x; });
@@ -31080,8 +31104,9 @@ function _mergeMockHistory(remote){
       }catch(e){}
       x.aiTotalRedoCount=Math.max(Number(old.aiTotalRedoCount)||0,Number(x.aiTotalRedoCount)||0); old.aiTotalRedoCount=x.aiTotalRedoCount; x.batchLocalCount=Math.max(Number(old.batchLocalCount)||0,Number(x.batchLocalCount)||0); old.batchLocalCount=x.batchLocalCount; x.batchApiCount=Math.max(Number(old.batchApiCount)||0,Number(x.batchApiCount)||0); old.batchApiCount=x.batchApiCount; try{if(window._redoFloorApplyEntry){window._redoFloorApplyEntry(old,'eio');window._redoFloorApplyEntry(x,'eio');}}catch(e){} if(Number(x.aiTotalTs||0)>Number(old.aiTotalTs||0)&&x.aiTotalComment){old.aiTotalComment=x.aiTotalComment;old.aiTotalModel=x.aiTotalModel||'';old.aiTotalTs=x.aiTotalTs;old.aiTotalStale=x.aiTotalStale||0;} var richer=(nd>od)||(nd===od&&(((x.detail||[]).length>(old.detail||[]).length)||((x.detail||[]).filter(function(d){return d&&d.aiComment;}).length>(old.detail||[]).filter(function(d){return d&&d.aiComment;}).length)||(Number(x.ts||0)>Number(old.ts||0)&&x.detail&&x.detail.length))); if(richer){ var i = cur.indexOf(old); if(i >= 0) cur[i] = x; byKey[x.created] = x; }
     });
+    cur=window._mockHistTombFilter('sieleMockHistory',cur);
     cur.sort(function(a,b){ return (Number(a.created)||0) - (Number(b.created)||0); });
-    if(cur.length > 20) cur = cur.slice(-20);
+    if(cur.length > 50) cur = cur.slice(-50);
     ST.sieleMockHistory = cur;
   }catch(e){ try{ console.warn('[mock] 回忆库合并失败', e); }catch(_e){} }
 }
@@ -33800,7 +33825,7 @@ function calcSig(){
   var pronSig='';
   try{ pronSig=JSON.stringify([JSON.parse(localStorage.getItem('pron_done_v1')||'{}'),JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')]); }catch(e){}
   var memoSig=''; try{ memoSig=localStorage.getItem('siele_oral_notes_v1')||''; }catch(e){}
-  var mockHistSig=''; try{ mockHistSig=['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'].map(function(k){return k+':'+(ST[k]||[]).map(function(h){return [h.created,h.ts||0,h.done||0,h.total250||h.scaled||0,Number(h.batchLocalCount)||0,Number(h.batchApiCount)||0,Number(h.aiTotalRedoCount)||0,((h.detail||[]).filter(function(d){return d&&(d.aiComment||d.apiCount);}).length),((h.detail||[]).map(function(d){var c=(d&&d.redoCounts)||{};return [(d&&d.slot!=null?d.slot:''),Number(c.retranscribe)||0,Number(c.api)||0,Number(c.local)||0,Number(d&&d.apiCount)||0,Number(d&&d.aiTs)||0,String((d&&d.aiComment)||'').length,(d&&d.aiUso==null?'':d.aiUso),(d&&d.aiCumplimiento==null?'':d.aiCumplimiento),(d&&d.aiScore50==null?'':d.aiScore50)].join(',');}).join('/')),((h.detail||[]).reduce(function(a,d){return a+String((d&&d.draft)||'').length;},0))].join(':');}).join(';');}).join('|'); }catch(e){} /* v103.176: 重评次数精确入签名，四科整卷/逐题任一变化都触发上行 */
+  var mockHistSig=''; try{ mockHistSig=JSON.stringify(ST.mockHistDel||{})+'|'+['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'].map(function(k){return k+':'+(ST[k]||[]).map(function(h){return [h.created,h.ts||0,h.done||0,h.total250||h.scaled||0,Number(h.batchLocalCount)||0,Number(h.batchApiCount)||0,Number(h.aiTotalRedoCount)||0,((h.detail||[]).filter(function(d){return d&&(d.aiComment||d.apiCount);}).length),((h.detail||[]).map(function(d){var c=(d&&d.redoCounts)||{};return [(d&&d.slot!=null?d.slot:''),Number(c.retranscribe)||0,Number(c.api)||0,Number(c.local)||0,Number(d&&d.apiCount)||0,Number(d&&d.aiTs)||0,String((d&&d.aiComment)||'').length,(d&&d.aiUso==null?'':d.aiUso),(d&&d.aiCumplimiento==null?'':d.aiCumplimiento),(d&&d.aiScore50==null?'':d.aiScore50)].join(',');}).join('/')),((h.detail||[]).reduce(function(a,d){return a+String((d&&d.draft)||'').length;},0))].join(':');}).join(';');}).join('|'); }catch(e){} /* v103.176: 重评次数精确入签名，四科整卷/逐题任一变化都触发上行 */
   return JSON.stringify([memoSig,ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,mockHistSig,(ST.wexamLast&&ST.wexamLast.at)||0,(ST.zhuan4&&ST.zhuan4._ts)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
 }
 function wbSnap(){
@@ -38114,6 +38139,7 @@ window._mockHistDeleteSel=async function(btn){
     var ok=(typeof _wbConfirm==='function')?await _wbConfirm(msg):window.confirm(msg);
     if(!ok)return;
     if(btn)btn.disabled=true;
+    if(window._mockHistTombMark)window._mockHistTombMark('sieleMockHistory',ids);
     ST.sieleMockHistory=(ST.sieleMockHistory||[]).filter(function(h){return ids.indexOf(Number(h&&h.created))<0;});
     ids.forEach(function(id){delete sel[id];});
     if(window._sieleMockHistRow&&ids.indexOf(Number(window._sieleMockHistRow))>=0)window._sieleMockHistRow=null;
@@ -38723,6 +38749,7 @@ window._s4HistDeleteSel=async function(mod,btn){
     var ok=(typeof _wbConfirm==='function')?await _wbConfirm(msg):window.confirm(msg);
     if(!ok)return;
     if(btn)btn.disabled=true;
+    if(window._mockHistTombMark)window._mockHistTombMark(m.key,ids);
     ST[m.key]=(ST[m.key]||[]).filter(function(h){return ids.indexOf(Number(h&&h.created))<0;});
     ids.forEach(function(id){delete sel[id];});
     if(typeof save==='function')save();
@@ -48348,6 +48375,7 @@ window.__animoApplyPing=function(p){
    if(!(window.__animoCmClearedAt&&Date.now()-window.__animoCmClearedAt<8000&&_ut>unread)){unread=_ut;paintBadges();}
    _vbPollLast=Date.now();}
   if(p.feedback&&typeof p.feedback.totalUnseen==='number'&&window.__fbxApplyPing)window.__fbxApplyPing(p.feedback);
+  if(p.redeemInbox&&window.__redeemInboxPing)window.__redeemInboxPing(p.redeemInbox);
   if(sc&&sc.imageWatermark){try{localStorage.setItem('wb_img_wm_v1',JSON.stringify({at:Date.now(),cfg:sc.imageWatermark}));if(window.__imgWm&&window.__imgWm.refresh)window.__imgWm.refresh(sc.imageWatermark);}catch(e){}} /* batch9水印随ping */
   if(p.frontendVersion){window.__animoPingFrontendVersion=String(p.frontendVersion);
    if(window.__animoVerFromPing)window.__animoVerFromPing(window.__animoPingFrontendVersion);}
@@ -48467,6 +48495,115 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
   call('communityReplyPost',{postId:pid,body:inp.value,idempotencyKey:'r'+Date.now().toString(36)}).then(function(r){if(r&&r.ok){inp.value='';delete window.__animoCmDrafts[pid];loadReplies();if(window.__animoCmClearCurrentGroupUnread)window.__animoCmClearCurrentGroupUnread()}else toast('回复没发出去，稍后再试')})};
  det.querySelector('[data-cm-replyvoice]').onclick=function(){if(window.__animoRecStop){window.__animoRecStop();return}window.__animoRecordVoice('reply',{postId:pid},loadReplies)};
 },true);
+
+
+/* v103.184 历次行具体时间 + 勾选框层级（左拖柄44px曾盖住勾选列） */
+window._histWhen=function(r){
+  var t=Number((r&&(r.created||r.ts))||0);
+  if(!t)return (r&&r.date)||'';
+  var d=new Date(t); if(isNaN(d))return (r&&r.date)||'';
+  function p(x){return String(x).padStart(2,'0');}
+  return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+};
+(function(){try{var st=document.createElement('style');st.textContent=
+ '.hist-box input[type=checkbox]{position:relative!important;z-index:140!important;width:22px!important;height:22px!important;pointer-events:auto!important;accent-color:#C0392B}'
+ +'.hist-box button,.hist-box input[type=date]{position:relative;z-index:140}'
+ +'.rdin-glass{background:linear-gradient(155deg,rgba(255,247,237,.88),rgba(255,255,255,.72) 52%,rgba(255,253,249,.82));-webkit-backdrop-filter:blur(20px) saturate(1.55);backdrop-filter:blur(20px) saturate(1.55);border:1px solid rgba(255,255,255,.65);border-radius:26px;box-shadow:0 24px 60px rgba(185,58,22,.18),inset 0 1px 0 rgba(255,255,255,.65);padding:18px;color:#0F172A}'
+ +'.rdin-code{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.55);border:1px dashed rgba(194,65,12,.35);font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:1px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'
+ +'.rdin-btn{border:0;cursor:pointer;padding:11px 20px;border-radius:999px;font-size:13px;font-weight:700;font-family:inherit}'
+ +'.rdin-main{background:linear-gradient(135deg,#D9502A,#B93A16);color:#fff;box-shadow:0 10px 24px rgba(217,80,42,.32)}'
+ +'.rdin-ghost{background:rgba(255,255,255,.6);color:#475569;border:1px solid rgba(255,255,255,.7)}';
+ document.head.appendChild(st);}catch(e){}})();
+/* v103.184 兑换码站内发放：意见框UI通知条+信箱面板+红点，一键兑换 */
+(function(){
+  var items=[],pending=0,shown=false;
+  function label(x){return x.type==='voice'?('积分加量 +'+((x.voiceMinutes||0)*10)+' 积分'):('会员 '+(x.plan||'')+(x.days?' · '+x.days+' 天':''));}
+  function badge(){
+    document.querySelectorAll('#fbxTopBadge,.fbx-land-badge,.fbx-badge').forEach(function(b){
+      if(pending>0){b.style.display='';b.textContent=pending>9?'9+':String(pending);}else{b.style.display='none';b.textContent='';}
+    });
+  }
+  window.__redeemInboxPing=function(p){
+    if(!p)return; pending=Number(p.pending)||0; badge();
+    if(Number(p.unread)>0&&!shown)load(true);
+  };
+  function bar(){
+    var old=document.getElementById('rdinBar'); if(old)old.remove();
+    var x=items.filter(function(i){return i.status==='unused'&&i.noticeState==='unread';})[0];
+    if(!x)return; shown=true;
+    var d=document.createElement('div'); d.id='rdinBar'; d.className='rdin-glass';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);width:min(560px,calc(100vw - 24px));z-index:99990';
+    d.innerHTML='<span style="display:inline-block;font-size:10px;font-weight:700;color:#C2410C;background:rgba(217,80,42,.10);padding:2px 9px;border-radius:999px">站内通知 · 兑换码</span>'
+      +'<h2 style="font-size:16px;margin:8px 0 4px">你收到一张兑换码 🎁</h2>'
+      +'<p style="font-size:12.5px;color:#475569;line-height:1.65">站长为你发放了 <b>'+esc(label(x))+'</b>，点「一键兑换」直接到账，不用复制粘贴。也可以先折叠，稍后在信箱里兑换。</p>'
+      +'<div class="rdin-code"><span>'+esc(x.code||('ANIMO-••••-••••-'+(x.codeTail||'')))+'</span><small style="font-size:10.5px;color:#94A3B8">未兑换 · 明文仅本人可见</small></div>'
+      +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" class="rdin-btn rdin-main" data-rdin-redeem>一键兑换</button>'
+      +'<button type="button" class="rdin-btn rdin-ghost" data-rdin-fold>折叠收起</button>'
+      +'<button type="button" class="rdin-btn rdin-ghost" data-rdin-inbox>去信箱查看</button></div>'
+      +'<div data-rdin-msg style="font-size:12px;color:#475569;margin-top:8px"></div>';
+    document.body.appendChild(d);
+    d.querySelector('[data-rdin-fold]').onclick=function(){
+      call('redeemInboxAck',{id:x.id,state:'folded'}).then(function(){x.noticeState='folded';d.remove();badge();});
+    };
+    d.querySelector('[data-rdin-inbox]').onclick=function(){d.remove();openInbox();};
+    d.querySelector('[data-rdin-redeem]').onclick=function(){redeem(x,d.querySelector('[data-rdin-msg]'),function(){d.remove();});};
+  }
+  function redeem(x,msg,done){
+    if(!x.code){if(msg)msg.textContent='明文未就绪，请到信箱刷新后重试。';return;}
+    if(msg)msg.textContent='正在兑换…';
+    call('redeemCode',{code:x.code}).then(function(r){
+      if(!r||!r.ok){if(msg)msg.textContent=(r&&r.code==='CODE_ASSIGNED_OTHER')?'这张码是指定发给其他用户的。':'兑换没成功，检查是否已过期。';return;}
+      x.status='used';x.noticeState='redeemed';x.code=null;
+      pending=Math.max(0,pending-1);badge();
+      try{var s=sess();if(s&&r.voiceBonusSec!=null){s.voiceBonusSec=r.voiceBonusSec;localStorage.setItem('swa_cloud_session_v1',JSON.stringify(s));}}catch(e){}
+      try{if(window.__wbAcctInvalidate)window.__wbAcctInvalidate();}catch(e){}
+      if(typeof toast==='function')toast('兑换成功，已到账','ok');
+      if(msg)msg.textContent='兑换成功，已到账。';
+      if(done)setTimeout(done,600);
+      load(false);
+    });
+  }
+  function openInbox(){
+    var old=document.getElementById('rdinInbox'); if(old)old.remove();
+    var w=document.createElement('div'); w.id='rdinInbox';
+    w.style.cssText='position:fixed;inset:0;z-index:99991;background:rgba(15,23,42,.28);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 12px;overflow:auto';
+    var rows=items.length?items.map(function(x,i){
+      var st=x.status==='unused'?'待兑换':x.status==='used'?'已兑换':x.status==='void'?'已作废':'已过期';
+      var code=x.status==='unused'?(x.code||('ANIMO-••••-••••-'+(x.codeTail||''))):('ANIMO-••••-••••-'+(x.codeTail||'••••'));
+      return '<div style="display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.5);margin-bottom:9px;flex-wrap:wrap">'
+        +'<div style="width:36px;height:36px;border-radius:12px;background:rgba(217,80,42,.10);display:flex;align-items:center;justify-content:center">🎁</div>'
+        +'<div style="flex:1;min-width:180px"><b style="font-size:13px;display:block">'+esc(label(x))+'</b>'
+        +'<small style="font-size:11px;color:#94A3B8">站长发放'+(x.deliveredAt?' · '+esc(window._histWhen({created:x.deliveredAt})):'')+(x.expiresAt?' · '+esc(window._histWhen({created:x.expiresAt}))+' 前兑换':'')+'</small>'
+        +'<div style="font-family:ui-monospace,Menlo,monospace;font-size:13px;margin-top:3px">'+esc(code)+'</div></div>'
+        +'<span style="font-size:11px;font-weight:700;color:'+(x.status==='unused'?'#C2410C':'#94A3B8')+'">'+st+'</span>'
+        +(x.status==='unused'?'<button type="button" class="rdin-btn rdin-main" data-rdin-one="'+i+'">一键兑换</button>':'')
+        +'</div>';
+    }).join(''):'<p style="font-size:12.5px;color:#64748B">信箱里暂无兑换码。</p>';
+    w.innerHTML='<section class="rdin-glass" style="width:min(640px,100%)"><div style="display:flex;align-items:center;gap:10px"><h3 style="font-size:15px;flex:1">✉ 信箱 · 兑换码</h3>'
+      +'<button type="button" class="rdin-btn rdin-ghost" data-rdin-close>关闭</button></div>'
+      +'<div style="margin-top:12px">'+rows+'</div><div data-rdin-msg style="font-size:12px;color:#475569"></div></section>';
+    document.body.appendChild(w);
+    w.querySelector('[data-rdin-close]').onclick=function(){w.remove();};
+    w.addEventListener('click',function(e){if(e.target===w)w.remove();});
+    w.querySelectorAll('[data-rdin-one]').forEach(function(b){
+      b.onclick=function(){redeem(items[Number(b.dataset.rdinOne)],w.querySelector('[data-rdin-msg]'),function(){openInbox();});};
+    });
+    items.filter(function(x){return x.status==='unused'&&x.noticeState==='unread';}).forEach(function(x){
+      call('redeemInboxAck',{id:x.id,state:'read'}).then(function(){x.noticeState='read';});
+    });
+  }
+  window.__redeemInboxOpen=openInbox;
+  function load(showBar){
+    if(!sess())return;
+    call('redeemInboxList',{}).then(function(r){
+      if(!r||!r.ok)return;
+      items=r.items||[];pending=Number(r.pending)||0;badge();
+      if(showBar)bar();
+    }).catch(function(){});
+  }
+  window.__redeemInboxLoad=load;
+  setTimeout(function(){load(true);},2500);
+})();
 
 /* 兑换码黑钮 */
 function _rcFmtUntil(ts){var d=new Date(Number(ts)<1e12?Number(ts)*1000:Number(ts));if(isNaN(d))return '';
@@ -55184,7 +55321,7 @@ function histHtml(){
   var cells=order.map(function(t){ var b=(r.byTarea||{})[t]; return b?'<span style="color:'+col(Math.round(b[0]/b[1]*100))+'">'+Math.round(b[0]/b[1]*100)+'%</span>':'<span style="color:#C9BCCB">·</span>'; }).join(' / ');
   var no=H.length-idx;
   h+='<tr style="border-top:1px solid rgba(216,199,228,.35);cursor:pointer" onclick="window.__clMockHist('+r.created+')">'
-   +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap"><input type="checkbox" data-mod="cl" aria-label="勾选报告" '+(window._s4HistSel&&window._s4HistSel('cl')[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._s4HistCheck(this.dataset.mod,'+r.created+',this,event)"> '+(opened?'▾':'▸')+' #'+no+' '+esc(r.date||'')+' · '+esc(r.level||window._s4LevelName('cl',Number(r.scaled)||0))+'</td>'
+   +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap"><input type="checkbox" data-mod="cl" aria-label="勾选报告" '+(window._s4HistSel&&window._s4HistSel('cl')[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._s4HistCheck(this.dataset.mod,'+r.created+',this,event)"> '+(opened?'▾':'▸')+' #'+no+' '+esc(window._histWhen?window._histWhen(r):(r.date||''))+' · '+esc(r.level||window._s4LevelName('cl',Number(r.scaled)||0))+'</td>'
    +'<td style="text-align:center;font-size:12.5px;font-weight:800;color:'+col(pctOf(r))+'">'+pctOf(r)+'%</td>'
    +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+((r.correct!=null?r.correct:0)+'/38')+')</span></td></tr>';
   if(opened){ h+=expandHtml(r); }
@@ -55285,7 +55422,7 @@ window.__clMockExportPdf=function(){
  if(!proCan()){try{toast('导出对管理员 / Pro 及以上开放','err');}catch(e){}return;}
  var w=window.open('','_blank');if(!w){try{toast('浏览器拦了新窗口，改用导出 HTML','err');}catch(e){}return;}
  w.document.write(exportHtmlStr());w.document.close();w.focus();setTimeout(function(){w.print();},300);};
-window.__clHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空阅读模考历次报告？'))) return; if(typeof ST!=='undefined')ST.sieleReadingMockHistory=[]; if(typeof save==='function')save(); window.__clMockHist(); if(typeof toast==='function')toast('已清空阅读模考历次报告','ok'); }catch(e){} };
+window.__clHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空阅读模考历次报告？'))) return; if(typeof ST!=='undefined')if(window._mockHistTombMark)window._mockHistTombMark('sieleReadingMockHistory',(ST.sieleReadingMockHistory||[]).map(function(h){return h&&h.created;}));ST.sieleReadingMockHistory=[]; if(typeof save==='function')save(); window.__clMockHist(); if(typeof toast==='function')toast('已清空阅读模考历次报告','ok'); }catch(e){} };
 function ensureEl(){var _ex=document.getElementById('clMockPage');if(_ex)_ex.style.display='';if(!document.getElementById('clMockPage')){var d=document.createElement('div');d.id='clMockPage';d.setAttribute('style','position:fixed;inset:0;z-index:100000;overflow:auto;background:linear-gradient(160deg,#FFFBF5,#FFF7ED)');document.body.appendChild(d);}
  if(!document.getElementById('clMockStyle')){var st=document.createElement('style');st.id='clMockStyle';
   st.textContent='#clMockPage .cl-opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:10px;padding:14px 16px;background:#fff;border:1px solid rgba(138,95,110,.16);border-radius:14px;font:inherit;line-height:1.55;cursor:pointer;box-sizing:border-box}'
@@ -55770,7 +55907,7 @@ function histHtml(){
   var cells=order.map(function(t){ var b=(r.byTarea||{})[t]; return b?'<span style="color:'+col(Math.round(b[0]/b[1]*100))+'">'+Math.round(b[0]/b[1]*100)+'%</span>':'<span style="color:#C9BCCB">·</span>'; }).join(' / ');
   var no=H.length-idx;
   h+='<tr style="border-top:1px solid rgba(216,199,228,.35);cursor:pointer" onclick="window.__caMockHist('+r.created+')">'
-   +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap"><input type="checkbox" data-mod="ca" aria-label="勾选报告" '+(window._s4HistSel&&window._s4HistSel('ca')[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._s4HistCheck(this.dataset.mod,'+r.created+',this,event)"> '+(opened?'▾':'▸')+' #'+no+' '+esc(r.date||'')+' · '+esc(r.level||window._s4LevelName('ca',Number(r.scaled)||0))+'</td>'
+   +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap"><input type="checkbox" data-mod="ca" aria-label="勾选报告" '+(window._s4HistSel&&window._s4HistSel('ca')[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._s4HistCheck(this.dataset.mod,'+r.created+',this,event)"> '+(opened?'▾':'▸')+' #'+no+' '+esc(window._histWhen?window._histWhen(r):(r.date||''))+' · '+esc(r.level||window._s4LevelName('ca',Number(r.scaled)||0))+'</td>'
    +'<td style="text-align:center;font-size:12.5px;font-weight:800;color:'+col(pctOf(r))+'">'+pctOf(r)+'%</td>'
    +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+((r.correct!=null?r.correct:0)+'/38')+')</span></td></tr>';
   if(opened){ h+=expandHtml(r); }
@@ -55906,7 +56043,7 @@ function startTimer(){
   if(Date.now()>=M.deadline&&M.page>=1&&M.page<=6){try{toast(zhOn()?'Tiempo agotado. La prueba se entrega automáticamente. 时间到，自动交卷':'Tiempo agotado. La prueba se entrega automáticamente.','warn');}catch(e){}finish();}
  },500);
 }
-window.__caHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空听力模考历次报告？'))) return; if(typeof ST!=='undefined')ST.sieleListeningMockHistory=[]; if(typeof save==='function')save(); window.__caMockHist(); if(typeof toast==='function')toast('已清空听力模考历次报告','ok'); }catch(e){} };
+window.__caHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空听力模考历次报告？'))) return; if(typeof ST!=='undefined')if(window._mockHistTombMark)window._mockHistTombMark('sieleListeningMockHistory',(ST.sieleListeningMockHistory||[]).map(function(h){return h&&h.created;}));ST.sieleListeningMockHistory=[]; if(typeof save==='function')save(); window.__caMockHist(); if(typeof toast==='function')toast('已清空听力模考历次报告','ok'); }catch(e){} };
 window.__caMockPlayNow=function(){if(!M||M.page<1||M.page>6||M.phase==='playing'||M.phase==='done')return;clearFlow();playPass(M.page,(M.plays[M.page]||0)+1);render();};
 window.__caMockStart=function(){playStartAt=Date.now();if(!can()){try{toast('听力模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}ensureEl();var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_ca_mock_v1')||'null');}catch(e){}if(saved&&saved.page>=0&&saved.page<7&&(saved.page>0||saved.soundOk!=null||Object.keys(saved.ans||{}).length)){M=saved;M.ans=M.ans||{};M.plays=M.plays||{};M.deadline=Date.now()+(M.remainingMs||3300000);try{toast('已恢复暂停的听力模考，从本 Tarea 续考','ok');}catch(e){}}else{M={page:0,tarea:1,ans:{},plays:{},panel:null,soundOk:null,phase:'prep',zh:true,created:Date.now(),deadline:Date.now()+3300000,remainingMs:3300000};}saveLocal();render();startTimer();if(M.page>=1&&M.page<=6)startFlow(M.page);var el=document.getElementById('caMockPage');if(el)el.scrollTop=0;};
 window.__caHistHtml=function(){ if(!M)M={expanded:null}; return histHtml(); };
@@ -56254,7 +56391,7 @@ function histHtml(){
   var cells=order.map(function(t){ var d=(r.detail||[]).filter(function(x){return x.tarea===t;})[0]; return d?'<span style="color:'+col(Math.round((d.scaled125||0)/125*100))+'">'+Math.round((d.scaled125||0)/125*100)+'%</span>':'<span style="color:#C9BCCB">·</span>'; }).join(' / ');
   var no=H.length-idx;
   h+='<tr style="border-top:1px solid rgba(216,199,228,.35);cursor:pointer" onclick="window.__eieMockHist('+r.created+')">'
-   +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap"><input type="checkbox" data-mod="eie" aria-label="勾选报告" '+(window._s4HistSel&&window._s4HistSel('eie')[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._s4HistCheck(this.dataset.mod,'+r.created+',this,event)"> '+(opened?'▾':'▸')+' #'+no+' '+esc(r.date||'')+' · '+esc(r.level||window._s4LevelName('eie',Number(r.scaled)||0))+'</td>'
+   +'<td style="padding:3px 4px;font-size:11px;color:#96857A;white-space:nowrap"><input type="checkbox" data-mod="eie" aria-label="勾选报告" '+(window._s4HistSel&&window._s4HistSel('eie')[r.created]?'checked ':'')+'onclick="event.stopPropagation()" onchange="event.stopPropagation();window._s4HistCheck(this.dataset.mod,'+r.created+',this,event)"> '+(opened?'▾':'▸')+' #'+no+' '+esc(window._histWhen?window._histWhen(r):(r.date||''))+' · '+esc(r.level||window._s4LevelName('eie',Number(r.scaled)||0))+'</td>'
    +'<td style="text-align:center;font-size:12.5px;font-weight:800;color:'+col(pctOf(r))+'">'+pctOf(r)+'%</td>'
    +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+((r.scaled!=null?r.scaled:0)+'/250')+')</span></td></tr>';
   if(opened){ h+=expandHtml(r); }
@@ -56394,7 +56531,7 @@ function startTimer(){
   if(Date.now()>=M.deadline&&M.page>=1&&M.page<=3){try{toast(zhOn()?'Tiempo agotado. La prueba se entrega automáticamente. 时间到，自动交卷':'Tiempo agotado. La prueba se entrega automáticamente.','warn');}catch(e){}finish();}
  },500);
 }
-window.__eieHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空写作模考历次报告？'))) return; if(typeof ST!=='undefined')ST.sieleWritingMockHistory=[]; if(typeof save==='function')save(); window.__eieMockHist(); if(typeof toast==='function')toast('已清空写作模考历次报告','ok'); }catch(e){} };
+window.__eieHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空写作模考历次报告？'))) return; if(typeof ST!=='undefined')if(window._mockHistTombMark)window._mockHistTombMark('sieleWritingMockHistory',(ST.sieleWritingMockHistory||[]).map(function(h){return h&&h.created;}));ST.sieleWritingMockHistory=[]; if(typeof save==='function')save(); window.__eieMockHist(); if(typeof toast==='function')toast('已清空写作模考历次报告','ok'); }catch(e){} };
 window.__eieMockStart=function(){if(!can()){try{toast('写作模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}ensureEl();var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_eie_mock_v1')||'null');}catch(e){}if(saved&&saved.page>=1&&saved.page<=3){M=saved;ensureTexts2();M.deadline=Date.now()+(M.remainingMs||3000000);try{toast('已恢复暂停的写作模考，文本与选题已保留','ok');}catch(e){}}else{M={page:1,tarea:1,texts:{1:'',2:''},texts2:['',''],choice:null,reqDone:{},kbd:false,zh:true,created:Date.now(),deadline:Date.now()+3000000,remainingMs:3000000};}saveLocal();render();startTimer();var el=document.getElementById('eieMockPage');if(el)el.scrollTop=0;};
 window.__eieHistHtml=function(){ if(!M)M={expanded:null}; return histHtml(); };
 window.__eieMockHist=function(created){
@@ -56421,8 +56558,11 @@ window.__eieMockScoreAll=function(texts,choice){
 (function(){
   function unionHist(key, remote){
     try{
+      if(typeof ST==='undefined') return;
+      try{if(typeof _mockHistTombMerge==='function')_mockHistTombMerge(remote);}catch(e){}
       var rr = remote && remote[key];
-      if(!Array.isArray(rr) || !rr.length || typeof ST==='undefined') return;
+      if(!Array.isArray(rr)) rr=[];
+      if(!rr.length){ if(Array.isArray(ST[key]))ST[key]=window._mockHistTombFilter(key,ST[key]); return; }
       var cur = Array.isArray(ST[key]) ? ST[key].slice() : [];
       var by = {};
       cur.forEach(function(x){ if(x && x.created) by[x.created]=x; });
@@ -56453,6 +56593,7 @@ window.__eieMockScoreAll=function(texts,choice){
                      (Number(x.ts||0)>Number(old.ts||0) && (x.detail||[]).length>=(old.detail||[]).length);
         if(richer){ var i=cur.indexOf(old); if(i>=0)cur[i]=x; by[x.created]=x; }
       });
+      cur=window._mockHistTombFilter(key,cur);
       cur.sort(function(a,b){return (Number(b.created)||0)-(Number(a.created)||0);});
       ST[key]=cur;
     }catch(e){}

@@ -3795,7 +3795,7 @@ window.addEventListener('message',function(ev){
         } else if(/^(community[A-Z]|weeklySnapshot)/.test(lAct)||lAct==='getBundleManifest'||lAct==='getDeleBundle'
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
-               'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode',
+               'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode','redeemInboxList','redeemInboxAck',
                'adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
@@ -6051,7 +6051,7 @@ function _rdStatusHtml(st){
 function _rdPlainMap(){try{return JSON.parse(localStorage.getItem('animo_redeem_plain_v1')||'{}')||{};}catch(e){return {};}}
 function _rdSavePlain(made){try{var m=_rdPlainMap();(made||[]).forEach(function(x){if(x&&x.id&&x.code)m[x.id]=x.code;});localStorage.setItem('animo_redeem_plain_v1',JSON.stringify(m));}catch(e){}}
 function _rdPlainOf(c){if(c&&c.code&&/^ANIMO-/.test(c.code))return c.code;var m=_rdPlainMap();return (c&&c.id&&m[c.id])||'';}
-function _rdDisplayCode(c){var plain=_rdPlainOf(c);if(plain)return plain;var tail=(c&&c.codeTail)||'';return tail?('ANIMO-••••-••••-'+tail):'ANIMO-••••-••••-••••';}
+function _rdDisplayCode(c){if(_rdStatus(c)==='redeemed')return 'ANIMO-••••-••••-'+((c&&c.codeTail)||'••••');var plain=_rdPlainOf(c);if(plain)return plain;var tail=(c&&c.codeTail)||'';return tail?('ANIMO-••••-••••-'+tail):'ANIMO-••••-••••-••••';}
 function _rdListOf(result){
   var arr=(result&&(result.codes||result.items||result.list||result.created||(result.data&&(result.data.codes||result.data.items||result.data.list))))||[];
   return (Array.isArray(arr)?arr:[]).map(function(x){return (x&&typeof x==='object')?x:{code:String(x)};});
@@ -6089,6 +6089,8 @@ async function renderAdminRedeem(){
     +'<label id="rdDaysCustomWrap" style="'+lbl+';display:none">自定义天数<br><input id="rdDaysCustom" type="number" min="1" max="3650" step="1" value="180" style="'+inp+';width:110px"></label>'
     +'<label style="'+lbl+'">数量（1–100）<br><input id="rdCount" type="number" min="1" max="100" step="1" value="1" style="'+inp+';width:90px"></label>'
     +'<label style="'+lbl+'">兑换截止（留空不限）<br><input id="rdDeadline" type="date" style="'+inp+'"></label>'
+    +'<label style="'+lbl+';flex:1;min-width:180px">指定用户（站内发放，留空不指定）<br><input id="rdAssignee" type="text" maxlength="80" placeholder="用户名 / 邮箱 / 站内 ID" style="'+inp+';width:100%"></label>'
+    +'<label style="'+lbl+'">发放通道<br><select id="rdChannel" style="'+inp+'"><option value="both">站内+站外</option><option value="inbox">仅站内</option><option value="external">仅站外</option></select></label>'
     +'<label style="'+lbl+';flex:1;min-width:160px">备注<br><input id="rdNote" type="text" maxlength="100" placeholder="如：活动赠送 / 补偿" style="'+inp+';width:100%"></label>'
     +(owner?'<button class="btn sm" onclick="genAdminRedeemCodes()">生成兑换码</button>':'')
     +'</div></fieldset>'
@@ -6145,6 +6147,7 @@ function renderRedeemRows(){
       +'<td data-l="状态" style="'+td+';white-space:nowrap">'+_rdStatusHtml(st)+'</td>'
       +'<td data-l="兑换截止" style="'+td+';font-size:11.5px;color:'+(st==='expired'?'#b45309':'var(--soft)')+';white-space:nowrap">'+(dl?fmtDT(dl):'不限')+'</td>'
       +'<td data-l="兑换人" style="'+td+'">'+whoCell+'</td>'
+      +'<td data-l="收件人" style="'+td+';font-size:11.5px">'+(c.assigneeUid?('<b>'+esc(c.assigneeUsername||'指定用户')+'</b>'+(c.assigneeEmail?'<div style="word-break:break-all">'+esc(c.assigneeEmail)+'</div>':'')+'<div style="color:var(--soft);font-family:monospace;font-size:10.5px;word-break:break-all">ID '+esc(c.assigneeUid)+'</div><div style="color:var(--soft)">通知：'+esc({unread:'未读',folded:'已折叠',read:'已读',redeemed:'已兑换',void:'已作废'}[c.noticeState]||c.noticeState||'—')+'</div>'):'<span style="color:var(--soft)">未指定</span>')+'</td>'
       +'<td data-l="备注" style="'+td+';font-size:11.5px;color:var(--soft)">'+esc(c.note||c.remark||'—')+'</td>'
       +'<td data-l="生成" style="'+td+';font-size:11.5px;color:var(--soft);white-space:nowrap">'+fmtDT(c.createdAt) +((c.createdByName||c.createdBy)?'<div>'+esc(c.createdByName||(/^usr_/.test(String(c.createdBy))?'站长':c.createdBy))+'</div>':'')+'</td>'
       +'<td data-l="操作" style="'+td+';white-space:nowrap">'+ops+'</td>'
@@ -6152,7 +6155,7 @@ function renderRedeemRows(){
   }).join('');
   box.innerHTML='<div style="overflow-x:auto;max-width:100%"><table class="vt"><thead><tr>'
     +'<th style="'+th+'">兑换码</th><th style="'+th+'">内容</th><th style="'+th+'">状态</th>'
-    +'<th style="'+th+'">兑换截止</th><th style="'+th+'">兑换人</th><th style="'+th+'">备注</th>'
+    +'<th style="'+th+'">兑换截止</th><th style="'+th+'">兑换人</th><th style="'+th+'">收件人</th><th style="'+th+'">备注</th>'
     +'<th style="'+th+'">生成</th><th style="'+th+'">操作</th>'
     +'</tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
@@ -6167,6 +6170,9 @@ async function genAdminRedeemCodes(){
   var count=parseInt($('rdCount')&&$('rdCount').value,10);
   var dlVal=$('rdDeadline')?$('rdDeadline').value:'';
   var note=$('rdNote')?$('rdNote').value.trim():'';
+  var assignee=$('rdAssignee')?$('rdAssignee').value.trim():'';
+  var channel=$('rdChannel')?$('rdChannel').value:'both';
+  if(assignee&&count>3){toast('指定用户未兑换上限 3 张，数量已按 3 生成','info');count=3;}
   if(type==='voice'&&(!voiceMin||voiceMin<1)){toast('请填写积分数量（10 的倍数）','err');return;}
   if(!days||days<1||days>3650){toast('天数须为 1–3650','err');return;}
   if(!count||count<1)count=1;
@@ -6185,7 +6191,7 @@ async function genAdminRedeemCodes(){
       type:type,kind:type,tier:tier,plan:tier,days:days,durationDays:days,
       voiceMinutes:type==='voice'?voiceMin:0,voiceSec:type==='voice'?voiceMin*60:0,
       count:count,redeemBy:redeemBy,redeemDeadline:redeemBy,expiresAt:redeemBy||null,
-      note:note,remark:note});
+      note:note,remark:note,assignee:assignee,channel:channel});
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
     var made=_rdListOf(result);
     _rdSavePlain(made);
