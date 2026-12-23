@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.164-20261223172500';
+window.swVer = 'v103.165-20261223174000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19335,16 +19335,16 @@ function _histBoxKey(){ try{ return window.matchMedia('(max-width:899px)').match
 function _histBoxSize(){
   var d={h:Math.round(Math.min(560,Math.max(320,(window.innerHeight||700)*0.52))),w:(_histBoxKey()==='l'?225:100)};
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v5')||'{}'),v=all[_histBoxKey()];
-    if(v){ if(+v.h>=240&&+v.h<=2000)d.h=Math.round(+v.h); if(+v.w>=60&&+v.w<=240)d.w=Math.round(+v.w); }
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v6')||'{}'),v=all[_histBoxKey()];
+    if(v){ if(+v.h>=240)d.h=Math.round(Math.min(+v.h,(window.innerHeight||700)*0.9)); if(+v.w>=50&&+v.w<=240)d.w=Math.round(+v.w); }
   }catch(e){}
   return d;
 }
 function _histBoxSave(h,w){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v5')||'{}');
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v6')||'{}');
     all[_histBoxKey()]={h:Math.round(h),w:Math.round(w)};
-    localStorage.setItem('wb_hist_box_v5',JSON.stringify(all));
+    localStorage.setItem('wb_hist_box_v6',JSON.stringify(all));
   }catch(e){}
 }
 function _histBoxDrag(ev,mode){
@@ -19357,9 +19357,9 @@ function _histBoxDrag(ev,mode){
   wrap.classList.add('dragging');
   function mv(e){
     if(e.preventDefault)e.preventDefault();
-    if(mode==='h'||mode==='both'){ curH=Math.max(240,Math.min(2000,startH+(e.clientY-startY))); box.style.height=curH+'px'; }
-    if(mode==='w'||mode==='both'){ curW=Math.max(50,Math.min(240,(startW+(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; wrap.style.marginLeft='calc(100% - '+curW+'%)'; }
-    if(mode==='wl'){ curW=Math.max(50,Math.min(240,(startW-(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; wrap.style.marginLeft='calc(100% - '+curW+'%)'; }
+    if(mode==='h'||mode==='both'){ curH=Math.max(240,Math.min((window.innerHeight||700)*0.9,startH+(e.clientY-startY))); box.style.height=curH+'px'; }
+    if(mode==='w'||mode==='both'){ curW=Math.max(50,Math.min(240,(window.innerWidth||1200)*0.9/Math.max(1,parW)*100,(startW+(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width='min('+curW+'%,90vw)'; wrap.style.marginLeft='calc(100% - min('+curW+'%,90vw))'; }
+    if(mode==='wl'){ curW=Math.max(50,Math.min(240,(window.innerWidth||1200)*0.9/Math.max(1,parW)*100,(startW-(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width='min('+curW+'%,90vw)'; wrap.style.marginLeft='calc(100% - min('+curW+'%,90vw))'; }
   }
   function up(){
     window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
@@ -19376,9 +19376,9 @@ function _histBoxDrag(ev,mode){
 }
 function _histBoxReset(ev){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v5')||'{}');
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v6')||'{}');
     delete all[_histBoxKey()];
-    localStorage.setItem('wb_hist_box_v5',JSON.stringify(all));
+    localStorage.setItem('wb_hist_box_v6',JSON.stringify(all));
   }catch(e){}
   try{toast('报告区尺寸已复位','ok');}catch(e){}
   if(typeof renderMain==='function')renderMain();
@@ -19386,7 +19386,7 @@ function _histBoxReset(ev){
 }
 /* v103.163 历史报告整块随拖动柄: 标题/平均/Tarea条/历次记录同一可拖容器, 占满左侧不错位 */
 function _histGripsHtml(){return '<div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div>';}
-function _histWrapOpen(){var _hb=_histBoxSize();return '<div class="hist-box-wrap hist-whole" style="width:'+_hb.w+'%;margin-left:calc(100% - '+_hb.w+'%);margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
+function _histWrapOpen(){var _hb=_histBoxSize();return '<div class="hist-box-wrap hist-whole" style="width:min('+_hb.w+'%,90vw);margin-left:calc(100% - min('+_hb.w+'%,90vw));margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
 function _histWrapClose(){return '</div>'+_histGripsHtml()+'</div>';}
 function _sieleMockHistHtml(){
   try{
@@ -55631,6 +55631,13 @@ window.__eieMockScoreAll=function(texts,choice){
 .hist-box-wrap .hist-grip-r i{width:8px;height:96px}
 .hist-box-wrap .hist-grip-b{left:36px!important;right:36px!important;bottom:0!important;height:28px!important;z-index:60!important;pointer-events:auto!important}
 .hist-box-wrap .hist-grip-c{right:0!important;bottom:0!important;width:36px!important;height:36px!important;z-index:61!important;pointer-events:auto!important}
+</style>
+<style>
+/* v103.165 简约/标准拖动柄限幅: 宽<=90vw 高<=90vh 柄不出屏 */
+.hist-box-wrap{max-width:90vw!important;box-sizing:border-box}
+.hist-box{max-height:90vh!important}
+.hist-box-wrap .hist-grip-l,.hist-box-wrap .hist-grip-r,.hist-box-wrap .hist-grip-b,.hist-box-wrap .hist-grip-c{touch-action:none}
+@media (max-width:899px){.hist-box-wrap{width:100%!important;max-width:90vw!important;margin-left:0!important}}
 </style>
 </body>
 </html>
