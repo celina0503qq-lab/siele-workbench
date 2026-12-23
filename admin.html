@@ -6074,6 +6074,54 @@ function rdDaysChange(){
   var d=$('rdDays');
   if($('rdDaysCustomWrap'))$('rdDaysCustomWrap').style.display=(d&&d.value==='custom')?'':'none';
 }
+/* 【v103.188】指定用户下拉选：她 19:42 手填 Miky1011 问怎么不能下拉。
+   选项显用户名 · 邮箱（邮箱 r151 起仅站长会话回传），value=uid 精确指定；
+   手填保留（用户名/邮箱/站内 ID 均可，后端 r149 已支持三路解析）。 */
+function rdAssigneePickChange(){
+  var p=$('rdAssigneePick'),i=$('rdAssignee');
+  if(!p||!i)return;
+  var manual=p.value==='__manual__';
+  i.style.display=manual?'':'none';
+  if(manual)i.focus();
+}
+function _rdAssigneeLabel(u){
+  var role=u.role==='owner'?' · 站长':(u.role==='admin'?' · 管理员':'');
+  var mail=u.email?(' · '+u.email):' · 未绑邮箱';
+  var off=u.status==='disabled'?' · 已停用':'';
+  return (u.username||u.uid)+mail+role+off;
+}
+async function rdLoadAssigneeUsers(owner){
+  var sel=$('rdAssigneePick'),hint=$('rdAssigneeHint');
+  if(!sel)return;
+  if(!owner){if(hint)hint.textContent='生成仅站长可操作。';return;}
+  try{
+    var users;
+    if(window._adminUsersCache&&window._adminUsersCache.users&&Date.now()-window._adminUsersCache.at<60000){
+      users=window._adminUsersCache.users;
+    }else{
+      var ses=cloudSession();
+      var result=await callSieleAuth({action:'adminListUsers',sessionToken:ses.sessionToken});
+      if(!result||!result.ok)throw new Error(cloudAuthMessage(result&&result.code));
+      users=result.users||(result.data&&result.data.users)||[];
+      window._adminUsersCache={at:Date.now(),users:users};
+    }
+    users=(users||[]).filter(function(u){return u&&u.uid&&u.username;})
+      .slice().sort(function(a,b){return String(a.username).localeCompare(String(b.username));});
+    window._rdAssigneeUsers={};
+    users.forEach(function(u){window._rdAssigneeUsers[u.uid]=u;});
+    var cur=sel.value;
+    sel.innerHTML='<option value="">不指定（留空）</option>'
+      +users.map(function(u){
+        return '<option value="'+esc(u.uid)+'"'+(u.status==='disabled'?' disabled':'')+'>'+esc(_rdAssigneeLabel(u))+'</option>';
+      }).join('')
+      +'<option value="__manual__">手填用户名 / 邮箱 / 站内 ID…</option>';
+    if(cur)sel.value=cur;
+    rdAssigneePickChange();
+    if(hint)hint.textContent='共 '+users.length+' 位用户，下拉选一位即站内发放；也可选手填。';
+  }catch(err){
+    if(hint)hint.textContent='用户列表加载失败（'+(err.message||err)+'），可选手填。';
+  }
+}
 async function renderAdminRedeem(){
   var el=$('adminRedeemContent');
   if(!el)return;
@@ -6097,7 +6145,10 @@ async function renderAdminRedeem(){
     +'<label id="rdDaysCustomWrap" style="'+lbl+';display:none">自定义天数<br><input id="rdDaysCustom" type="number" min="1" max="3650" step="1" value="180" style="'+inp+';width:110px"></label>'
     +'<label style="'+lbl+'">数量（1–100）<br><input id="rdCount" type="number" min="1" max="100" step="1" value="1" style="'+inp+';width:90px"></label>'
     +'<label style="'+lbl+'">兑换截止（留空不限）<br><input id="rdDeadline" type="date" style="'+inp+'"></label>'
-    +'<label style="'+lbl+';flex:1;min-width:180px">指定用户（站内发放，留空不指定）<br><input id="rdAssignee" type="text" maxlength="80" placeholder="用户名 / 邮箱 / 站内 ID" style="'+inp+';width:100%"></label>'
+    +'<label style="'+lbl+';flex:1;min-width:230px">指定用户（站内发放，下拉选或手填，留空不指定）<br>'
+    +'<select id="rdAssigneePick" onchange="rdAssigneePickChange()" style="'+inp+';width:100%"><option value="">不指定（留空）</option><option value="__manual__">手填用户名 / 邮箱 / 站内 ID…</option></select>'
+    +'<input id="rdAssignee" type="text" maxlength="80" placeholder="手填：用户名 / 邮箱 / 站内 ID" style="'+inp+';width:100%;display:none;margin-top:6px">'
+    +'<span id="rdAssigneeHint" style="font-size:11px;color:var(--soft)">用户列表加载中…</span></label>'
     +'<label style="'+lbl+'">发放通道<br><select id="rdChannel" style="'+inp+'"><option value="both">站内+站外</option><option value="inbox">仅站内</option><option value="external">仅站外</option></select></label>'
     +'<label style="'+lbl+';flex:1;min-width:160px">备注<br><input id="rdNote" type="text" maxlength="100" placeholder="如：活动赠送 / 补偿" style="'+inp+';width:100%"></label>'
     +(owner?'<button class="btn sm" onclick="genAdminRedeemCodes()">生成兑换码</button>':'')
@@ -6119,8 +6170,10 @@ async function renderAdminRedeem(){
       +'<button class="btn xs gh" onclick="renderAdminRedeem()">⟳ 刷新</button>'
       +'</div><div id="rdListBox"></div>';
     renderRedeemRows();
+    rdLoadAssigneeUsers(owner);
   }catch(err){
     el.innerHTML=genPanel+'<div class="note err">无法加载兑换码列表：'+esc(err.message||err)+' <button class="btn xs gh" onclick="renderAdminRedeem()">重试</button></div>';
+    rdLoadAssigneeUsers(owner);
   }
 }
 function renderRedeemRows(){
@@ -6178,9 +6231,12 @@ async function genAdminRedeemCodes(){
   var count=parseInt($('rdCount')&&$('rdCount').value,10);
   var dlVal=$('rdDeadline')?$('rdDeadline').value:'';
   var note=$('rdNote')?$('rdNote').value.trim():'';
-  var assignee=$('rdAssignee')?$('rdAssignee').value.trim():'';
+  var pick=$('rdAssigneePick')?$('rdAssigneePick').value:'';
+  var assigneeUid=(pick&&pick!=='__manual__')?pick:'';
+  var assignee=assigneeUid?'':($('rdAssignee')?$('rdAssignee').value.trim():'');
+  if(pick==='__manual__'&&!assignee){toast('选了手填就请填写用户名 / 邮箱 / 站内 ID，或改选不指定','err');return;}
   var channel=$('rdChannel')?$('rdChannel').value:'both';
-  if(assignee&&count>3){toast('指定用户未兑换上限 3 张，数量已按 3 生成','info');count=3;}
+  if((assigneeUid||assignee)&&count>3){toast('指定用户未兑换上限 3 张，数量已按 3 生成','info');count=3;}
   if(type==='voice'&&(!voiceMin||voiceMin<1)){toast('请填写积分数量（10 的倍数）','err');return;}
   if(!days||days<1||days>3650){toast('天数须为 1–3650','err');return;}
   if(!count||count<1)count=1;
@@ -6199,7 +6255,7 @@ async function genAdminRedeemCodes(){
       type:type,kind:type,tier:tier,plan:tier,days:days,durationDays:days,
       voiceMinutes:type==='voice'?voiceMin:0,voiceSec:type==='voice'?voiceMin*60:0,
       count:count,redeemBy:redeemBy,redeemDeadline:redeemBy,expiresAt:redeemBy||null,
-      note:note,remark:note,assignee:assignee,channel:channel});
+      note:note,remark:note,assignee:assignee,assigneeUid:assigneeUid,channel:channel});
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
     var made=_rdListOf(result);
     _rdSavePlain(made);
@@ -7753,7 +7809,7 @@ function idBadge(u){ var r=(u&&u.role)||((u&&u.type)==='guest'?'guest':'user'); 
 function marginYuan(credits,cost){ return (Number(credits)||0)*(29.9/6000)-(Number(cost)||0); }
 function marginHtml(credits,cost,revYuan){ var rev=(revYuan!=null?Number(revYuan)||0:(Number(credits)||0)*(29.9/6000)), m=rev-(Number(cost)||0); var head='面值收入(非现金) '+aiuFmtYuan(rev)+'（'+(Number(credits)||0)+' 付费收入积分）· '; if(m<0)return head+'<b style="color:#C2410C">亏损 '+aiuFmtYuan(m)+(rev>0?' · 面值差率 '+(m/rev*100).toFixed(1)+'%':'')+'</b>'; if((Number(cost)||0)<=0)return head+'<b style="color:#15803D">不亏（成本0，非现金盈利）</b>'; return head+'<b style="color:#15803D">面值差额 +'+aiuFmtYuan(m)+(rev>0?' · 面值差率 '+(m/rev*100).toFixed(1)+'%':'')+'</b>'; }
 function identitySplitHtml(o){ var bi=(o&&o.byIdentity)||{}; var names={owner:'站长',admin:'管理员',guest:'游客',registered:'注册'}; var parts=['owner','admin','guest','registered'].filter(function(k){return bi[k]&&bi[k].calls;}).map(function(k){ var x=bi[k]; return names[k]+' '+x.calls+'次·成本'+aiuFmtYuan(x.costYuan)+(k==='registered'?'·付费收入积分'+(x.revenueCredits||0):'·面值0'); }); return parts.length?'<div style="font-size:11px;color:var(--soft);line-height:1.6">逐调用身份：'+parts.join('；')+'</div>':''; }
-/* 【v103.187】官方双席状态卡：GLM 官方与 DeepSeek 官方并排，数据同源
+/* 【v103.188】官方双席状态卡：GLM 官方与 DeepSeek 官方并排，数据同源
    getAiStats.glmOfficial / deepseekOfficial（configured 只回布尔不回 Key） */
 function aiuSeatLine(label,u){
   u=u||{};
