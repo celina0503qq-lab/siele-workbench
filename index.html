@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.178-20261223181500';
+window.swVer = 'v103.179-20261223182500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -38829,21 +38829,35 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
         }).catch(function(){return res;});
       });
     }
-    function step(){
-      if(i>=list.length){done();return;}
-      var x=list[i++];
-      if(st)st.textContent='API 重新评分中 '+i+'/'+list.length+'（Tarea '+x.d.tarea+'，扣积分）…';
-      callOne(x).then(function(res){
+    /* v103.179 批量API 4路并行（她18:05串行卡1/11、18:07问并行）：进度=已完成/总数+在跑题+已用秒心跳，失败带错误码，计次只成功题、整卷只加一次 */
+    var doneN=0,running={},failWhy={},t0=Date.now(),hb=null;
+    function paint(){
+      if(!st)return;
+      var run=Object.keys(running).map(function(k){return running[k];}).join('、');
+      st.textContent='API 重新评分中 已完成 '+doneN+'/'+list.length+' · 成功 '+ok+' · 失败 '+fail.length+(run?' · 正在评 '+run+'（4路并行，扣积分）':'')+' · 已用 '+Math.round((Date.now()-t0)/1000)+' 秒…';
+    }
+    hb=setInterval(paint,1000); paint();
+    function worker(){
+      if(i>=list.length)return Promise.resolve();
+      var x=list[i++]; running[x.idx]='Tarea '+x.d.tarea+'第'+(x.d.n||x.idx+1)+'题'; paint();
+      var raced=Promise.race([callOne(x),new Promise(function(res){setTimeout(function(){res({ok:false,code:'BATCH_TIMEOUT'});},195000);})]);
+      return raced.then(function(res){
+        delete running[x.idx]; doneN++;
         if(res&&res.ok&&res.code==='AI_COMMENT'&&String(res.comment||'').trim()){
           x.d.aiComment=String(window._mockPerQNormalize?window._mockPerQNormalize(res.comment):res.comment).slice(0,14000);
           x.d.aiModel=res.model||''; x.d.aiTs=Date.now();
           window._s4Bump(mod,r,x.d,x.idx,'api'); ok++;
-        }else fail.push(x.idx);
-        if(typeof save==='function')save();
-        step();
-      }).catch(function(){fail.push(x.idx);step();});
+        }else{fail.push(x.idx);failWhy[x.idx]=(res&&res.code)||'AI_FAIL';}
+        if(typeof save==='function')save(); paint();
+        return worker();
+      }).catch(function(e){delete running[x.idx];doneN++;fail.push(x.idx);failWhy[x.idx]='ERR:'+String((e&&e.message)||e||'').slice(0,40);paint();return worker();});
     }
-    step();
+    var ws=[]; for(var w=0;w<Math.min(4,list.length);w++)ws.push(worker());
+    Promise.all(ws).then(function(){clearInterval(hb);
+      if(fail.length&&st)st.dataset.failWhy=fail.map(function(k){return '第'+(k+1)+'题:'+failWhy[k];}).join('；');
+      done();
+      if(fail.length&&st)st.innerHTML+=' <span style="color:#C46A5A">'+fail.map(function(k){return '第'+(k+1)+'题 '+(failWhy[k]||'');}).join('；')+'</span>';
+    });
   }catch(e){if(btn)btn.disabled=false;}
 };
 window._s4DetailExtraHtml=function(mod,r,d,idx){
@@ -38999,12 +39013,22 @@ window._mockBatchApi=function(btn,created,onlySlots){
       }
       if(btn)btn.disabled=false;
     }
-    function step(){
-      if(i>=list.length){done();return;}
-      var d=list[i++];
-      if(st)st.textContent='API 重新评分中 '+i+'/'+list.length+'（'+(d.label||('第 '+(d.slot+1)+' 小题'))+'，扣积分）…';
+    /* v103.179 批量API 4路并行（她18:05串行卡1/11、18:07问并行）：进度=已完成/总数+在跑题+已用秒心跳，失败带错误码不吞，计次只成功题、整卷只加一次 */
+    var doneN=0,running={},failWhy={},t0=Date.now(),hb=null;
+    function paint(){
+      if(!st)return;
+      var run=Object.keys(running).map(function(k){return running[k];}).join('、');
+      st.textContent='API 重新评分中 已完成 '+doneN+'/'+list.length+' · 成功 '+ok+' · 失败 '+fail.length+(run?' · 正在评 '+run+'（4路并行，扣积分）':'')+' · 已用 '+Math.round((Date.now()-t0)/1000)+' 秒…';
+    }
+    hb=setInterval(paint,1000); paint();
+    function worker(){
+      if(i>=list.length)return Promise.resolve();
+      var d=list[i++]; running[d.slot]=d.label||('第 '+(d.slot+1)+' 小题'); paint();
       window._mockPerQPaint(document,d,'loading');
-      window._mockPerQCallChecked(d,window._mockPerQPayload(d)).then(function(r){
+      var call; try{call=window._mockPerQCallChecked(d,window._mockPerQPayload(d));}catch(e){call=Promise.reject(e);}
+      var raced=Promise.race([call,new Promise(function(res){setTimeout(function(){res({ok:false,code:'BATCH_TIMEOUT'});},195000);})]);
+      return raced.then(function(r){
+        delete running[d.slot]; doneN++;
         if(r&&r.ok&&r.code==='AI_COMMENT'&&String(r.comment||'').trim()){
           var pr=window._mockPerQParseRef(r.comment||'');
           d.aiComment=String(pr.comment||'').slice(0,14000);
@@ -39013,12 +39037,15 @@ window._mockBatchApi=function(btn,created,onlySlots){
           d.aiRefMissing=(pr.uso==null?1:0);d.aiModel=r.model||'';d.aiTs=Date.now();d.aiStale=0;
           window._mockRedoBump(created,d,'api');ok++;
           window._mockPerQPaint(document,d,'done');
-        }else{fail.push(d.slot);window._mockPerQPaint(document,d,'error');}
-        if(typeof save==='function')save();
-        step();
-      }).catch(function(){fail.push(d.slot);window._mockPerQPaint(document,d,'error');step();});
+        }else{fail.push(d.slot);failWhy[d.slot]=(r&&r.code)||'AI_FAIL';window._mockPerQPaint(document,d,'error');}
+        if(typeof save==='function')save(); paint();
+        return worker();
+      }).catch(function(e){delete running[d.slot];doneN++;fail.push(d.slot);failWhy[d.slot]='ERR:'+String((e&&e.message)||e||'').slice(0,40);window._mockPerQPaint(document,d,'error');paint();return worker();});
     }
-    step();
+    var ws=[]; for(var w=0;w<Math.min(4,list.length);w++)ws.push(worker());
+    Promise.all(ws).then(function(){clearInterval(hb);done();
+      if(fail.length&&st)st.innerHTML+=' <span style="color:#C46A5A">'+fail.map(function(k){return '第'+(k+1)+'小题 '+(failWhy[k]||'');}).join('；')+'</span>';
+    });
   }catch(e){if(btn)btn.disabled=false;}
 };
 window._mockLocalRegenHtml = function(created, d){
@@ -55106,10 +55133,6 @@ function histHtml(){
    +order.map(function(t){ var b=bt[t]; if(!b)return ''; var v=Math.round(b[0]/b[1]*100);
      return '<div style="display:flex;align-items:center;gap:7px"><span style="width:34px;font-size:11px;color:#96857A">T'+t+'</span><div style="flex:1;height:9px;background:rgba(183,166,201,.18);border-radius:5px;overflow:hidden"><div style="width:'+v+'%;height:100%;background:'+col(v)+'"></div></div><b style="width:82px;flex:none;white-space:nowrap;text-align:right;font-size:11px">'+b[0]+'/'+b[1]+' · '+v+'%</b></div>'; }).join('')+'</div></div>';
   var out='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px">'+bars
-   +(window._mockLevelBarHtml?window._mockLevelBarHtml(Number(r.scaled)||0,[34,69,104,167,215]):'')
-   +(window._s4BatchHtml?window._s4BatchHtml('eie',r.created):'')
-   +(window._mockLevelBarHtml?window._mockLevelBarHtml(Number(r.scaled)||0,[33,66,112,164,211]):'')
-   +(window._s4BatchHtml?window._s4BatchHtml('ca',r.created):'')
    +(window._mockLevelBarHtml?window._mockLevelBarHtml(Number(r.scaled)||0,[33,66,118,178,217]):'')
    +(window._s4BatchHtml?window._s4BatchHtml('cl',r.created):'')
    +(proCan()?'<div id="clAiSlot"></div><p style="font-size:11px;color:#96857A;margin:4px 0 0">API 总评与逐题解析手动生成、单独记账扣积分；已生成回看不重复扣。判分对标准答案本地算，解析提前备好、定位句已标。</p>'
@@ -55696,6 +55719,8 @@ function histHtml(){
    +order.map(function(t){ var b=bt[t]; if(!b)return ''; var v=Math.round(b[0]/b[1]*100);
      return '<div style="display:flex;align-items:center;gap:7px"><span style="width:34px;font-size:11px;color:#96857A">T'+t+'</span><div style="flex:1;height:9px;background:rgba(183,166,201,.18);border-radius:5px;overflow:hidden"><div style="width:'+v+'%;height:100%;background:'+col(v)+'"></div></div><b style="width:82px;flex:none;white-space:nowrap;text-align:right;font-size:11px">'+b[0]+'/'+b[1]+' · '+v+'%</b></div>'; }).join('')+'</div></div>';
   var out='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px">'+bars
+   +(window._mockLevelBarHtml?window._mockLevelBarHtml(Number(r.scaled)||0,[33,66,112,164,211]):'')
+   +(window._s4BatchHtml?window._s4BatchHtml('ca',r.created):'')
    +'<p style="font-size:11px;color:#96857A;margin:4px 0 0">音频为本地多声线渲染朗读逐字稿，非官方原录音。判分对标准答案本地算，解析提前备好、定位句已标。</p>'
    +(proCan()?'<div id="caAiSlot"></div><button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#8A7A96;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;margin-top:6px" data-mod="ca" onclick="window._s4HistExportOne(this.dataset.mod,"+r.created+",true)">导出 PDF</button><button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;margin:6px 0 0 6px" data-mod="ca" onclick="window._s4HistExportOne(this.dataset.mod,"+r.created+",false)">导出 HTML</button>'
      :'<p style="font-size:11px;color:#96857A;margin:4px 0 0">API 总评、逐题 API 与导出对管理员 / Pro 及以上开放。</p>')
@@ -56177,6 +56202,8 @@ function histHtml(){
    +order.map(function(t){ var d=(r.detail||[]).filter(function(x){return x.tarea===t;})[0]; if(!d)return ''; var v=Math.round((d.scaled125||0)/125*100);
      return '<div style="display:flex;align-items:center;gap:7px"><span style="width:34px;font-size:11px;color:#96857A">T'+t+'</span><div style="flex:1;height:9px;background:rgba(183,166,201,.18);border-radius:5px;overflow:hidden"><div style="width:'+v+'%;height:100%;background:'+col(v)+'"></div></div><b style="width:82px;flex:none;white-space:nowrap;text-align:right;font-size:11px">'+(d.scaled125||0)+'/125 · '+v+'%</b></div>'; }).join('')+'</div></div>';
   var out='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px">'+bars
+   +(window._mockLevelBarHtml?window._mockLevelBarHtml(Number(r.scaled)||0,[34,69,104,167,215]):'')
+   +(window._s4BatchHtml?window._s4BatchHtml('eie',r.created):'')
    +'<p style="font-size:11px;color:#96857A;margin:4px 0 0">本地五维引擎即时判分，不调 API、不扣积分；API 精批与总评手动生成，与本地分并排不合并。</p>'
    +(proCan()?'<div id="eieAiTotalSlot"></div><button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#8A7A96;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;margin-top:6px" data-mod="eie" onclick="window._s4HistExportOne(this.dataset.mod,"+r.created+",true)">导出 PDF</button><button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;margin:6px 0 0 6px" data-mod="eie" onclick="window._s4HistExportOne(this.dataset.mod,"+r.created+",false)">导出 HTML</button>'
      :'<p style="font-size:11px;color:#96857A;margin:4px 0 0">逐题 API 精批、整卷总评与导出对管理员 / Pro 及以上开放。</p>')
