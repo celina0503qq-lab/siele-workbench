@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.190-20261223205500';
+window.swVer = 'v103.191-20261223201000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40034,7 +40034,7 @@ if(ld){ try{ landingVis = window.getComputedStyle(ld).display !== 'none'; }catch
 var ses = null; try{ ses = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }catch(e){}
 var inApp = !!((ses && ses.username) || window.__guestActive);
 var cp = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
-var show = (inApp && !landingVis && cp !== 'dash');
+var show = (inApp && !landingVis && (cp !== 'dash' || document.body.classList.contains('mp-open'))); /* v103.191 我的页根页也是内页:cp 可能滞后 dash,mp-open 时恒显返回钮 */
 if(show){ var tn = document.querySelector('.topnav'); var tb = tn ? tn.getBoundingClientRect().bottom : 46; b.style.top = (tb + 8) + 'px'; }
 b.style.display = show ? 'inline-flex' : 'none';
 }catch(e){}
@@ -46351,6 +46351,9 @@ setInterval(function(){
    var old=window.__mpRender;
    window.__mpRender=function(){ document.body.classList.add('mp-open'); old(); transforms(); };
    document.querySelectorAll('#navBTab button').forEach(function(b){b.classList.toggle('on',b.dataset.sec==='me');});
+   /* v103.191: 根页此前从不调 _wbBackSync,从仪表盘进我的时左上角返回钮保持隐藏回不去;与子页 __mpPanel 同口径同步并强制显示 */
+   if(typeof window._wbBackSync==='function')window._wbBackSync();
+   var bb=document.getElementById('wbBackBtn'); if(bb)bb.style.display='inline-flex';
    window.scrollTo(0,0);
  }
  function cleanup(){
@@ -46612,6 +46615,9 @@ setInterval(function(){
    try{ origOpen(); }finally{ busy=false; }
    /* v101.86 #17：直开「我的」同步 #me，刷新不丢页 */
    try{ if(location.hash !== '#me' && history.replaceState) history.replaceState(null,'','#me'); }catch(e){}
+   /* v103.191: 统一入口每次渲染后同步左上角返回钮显隐(根页恒显) */
+   if(typeof window._wbBackSync==='function')window._wbBackSync();
+   var bb=document.getElementById('wbBackBtn'); if(bb&&document.body.classList.contains('mp-open'))bb.style.display='inline-flex';
    // origOpen 内部会重包 __mpRender;每次渲染后重新钉回统一入口
    window.__mpRender=unified;
    window.__mpOpen=unified;
