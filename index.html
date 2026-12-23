@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.157-20261223160000';
+window.swVer = 'v103.158-20261223161000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -54327,7 +54327,7 @@ function proCan(){return typeof window.__eioMockAiProCan==='function'&&window.__
 function saveLocal(){try{if(M&&M.page>=0&&M.page<7&&M.deadline)M.remainingMs=Math.max(0,M.deadline-Date.now());var _j=JSON.stringify(M);localStorage.setItem('wb_ca_mock_v1',_j);return localStorage.getItem('wb_ca_mock_v1')===_j;}catch(e){return false;}}
 window.__caMockSaved=function(){try{var s=JSON.parse(localStorage.getItem('wb_ca_mock_v1')||'null');return !!(s&&s.page>=0&&s.page<7&&(s.page>0||s.soundOk!=null||Object.keys(s.ans||{}).length));}catch(e){return false;}};
 function fmt(ms){var s=Math.max(0,Math.round(ms/1000));return '00:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
-function fmt2(ms){var s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function fmt2(ms){var s=Math.max(0,Math.min(5999,Math.floor(ms/1000)));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 function levelOf(scaled){var lv='未达 A1';LEVELS.forEach(function(L){if(scaled>=L[1])lv=L[0];});return lv;}
 function nextLevel(correct){for(var i=0;i<LEVELS.length;i++){if(correct<LEVELS[i][2])return LEVELS[i];}return null;}
 function tareaOf(t){return DATA.tareas[t-1];}
@@ -54348,7 +54348,7 @@ function footHtml(nextLabel,prog){
  var st=M.phase==='playing'?('📣 Reproduciendo… <span id="caPlayClock">'+fmt2(Date.now()-playStartAt)+'</span>')
   :M.phase==='done'?'Audio terminado'
   :M.page>=1&&M.page<=6?'Preparación…':'';
- return '<span class="ca-audiostatus" id="caAudioStatus">'+st+'</span>'
+ var pb=M.page>=1&&M.page<=6?('<button type="button" class="mk-next" style="margin-right:10px" '+(M.phase==='playing'||M.phase==='done'?'disabled':'onclick="window.__caMockPlayNow()"')+'>▶ '+(M.phase==='done'?'Audio terminado':M.phase==='playing'?'Reproduciendo':'Reproducir')+'</button>'):'';return pb+'<span class="ca-audiostatus" id="caAudioStatus">'+st+'</span>'
  +'<span>'+prog+'</span><div class="cl-progress"><i style="width:'+Math.round(Math.min(M.page,6)/6*100)+'%"></i></div>'
  +'<button class="mk-next" onclick="window.__caMockNext()">'+nextLabel+'</button>';}
 function optBtns(t,i,horiz){var q=tareaOf(t).questions[i];
@@ -54830,7 +54830,8 @@ function startTimer(){
  },500);
 }
 window.__caHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空听力模考历次报告？'))) return; if(typeof ST!=='undefined')ST.sieleListeningMockHistory=[]; if(typeof save==='function')save(); window.__caMockHist(); if(typeof toast==='function')toast('已清空听力模考历次报告','ok'); }catch(e){} };
-window.__caMockStart=function(){if(!can()){try{toast('听力模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}ensureEl();var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_ca_mock_v1')||'null');}catch(e){}if(saved&&saved.page>=0&&saved.page<7&&(saved.page>0||saved.soundOk!=null||Object.keys(saved.ans||{}).length)){M=saved;M.ans=M.ans||{};M.plays=M.plays||{};M.deadline=Date.now()+(M.remainingMs||3300000);try{toast('已恢复暂停的听力模考，从本 Tarea 续考','ok');}catch(e){}}else{M={page:0,tarea:1,ans:{},plays:{},panel:null,soundOk:null,phase:'prep',zh:true,created:Date.now(),deadline:Date.now()+3300000,remainingMs:3300000};}saveLocal();render();startTimer();if(M.page>=1&&M.page<=6)startFlow(M.page);var el=document.getElementById('caMockPage');if(el)el.scrollTop=0;};
+window.__caMockPlayNow=function(){if(!M||M.page<1||M.page>6||M.phase==='playing'||M.phase==='done')return;clearFlow();playPass(M.page,(M.plays[M.page]||0)+1);render();};
+window.__caMockStart=function(){playStartAt=Date.now();if(!can()){try{toast('听力模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}ensureEl();var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_ca_mock_v1')||'null');}catch(e){}if(saved&&saved.page>=0&&saved.page<7&&(saved.page>0||saved.soundOk!=null||Object.keys(saved.ans||{}).length)){M=saved;M.ans=M.ans||{};M.plays=M.plays||{};M.deadline=Date.now()+(M.remainingMs||3300000);try{toast('已恢复暂停的听力模考，从本 Tarea 续考','ok');}catch(e){}}else{M={page:0,tarea:1,ans:{},plays:{},panel:null,soundOk:null,phase:'prep',zh:true,created:Date.now(),deadline:Date.now()+3300000,remainingMs:3300000};}saveLocal();render();startTimer();if(M.page>=1&&M.page<=6)startFlow(M.page);var el=document.getElementById('caMockPage');if(el)el.scrollTop=0;};
 window.__caHistHtml=function(){ if(!M)M={expanded:null}; return histHtml(); };
 window.__caMockHist=function(created){
  /* 历史在练习方式页内展开（对标口语），不再进考场shell */
