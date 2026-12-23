@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.193-20261223202500';
+window.swVer = 'v103.194-20261223203500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -47964,8 +47964,13 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     var permanentPlan=!!((d&&d.planPermanent)||(s&&s.planPermanent));
     var cycleResetText=resetAt?('至 '+fmtFullDTTM(resetAt)+' 重置')
       :(permanentPlan?'重置日同步后显示（永久会员仍按开通日周期重置）':resetText(s,key));
-    var bonusExpiryText=bonusExpiresAt?('至 '+fmtFullDTTM(bonusExpiresAt)+' 到期')
-      :(d?'无到期日，用完为止（不随本周期重置）':'到期情况同步后显示');
+    /* v103.194（她20:23兑换码不是也有有效期吗）：加量池按兑换批次到期，
+       后端 r152 回最早到期+批次明细；多批显最早一批+逐批，旧后端未回传
+       不再误报「无到期日」，显同步后显示。 */
+    var bonusLots=(d&&Array.isArray(d.voiceBonusLots))?d.voiceBonusLots:[];
+    var bonusExpiryText=bonusExpiresAt?((bonusLots.length>1?'最早一批至 ':'至 ')+fmtFullDTTM(bonusExpiresAt)+' 到期（按兑换起额度有效天数，未用完到期清零）')
+      :(d?(bonusLots.length?'无到期日，用完为止（不随本周期重置）':'到期情况同步后显示'):'到期情况同步后显示');
+    var bonusLotsText=bonusLots.length>1?bonusLots.map(function(x){return fmtCreditsVal(Math.ceil(Number(x.credits!=null?x.credits:(x.sec||0)/6)))+(x.expiresAt?' 至 '+fmtFullDTTM(Number(x.expiresAt))+' 到期':' 无到期日');}).join('；'):'';
     var reset=(s&&s.role==='owner')?((!d||d.voiceExempt)?'站长权益 · 不限额':'站长权益 · 本周期 '+fmtCredits(total))
       :isAdmin(s)?('管理员权益至'+(Number(s.roleExpiresAt||0)?fmtFullDTTM(Number(s.roleExpiresAt)):'长期')+' · 本周期额度'+cycleResetText)
       :('本周期额度'+cycleResetText+(permanentPlan&&resetAt?'（永久会员仍按开通日周期重置，段切换即按新档重置）':'（按开通日周期，段切换即按新档重置）'));
@@ -47982,7 +47987,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       exempt:d?!!d.voiceExempt:!!(s&&s.role==='owner'),calls:d?Number(d.voiceCalls||0):null,
       tencentCalls:d?Number(d.tencentCalls||0):null,
       byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],reconcile:d?(d.reconcile||null):null,detailCredits:d?(d.detailCredits!=null?Number(d.detailCredits):null):null,detailByEngine:d?(d.detailByEngine||null):null,detailRange:d?(d.detailRange||null):null,detailCostYuan:d?(d.detailCostYuan!=null?Number(d.detailCostYuan):null):null,detailDays:d?(d.detailDays||30):30,preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
-      detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,resetAt:resetAt||null,bonusExpiresAt:bonusExpiresAt||null,cycleResetText:cycleResetText,bonusExpiryText:bonusExpiryText,
+      detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,resetAt:resetAt||null,bonusExpiresAt:bonusExpiresAt||null,cycleResetText:cycleResetText,bonusExpiryText:bonusExpiryText,bonusLotsText:bonusLotsText,
       loading:acctState.loading,error:acctState.error,server:!!d,
       queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
       memberUntil:memberUntilOf(s),
@@ -48104,7 +48109,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +(sum.exempt?'':'<div class="ac-bar" role="progressbar" aria-label="剩余积分 '+(sum.remainCredits==null?'读取中':fmtCreditsVal(sum.remainCredits))+'，本周期 '+fmtCreditsVal(sum.totalCredits)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pct)+'"><i style="width:'+pctTxt+'%'+(pct>0?';min-width:10px':'')+'"></i></div>')
       +'<div class="ac-qmeta"><span>本周期已用 <b>'+usedTxt+'</b></span>'
       +(sum.exempt?'':'<span>本周期 <b>'+fmtCreditsVal(sum.quotaCredits)+'</b> · '+esc(sum.cycleResetText)+' · 未用完不结转</span>')
-      +(sum.exempt?'':(sum.bonusCredits?'<span>加量池 <b>'+fmtCreditsVal(sum.bonusCredits)+'</b> · 单独到期：'+esc(sum.bonusExpiryText)+'</span>':'<span>加量池 <b>0 积分</b></span>'))
+      +(sum.exempt?'':(sum.bonusCredits?'<span>加量池 <b>'+fmtCreditsVal(sum.bonusCredits)+'</b> · 单独到期：'+esc(sum.bonusExpiryText)+(sum.bonusLotsText?'（'+esc(sum.bonusLotsText)+'）':'')+'</span>':'<span>加量池 <b>0 积分</b></span>'))
       +(sum.calls!=null?'<span>本周期 <b>'+sum.calls+'</b> 次</span>':'')
       +(sum.exempt?'<span>'+esc(sum.reset)+'</span>':'')+'</div>'
       +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span><b>'+sum.expiry+'</b></span></div>'
@@ -48277,7 +48282,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         +'<p class="ac-note">'+(sum.exempt
           ? '不限额 · 本周期已用 '+(sum.usedCredits==null?'—':fmtCreditsVal(sum.usedCredits))+' · '+esc(sum.reset)
           : '本周期 '+fmtCreditsVal(sum.quotaCredits)+'（'+esc(sum.cycleResetText)+'，未用完不结转）'
-            +(sum.bonusCredits?' + 加量池 '+fmtCreditsVal(sum.bonusCredits)+'（单独到期：'+esc(sum.bonusExpiryText)+'）':'')
+            +(sum.bonusCredits?' + 加量池 '+fmtCreditsVal(sum.bonusCredits)+'（单独到期：'+esc(sum.bonusExpiryText)+(sum.bonusLotsText?'；'+esc(sum.bonusLotsText):'')+'）':'')
             +' = 合计 '+fmtCreditsVal(sum.totalCredits))+'</p>';
     }
     if(sec==='member'){
@@ -48656,7 +48661,7 @@ window._histWhen=function(r){
 /* v103.184 兑换码站内发放：意见框UI通知条+信箱面板+红点，一键兑换 */
 (function(){
   var items=[],pending=0,shown=false;
-  function label(x){return x.type==='voice'?('积分加量 +'+((x.voiceMinutes||0)*10)+' 积分'):('会员 '+(x.plan||'')+(x.days?' · '+x.days+' 天':''));}
+  function label(x){return x.type==='voice'?('积分加量 +'+((x.voiceMinutes||0)*10)+' 积分'+(x.days?' · 额度有效 '+x.days+' 天（兑换起算）':'')):('会员 '+(x.plan||'')+(x.days?' · '+x.days+' 天':''));}
   function badge(){
     document.querySelectorAll('#fbxTopBadge,.fbx-land-badge,.fbx-badge').forEach(function(b){
       if(pending>0){b.style.display='';b.textContent=pending>9?'9+':String(pending);}else{b.style.display='none';b.textContent='';}
@@ -48853,7 +48858,7 @@ function mountRedeem(){var w=document.getElementById('payWin');if(!w||w.querySel
      return (x.label||x.plan)+(x.permanent||!x.endsAt?'（永久）':(_d?' '+_d+'天':''))+(x.startsAt?'，预计'+_rcFmtUntil(x.startsAt)+'起生效':'');
    }).join('；')+'。'):'';
    if(r.deduped){m.textContent=r.message||('该码已兑换过，权益已在账，未重复发放。'+(untilTxt?' '+untilTxt+'。':'')+_qTxt);}
-   else{var _what=r.type==='voice'?('积分 +'+((r.addedCredits!=null?r.addedCredits:(r.voiceMinutes||0)*10))+' 积分已到账'+(r.voiceBonusCredits!=null?'，加量池余额 '+r.voiceBonusCredits+' 积分（单独到期：无到期日，用完为止）':'')+'（语音测评与 AI 共用）。'):('会员「'+(r.planLabel||r.plan||'')+'」已到账'+(r.memberUntil?'':'（永久）')+'。');
+   else{var _what=r.type==='voice'?('积分 +'+((r.addedCredits!=null?r.addedCredits:(r.voiceMinutes||0)*10))+' 积分已到账'+(r.voiceBonusCredits!=null?'，加量池余额 '+r.voiceBonusCredits+' 积分（单独到期：'+(r.lotExpiresAt?('本批至 '+_rcFmtUntil(r.lotExpiresAt)+' 到期'):(r.voiceBonusExpiresAt?('最早一批至 '+_rcFmtUntil(r.voiceBonusExpiresAt)+' 到期'):'到期情况同步后显示'))+'）':'')+'（语音测评与 AI 共用）。'):('会员「'+(r.planLabel||r.plan||'')+'」已到账'+(r.memberUntil?'':'（永久）')+'。');
     m.textContent=r.message||('兑换成功，'+_what+(untilTxt?' '+untilTxt+'。':'')+_qTxt);}
    /* v103.181：兑换成功必须失效5分钟账户缓存并强制重拉，否则刚到账的加量池被旧缓存盖住显未到账 */
    try{var s2=sess();if(s2&&r.voiceBonusSec!=null){s2.voiceBonusSec=r.voiceBonusSec;localStorage.setItem('swa_cloud_session_v1',JSON.stringify(s2));}}catch(e){}

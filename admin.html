@@ -5633,8 +5633,12 @@ function aqFmtFullDT(ts){
   return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());
 }
 function aqBonusExpiryTxt(u){
+  /* v103.194 加量池批次到期：多批显最早一批+逐批积分与到期 */
   var n=Number((u&&(u.voiceBonusExpiresAt||u.bonusExpiresAt||u.voiceBonusExpireAt))||0);
-  return n?('至 '+aqFmtFullDT(n)+' 到期'):'无到期日，用完为止（不随本周期重置）';
+  var lots=(u&&Array.isArray(u.voiceBonusLots))?u.voiceBonusLots:[];
+  if(n)return (lots.length>1?'最早一批至 ':'至 ')+aqFmtFullDT(n)+' 到期'
+    +(lots.length>1?'（'+lots.map(function(x){return Math.ceil(Number(x.credits!=null?x.credits:(x.sec||0)/6))+' 积分'+(x.expiresAt?' 至 '+aqFmtFullDT(Number(x.expiresAt))+' 到期':' 无到期日');}).join('；')+'）':'');
+  return lots.length?'无到期日，用完为止（不随本周期重置）':'到期情况同步后显示';
 }
 function aqRoleTxt(u){
   if(u.role==='owner')return '<span style="color:#d97706;font-weight:700">站长</span>';
@@ -6060,7 +6064,8 @@ function _rdContent(c){
   var days=_rdDays(c);
   if(_rdType(c)==='voice'){
     var m=_rdVoiceMin(c);
-    return '积分加量 +'+(m*10)+' 积分（语音测评与 AI 共用）'+(days?' · 额度有效 '+days+' 天':'');
+    return '积分加量 +'+(m*10)+' 积分（语音测评与 AI 共用）'+(days?' · 额度有效 '+days+' 天':'')
+      +(c&&c.quotaExpiresAt?' · 额度至 '+fmtDT(c.quotaExpiresAt)+' 到期':'');
   }
   return '会员 '+_rdTierLabel(c&&(c.tier||c.plan||c.membershipTier))+(days?' · '+days+' 天':'');
 }
