@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.192-20261223212000';
+window.swVer = 'v103.193-20261223202500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -36628,9 +36628,70 @@ function aiQuotaSaveResult(r){
 function aiQuotaOut(){ var q = aiQuotaLoad(); return !!(q && q.remaining <= 0); }
 function aiQuotaText(q){ q = q || aiQuotaLoad(); return q ? ('今日剩余 ' + q.remaining + '/' + q.limit + ' 次') : ''; }
 function aiModelName(id){
-  var m = { 'doubao-seed-2-1-turbo-260628': '豆包 Turbo', 'glm-5-3-flash-260828': 'GLM-5.3 Flash', 'deepseek-v4-pro-ga-260813': 'DeepSeek Pro' };
+  var m = { 'doubao-seed-2-1-turbo-260628': '豆包 Turbo', 'glm-5-3-flash-260828': 'GLM-5.3 Flash', 'deepseek-v4-pro-ga-260813': 'DeepSeek Pro', 'glm-official-flash': 'GLM-5.3 Flash（官方）', 'deepseek-official-flash': 'DeepSeek Flash（官方）', 'glm-5-4-261123': 'GLM-5.4（站长）', 'kimi-k3-1-pro-261024': 'Kimi K3.1 Pro（站长）' };
   return m[id] || (id ? String(id) : 'AI');
 }
+/* 【v103.193 她2026-12-23令】所有用 API 的地方，站长/管理员/Pro及以上（有效期内）
+   都可自选能用的模型：中央一份选择存本机、全站选择器同步，_aiCall 统一注入
+   modelId（后端 siele-ai v3.12 已执法：站长全池、管理员/Pro+ 非 ownerOnly 池，
+   GLM-5.4/Kimi 仍仅站长）；各入口显选择器，自动队列（交卷逐题等）同样走所选；
+   选「自动（默认链）」=不带 modelId 走原默认链。非资格用户不显选择器、不注入。 */
+var AI_MODEL_PICK_KEY = 'animo_ai_model_pick_v1';
+function aiModelPickSess(){
+  try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null') || {}; }catch(e){ return {}; }
+}
+function aiModelPickCan(){
+  try{
+    var s = aiModelPickSess(), u = s.user || s.me || {};
+    var role = String(s.role || u.role || '').toLowerCase();
+    if(role.indexOf('owner') >= 0 || role.indexOf('站长') >= 0) return true;
+    var exp = Number(s.roleExpiresAt || u.roleExpiresAt || 0);
+    if((role.indexOf('admin') >= 0 || role.indexOf('管理员') >= 0) && !(exp && exp <= Date.now())) return true;
+    var k = String(s.plan || s.tier || s.membershipTier || s.memberTier || s.planLabel || u.plan || u.planLabel || 'free').toLowerCase().replace(/[\s_-]/g, '');
+    var until = Number(s.memberUntil || s.planExpiresAt || u.memberUntil || 0);
+    if(until && until <= Date.now() && !s.planPermanent) return false;
+    return k.indexOf('pro') >= 0;
+  }catch(e){ return false; }
+}
+function aiModelPickList(){
+  var list = [['', '自动（默认链）'], ['glm-official-flash', 'GLM-5.3 Flash（官方）'],
+    ['deepseek-official-flash', 'DeepSeek Flash（官方）'],
+    ['doubao-seed-2-1-turbo-260628', '豆包 Turbo'],
+    ['glm-5-3-flash-260828', 'GLM-5.3 Flash'], ['deepseek-v4-pro-ga-260813', 'DeepSeek Pro']];
+  try{
+    var s = aiModelPickSess(), u = s.user || s.me || {};
+    var role = String(s.role || u.role || '').toLowerCase();
+    if(role.indexOf('owner') >= 0 || role.indexOf('站长') >= 0){
+      list.push(['glm-5-4-261123', 'GLM-5.4（站长）']);
+      list.push(['kimi-k3-1-pro-261024', 'Kimi K3.1 Pro（站长）']);
+    }
+  }catch(e){}
+  return list;
+}
+window._aiModelPickGet = function(){
+  try{
+    var v = localStorage.getItem(AI_MODEL_PICK_KEY) || '';
+    var ok = aiModelPickList().some(function(o){ return o[0] === v; });
+    return ok ? v : '';
+  }catch(e){ return ''; }
+};
+window._aiModelPickSet = function(v){
+  try{ localStorage.setItem(AI_MODEL_PICK_KEY, String(v || '')); }catch(e){}
+  try{
+    document.querySelectorAll('select[data-ai-model-pick]').forEach(function(sel){
+      if(sel.value !== String(v || '')) sel.value = String(v || '');
+    });
+  }catch(e){}
+};
+window._aiModelPickCan = aiModelPickCan;
+window._aiModelPickHtml = function(){
+  if(!aiModelPickCan()) return '';
+  var cur = window._aiModelPickGet();
+  var opts = aiModelPickList().map(function(o){
+    return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>';
+  }).join('');
+  return '<label class="ai-modelpick">模型 <select data-ai-model-pick aria-label="选择AI模型" onchange="window._aiModelPickSet(this.value)">' + opts + '</select></label>';
+};
 function aiFmtTime(ts){ try{ var d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }catch(e){ return ''; } }
 function aiErrText(r){
   var code = r && r.code;
@@ -36734,7 +36795,7 @@ var AI_CSS = [
 '.ai-follow-head:disabled{opacity:.55;cursor:wait}',
 '.ai-followrow{margin-top:5px}',
 '.ai-analyzed-mark{font:inherit;font-size:10.5px;font-weight:700;color:var(--tr,#C2410C);background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.32));border:1px solid rgba(226,164,120,.45);border-radius:999px;padding:1px 8px;margin-left:8px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(120,60,40,.06)}',
-'.ai-analyze-bar{position:fixed;z-index:960;display:flex;align-items:center;gap:6px;width:min(336px,calc(100vw - 16px));box-sizing:border-box;background:linear-gradient(135deg,rgba(255,253,248,.97),rgba(250,240,226,.94));border:1px solid rgba(226,164,120,.4);border-radius:999px;padding:4px 4px 4px 13px;box-shadow:0 10px 26px rgba(120,60,40,.18)}',
+'.ai-analyze-bar{position:fixed;z-index:960;display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:min(460px,calc(100vw - 16px));box-sizing:border-box;background:linear-gradient(135deg,rgba(255,253,248,.97),rgba(250,240,226,.94));border:1px solid rgba(226,164,120,.4);border-radius:20px;padding:6px 6px 6px 13px;box-shadow:0 10px 26px rgba(120,60,40,.18)}',
 /* 【v98.74】浮条 hidden 必须真隐藏：.ai-analyze-bar 的 display:flex 会压过 [hidden] 的 UA 默认 display:none，
    此前 aiHideAnalyzeBar／滚动隐藏都只改了属性、视觉上不生效——析句结果出来后浮条一直杵在卡上方（站长看预览图点报）。
    补此行（与 .rf2-hwpop 等同款写法）后：发起析句即收起、结果出来自然不见，滚动隐藏恢复原设计，点句再浮出不变 */
@@ -36748,7 +36809,9 @@ var AI_CSS = [
 '.ai-cmt-card{margin-top:8px;background:linear-gradient(120deg,rgba(255,231,199,.14),rgba(255,199,163,.1) 52%,rgba(247,178,193,.12)),linear-gradient(rgba(255,253,248,.55),rgba(255,253,248,.55));border:1px solid rgba(226,164,120,.3);border-radius:16px;padding:9px 13px 11px;box-shadow:0 8px 24px rgba(120,60,40,.07);backdrop-filter:blur(6px)}',
 '.ai-cmt-text{font-size:12.5px;line-height:1.75;color:var(--ink,#3d2b1f);overflow-wrap:break-word;white-space:pre-wrap}',
 '.ai-cmt-foot{margin-top:7px;font-size:10.5px;color:#A08B6D;line-height:1.6}',
-'.ai-analyze-bar .ai-analyze-btn{position:static;flex:none}'
+'.ai-analyze-bar .ai-analyze-btn{position:static;flex:none}',
+'.ai-modelpick{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#8A6D4A;flex:none}',
+'.ai-modelpick select{font:inherit;font-size:12px;max-width:168px;border:1px solid rgba(226,164,120,.45);border-radius:999px;background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.22));color:var(--ink,#3d2b1f);padding:4px 8px;cursor:pointer}'
 ].join('\n');
 try{ var _aiSt = document.createElement('style'); _aiSt.id = 'aiWireStyle'; _aiSt.textContent = AI_CSS; document.head.appendChild(_aiSt); }catch(e){}
 
@@ -36765,6 +36828,13 @@ window.addEventListener('message', function(e){
 });
 window._aiCall = function(action, params, timeoutMs){
   params = params || {};
+  /* v103.193 自选模型统一注入：资格用户选了具体模型且本次未显式指定时带 modelId */
+  try{
+    if((action === 'ask' || action === 'analyze' || action === 'comment') && !params.modelId && aiModelPickCan()){
+      var _pick = window._aiModelPickGet();
+      if(_pick) params = Object.assign({}, params, { modelId: _pick });
+    }
+  }catch(e){}
   /* T2 看图说话：payload 带 _t2photo 时先把对应图片转 dataURL 附上再发，
      附图失败不挡调用（文本里已有图片描述/要素，非视觉模型靠描述判）。 */
   if(params._t2photo !== undefined && typeof window._mockT2Attach === 'function'){
@@ -36910,7 +36980,7 @@ window._aiPanelHtml = function(cfg){
     + '<div class="ai-extrarow" id="aix-' + id + '"><input type="text" id="aiin-' + id + '" maxlength="100" placeholder="补充要求（可选，只随第一个问题发出）：如 用简单的话讲、多给例句"></div>'
     + '<div class="ai-askrow"><textarea id="aii-' + id + '" rows="2" maxlength="500" placeholder="想问这道题的什么？写下来点提问（每次提问计 1 次）"></textarea><button type="button" class="ai-send" id="ais-' + id + '"' + (quotaOut0 ? ' disabled' : '') + ' onclick="_aiSend(\'' + id + '\')">' + (quotaOut0 ? '今日已用完' : '提问') + '</button></div>'
     + '<div class="ai-err" id="aie-' + id + '" hidden></div>'
-    + '<div class="ai-foot"><span>回答由 AI 生成，仅供参考</span>'
+    + '<div class="ai-foot"><span>回答由 AI 生成，仅供参考</span>' + window._aiModelPickHtml()
     + (aiHasSession() ? '' : '<span class="ai-guest-note">登录后问答记录会跨设备同步</span>')
     + '<button type="button" class="ai-clear" id="aicl-' + id + '" onclick="_aiClear(\'' + id + '\')" hidden>清空本题记录</button></div>'
     + '</div></div>';
@@ -37073,6 +37143,7 @@ window.__rfHwAi = function(btn){
       if(!quotaTxt) quotaTxt = aiQuotaText(q0);
       box.innerHTML = aiTurnsHtml(list)
         + '<div style="margin-top:6px;display:flex;align-items:center;gap:8px"><button type="button" class="rf2-hwpop-ai"' + (out0 ? ' disabled' : '') + ' onclick="__rfHwAiAgain(this)">' + (out0 ? '今日次数已用完，明天恢复' : (list.length ? '再讲一次' : '开始讲解')) + '</button>'
+        + window._aiModelPickHtml()
         + (quotaTxt ? '<span style="font-size:10.5px;color:#A08B6D">' + aiEsc(quotaTxt) + '</span>' : '')
         + (aiHasSession() ? '' : '<span style="font-size:10.5px;color:#A08B6D">登录后问答记录会跨设备同步</span>') + '</div>'
         /* v98.95：词卡追问行——有讲解后出现；复用析句追问同套 .ai-askrow/.ai-send 样式与 ask 通道 */
@@ -37181,6 +37252,7 @@ function aiAnalyzeBar(){
     bar.className = 'ai-analyze-bar';
     bar.hidden = true;
     bar.innerHTML = '<input type="text" id="aiAnalyzeFocus" maxlength="60" placeholder="想重点看什么？（可选，如：重点看时态）">'
+      + '<span id="aiAnalyzePick"></span>'
       + '<button type="button" id="aiAnalyzeBtn" class="ai-analyze-btn">🤖 AI 析句</button>';
     document.body.appendChild(bar);
     bar.querySelector('#aiAnalyzeBtn').addEventListener('click', function(ev){ ev.stopPropagation(); aiRunAnalyze(); });
@@ -37188,6 +37260,8 @@ function aiAnalyzeBar(){
     inp.addEventListener('click', function(ev){ ev.stopPropagation(); });
     inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); aiRunAnalyze(); } });
   }
+  var pickSlot = bar.querySelector('#aiAnalyzePick');
+  if(pickSlot) pickSlot.innerHTML = window._aiModelPickHtml();
   return bar;
 }
 function aiHideAnalyzeBar(){
@@ -37263,7 +37337,7 @@ function aiRenderInline(qkey){
   }).join('') + '</div>';
   var quota = st.quota ? ('今日剩余 ' + st.quota.remaining + '/' + st.quota.limit + ' 次') : '';
   var quotaOut = !!(st.quota && Number(st.quota.remaining) <= 0);
-  body += '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + ((st.busy || quotaOut) ? ' disabled' : '') + '>' + (quotaOut ? '今日次数已用完，明天恢复' : '再分析一次（计 1 次）') + '</button>'
+  body += '<div class="ai-inline-foot"><button type="button" class="ai-inline-again"' + ((st.busy || quotaOut) ? ' disabled' : '') + '>' + (quotaOut ? '今日次数已用完，明天恢复' : '再分析一次（计 1 次）') + '</button>' + window._aiModelPickHtml()
     + (quota ? '<span>' + aiEsc(quota) + '</span>' : '')
     + (aiHasSession() ? '' : '<span>登录后问答记录会跨设备同步</span>') + '</div>';
   if(lt){
@@ -38602,11 +38676,12 @@ window._mockPerQModels = function(){
 window._mockPerQRegenHtml = function(created, d){
   if(!window._mockPerQCan || !window._mockPerQCan()) return '';
   if(String(d.text||'').replace(/\s+/g,'').length < 10) return '';
+  var _curPick = window._aiModelPickGet ? window._aiModelPickGet() : '';
   var opts = window._mockPerQModels().map(function(o){
-    return '<option value="'+o[0]+'">'+o[1]+'</option>';
+    return '<option value="'+o[0]+'"'+(o[0]===_curPick?' selected':'')+'>'+o[1]+'</option>';
   }).join('');
   return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">'
-    + '<select aria-label="逐题API模型" data-perq-model="'+d.slot+'" style="font-family:inherit;font-size:12px">'+opts+'</select>'
+    + '<select aria-label="逐题API模型" data-perq-model="'+d.slot+'" data-ai-model-pick="1" onchange="window._aiModelPickSet&&window._aiModelPickSet(this.value)" style="font-family:inherit;font-size:12px">'+opts+'</select>'
     + '<button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window._mockPerQRegen(this,'+created+','+d.slot+')">重新生成 API</button>'
     + window._mockRedoNote(created,d,'api')
     + '<span data-perq-regen-st="'+d.slot+'" style="font-size:11px;color:#96857A"></span></div>';
@@ -38792,6 +38867,7 @@ window._s4BatchHtml=function(mod,created){
     +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#8A7A96;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._s4BatchLocal(\''+mod+'\',this,'+created+')">一键各题本地重新评分</button>'
     +'<span style="font-size:11px;color:#96857A">已整卷本地重评 '+(Number(r.batchLocalCount)||0)+' 次 · 不调用 API 不扣积分</span>'
     +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._s4BatchApi(\''+mod+'\',this,'+created+')">一键各题 API 重新评分</button>'
+    +(window._aiModelPickHtml?window._aiModelPickHtml():'')
     +'<span style="font-size:11px;color:#96857A">已整卷 API 重评 '+(Number(r.batchApiCount)||0)+' 次 · 每题单独调用 API 按实际用量扣积分（失败不扣）'+(mod==='eie'?'，整合版词数不在区间自动重写一次亦计调用':'')+'</span>'
     +'<span data-s4-batch-st="'+mod+'-'+created+'" style="font-size:11px;color:#6E5A7E"></span></div>';
 };
@@ -39040,6 +39116,7 @@ window._mockBatchHtml=function(created){
     +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#8A7A96;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._mockBatchLocal(this,'+created+')">一键各题本地重新评分</button>'
     +'<span style="font-size:11px;color:#96857A">已整卷本地重评 '+(Number(e.batchLocalCount)||0)+' 次 · 不调用 API 不扣积分</span>'
     +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._mockBatchApi(this,'+created+')">一键各题 API 重新评分</button>'
+    +(window._aiModelPickHtml?window._aiModelPickHtml():'')
     +'<span style="font-size:11px;color:#96857A">已整卷 API 重评 '+(Number(e.batchApiCount)||0)+' 次 · 每题单独调用 API 按实际用量扣积分（失败不扣），整合版词数不合格自动重写一次亦计调用</span>'
     +'<span data-batch-st="'+created+'" style="font-size:11px;color:#6E5A7E"></span></div>';
 };
@@ -39387,7 +39464,8 @@ window._mockTotalRecord=function(created,comment,model,isRegen){try{var e=((type
 window._aiCommentMount = function(slot, payloadFn){
   if(!slot || typeof payloadFn !== 'function') return;
   if(!aiAllowed() || !aiHasSession()){ slot.innerHTML = ''; return; }
-  slot.innerHTML = '<div class="ai-cmt"><button type="button" class="ai-cmt-btn">AI 参考评语</button>'
+  slot.innerHTML = '<div class="ai-cmt"><button type="button" class="ai-cmt-btn">AI 参考评语</button> '
+    + window._aiModelPickHtml()
     + '<span class="ai-cmt-note">手动生成 · 只评语不给分，不改站内分数</span>'
     + '<div class="ai-cmt-out"></div></div>';
   var btn = slot.querySelector('.ai-cmt-btn');
@@ -55438,7 +55516,7 @@ function reportHtml(mode){
   +'<p>我的答案：'+esc(d.my==null?'未答':d.options[d.my])+'<br>正解：'+esc(d.options[d.correct])+'</p>'
   +'<p>📍 定位原文：<mark>'+esc(d.loc)+'</mark></p>'
   +'<p>解析：'+esc(d.exp)+'</p>'
-  +(proCan()?'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><select aria-label="逐题API模型" id="clPerQModel'+idx+'" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]==='glm-official-flash'?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button class="mk-ghost" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="clPerQCount'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></div><div id="clPerQ'+idx+'"></div>':'')
+  +(proCan()?'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><select aria-label="逐题API模型" id="clPerQModel'+idx+'" data-ai-model-pick="1" onchange="window._aiModelPickSet&&window._aiModelPickSet(this.value)" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===(window._aiModelPickGet?window._aiModelPickGet():'')?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button class="mk-ghost" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="clPerQCount'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></div><div id="clPerQ'+idx+'"></div>':'')
   +'</div>';}).join('');
  return '<h2 style="margin-top:18px">'+(mode==='history'?'阅读模考历史报告':'交卷报告')+' · '+sc.correct+' / 38 · 估分 '+sc.scaled+' / 250 · '+esc(sc.level)+'</h2>'
  +'<p class="mk-note">答对率 '+Math.round(sc.correct/38*100)+'% · 判分对标准答案本地算，不调 API；解析提前备好，定位句已标。</p>'
@@ -55515,7 +55593,7 @@ function histHtml(){
     +'<br><b>我的答案：</b>'+esc(d.my==null?'未答':(d.options||[])[d.my])+'<br><b>正解：</b>'+esc((d.options||[])[d.correct])
     +'<br><b>定位原文：</b><mark>'+esc(d.loc)+'</mark><br><b>解析：</b>'+esc(d.exp)
     +(window._s4DetailExtraHtml?window._s4DetailExtraHtml('cl',r,d,idx):'')
-    +(proCan()?'<br><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><select aria-label="逐题API模型" id="clPerQModel'+idx+'" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]==='glm-official-flash'?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="clPerQCount'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></span><span id="clPerQ'+idx+'"></span>':'')
+    +(proCan()?'<br><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><select aria-label="逐题API模型" id="clPerQModel'+idx+'" data-ai-model-pick="1" onchange="window._aiModelPickSet&&window._aiModelPickSet(this.value)" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===(window._aiModelPickGet?window._aiModelPickGet():'')?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="clPerQCount'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></span><span id="clPerQ'+idx+'"></span>':'')
     +'</td></tr>'; });
   var drafts=r.drafts||r.draftNotes||{};
   order.forEach(function(t){ if(drafts[t]) out+='<tr style="background:rgba(255,255,255,.35)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118;line-height:1.6"><b>📝 我的草稿 · Tarea '+t+'（随报告云同步）</b><br><span style="white-space:pre-line">'+esc(drafts[t])+'</span></td></tr>'; });
