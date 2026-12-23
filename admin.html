@@ -1132,8 +1132,10 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm gh" id="tabAiBtn" onclick="switchAdminTab('ai')">🎯 额度与成本/AI调控</button>
     <button class="btn sm gh" id="tabSysBtn" onclick="switchAdminTab('sys')">🎛️ 系统调控</button>
     <button class="btn sm gh" id="tabGuestBtn" onclick="switchAdminTab('guest')">👀 游客数据</button>
+    <button class="btn sm gh" id="tabResetBtn" onclick="switchAdminTab('reset')">🧹 数据重置</button>
   </div>
   <div id="adminUsersContent"></div>
+  <div id="adminResetContent" style="display:none"></div>
   <div id="adminInvitesContent" style="display:none"></div>
   <div id="adminRedeemContent" style="display:none"></div>
   <div id="adminSecurityContent" style="display:none"></div>
@@ -5556,6 +5558,67 @@ async function repResolve(reportId,status,skipRefresh){
   }
 }
 
+
+/* ===== v103.200 数据重置（她 2026-12-23 21:26 令）：管理员/站长为严格低于自己者
+   重置指定菜单或全局云端学习数据。先 dry-run 看计数，再输入用户名/邮箱确认执行；
+   后端 adminResetUserData 执法权限（同级/自己/上级拒）并写审计。 ===== */
+var _rstState={users:null,preview:null,busy:false};
+var _RST_SCOPES=[['flash','单词卡片'],['vocab','词汇库'],['grammar','语法库'],['pron','发音/跟读'],['quiz','题库测验'],['frases','每日造句'],['writing','写作练习'],['speaking','口语话题'],['errors','错题集'],['planner','学习计划'],['refine','外刊精炼/阅读'],['siele','SIELE专项'],['dele','DELE专项'],['zhuan4','西语专四'],['all','全局云端学习数据']];
+function _rstRoleTxt(r){return r==='owner'?'站长':(r==='admin'?'管理员':'学习者');}
+async function renderAdminReset(){
+  var el=$('adminResetContent');if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){el.innerHTML='<div class="note err">仅站长和管理员可重置用户数据。</div>';return;}
+  el.innerHTML='<div class="card" style="margin-bottom:13px"><h3><span class="ic">🧹</span>数据重置</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.7">为<b>严格低于自己</b>的用户重置指定菜单栏学习数据，或全局云端学习数据（站长可重置管理员与学习者；管理员只能重置学习者；不能重置自己、同级或上级）。只清学习数据，不动账号、角色、会员、积分与兑换码。先点「预览」看将清多少，再输入该用户用户名或邮箱确认执行；执行写审计，用户下次拉云本机对应数据同步清掉。</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">'
+    +'<select id="rstUser" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;min-width:220px"><option value="">正在加载用户…</option></select>'
+    +'<select id="rstScope" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px">'
+    +_RST_SCOPES.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('')+'</select>'
+    +'<button class="btn sm" type="button" onclick="rstPreview()">预览将清数据</button>'
+    +'</div><div id="rstOut"></div></div>';
+  try{
+    var r=await callSieleAuth({action:'adminListUsers',sessionToken:ses.sessionToken});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code));
+    _rstState.users=r.users||[];
+    var sel=$('rstUser');if(!sel)return;
+    var rank={learner:1,admin:2,owner:3},myRank=rank[ses.role]||1;
+    var opts=_rstState.users.filter(function(u){return (rank[u.role]||1)<myRank;})
+      .map(function(u){return '<option value="'+esc(u.uid)+'">'+esc(u.username)+' · '+_rstRoleTxt(u.role)+(u.email?' · '+esc(u.email):'')+'</option>';}).join('');
+    sel.innerHTML=opts||'<option value="">没有可重置的下级用户</option>';
+  }catch(e){var o=$('rstOut');if(o)o.innerHTML='<div class="note err">加载用户失败：'+esc(e.message||e)+'</div>';}
+}
+function _rstSel(){var u=$('rstUser'),sc=$('rstScope');return {uid:u?u.value:'',scope:sc?sc.value:'flash'};}
+async function rstPreview(){
+  var ses=cloudSession(),sel=_rstSel(),out=$('rstOut');if(!out)return;
+  if(!sel.uid){out.innerHTML='<div class="note err">先选用户。</div>';return;}
+  out.innerHTML='<div class="empty">正在预览…</div>';
+  try{
+    var r=await callSieleAuth({action:'adminResetUserData',sessionToken:ses.sessionToken,targetUid:sel.uid,scope:sel.scope});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code)+'（'+(r&&r.code||'')+'）');
+    _rstState.preview=r;
+    var by=r.before&&r.before.byScope||{},lines=Object.keys(by).filter(function(k){return by[k].count>0;})
+      .map(function(k){return esc(by[k].label)+'：'+by[k].count+' 项';}).join('<br>');
+    out.innerHTML='<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper);line-height:1.8;font-size:13px">'
+      +'<b>'+esc(r.username)+'</b>（'+_rstRoleTxt(r.targetRole)+'）· '+esc(r.scopeLabel)+' · 将清 <b>'+(r.before?r.before.total:0)+'</b> 项'
+      +(lines?'<br>'+lines:'<br>该范围暂无数据。')
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">'
+      +'<input id="rstConfirm" type="text" placeholder="输入用户名或邮箱确认" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;min-width:220px">'
+      +'<button class="btn sm" type="button" style="background:#b3541e" onclick="rstApply()">确认重置</button></div></div>';
+  }catch(e){out.innerHTML='<div class="note err">预览失败：'+esc(e.message||e)+'</div>';}
+}
+async function rstApply(){
+  var ses=cloudSession(),sel=_rstSel(),out=$('rstOut'),cf=$('rstConfirm');
+  var v=cf?String(cf.value||'').trim():'';if(!v){toast('先输入用户名或邮箱确认','err');return;}
+  if(!confirm('确定重置该用户的「'+sel.scope+'」数据吗？不可恢复。'))return;
+  try{
+    var r=await callSieleAuth({action:'adminResetUserData',sessionToken:ses.sessionToken,targetUid:sel.uid,scope:sel.scope,apply:true,confirmUsername:v,confirmEmail:v});
+    if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code)+'（'+(r&&r.code||'')+'）');
+    out.innerHTML='<div class="note" style="line-height:1.8">已重置 <b>'+esc(r.username)+'</b> 的'+esc(r.scopeLabel)+'，清后剩余 '+(r.after?r.after.total:0)+' 项。用户下次打开/拉云时本机对应数据同步清掉。</div>';
+    toast('已重置','ok');
+  }catch(e){out.innerHTML='<div class="note err">重置失败：'+esc(e.message||e)+'</div>';}
+}
+
 function switchAdminTab(tab){
   var tabs={users:['adminUsersContent','tabUsersBtn',function(){renderAdminUsers();}],
     invites:['adminInvitesContent','tabInvitesBtn',function(){renderAdminInvites();}],
@@ -5568,7 +5631,8 @@ function switchAdminTab(tab){
     quota:['adminQuotaContent','tabQuotaBtn',function(){renderAdminQuota(false);}],
     ai:['adminAiContent','tabAiBtn',function(){renderAiUsagePage();}],
     sys:['adminSysContent','tabSysBtn',function(){renderSysPane(true);}],
-    guest:['adminGuestContent','tabGuestBtn',function(){renderGuestPage();}]};
+    guest:['adminGuestContent','tabGuestBtn',function(){renderGuestPage();}],
+    reset:['adminResetContent','tabResetBtn',function(){renderAdminReset();}]};
   if(!tabs[tab])tab='invites';
   Object.keys(tabs).forEach(function(k){
     var c=$(tabs[k][0]),b=$(tabs[k][1]),on=(k===tab);

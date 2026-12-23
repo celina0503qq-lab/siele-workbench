@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.199-20261223214000';
+window.swVer = 'v103.200-20261223215000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -34171,8 +34171,53 @@ window._mergeRefineQuizData=function(rq){
     RefineQuizDB.save(ldb);
   }catch(e){}
 };
+/* v103.200 后台通用重置水线：管理员/站长重置指定菜单或全局后，云端 wb.__resetEpochs
+   抬高对应 scope；本机拉云先清对应 ST 域再合并，旧进度不复活。floor 按账号存本机。 */
+window._wbResetScopeFields={
+ flash:['vocabMastery','flashMastery','flipRated','vocabDictation','dictationErrorBank','dictationLog','vocabErrorBank','vocabErrorBankDel','conjErrorBankDel','recentlyStudiedWords','dictationPending','flashReviewSession','flashAnchorByLevel','flashIdx','flashIdxByLevel','flashProgressByLevel','flashCurrentWord','flashCurrentWordLvl','vocabReviewCount','vocabReviewCount_A1','vocabReviewCount_A2','vocabReviewCount_B1','vocabReviewCount_B2','vocabReviewCount_all','flashPraStats','flashPraIdxByLevel','flashPraIdxTs','flashPronunciation'],
+ vocab:['vocabMastery','flashMastery','flipRated','vocabReviewCount','vocabReviewCount_A1','vocabReviewCount_A2','vocabReviewCount_B1','vocabReviewCount_B2','vocabReviewCount_all','recentlyStudiedWords'],
+ grammar:['grammarDone','grammarDoneTs','grammarCardPos','grammarPracticePos','conjNotes','conjRecent','conjErrorBank','conjErrorBankDel'],
+ pron:['pronDone','shadowScores','refineShadowScores'],
+ quiz:['quizResults','quizResultsTs','quizHistory','quizAnsweredLog','quizDoneTotal','quizResume'],
+ frases:['frases','frasesLog','frasesDone','dailySentence'],
+ writing:['writingScores','writingScoresDel','wexam','wexamLast','sieleWritingMockHistory'],
+ speaking:['speakScores','speakScoresDel','sieleOralScores','sieleOralScoresDel','sieleOralScoresTomb','sieleOralProgress','sieleOralProgressTs','speakModelEssays','oralMemo'],
+ errors:['errors','errorDeleted','vocabErrorBank','vocabErrorBankDel','conjErrorBank','conjErrorBankDel','dictationErrorBank','sieleWrongItems'],
+ planner:['tasks','plannerStart','weeklyPlan','weeklyGoals','weeklyPlanTs','weeklyGoalsTs','dailyTasks','dailyTodos','dailyTodoDates','checkIns','streak','lastStudy','totalStudy','pomodoro'],
+ refine:['refineQuizData','refineQuizState','refineShadowScores','readingProgress','readingArticles','readingLastUpdate'],
+ siele:['sieleMock','sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory','mockHistDel','sieleWrongItems','sieleOralScores','sieleOralScoresDel','sieleOralScoresTomb','sieleOralProgress','sieleOralProgressTs','aiComments'],
+ dele:['deleProgress'],zhuan4:['zhuan4']};
+window._wbResetFloorKey=function(){var u='';try{var ses=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');u=(ses&&(ses.uid||ses.username))||'';}catch(e){}return 'animo_reset_epochs_v1_'+u;};
+window._wbApplyResetEpochs=function(remote){
+ try{
+  var epochs=(remote&&remote.__resetEpochs&&typeof remote.__resetEpochs==='object')?remote.__resetEpochs:{};
+  var key=window._wbResetFloorKey(),floor={};
+  try{floor=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){}
+  var scopes=Object.keys(window._wbResetScopeFields),changed=false;
+  scopes.forEach(function(sc){
+   var ts=Math.max(Number(epochs[sc]||0),Number(epochs.all||0));
+   if(!ts||ts<=Number(floor[sc]||0))return;
+   if(sc==='flash'&&typeof _vocabWipeLocal==='function')_vocabWipeLocal(ts);
+   window._wbResetScopeFields[sc].forEach(function(k){
+     var v=ST[k];ST[k]=Array.isArray(v)?[]:(v&&typeof v==='object'?{}:(typeof v==='number'?0:(typeof v==='boolean'?false:'')));
+   });
+   if(sc==='pron'){try{localStorage.removeItem('pron_done_v1');localStorage.removeItem('pron_done_ts_v1');}catch(e){}}
+   if(sc==='speaking'||sc==='siele'){try{localStorage.removeItem('siele_oral_notes_v1');}catch(e){}ST.sieleOralScoresWipeAt=ts;}
+   if(sc==='dele'){try{if(typeof _DELE_PROGRESS_KEY!=='undefined')localStorage.removeItem(_DELE_PROGRESS_KEY);}catch(e){}}
+   if(sc==='refine'){try{if(typeof RefineQuizDB!=='undefined'&&RefineQuizDB.save)RefineQuizDB.save({version:1,quizzes:{}});}catch(e){}}
+   floor[sc]=ts;changed=true;
+  });
+  if(Number(epochs.all||0)>Number(floor.all||0)){floor.all=Number(epochs.all);changed=true;
+    try{if(typeof ADB!=='undefined'&&ADB){(ADB.words||[]).forEach(function(x){if(x){x.mastery=0;x.updatedAt=floor.all;}});(ADB.questions||[]).forEach(function(x){if(x){x.done=false;x.correct=false;x.updatedAt=floor.all;}});ADB.reviews=[];ADB.plans=[];ADB.trash={};}}catch(e){}
+  }
+  ST.__resetEpochs=Object.assign({},ST.__resetEpochs||{},epochs);
+  if(changed){try{localStorage.setItem(key,JSON.stringify(floor));}catch(e){}try{if(typeof save==='function')save();}catch(e){}}
+  return changed;
+ }catch(e){return false;}
+};
 function mergeWbSnapshot(remote, wbTs){
   if(!remote || typeof remote!=='object') return;
+  try{window._wbApplyResetEpochs(remote);}catch(e){}
   try{ _migrateWordKeysInState(remote); }catch(e){} /* 批2：旧设备/旧快照错形键下行先迁移再字段合并 */
   // v63：对端快照带着更新的重置纪元 ⇒ 本端就地重置（否则 max/union 合并把已清数据复活）
   var _re=Number(remote.vocabResetAt||0);
