@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.198-20261223213500';
+window.swVer = 'v103.199-20261223214000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -57178,5 +57178,143 @@ section:has(.hist-whole){min-width:0!important}
 @media(max-width:900px){
  html body .home-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"greet" "set" "hero" "todo" "slentry" "stats" "quick" "data" "pomo" "check" "plan" "exam" "stack"!important;width:100%!important}
 }
-</style></body>
+</style><script>
+/* v103.199 四模块联动全考：官方顺序 CL阅读→CA听力→EIE写作→EIO口语，简约过渡。
+   单科入口/历史/报告不动；联动只管顺序、科间过渡与全考总报告。状态存 ST.sieleFullMock 随账号云同步。 */
+(function(){
+ if(window.__fullMockLink)return; window.__fullMockLink=true;
+ var ORDER=[
+  {id:'cl',code:'CL',name:'阅读',es:'Comprensión de lectura',mins:'60 分钟',hist:'sieleReadingMockHistory',lines:[33,66,118,178,217]},
+  {id:'ca',code:'CA',name:'听力',es:'Comprensión auditiva',mins:'55 分钟',hist:'sieleListeningMockHistory',lines:[33,66,112,164,211]},
+  {id:'eie',code:'EIE',name:'写作',es:'Expresión e interacción escritas',mins:'50 分钟',hist:'sieleWritingMockHistory',lines:[34,69,104,167,215]},
+  {id:'eio',code:'EIO',name:'口语',es:'Expresión e interacción orales',mins:'约 15 分钟',hist:'sieleMockHistory',lines:[40,76,125,176,215]}
+ ];
+ var LV=['未达 A1','A1','A2','B1','B2','C1'];
+ function st(){ try{return (typeof ST!=='undefined'&&ST)?ST:null;}catch(e){return null;} }
+ function fm(){ var s=st(); return s?s.sieleFullMock:null; }
+ function persist(){ try{if(typeof save==='function')save();}catch(e){} }
+ function levelOf(m,score){ if(score==null||!isFinite(score))return '—'; var n=0; m.lines.forEach(function(x){if(score>=x)n++;}); return LV[n]; }
+ function scoreOf(m,h){ if(!h)return null; var v=(m.id==='eio')?(h.total250!=null?h.total250:h.scaled):h.scaled; v=Number(v); return isFinite(v)?Math.round(v):null; }
+ function latestNew(m,since){ var s=st(); if(!s)return null; var arr=s[m.hist]||[];
+   for(var i=0;i<arr.length;i++){ var h=arr[i]; if(!h)continue;
+     if(m.id==='eio'&&!(h.tag==='eio'||h.total250!=null))continue;
+     if(Number(h.created||0)>=since-60000) return h; }
+   return null; }
+ function startModule(m){
+   var f=fm(); if(!f)return;
+   f.moduleStartedAt=Date.now(); f.phase='doing'; persist();
+   hideOverlay();
+   try{
+     if(m.id==='cl'&&window.__clMockStart)window.__clMockStart();
+     else if(m.id==='ca'&&window.__caMockStart)window.__caMockStart();
+     else if(m.id==='eie'&&window.__eieMockStart)window.__eieMockStart();
+     else if(m.id==='eio'&&typeof _smStartFull==='function')_smStartFull();
+   }catch(e){ try{toast('本模块启动失败，可从下方单科入口进入，联动进度已保留','err');}catch(_e){} }
+ }
+ window.__fullMockStart=function(){
+   var s=st(); if(!s){try{toast('请先登录再开始全考联动','err');}catch(e){} return;}
+   var f=fm();
+   if(f&&f.on&&f.phase!=='done'){
+     if(!confirm('已有进行中的全考联动（第 '+(f.step+1)+' / 4 科 '+ORDER[f.step].code+' '+ORDER[f.step].name+'）。确定放弃并重新开始全考吗？')){ showTransition(); return; }
+   }
+   s.sieleFullMock={on:true,step:0,phase:'ready',created:Date.now(),results:{},moduleStartedAt:0};
+   persist(); showTransition();
+ };
+ window.__fullMockResume=function(){ var f=fm(); if(f&&f.on)showTransition(); };
+ window.__fullMockQuit=function(){
+   if(!confirm('退出全考联动？已完成模块的报告保留在各科历史中。'))return;
+   var s=st(); if(s)s.sieleFullMock=null; persist(); hideOverlay(); injectEntry();
+   try{toast('已退出全考联动');}catch(e){}
+ };
+ window.__fullMockNext=function(){
+   var f=fm(); if(!f)return;
+   if(f.phase==='done'){ showSummary(); return; }
+   startModule(ORDER[f.step]);
+ };
+ function barHtml(m,score){
+   var pct=score==null?0:Math.max(0,Math.min(100,score/250*100));
+   var ticks=m.lines.map(function(x){return '<i style="position:absolute;left:'+(x/250*100)+'%;top:-3px;width:1px;height:14px;background:#b8a6d9"></i><em style="position:absolute;left:'+(x/250*100)+'%;top:12px;transform:translateX(-50%);font-style:normal;font-size:9px;color:#8a7a9e">'+x+'</em>';}).join('');
+   return '<div style="position:relative;height:8px;background:#efe9f7;border-radius:99px;margin:8px 0 20px"><div style="width:'+pct+'%;height:100%;background:linear-gradient(90deg,#c4b5fd,#7c3aed);border-radius:99px"></div>'+ticks+'</div>';
+ }
+ function stepsHtml(f){
+   return ORDER.map(function(m,i){
+     var r=f.results[m.id]; var cur=(i===f.step&&f.phase!=='done');
+     var label=r?('✓ '+(r.score==null?'已交卷':r.score+' / 250 · '+r.level)):(cur?'进行中':'待考');
+     return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid '+(cur?'#c4b5fd':'#eee6f7')+';border-radius:10px;background:'+(cur?'#faf8ff':'#fff')+'"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#8a7a9e">'+m.mins+'</small></span><span style="color:'+(r?'#16a34a':'#7c3aed')+';font-weight:700">'+label+'</span></div>';
+   }).join('');
+ }
+ function overlay(html){
+   hideOverlay();
+   var d=document.createElement('div'); d.id='fullMockOverlay';
+   d.setAttribute('style','position:fixed;inset:0;z-index:100001;background:rgba(250,247,255,.97);overflow:auto;padding:18px 14px');
+   d.innerHTML='<div style="max-width:680px;margin:24px auto;background:#fff;border:1px solid #e9e2f7;border-radius:16px;padding:22px;box-shadow:0 8px 30px rgba(90,60,140,.10)">'+html+'</div>';
+   document.body.appendChild(d);
+ }
+ function hideOverlay(){ var d=document.getElementById('fullMockOverlay'); if(d)d.remove(); }
+ window.__fullMockHide=function(){ hideOverlay(); injectEntry(); };
+ function showTransition(){
+   var f=fm(); if(!f||!f.on)return;
+   if(f.phase==='done'){ showSummary(); return; }
+   var m=ORDER[f.step]; var doneCount=Object.keys(f.results).length;
+   var head=(doneCount===0&&f.phase==='ready')?'SIELE 全考联动':'科间过渡';
+   var sub=(f.phase==='ready')
+     ?('按官方顺序连做四科：CL 阅读 → CA 听力 → EIE 写作 → EIO 口语。每科交卷后自动回到这里，简约过渡进入下一科；中途可退出，已交卷报告保留在各科历史。')
+     :('上一科已交卷并存入该科历史报告。休息一下，准备好再进入下一科。');
+   overlay('<div style="font-size:12px;letter-spacing:.12em;color:#8a7a9e">ÁNIMO · SIELE GLOBAL</div>'
+     +'<h2 style="margin:6px 0 4px;font-size:22px">'+head+'</h2><p style="color:#6b5b7e;line-height:1.7;margin:6px 0 14px">'+sub+'</p>'
+     +'<div style="display:grid;gap:8px;margin-bottom:16px">'+stepsHtml(f)+'</div>'
+     +'<div style="text-align:center;padding:14px;border-radius:12px;background:#faf8ff;border:1px solid #e9e2f7;margin-bottom:16px"><div style="font-size:12px;color:#8a7a9e">下一科 · 第 '+(f.step+1)+' / 4 科</div><div style="font-size:20px;font-weight:800;margin:4px 0">'+m.code+' '+m.name+'</div><div style="color:#6b5b7e;font-size:13px">'+m.es+' · '+m.mins+'</div></div>'
+     +'<button onclick="window.__fullMockNext()" style="width:100%;padding:13px;border:none;border-radius:10px;background:#7c3aed;color:#fff;font-weight:800;font-size:15px;cursor:pointer">进入 '+m.code+' '+m.name+' ›</button>'
+     +'<div style="display:flex;gap:10px;margin-top:10px"><button onclick="window.__fullMockHide()" style="flex:1;padding:10px;border:1px solid #ddd0f2;border-radius:10px;background:#fff;cursor:pointer">先看本页 / 报告</button>'
+     +'<button onclick="window.__fullMockQuit()" style="flex:1;padding:10px;border:1px solid #f0d7d7;border-radius:10px;background:#fff;color:#b91c1c;cursor:pointer">退出全考</button></div>');
+ }
+ function showSummary(){
+   var f=fm(); if(!f)return;
+   var rows=ORDER.map(function(m){ var r=f.results[m.id]||{}; var sc=(r.score==null?null:r.score);
+     return '<div style="padding:12px;border:1px solid #eee6f7;border-radius:12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#8a7a9e">'+m.es+'</small></span><span style="font-weight:800;color:#7c3aed">'+(sc==null?'—':sc+' / 250')+' · '+(r.level||'—')+'</span></div>'+barHtml(m,sc)+'<div style="font-size:11px;color:#8a7a9e">等级线 A1 '+m.lines[0]+' · A2 '+m.lines[1]+' · B1 '+m.lines[2]+' · B2 '+m.lines[3]+' · C1 '+m.lines[4]+'（满分 250）</div></div>'; }).join('');
+   var scores=ORDER.map(function(m){return f.results[m.id]?f.results[m.id].score:null;}).filter(function(x){return x!=null;});
+   var avg=scores.length?Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length):null;
+   overlay('<div style="font-size:12px;letter-spacing:.12em;color:#8a7a9e">ÁNIMO · SIELE GLOBAL</div>'
+     +'<h2 style="margin:6px 0 4px;font-size:22px">全考总报告</h2>'
+     +'<p style="color:#6b5b7e;line-height:1.7;margin:6px 0 14px">四科按官方顺序完成'+(avg!=null?('，四科均分 <b>'+avg+' / 250</b>'):'')+'。各科逐题解析与重评在对应模块历史报告中，分数以各科最新本地引擎重评为准。</p>'
+     +rows
+     +'<button onclick="window.__fullMockHide()" style="width:100%;padding:13px;border:none;border-radius:10px;background:#7c3aed;color:#fff;font-weight:800;font-size:15px;cursor:pointer">完成，返回</button>'
+     +'<button onclick="window.__fullMockQuit()" style="width:100%;padding:10px;margin-top:10px;border:1px solid #ddd0f2;border-radius:10px;background:#fff;cursor:pointer">清除本次全考进度</button>');
+ }
+ function checkDone(){
+   var f=fm(); if(!f||!f.on||f.phase!=='doing')return;
+   var m=ORDER[f.step]; if(!m)return;
+   var h=latestNew(m,f.moduleStartedAt||f.created);
+   if(!h)return;
+   var sc=scoreOf(m,h);
+   f.results[m.id]={created:h.created,score:sc,level:levelOf(m,sc),doneAt:Date.now()};
+   if(f.step>=3){ f.phase='done'; }
+   else { f.step+=1; f.phase='transition'; }
+   persist(); injectEntry();
+   if(f.phase==='done')showSummary(); else showTransition();
+ }
+ setInterval(checkDone,2000);
+ function injectEntry(){
+   try{
+     var rows=document.querySelectorAll('.sm-bigrow');
+     if(!rows.length)return;
+     if(document.getElementById('fullMockEntry'))return;
+     var anchor=null;
+     rows.forEach(function(r){ if(!anchor&&/EIO 口语模考|CL 阅读模考/.test(r.textContent))anchor=r; });
+     if(!anchor)return;
+     var f=fm(); var doing=f&&f.on&&f.phase!=='done';
+     var b=document.createElement('button');
+     b.id='fullMockEntry'; b.className='sm-bigrow';
+     b.setAttribute('onclick',doing?'window.__fullMockResume()':'window.__fullMockStart()');
+     b.innerHTML='<b>🎯 全考联动</b><span>CL 阅读 → CA 听力 → EIE 写作 → EIO 口语 · 官方顺序连做 · 科间简约过渡</span><em>约 3 小时</em><span class="go">'+(doing?('续考第 '+(f.step+1)+' 科 ›'):'开始全考 ›')+'</span>';
+     anchor.parentNode.insertBefore(b,anchor);
+   }catch(e){}
+ }
+ var mo=new MutationObserver(function(){ injectEntry(); });
+ try{ mo.observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+ injectEntry();
+ window.__fullMockDebug={order:ORDER.map(function(m){return m.id;}),levelOf:levelOf,checkDone:checkDone,showTransition:showTransition,showSummary:showSummary};
+})();
+</script>
+</body>
 </html>
