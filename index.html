@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.188-20261223202500';
+window.swVer = 'v103.189-20261223204000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -48598,7 +48598,7 @@ window._histWhen=function(r){
       load(false);
     });
   }
-  function openInbox(){
+  function renderInbox(){
     var old=document.getElementById('rdinInbox'); if(old)old.remove();
     var w=document.createElement('div'); w.id='rdinInbox';
     w.style.cssText='position:fixed;inset:0;z-index:99991;background:rgba(15,23,42,.28);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 12px;overflow:auto';
@@ -48621,21 +48621,47 @@ window._histWhen=function(r){
     w.querySelector('[data-rdin-close]').onclick=function(){w.remove();};
     w.addEventListener('click',function(e){if(e.target===w)w.remove();});
     w.querySelectorAll('[data-rdin-one]').forEach(function(b){
-      b.onclick=function(){redeem(items[Number(b.dataset.rdinOne)],w.querySelector('[data-rdin-msg]'),function(){openInbox();});};
+      b.onclick=function(){redeem(items[Number(b.dataset.rdinOne)],w.querySelector('[data-rdin-msg]'),function(){renderInbox();});};
     });
     items.filter(function(x){return x.status==='unused'&&x.noticeState==='unread';}).forEach(function(x){
       call('redeemInboxAck',{id:x.id,state:'read'}).then(function(){x.noticeState='read';});
     });
   }
-  window.__redeemInboxOpen=openInbox;
+  /* v103.189 折叠只收通知条：信箱打开强制拉 redeemInboxList 最新列表，
+     folded/read 的未兑换码照常列出+一键兑换（此前信箱钮只开意见箱、
+     兑换码面板无入口，折叠一次就找不到）。 */
   function load(showBar){
-    if(!sess())return;
-    call('redeemInboxList',{}).then(function(r){
-      if(!r||!r.ok)return;
+    if(!sess())return Promise.resolve(false);
+    return call('redeemInboxList',{}).then(function(r){
+      if(!r||!r.ok)return false;
       items=r.items||[];pending=Number(r.pending)||0;badge();
       if(showBar)bar();
-    }).catch(function(){});
+      return true;
+    }).catch(function(){return false;});
   }
+  function openInbox(){ load(false).then(function(){renderInbox();}); }
+  window.__redeemInboxOpen=openInbox;
+  /* 信箱入口接线：意见箱打开后若有待兑换码，兑换码面板叠在信箱之上，
+     关闭即回意见箱；无待兑换不打扰。 */
+  (function(){
+    var tries=0;
+    var iv=setInterval(function(){
+      tries++;
+      if(typeof window._fbxOpen==='function'&&!window._fbxOpen.__rdinWrapped){
+        var orig=window._fbxOpen;
+        var wrapped=function(){
+          var r=orig.apply(this,arguments);
+          if(sess())load(false).then(function(ok){
+            if(ok&&pending>0&&!document.getElementById('rdinInbox'))renderInbox();
+          });
+          return r;
+        };
+        wrapped.__rdinWrapped=true;
+        window._fbxOpen=wrapped;
+        clearInterval(iv);
+      }else if(tries>40)clearInterval(iv);
+    },500);
+  })();
   window.__redeemInboxLoad=load;
   setTimeout(function(){load(true);},2500);
 })();
