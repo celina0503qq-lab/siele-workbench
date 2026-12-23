@@ -240,6 +240,17 @@ a{color:var(--tr);text-decoration:none}
   #adminRedeemContent td{word-break:break-word}
   .rowacts{margin-top:5px}
 }
+/* v104.14 竖屏自适应：兑换码指定用户框/重置页输入框被盖（她01:47/01:54截图）。
+   fieldset默认min-inline-size:min-content拒绝收缩+select长选项撑宽+overflow-x:hidden裁掉不可滑。 */
+@media(max-width:880px){
+  #adminRedeemContent fieldset{min-width:0}
+  #adminRedeemContent label{flex:1 1 140px;min-width:0!important}
+  #adminRedeemContent label:has(>#rdAssigneePick),#adminRedeemContent label:has(>#rdNote){flex:1 1 100%!important}
+  #rdAssigneePick,#rdAssignee,#rdNote{width:100%;min-width:0;box-sizing:border-box}
+  #adminResetContent select,#adminResetContent input{max-width:100%;min-width:0!important;box-sizing:border-box}
+  #rstUser,#rstScope,#rstConfirm{flex:1 1 100%;width:100%}
+  #adminResetContent .btn{white-space:normal}
+}
 
 /* 分页 */
 .pgn{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;padding:11px 13px;background:#fbf6ec;border-top:1px solid var(--line)}
@@ -1160,9 +1171,12 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm ol" id="aiuTabAsr" type="button" onclick="aiuTab('asr')">口语识别</button>
     <span style="flex:1"></span>
     <span style="font-size:12px;color:var(--soft)">用量范围</span>
+    <button class="btn sm ol" id="aiuRangeToday" type="button" onclick="aiuSetPreset('today')">今天</button>
+    <button class="btn sm ol" id="aiuRangeYday" type="button" onclick="aiuSetPreset('yesterday')">昨天</button>
     <button class="btn sm" id="aiuRange7" type="button" aria-pressed="true" onclick="aiuSetRange(7)">近 7 日</button>
     <button class="btn sm ol" id="aiuRange30" type="button" aria-pressed="false" onclick="aiuSetRange(30)">近 30 日</button>
     <button class="btn sm ol" id="aiuRange90" type="button" aria-pressed="false" onclick="aiuSetRange(90)">近 90 日</button>
+    <label style="font-size:12px;color:var(--soft)">指定范围 <input type="date" id="aiuFromDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> ~ <input type="date" id="aiuToDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> <button class="btn sm ol" type="button" onclick="aiuSetPreset('custom')">查看</button></label>
   </div>
   <div class="hint" id="aiuRangeNote" style="font-size:11.5px;color:var(--soft);margin:-5px 0 13px;line-height:1.6">默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。</div>
 
@@ -1193,7 +1207,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="card" style="margin-bottom:13px">
     <h3 class="aiuRangeText"><span class="ic">🧾</span>近 7 日 · 逐 API／模型用量与价格</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="aiuModelTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">价格为模型池牌价（元／百万 token，入／出／缓存）；金额按真实 token 折算，先烧免费包时账面比实际账单偏严。累计列为全时段。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">失败调用不计次、不计成本、不入本表（只记成功落账）；价格为模型池牌价（元／百万 token，入／出／缓存）；金额按真实 token 折算，先烧免费包时账面比实际账单偏严。累计列为全时段。</div>
   </div>
   <div class="g g2" style="margin-bottom:13px">
     <div class="card" style="text-align:center"><div style="font-size:12px;color:var(--soft)">今日全站（调用／金额）</div><div id="aiuGDay" style="font-size:20px;font-weight:800;margin-top:4px">–</div></div>
@@ -5580,8 +5594,8 @@ async function renderAdminReset(){
   el.innerHTML='<div class="card" style="margin-bottom:13px"><h3><span class="ic">🧹</span>数据重置</h3>'
     +'<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.7">为<b>严格低于自己</b>的用户重置指定菜单栏学习数据，或全局云端学习数据（站长可重置管理员与学习者；管理员只能重置学习者；不能重置自己、同级或上级）。只清学习数据，不动账号、角色、会员、积分与兑换码。先点「预览」看将清多少，再输入该用户用户名或邮箱确认执行；执行写审计，用户下次拉云本机对应数据同步清掉。</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">'
-    +'<select id="rstUser" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;min-width:220px"><option value="">正在加载用户…</option></select>'
-    +'<select id="rstScope" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px">'
+    +'<select id="rstUser" onchange="_rstState.preview=null;_rstState.previewSel=null;_rstState.armed=false;var o=document.getElementById(\'rstOut\');if(o)o.innerHTML=\'\';" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px;min-width:220px"><option value="">正在加载用户…</option></select>'
+    +'<select id="rstScope" onchange="_rstState.preview=null;_rstState.previewSel=null;_rstState.armed=false;var o=document.getElementById(\'rstOut\');if(o)o.innerHTML=\'\';" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px">'
     +_RST_SCOPES.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('')+'</select>'
     +'<button class="btn sm" type="button" onclick="rstPreview()">预览将清数据</button>'
     +'</div><div id="rstOut"></div></div>';
@@ -5604,7 +5618,7 @@ async function rstPreview(){
   try{
     var r=await callSieleAuth({action:'adminResetUserData',sessionToken:ses.sessionToken,targetUid:sel.uid,scope:sel.scope});
     if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code)+'（'+(r&&r.code||'')+'）');
-    _rstState.preview=r;
+    _rstState.preview=r;_rstState.previewSel={uid:sel.uid,scope:sel.scope};_rstState.armed=false;
     var by=r.before&&r.before.byScope||{},lines=Object.keys(by).filter(function(k){return by[k].count>0;})
       .map(function(k){return esc(by[k].label)+'：'+by[k].count+' 项';}).join('<br>');
     out.innerHTML='<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper);line-height:1.8;font-size:13px">'
@@ -5618,11 +5632,12 @@ async function rstPreview(){
 async function rstApply(btn){
   var ses=cloudSession(),sel=_rstSel(),out=$('rstOut'),cf=$('rstConfirm');
   var v=cf?String(cf.value||'').trim():'';if(!v){toast('先输入用户名或邮箱确认','err');return;}
+  if(!_rstState.previewSel||_rstState.previewSel.uid!==sel.uid||_rstState.previewSel.scope!==sel.scope){toast('选择已变更，请重新预览再确认','err');return;} /* v104.14 预览与执行必须同一用户同一范围 */
   /* v104.9 站内二次确认替代原生 confirm：原生弹窗会被自动化浏览器自动取消，
      请求根本发不到后端（Fabian 507 项实测）。首点武装 8 秒，次点才执行。 */
   if(!_rstState.armed||_rstState.armedUid!==sel.uid||_rstState.armedScope!==sel.scope||Date.now()-_rstState.armedAt>8000){
     _rstState.armed=true;_rstState.armedUid=sel.uid;_rstState.armedScope=sel.scope;_rstState.armedAt=Date.now();
-    if(btn){btn.textContent='⚠️ 再点一次确认重置「'+sel.scope+'」（不可恢复）';btn.style.background='#8f2d1e';}
+    if(btn){btn.textContent='⚠️ 再点一次确认重置「'+((_RST_SCOPES.filter(function(o){return o[0]===sel.scope;})[0]||[])[1]||sel.scope)+'」（不可恢复）';btn.style.background='#8f2d1e';}
     toast('已武装：8 秒内再点一次确认重置','err');return;
   }
   _rstState.armed=false;
@@ -7843,10 +7858,43 @@ function aiuSetLoading(on, days){
   if(on){ var note = $('aiuRangeNote');
     if(note) note.textContent = '正在加载近 ' + days + ' 日用量，逐日查 ' + days + ' 天记录，只查当前页签…'; }
 }
-function aiuRangeLabel(){ return '近 ' + _aiuDays + ' 日'; }
+var _aiuSlice=null; /* v104.14 日期筛选：今天/昨天/指定范围，前端按天切片重算（拉90日聚合），后端from/to为后续项 */
+function _aiuDayStr(off){ var d=new Date(Date.now()+(off||0)*86400000); var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+async function aiuSetPreset(kind){
+  var from,to,label;
+  if(kind==='today'){ from=to=_aiuDayStr(0); label='今天'; }
+  else if(kind==='yesterday'){ from=to=_aiuDayStr(-1); label='昨天'; }
+  else { from=($('aiuFromDay')||{}).value||''; to=($('aiuToDay')||{}).value||from; if(!from){return;} if(to<from){var t=from;from=to;to=t;} label='指定范围'; }
+  _aiuSlice={from:from,to:to,label:label};
+  if(_aiuDays!==90){ _aiuDays=90; }
+  aiuPaintRange();
+  var asrPane=$('aiuPaneAsr');
+  if(asrPane && !asrPane.hidden){ await loadAsrStats(); } else { await loadAiStats(); }
+}
+function _aiuSliceStats(r){
+  if(!_aiuSlice||!r) return r;
+  var from=_aiuSlice.from,to=_aiuSlice.to;
+  var days=(r.days||[]).filter(function(d){return d>=from&&d<=to;});
+  var byDayModel={},byModel={},tot={calls:0,inTokens:0,outTokens:0,cachedTokens:0,costYuan:0,credits:0,revenueCredits:0,revenueYuan:0};
+  days.forEach(function(d){ var dm=(r.byDayModel||{})[d]||{}; byDayModel[d]=dm;
+    Object.keys(dm).forEach(function(mid){ var c=dm[mid]||{}; var m=byModel[mid]=byModel[mid]||{model:mid,calls:0,inTokens:0,outTokens:0,cachedTokens:0,costYuan:0,credits:0,revenueCredits:0,revenueYuan:0,byIdentity:{}};
+      ['calls','inTokens','outTokens','cachedTokens','costYuan','credits','revenueCredits','revenueYuan'].forEach(function(k){ m[k]+=(c[k]||0); tot[k]+=(c[k]||0); });
+      Object.keys(c.byIdentity||{}).forEach(function(idk){ var s=c.byIdentity[idk]||{},t=m.byIdentity[idk]=m.byIdentity[idk]||{calls:0,costYuan:0,credits:0,revenueCredits:0,revenueYuan:0};
+        ['calls','costYuan','credits','revenueCredits','revenueYuan'].forEach(function(k){ t[k]+=(s[k]||0); }); });
+    }); });
+  var byDay=(r.byDay||[]).filter(function(d){return d.day>=from&&d.day<=to;});
+  var byUser=(r.byUser||[]).map(function(u){ var nu=Object.assign({},u); var agg={calls:0,inTokens:0,outTokens:0,cachedTokens:0,costYuan:0,credits:0,revenueCredits:0,revenueYuan:0}; var bm={};
+    days.forEach(function(d){ var ud=(u.byDay||{})[d]; if(!ud)return;
+      ['calls','inTokens','outTokens','cachedTokens','costYuan','credits','revenueCredits','revenueYuan'].forEach(function(k){ agg[k]+=(ud[k]||0); });
+      Object.keys(ud.byModel||{}).forEach(function(mid){ var c=ud.byModel[mid]||{}; var m=bm[mid]=bm[mid]||{calls:0,costYuan:0}; m.calls+=(c.calls||0); m.costYuan+=(c.costYuan||0); }); });
+    Object.assign(nu,agg); nu.byModel=bm; return nu; }).filter(function(u){return u.calls>0;});
+  var guest=byUser.filter(function(u){return u.type==='guest';})[0];
+  return Object.assign({},r,{days:days,byDay:byDay,byDayModel:byDayModel,byModel:byModel,totals:tot,byUser:byUser,guests:guest?{calls:guest.calls}:r.guests});
+}
+function aiuRangeLabel(){ return _aiuSlice ? _aiuSlice.label : ('近 ' + _aiuDays + ' 日'); }
 function aiuPaintRange(){
   [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); if(b){ b.className = 'btn sm' + (d === _aiuDays ? '' : ' ol'); b.setAttribute('aria-pressed', d === _aiuDays ? 'true' : 'false'); } });
-  document.querySelectorAll('.aiuRangeText').forEach(function(el){ el.innerHTML = el.innerHTML.replace(/近 \d+ 日/g, aiuRangeLabel()); });
+  document.querySelectorAll('.aiuRangeText').forEach(function(el){ el.innerHTML = el.innerHTML.replace(/近 \d+ 日|今天|昨天|指定范围/g, aiuRangeLabel()); });
   var note = $('aiuRangeNote');
   if(note) note.textContent = _aiuDays === 7 ? '默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。' : ('正在看' + aiuRangeLabel() + '：逐日查 ' + _aiuDays + ' 天记录，只查当前页签；切回 7 日更省资源点。');
 }
@@ -7856,6 +7904,7 @@ function aiuRangeMismatch(actual){
   if(note) note.textContent = '后端还没升级到 ' + _aiuDays + ' 日范围，本次实际返回近 ' + actual + ' 日；部署新版云函数后即可看全。';
 }
 async function aiuSetRange(days){
+  _aiuSlice=null;
   days = [7,30,90].indexOf(Number(days)) >= 0 ? Number(days) : 7;
   if(days === _aiuDays){ aiuPaintRange(); return; }
   _aiuDays = days; aiuPaintRange();
@@ -7868,9 +7917,13 @@ var AI_TIER_LABELS = { guest:'游客（单人1次/日·全部20次/日·月封�
 function aiuIsOwner(){ try{ return cloudIsOwnerSes(cloudSession()); }catch(e){ return false; } }
 function aiuToken(){ var s = cloudSession(); return (s && s.sessionToken) || ''; }
 function aiuModelName(id){
-  if(_aiCfg && Array.isArray(_aiCfg.models)){ var m = _aiCfg.models.find(function(x){ return x.id === id; }); if(m) return m.name || id; }
-  return id;
-}
+  if(_aiCfg && Array.isArray(_aiCfg.models)){ var m = _aiCfg.models.find(function(x){ return x.id === id; }); if(m && m.name) return m.name; }
+  var r = _aiStats || {};
+  if(r.pricing && r.pricing[id] && r.pricing[id].name) return r.pricing[id].name;
+  if(r.modelUsage && r.modelUsage[id] && r.modelUsage[id].name) return r.modelUsage[id].name;
+  var MAP={'glm-official-flash':'GLM-5.3 Flash（官方）','deepseek-official-flash':'DeepSeek Flash（官方）','deepseek-flash':'DeepSeek Flash（官方）','glm-5.3-flash':'GLM-5.3 Flash（官方）','deepseek-v4-pro-ga-260813':'DeepSeek Pro（方舟）'};
+  return MAP[id] || id;
+} /* v104.14 模型标注兜底：池名→后端pricing/modelUsage名→内置映射→id，配置未加载/已删池不再只显原始id */
 function aiuFmtTok(n){ n = Number(n || 0); return n >= 10000 ? (Math.round(n / 1000) / 10) + ' 万' : String(n); }
 function aiuFmtYuan(n){ var v=Number(n||0); return '¥' + (Math.round(v*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0'); }
 
@@ -7967,7 +8020,7 @@ function aiuRenderOfficialSeats(r){
   }
 }
 function aiuRenderStats(){
-  var r = _aiStats; if(!r) return;
+  var r = _aiuSliceStats(_aiStats); if(!r) return; /* v104.14 日期切片 */
   var t = r.totals || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
   $('aiuTCalls').textContent = t.calls;
   $('aiuTTokens').textContent = aiuFmtTok((t.inTokens || 0) + (t.outTokens || 0));
