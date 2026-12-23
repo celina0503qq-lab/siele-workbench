@@ -5359,7 +5359,7 @@ function _abHistTable(st){
     + row('近 30 日总计', '含今日', _abHistCell(hist, 30, 'emoji'), _abHistCell(hist, 30, 'send'))
     + '</tbody></table></div>'
     + '<div class="hint" style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:12px">'
-    + '历史按全站日账保留 40 天，自本版上线起积累；上线前日账已清的天显示无记录、不计入总计，攒满 30 天后近 30 日即为完整数。</div>';
+    + '历史按全站日账保留 40 天；全站账每次验证/发码直写落账（不再攒批丢数），旧缺账日打开本页自动按单人状态账补建。上线前日账已清的天显示无记录、不计入总计。</div>';
 }
 async function renderAntibrush(){
   var el = $('adminAntibrushContent'); if(!el) return;
@@ -5883,6 +5883,8 @@ async function aqOpenDetail(uid){
   }finally{_aqState.detailLoading=false;}
 }
 function aqGroup(g){_aqState.group=g;aqPaint();}
+function aqRange(r){_aqState.range=r;aqPaint();}
+function aqRangeDate(v){_aqState.range='date';_aqState.rangeDate=v;aqPaint();}
 function aqDetailHtml(){
   var d=_aqState.detail;if(!d)return '';
   var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',volcTranscript:'语音条转写（不扣积分）',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类'};
@@ -5929,6 +5931,18 @@ function aqDetailHtml(){
   }else{
     var shNow=new Date(Date.now()+8*3600000);
     var todayStr=shNow.toISOString().slice(0,10);
+    /* v104.7 筛选积分日期用量：本月/近7/近30/近90/指定日期，明细后端近90天 */
+    var _range=_aqState.range||'month';
+    var _fromDay=_range==='date'?(_aqState.rangeDate||todayStr)
+      :_range==='month'?todayStr.slice(0,7)+'-01'
+      :new Date(shNow.getTime()-((Number(_range)||7)-1)*86400000).toISOString().slice(0,10);
+    var _toDay=_range==='date'?(_aqState.rangeDate||todayStr):todayStr;
+    var _allDays=(d.byDay||[]).filter(function(x){return x.day>=_fromDay&&x.day<=_toDay;});
+    var _rangeBtn=function(v,label){return '<button class="btn sm '+(_range===v?'':'gh')+'" type="button" onclick="aqRange(\''+v+'\')">'+label+'</button>';};
+    var _rangeBar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px">'
+      +_rangeBtn('month','本月')+_rangeBtn('7','近 7 日')+_rangeBtn('30','近 30 日')+_rangeBtn('90','近 90 日')
+      +'<label style="font-size:12px;color:var(--soft)">指定日期 <input type="date" value="'+esc(_aqState.rangeDate||todayStr)+'" max="'+todayStr+'" onchange="aqRangeDate(this.value)" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:12.5px"></label>'
+      +'<span style="font-size:11.5px;color:var(--soft)">'+_fromDay+(_toDay!==_fromDay?' 至 '+_toDay:'')+' · 共 '+_allDays.reduce(function(s,x){return s+(x.calls||0);},0)+' 次 · 扣 '+aqFmtCreditsVal(_allDays.reduce(function(s,x){return s+(x.credits||0);},0))+' 积分 · 成本 '+aqFmtYuan(_allDays.reduce(function(s,x){return s+(x.costYuan||0);},0))+'</span></div>';
     var yestStr=new Date(shNow.getTime()-86400000).toISOString().slice(0,10);
     var dayLabel=function(day){
       var p=String(day||'').split('-');if(p.length!==3)return String(day||'');
@@ -5937,7 +5951,7 @@ function aqDetailHtml(){
       else if(p[0]!==todayStr.slice(0,4))t=p[0]+'年'+t;
       return t;
     };
-    var dr=(d.byDay||[]).map(function(x){
+    var dr=_allDays.map(function(x){
       /* v103.21 按日期拆 AI(次数)/语音(秒)：后端补拆分字段后自动拆开，未补前不套秒并明示 */
       var cr=x.credits!=null?x.credits:(x.billedSec||0)/6;
       if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)cr=(x.voiceCredits||0)+(x.otherCredits||0)+(d.role==='owner'?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0)); /* r137 分项对平 */
@@ -5963,9 +5977,9 @@ function aqDetailHtml(){
         +'<td style="padding:8px 10px">'+mid+'</td>'
         +'<td style="padding:8px 10px;text-align:right"><b>扣 '+aqFmtCreditsVal(cr)+'</b></td></tr>';
     }).join('');
-    body='<div style="font-weight:700;margin-bottom:6px">近 '+(d.detailDays||40)+' 天 · 按日期汇总</div>'
+    body='<div style="font-weight:700;margin-bottom:6px">按日期汇总（后端近 '+(d.detailDays||90)+' 天内筛选）</div>'+_rangeBar
       +'<div class="tblwrap"><div class="tscroll"><table class="vt" style="width:100%;border-collapse:collapse"><tbody>'
-      +(dr||'<tr><td style="padding:12px;color:var(--soft)">近 '+(d.detailDays||40)+' 天暂无记录</td></tr>')+'</tbody></table></div></div>';
+      +(dr||'<tr><td style="padding:12px;color:var(--soft)">所选日期范围暂无记录</td></tr>')+'</tbody></table></div></div>';
   }
   return '<div class="card" style="margin-bottom:13px">'
     +'<h3><span class="ic">🎙️</span>'+esc(d.username)+' 的额度明细</h3>'
@@ -6412,14 +6426,27 @@ async function renderAdminSecurityLogs(type){
       return;
     }
     var labels={'login':'✅ 登录成功','login_locked':'🔒 锁定','register':'📝 注册','password_changed':'🔑 修改密码','password_reset':'🔓 重置密码','sync_token_created':'🔗 创建同步令牌','admin_user_status':'⚙️ 管理操作','admin_sync_tokens_revoked':'⚙️ 撤销令牌','rate_limited':'⏱ 限流','unknown':'❓ 其他'};
+    /* v104.7 后台清单：管理审计显用户名+邮箱+站内ID；限流显 IP（平台未提供明示）+用户名+接口人话名 */
+    var _actName={login:'登录',register:'注册',sendRegisterCode:'发送注册验证码',getEmojiChallenge:'小动物验证出题',verifyEmojiChallenge:'小动物验证答题',ping:'在线心跳',communityUnreadCount:'红点未读查询',getContentEdits:'读取内容编辑',saveLearningSnapshot:'保存学习进度',adminListUsers:'后台用户列表',adminListSecurityLogs:'后台安全日志',redeemCode:'兑换码兑换',asrSentence:'语音识别',aiAsk:'AI答疑',aiAnalyze:'AI析句'};
+    var _scopeName={identity:'单人频率',global_read:'全站读频率',global_write:'全站写频率'};
+    var _whoTxt=function(w,fallback){
+      if(!w)return fallback||'—';
+      var parts=[]; if(w.username)parts.push(w.username); if(w.email)parts.push(w.email); if(w.uid)parts.push('ID '+w.uid);
+      return parts.length?parts.join(' · '):(fallback||'—');
+    };
     var rows=logs.map(function(l){
-      var who=l.username||l.uid||l.adminUid||l.targetUid||'—';
+      var who=_whoTxt(l.actor,l.username||l.uid||l.adminUid||'—');
       var detail='';
-      if(l.type==='register'&&l.inviteCode)detail='邀请码 '+l.inviteCode;
-      else if(l.type==='admin_user_status')detail='目标 '+l.targetUid+' → '+l.status;
-      else if(l.type==='rate_limited')detail=(l.scope||'')+(l.action?' · '+l.action:'')+(l.count?' ×'+l.count:'');
+      if(l.target)detail='目标 '+_whoTxt(l.target,l.targetUid);
+      if(l.type==='register'&&l.inviteCode)detail+=(detail?' · ':'')+'邀请码 '+l.inviteCode;
+      else if(l.type==='admin_user_status')detail+=(detail?' · ':'')+'→ '+l.status;
+      else if(l.type==='rate_limited'){
+        var ip=l.clientIp&&l.clientIp!=='unknown'&&String(l.clientIp).indexOf('uid:')!==0?l.clientIp:'平台未提供真实IP';
+        detail='IP '+ip+' · 接口 '+(_actName[l.action]||l.action||'—')+' · 范围 '+(_scopeName[l.scope]||l.scope||'—')+(l.count?' · 本批 '+l.count+' 次':'')+(l.suppressed?' · 另节流合并 '+l.suppressed+' 次':'');
+      }
       else if(l.type==='sync_token_created')detail='设备:'+(l.status||l.method||'');
       else if(l.type==='password_changed'||l.type==='password_reset')detail='方式:'+(l.method||'');
+      else if(l.fromRole||l.toRole)detail+=(detail?' · ':'')+(l.fromRole||'')+' → '+(l.toRole||'');
       var t=new Date(l.at||Date.now());
       var p2=function(n){return String(n).padStart(2,'0');};
       var ts=t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate())+' '+p2(t.getHours())+':'+p2(t.getMinutes());
@@ -7904,7 +7931,7 @@ function aiuSeatHtml(seat,extra){
   var st=seat.configured===null||seat.configured===undefined?'<b>配置状态待后端回传</b>':(seat.configured?'<b style="color:#15803D">已配置</b>':'<b style="color:#C2410C">未配置</b>');
   var en=seat.enabled===false?' · <b style="color:#C2410C">已停用</b>':' · 已启用';
   var caps=seat.caps||{};
-  var capTxt='限额 日 '+(caps.capDay!=null?aiuFmtTok(caps.capDay):'—')+' / 月 '+(caps.capMonth!=null?aiuFmtTok(caps.capMonth):'—')+' token'+(caps.capTotal!=null?' / 总 '+aiuFmtTok(caps.capTotal)+' token':'');
+  var capTxt='双限额 token 日 '+(caps.capDay!=null?aiuFmtTok(caps.capDay):'—')+' / 月 '+(caps.capMonth!=null?aiuFmtTok(caps.capMonth):'—')+(caps.capTotal!=null?' / 总 '+aiuFmtTok(caps.capTotal):'')+' · 金额日 '+(caps.capDayYuan!=null?'¥'+caps.capDayYuan:'—')+' / 月 '+(caps.capMonthYuan!=null?'¥'+caps.capMonthYuan:'—')+(caps.capTotalYuan!=null?' / 总 ¥'+caps.capTotalYuan:'')+'（任一触顶熔断）';
   return '状态 '+st+en+' · 上游模型 <b>'+esc(seat.upstreamModel||'—')+'</b><br>'
     +aiuSeatLine('今日',seat.day)+'<br>'+aiuSeatLine('本月',seat.month)+'<br>'+aiuSeatLine('累计',seat.total)+'<br>'
     +capTxt+(extra||'');
@@ -8086,11 +8113,14 @@ function aiuRenderCfgForm(keepScroll){
       + (m.ownerOnly ? '<span style="font-size:11px;font-weight:700;color:#9A3412;background:rgba(249,203,133,.35);border:1px solid var(--line);border-radius:999px;padding:2px 8px">仅站长自选</span><input type="hidden" data-pool="ownerOnly" data-i="' + i + '" value="1">' : '')
       + (cat && cat.note ? '<span style="font-size:11.5px;color:#B45309">' + esc(cat.note) + '</span>' : '') + '</div>'
       + '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">'
-      + '<span style="font-size:12px;color:var(--soft)">封顶（留空＝不封顶）</span>'
-      + '<label style="font-size:12px;font-weight:400">日 <input data-pool="capDay" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.capDay != null ? m.capDay : '') + '" placeholder="日封顶" style="width:92px"></label>'
-      + '<label style="font-size:12px;font-weight:400">月 <input data-pool="capMonth" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.capMonth != null ? m.capMonth : '') + '" placeholder="月封顶" style="width:92px"></label>'
-      + '<label style="font-size:12px;font-weight:400">总 <input data-pool="capTotal" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.capTotal != null ? m.capTotal : '') + '" placeholder="总封顶" style="width:92px"></label>'
-      + '<span style="font-size:11.5px;color:var(--soft)">单位：' + unit + (unit === 'token' ? '（全站合计 token；站长不计普通模型封顶、管理员计入）' : '（按金额计）') + '</span>'
+      + '<span style="font-size:12px;color:var(--soft)">双限制封顶（token 与金额任一触顶熔断；0＝全停）</span>'
+      + '<label style="font-size:12px;font-weight:400">token 日 <input data-pool="capDay" data-i="' + i + '" type="number" min="0" step="1" value="' + (m.capDay != null ? m.capDay : '') + '" placeholder="token日封顶" style="width:104px"></label>'
+      + '<label style="font-size:12px;font-weight:400">token 月 <input data-pool="capMonth" data-i="' + i + '" type="number" min="0" step="1" value="' + (m.capMonth != null ? m.capMonth : '') + '" placeholder="token月封顶" style="width:104px"></label>'
+      + '<label style="font-size:12px;font-weight:400">token 总 <input data-pool="capTotal" data-i="' + i + '" type="number" min="0" step="1" value="' + (m.capTotal != null ? m.capTotal : '') + '" placeholder="留空不封总" style="width:104px"></label>'
+      + '<label style="font-size:12px;font-weight:400">金额日·元 <input data-pool="capDayYuan" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.capDayYuan != null ? m.capDayYuan : '') + '" placeholder="金额日封顶" style="width:96px"></label>'
+      + '<label style="font-size:12px;font-weight:400">金额月·元 <input data-pool="capMonthYuan" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.capMonthYuan != null ? m.capMonthYuan : '') + '" placeholder="金额月封顶" style="width:96px"></label>'
+      + '<label style="font-size:12px;font-weight:400">金额总·元 <input data-pool="capTotalYuan" data-i="' + i + '" type="number" min="0" step="0.01" value="' + (m.capTotalYuan != null ? m.capTotalYuan : '') + '" placeholder="留空不封总" style="width:96px"></label>'
+      + '<span style="font-size:11.5px;color:var(--soft)">全站合计；站长不计普通模型封顶、管理员计入</span>'
       + (aiIsOwnerOnlyModel(m) ? '<label style="font-size:12px;font-weight:400"><input type="checkbox" data-pool="capReleased" data-i="' + i + '" style="width:auto"' + (m.capReleased ? ' checked' : '') + '> 放行封顶（仅站长模型，保存留审计）</label>'
         + '<input data-pool="capReleaseReason" data-i="' + i + '" value="' + esc(m.capReleaseReason || '') + '" placeholder="放行原因（可选）" style="width:150px">' : '')
       + '</div></div>';
@@ -8141,7 +8171,7 @@ function aiPoolRead(){
       inPerM: Math.max(0, Number(r.inPerM) || 0), outPerM: Math.max(0, Number(r.outPerM) || 0),
       cachedPerM: (r.cachedPerM === '' || r.cachedPerM == null) ? null : Math.max(0, Number(r.cachedPerM) || 0) };
     /* 【v98.76】每模型封顶：留空＝不带键（不覆盖现值）、填值才带；ownerOnly 隐藏透传，防保存洗掉「仅站长自选」 */
-    ['capDay', 'capMonth', 'capTotal'].forEach(function(k){
+    ['capDay', 'capMonth', 'capTotal', 'capDayYuan', 'capMonthYuan', 'capTotalYuan'].forEach(function(k){
       if(r[k] !== '' && r[k] != null) out[k] = Math.max(0, Number(r[k]) || 0);
     });
     if(r.ownerOnly === '1' || aiIsOwnerOnlyModel(out)) { out.ownerOnly = true; out.allowed_roles = ['owner']; }
@@ -8278,13 +8308,12 @@ function aiCfgPreValidate(zone){
       if(!(m.inPerM > 0) || m.outPerM < m.inPerM || (m.cachedPerM != null && m.cachedPerM > m.inPerM)){
         return m.id + ' 价格疑似误填（须缓存价≤输入价≤输出价）';
       }
-      if(aiCapUnit(m) === 'token'){
-        var caps = [m.capDay, m.capMonth];
-        for(var j = 0; j < caps.length; j++){
-          if(caps[j] == null) return m.id + ' 须填 token 封顶（日/月全站合计，0=全停）';
-          if(caps[j] > 0 && caps[j] < 1000) return m.id + ' 封顶 ' + caps[j] + ' 是元口径小数值，本模型按 token 计（如日 20000/月 200000）';
-        }
+      var caps = [m.capDay, m.capMonth];
+      for(var j = 0; j < caps.length; j++){
+        if(caps[j] == null) return m.id + ' 须填 token 封顶（双限制日/月，0=全停）';
+        if(caps[j] > 0 && caps[j] < 1000) return m.id + ' token 封顶 ' + caps[j] + ' 是元口径小数值（如日 20000/月 200000）';
       }
+      if(m.capDayYuan == null || m.capMonthYuan == null) return m.id + ' 须填金额封顶（双限制日/月·元，0=全停）';
     }
   }
   return '';

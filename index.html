@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.6-20261223234000';
+window.swVer = 'v104.7-20261223235500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -46993,19 +46993,56 @@ setInterval(function(){
      +'<div class="mp-card mp-list"><div class="row" data-act="banner"><span class="e" style="background:#F6E8DE;color:#B06A4E">▣</span>去学习计划<span class="c">›</span></div></div>';
    if(typeof window.__mpPanel==='function')window.__mpPanel('上一周周报',body);
  }
- /* 7 清理缓存先确认;2 周报拦截旧planner跳转。capture 先于旧委托 */
+ /* v104.7 存储清理合并：我的页「清理缓存」开统一存储空间面板（所有用户），
+    页面缓存与本机存储一处看、一处清；安全瘦身只删可重拉缓存，不动账号/主数据/登录态。 */
+ function storagePanel(){
+   var items=[];var total=0;
+   for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);var v=localStorage.getItem(k)||'';var kb=Math.round((k.length+v.length)*2/1024);items.push({k:k,kb:kb});total+=kb;}
+   items.sort(function(a,b){return b.kb-a.kb;});
+   var slimKeys=items.filter(function(it){var k=it.k;
+     return k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
+       ||k.indexOf('dele_siele_wb_v3_backup_')===0||k==='dele_siele_wb_v2'
+       ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3'));});
+   var slimKB=slimKeys.reduce(function(s,x){return s+x.kb;},0);
+   var fmt=window.__mpFmtBytes||function(b){return Math.round(b/1024)+' KB';};
+   var body='<div class="mp-card"><p style="line-height:1.8;margin:0">本机存储共 <b>'+items.length+' 项 · 约 '+total+' KB</b>（含学习数据与登录状态）；页面缓存单独计算、只含可重新下载的页面文件。清理只动缓存，不删学习数据、登录状态与学习包。</p>'
+     +'<p style="line-height:1.8;margin:8px 0 0">页面缓存：<b id="mpStorageCacheSize">计算中…</b> · 可安全瘦身：<b>约 '+slimKB+' KB</b></p></div>'
+     +'<div class="mp-card mp-list">'
+     +'<div class="row" data-act="storage-clear-cache"><span class="e" style="background:#F6E8DE;color:#B06A4E">🧹</span>清理页面缓存<span class="c">›</span></div>'
+     +'<div class="row" data-act="storage-slim"><span class="e" style="background:#E9EFE4;color:#6D8A5F">✨</span>一键安全瘦身本机存储<span class="v">约 '+slimKB+' KB</span><span class="c">›</span></div></div>'
+     +'<div class="mp-card"><p style="font-weight:700;margin:0 0 8px">本机存储大项</p>'
+     +items.slice(0,12).map(function(it){return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px;line-height:1.9"><span style="word-break:break-all">'+it.k+'</span><b style="white-space:nowrap">'+it.kb+' KB</b></div>';}).join('')
+     +'</div>';
+   if(typeof window.__mpPanel==='function')window.__mpPanel('存储空间',body);
+   if(window.__mpPageCacheBytes)window.__mpPageCacheBytes().then(function(b){var e=document.getElementById('mpStorageCacheSize');if(e)e.textContent=b==null?'不可用':'约 '+fmt(b);});
+ }
+ window.__mpStoragePanel=storagePanel;
+ /* 7 清理缓存开存储面板;2 周报拦截旧planner跳转。capture 先于旧委托 */
  document.addEventListener('click',function(e){
    var el=e.target.closest&&e.target.closest('[data-act]');
    if(!el||!document.querySelector('.mp,.mp-sub'))return;
    if(el.dataset.act==='week'){e.stopPropagation();e.preventDefault();weekPanel();return;}
-   if(el.dataset.act==='cache'&&!el.__mp44ok){
+   if(el.dataset.act==='cache'){e.stopPropagation();e.preventDefault();storagePanel();return;}
+   if(el.dataset.act==='storage-clear-cache'){
      e.stopPropagation();e.preventDefault();
-     var size=el.dataset.sizeLabel?('（约 '+el.dataset.sizeLabel+'）'):'';
-     var msg='清理页面缓存'+size+'？只清可重新下载的页面文件，不删学习数据、登录状态和学习包。';
-     var ask=(typeof window._wbConfirm==='function')
-       ?window._wbConfirm(msg)
-       :Promise.resolve(confirm(msg));
-     ask.then(function(ok){if(ok){el.__mp44ok=true;el.click();el.__mp44ok=false;}});
+     var ask=(typeof window._wbConfirm==='function')?window._wbConfirm('清理页面缓存？只清可重新下载的页面文件，不删学习数据、登录状态和学习包。'):Promise.resolve(confirm('清理页面缓存？'));
+     ask.then(async function(ok){if(!ok)return;
+       try{if(window.caches){var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k);}));}
+         if(window.toast)toast('页面缓存已清理，学习数据与登录状态保留','ok');storagePanel();
+       }catch(err){if(window.toast)toast('页面缓存清理失败，学习数据未动','err');}});
+     return;
+   }
+   if(el.dataset.act==='storage-slim'){
+     e.stopPropagation();e.preventDefault();
+     var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+       if(k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
+         ||k.indexOf('dele_siele_wb_v3_backup_')===0||k==='dele_siele_wb_v2'
+         ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3')))keys.push(k);}
+     if(!keys.length){if(window.toast)toast('没有可安全瘦身的缓存','info');return;}
+     var ask2=(typeof window._wbConfirm==='function')?window._wbConfirm('安全瘦身将删除 '+keys.length+' 项可重新拉取的缓存，账号数据、主数据、登录状态不动。继续吗？'):Promise.resolve(confirm('安全瘦身？'));
+     ask2.then(function(ok){if(!ok)return;keys.forEach(function(k){try{localStorage.removeItem(k);}catch(err){}});
+       if(window.toast)toast('安全瘦身完成','ok');storagePanel();});
+     return;
    }
  },true);
 })();
@@ -48698,6 +48735,16 @@ window.__animoApplyPing=function(p){
  }catch(e){}};
 window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-window.__animoPingAt<150000)}; /* batch9 */
 var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
+/* v104.7 红点：轮询关闭时刷新/开页也查一次（只一次、不恢复轮询），
+   登录用户直查 communityUnreadCount 绕 ping 与开关，游客无未读不查。 */
+window.__animoRedDotOnce=function(){
+ if(window.__animoRedDotOnceDone||document.hidden||!sess())return;
+ window.__animoRedDotOnceDone=true;
+ call('communityUnreadCount',{}).then(function(r){
+  if(r&&r.ok){unread=unreadTotal(r);paintBadges();
+   try{if(window.__animoTabBroadcast)window.__animoTabBroadcast({type:'unread',total:unread})}catch(e){}}
+ },function(){});
+};
 function pollUnread(force){var _g=window.__animoRedDotPoll;
  if(_g&&_g.enabled===false)return;
  if(!force&&window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='stopped')return; /* r121 闲置停跑 */
@@ -49127,7 +49174,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 window.__animoPollUnread=pollUnread;
 window.__animoSetUnread=function(n){if(typeof n==='number'&&n!==unread){unread=n;paintBadges()}};
 window.__animoRepaintBadges=function(){paintBadges()};
-/* 红点并ping定版：零独立轮询，配置+未读只随60s ping带回；回前台由ping触发补查 */ setInterval(tick,15000);tick();if(sess()){setTimeout(function(){if(!(window.__animoPingFresh&&window.__animoPingFresh())){loadRedDotCfg();pollUnread();}},15000);}else{loadRedDotCfg();pollUnread();} /* batch7开页去重 */
+/* 红点并ping定版：零独立轮询，配置+未读只随60s ping带回；回前台由ping触发补查 */ setInterval(tick,15000);tick();setTimeout(function(){if(window.__animoRedDotOnce)window.__animoRedDotOnce();},800);if(sess()){setTimeout(function(){if(!(window.__animoPingFresh&&window.__animoPingFresh())){loadRedDotCfg();pollUnread();}},15000);}else{loadRedDotCfg();pollUnread();} /* batch7开页去重；v104.7 开页查一次红点 */
 })();
 
 </script>
