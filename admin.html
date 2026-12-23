@@ -1574,6 +1574,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div class="fld"><label>信箱轮询间隔</label><select id="gswMailboxIv"><option value="30">30 秒</option><option value="60">60 秒</option><option value="120">120 秒</option><option value="300">300 秒</option></select></div>
       <div class="fld"><label>语音条</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswVoice" type="checkbox" style="width:auto"> 启用语音条发送</label></div>
       <div class="fld"><label>AI 答疑/写作/口语</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswAi" type="checkbox" style="width:auto"> 启用 AI（关＝全站熔断）</label></div>
+      <div class="fld"><label>口语录音云同步</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswOralRec" type="checkbox" style="width:auto"> 启用口语模考录音上云/云端回听（关＝停传停签，本机回听不受影响）</label></div>
       <div class="fld"><label>排行榜</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="gswBoard" type="checkbox" style="width:auto"> 启用排行榜</label></div>
       <button class="btn blk" type="button" onclick="globalSwitchSave()" style="margin-top:6px">保存全站开关</button>
     </fieldset>
@@ -9292,6 +9293,7 @@ async function globalSwitchLoad(){
       $('gswVoice').checked = r.config.voiceEnabled !== false;
       $('gswAi').checked = r.config.aiEnabled !== false;
       $('gswBoard').checked = r.config.leaderboardEnabled !== false;
+      $('gswOralRec').checked = r.config.oralRecSyncEnabled !== false;
       $('globalSwitchMeta').textContent = '当前生效：讨论=' + r.config.community + ' · 信箱轮询=' + (r.config.mailboxPollEnabled!==false?'开/'+r.config.mailboxPollIntervalSec+'秒':'关') + ' · 语音=' + (r.config.voiceEnabled!==false?'开':'关') + ' · AI=' + (r.config.aiEnabled!==false?'开':'关') + ' · 排行榜=' + (r.config.leaderboardEnabled!==false?'开':'关') + ' · version ' + (r.version!=null?r.version:'—') + ' · 来源 ' + (r.source||'—');
       _sysLoaded.global = true; if(fs) fs.disabled = false; return true;
     } else { $('globalSwitchMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
@@ -9301,7 +9303,7 @@ async function globalSwitchSave(){
   if(!_sysGuard('global','全站开关')) return;
   var patch = { community: $('gswCommunity').value, mailboxPollEnabled: $('gswMailbox').checked,
     mailboxPollIntervalSec: Number($('gswMailboxIv').value) || 30, voiceEnabled: $('gswVoice').checked,
-    aiEnabled: $('gswAi').checked, leaderboardEnabled: $('gswBoard').checked };
+    aiEnabled: $('gswAi').checked, leaderboardEnabled: $('gswBoard').checked, oralRecSyncEnabled: $('gswOralRec').checked };
   if(patch.community === 'off' && !confirm('确定全关讨论/私聊？普通用户将无法进入，管理员仍可进。')) return;
   try{
     var r = await callSieleAuth({ action:'adminSetGlobalSwitches', sessionToken: aiuToken(), config: patch });
