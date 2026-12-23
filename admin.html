@@ -5624,6 +5624,18 @@ function aqFmtDT(ts){
   var p=function(n){return String(n).padStart(2,'0');};
   return (d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());
 }
+/* v103.190 后台额度到期与账户页同口径：本周期显具体重置时刻，加量池单独到期。 */
+function aqFmtFullDT(ts){
+  var n=Number(ts||0); if(n>0&&n<1e12)n*=1000;
+  if(!n)return '重置日同步后显示';
+  var d=new Date(n); if(isNaN(d))return '重置日同步后显示';
+  var p=function(x){return String(x).padStart(2,'0');};
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function aqBonusExpiryTxt(u){
+  var n=Number((u&&(u.voiceBonusExpiresAt||u.bonusExpiresAt||u.voiceBonusExpireAt))||0);
+  return n?('至 '+aqFmtFullDT(n)+' 到期'):'无到期日，用完为止（不随本周期重置）';
+}
 function aqRoleTxt(u){
   if(u.role==='owner')return '<span style="color:#d97706;font-weight:700">站长</span>';
   if(u.role==='admin')return '<span style="color:#8b5cf6;font-weight:700">'+(u.roleExpiresAt?'临时管理员':'管理员')+'</span>';
@@ -5668,8 +5680,9 @@ function aqPaint(){
   var rows=(pageSize>0?users.slice((page-1)*pageSize,page*pageSize):users).map(function(u){
     var quota=u.voiceExempt
       ? '<b>不限额</b><div style="font-size:11px;color:var(--soft)">'+(u.role==='owner'?'站长权益':'管理员权益')+'</div>'
-      : '<b>'+aqFmtCreditsVal(u.voiceTotalCredits!=null?u.voiceTotalCredits:u.voiceTotalSec/6)+'</b><div style="font-size:11px;color:var(--soft)">剩余 '+aqFmtCreditsVal(u.voiceRemainCredits!=null?u.voiceRemainCredits:(u.voiceRemainSec||0)/6)
-        +(u.voiceBonusSec?' · 含加量池 '+aqFmtCredits(u.voiceBonusSec):'')+'</div>';
+      : '<b>合计 '+aqFmtCreditsVal(u.voiceTotalCredits!=null?u.voiceTotalCredits:u.voiceTotalSec/6)+'</b><div style="font-size:11px;color:var(--soft);line-height:1.6">剩余 '+aqFmtCreditsVal(u.voiceRemainCredits!=null?u.voiceRemainCredits:(u.voiceRemainSec||0)/6)
+        +'<br>本周期 '+aqFmtCreditsVal(u.voiceQuotaCredits!=null?u.voiceQuotaCredits:Math.max(0,(u.voiceTotalCredits||0)-(u.voiceBonusCredits||0)))+' · 至 '+aqFmtFullDT(u.resetAt||u.periodEnd)+' 重置'
+        +(u.voiceBonusSec?'<br>加量池 '+aqFmtCredits(u.voiceBonusSec)+' · 单独到期：'+aqBonusExpiryTxt(u):'')+'</div>';
     return '<tr>'
       +'<td style="padding:9px 10px"><b>'+esc(u.username)+'</b><div style="font-size:11px">'+aqRoleTxt(u)
       +(u.status==='disabled'?' <span style="color:var(--bad)">已停用</span>':'')+'</div></td>'
@@ -5808,7 +5821,8 @@ function aqDetailHtml(){
   var updTxt=String(upd.getHours()).padStart(2,'0')+':'+String(upd.getMinutes()).padStart(2,'0')+':'+String(upd.getSeconds()).padStart(2,'0');
   var head=d.voiceExempt
     ? '<b style="font-size:22px">不限额</b> · 本周期扣 <b>'+aqFmtCreditsVal(d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6)+'</b> · 实际 '+aqFmtDur(d.voiceRawSec)+' · 成本 '+aqFmtYuan(d.voiceCostYuan)+' · '+d.voiceCalls+' 次'
-    : '本周期积分 <b>'+aqFmtCreditsVal(d.voiceTotalCredits!=null?d.voiceTotalCredits:d.voiceTotalSec/6)+'</b>'+(d.voiceBonusSec?'（含加量池 '+aqFmtCredits(d.voiceBonusSec)+'）':'')
+    : '合计积分 <b>'+aqFmtCreditsVal(d.voiceTotalCredits!=null?d.voiceTotalCredits:d.voiceTotalSec/6)+'</b>（本周期 '+aqFmtCreditsVal(d.voiceQuotaCredits!=null?d.voiceQuotaCredits:Math.max(0,(d.voiceTotalCredits||0)-(d.voiceBonusCredits||0)))+'，至 '+aqFmtFullDT(d.resetAt||d.periodEnd)+' 重置'
+      +(d.voiceBonusSec?'；加量池 '+aqFmtCredits(d.voiceBonusSec)+'，单独到期：'+aqBonusExpiryTxt(d):'')+'）'
       +' · 已扣 <b>'+aqFmtCreditsVal(d.voiceUsedCredits!=null?d.voiceUsedCredits:d.voiceUsedSec/6)+'</b> · 剩余 <b>'+aqFmtCreditsVal(d.voiceRemainCredits!=null?d.voiceRemainCredits:(d.voiceRemainSec||0)/6)+'</b> · 实际 '+aqFmtDur(d.voiceRawSec)+' · 成本 '+aqFmtYuan(d.voiceCostYuan)+' · '+d.voiceCalls+' 次';
   var grp=_aqState.group==='engine'?'engine':'day';
   var bar='<div style="display:flex;gap:8px;margin:12px 0">'
