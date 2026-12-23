@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.158-20261223161000';
+window.swVer = 'v103.159-20261223162000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -54346,7 +54346,7 @@ function insHtml(t){var T=tareaOf(t);return '<p class="mk-note" style="margin-to
 function footHtml(nextLabel,prog){
  var zh=zhOn();
  var st=M.phase==='playing'?('📣 Reproduciendo… <span id="caPlayClock">'+fmt2(Date.now()-playStartAt)+'</span>')
-  :M.phase==='done'?'Audio terminado'
+  :M.phase==='done'?(M.autoNextAt&&M.page<6?'Audio terminado · '+(zh?'即将进入下一 Tarea（可点 Siguiente 提前进）':'Siguiente tarea en')+' <span id="caAutoNext">'+Math.max(0,Math.ceil((M.autoNextAt-Date.now())/1000))+'</span>s':'Audio terminado')
   :M.page>=1&&M.page<=6?'Preparación…':'';
  var pb=M.page>=1&&M.page<=6?('<button type="button" class="mk-next" style="margin-right:10px" '+(M.phase==='playing'||M.phase==='done'?'disabled':'onclick="window.__caMockPlayNow()"')+'>▶ '+(M.phase==='done'?'Audio terminado':M.phase==='playing'?'Reproduciendo':'Reproducir')+'</button>'):'';return pb+'<span class="ca-audiostatus" id="caAudioStatus">'+st+'</span>'
  +'<span>'+prog+'</span><div class="cl-progress"><i style="width:'+Math.round(Math.min(M.page,6)/6*100)+'%"></i></div>'
@@ -54451,7 +54451,7 @@ function playPass(t,pass){
   if(M.page!==t||M.phase!=='playing')return;
   if(gi>=groups.length){
    if(pass<2){later(function(){playPass(t,2);},2500);}
-   else{M.phase='done';saveLocal();render();}
+   else{audioDone(t);}
    return;
   }
   var g=groups[gi],gix=gi;gi++;
@@ -54473,7 +54473,7 @@ function playPass(t,pass){
   var groups2=groups,gi2=0;
   (function ng(){
    if(M.page!==t||M.phase!=='playing')return;
-   if(gi2>=groups2.length){M.phase='done';M.plays[t]=2;saveLocal();render();return;}
+   if(gi2>=groups2.length){audioDone(t);return;}
    var g=groups2[gi2],gix2=gi2;gi2++;var rep=0;
    (function rs(){
     if(M.page!==t||M.phase!=='playing')return;
@@ -54488,6 +54488,19 @@ function playPass(t,pass){
   return;
  }
  nextGroup();
+}
+/* v103.159 官网对齐：音频两遍播完自动进下一 Tarea 准备期（10 秒宽限补答，
+   期间可点 Siguiente 提前进）；T6 播完不自动交卷，手动 Terminar。 */
+function advanceTo(n){
+ clearFlow();M.autoNextAt=0;M.page=n;M.panel=null;saveLocal();render();startFlow(n);
+ var el=document.getElementById('caMockPage');if(el)el.scrollTop=0;
+ try{toast(zhOn()?'进入 Tarea '+n+'，准备读题':'Tarea '+n,'ok');}catch(e){}
+}
+function audioDone(t){
+ M.phase='done';M.plays[t]=2;
+ if(t>=6){M.autoNextAt=0;saveLocal();render();return;}
+ M.autoNextAt=Date.now()+10000;saveLocal();render();
+ later(function(){if(M&&M.page===t&&M.phase==='done')advanceTo(t+1);},10000);
 }
 function startFlow(t){
  clearFlow();
@@ -54632,6 +54645,48 @@ function barsHtml(sc){
  return [1,2,3,4,5,6].map(function(t){var b=sc.byTarea[t],pct=Math.round(b[0]/b[1]*100);
   return '<div class="row"><span style="white-space:nowrap">Tarea '+t+'</span><span style="flex:1;margin:0 12px"><span class="cl-progress" style="display:block"><i style="width:'+pct+'%"></i></span></span><span>'+b[0]+' / '+b[1]+'</span></div>';}).join('');
 }
+
+/* ===== v103.159 交卷后每 Tarea 全文逐题标注 =====
+   全文按每题定位句（loc）在逐字稿中的位置分段高亮，句首挂小题号徽标；
+   定位句重叠（如 T1 第4/5题）按边界切段、徽标各挂其始。题号用整卷号
+   （T1 1-5、T2 6-10、T3 11-18、T4 19-26、T5 27-32），T6 用选项字母。 */
+var CA_QBASE={1:0,2:5,3:10,4:18,5:26,6:32};
+function caQItems(t){
+ var T=tareaOf(t);
+ if(t===6)return (T.t6detail||[]).map(function(d){return{label:'('+T.pool[d.j].k+')',loc:d.loc,n:d.j+1};});
+ return (T.questions||[]).map(function(q){return{label:String(CA_QBASE[t]+q.n),loc:q.loc,n:q.n};});
+}
+function annotatedTranscriptHtml(t){
+ var T=tareaOf(t),text=T.transcript||'',low=text.toLowerCase(),spans=[];
+ caQItems(t).forEach(function(it){
+  var ix=low.indexOf(String(it.loc||'').toLowerCase());
+  if(ix>=0)spans.push({a:ix,b:ix+String(it.loc).length,label:it.label});
+ });
+ if(!spans.length)return esc(text);
+ var pts={0:1};pts[text.length]=1;
+ spans.forEach(function(sp){pts[sp.a]=1;pts[sp.b]=1;});
+ var cuts=Object.keys(pts).map(Number).sort(function(x,y){return x-y;}),out='';
+ for(var i=0;i<cuts.length-1;i++){
+  var a=cuts[i],b=cuts[i+1];if(b<=a)continue;
+  var seg=text.slice(a,b);
+  var starting=spans.filter(function(sp){return sp.a===a;});
+  var inside=spans.some(function(sp){return a>=sp.a&&b<=sp.b;});
+  starting.forEach(function(sp){out+='<sup class="ca-qtag" title="第'+esc(sp.label)+'题定位句">'+esc(sp.label)+'</sup>';});
+  out+=inside?'<mark>'+esc(seg)+'</mark>':esc(seg);
+ }
+ return out;
+}
+function transcriptsHtml(detail){
+ return [1,2,3,4,5,6].map(function(t){
+  var legend=caQItems(t).map(function(it){
+   var d=detail?detail.filter(function(x){return x.tarea===t&&x.n===it.n;})[0]:null;
+   return '<span class="ca-qlegend"><sup class="ca-qtag">'+esc(it.label)+'</sup>'+(d?(d.ok?' ✓':' ✗'):'')+' '+esc(it.loc)+'</span>';
+  }).join('<br>');
+  return '<details class="cl-clip"'+(t===1?' open':'')+'><summary style="cursor:pointer"><b>📎 听力全文 · Tarea '+t+'（逐题定位已标注）</b></summary>'
+   +'<p style="white-space:pre-line;line-height:2">'+annotatedTranscriptHtml(t)+'</p>'
+   +'<p class="mk-note" style="line-height:1.9">定位索引：<br>'+legend+'</p></details>';
+ }).join('');
+}
 function reportHtml(mode){
  var sc=M.score||detailOf(M.ans);M.score=sc;
  var nx=nextLevel(sc.correct);
@@ -54648,8 +54703,7 @@ function reportHtml(mode){
   +(proCan()?'<button class="mk-ghost" onclick="window.__caMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><div id="caPerQ'+idx+'"></div>':'')
   +'</div>';}).join('');
  var t6wrong='<div class="cl-clip"><h4>Tarea 6 干扰项为什么错</h4><p>'+DATA.t6wrong.map(function(x){return '<b>'+esc(x.k)+'</b> '+esc(x.why);}).join('<br>')+'</p></div>';
- var transcripts=[1,2,3,4,5,6].map(function(t){
-  return '<details class="cl-clip"><summary style="cursor:pointer"><b>📎 逐字稿回看 · Tarea '+t+'</b></summary><p style="white-space:pre-line">'+esc(tareaOf(t).transcript)+'</p></details>';}).join('');
+ var transcripts=transcriptsHtml(sc.detail);
  return '<h2 style="margin-top:18px">'+(mode==='history'?'听力模考历史报告':'交卷报告')+' · '+sc.correct+' / 38 · 估分 '+sc.scaled+' / 250 · '+esc(sc.level)+'</h2>'
  +'<p class="mk-note">答对率 '+Math.round(sc.correct/38*100)+'% · 判分对标准答案本地算，不调 API；解析提前备好，定位句已标。</p>'
  +barsHtml(sc)+lvCard+caLocalReviewHtml(sc)
@@ -54657,7 +54711,7 @@ function reportHtml(mode){
    +'<p class="mk-note">导出 HTML / PDF 在页脚（管理员 / Pro 及以上）。</p>'
    :'<p class="mk-note">API 总评、逐题 API 与导出对管理员 / Pro 及以上开放。</p>')
  +'<h3>逐题详情（我的答案 / 正解 / 定位 / 解析）</h3>'+perQ+t6wrong
- +'<h3>逐字稿回看</h3>'+transcripts;
+ +'<h3>听力全文回看（每 Tarea 全文 · 逐题定位标注）</h3>'+transcripts;
 }
 function histHtml(){
  /* v103.152预览批：听力历史完全克隆口语模考历史骨架，只换数据口径 */
@@ -54724,6 +54778,7 @@ function histHtml(){
     +(!d.ok?'<br><span style="color:#96857A">错因标签：'+esc(typeof caTagOf==='function'&&caTagOf(d)?CA_TAGS[caTagOf(d)]:'未归类')+'</span>':'')
     +(proCan()?'<br><button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;margin-top:4px" onclick="window.__caMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="caPerQ'+idx+'"></span>':'')
     +'</td></tr>'; });
+  out+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118"><b>听力全文回看（每 Tarea 全文 · 逐题定位标注）</b>'+transcriptsHtml(r.detail||null)+'</td></tr>';
   return out;
  }
 }
@@ -54741,7 +54796,7 @@ window.__caMockNext=function(){
   M.page=1;saveLocal();render();startFlow(1);return;
  }
  if(M.page>=1&&M.page<=6&&!pageAnswered()&&!confirm(zhOn()?'¿Seguro que quiere continuar sin responder?\n还有题没答，确定继续吗？进入下一 Tarea 后不能返回。':'¿Seguro que quiere continuar sin responder? No podrá volver a esta tarea.'))return;
- clearFlow();
+ clearFlow();M.autoNextAt=0;
  if(M.page>=6){finish();return;}
  M.page++;M.panel=null;saveLocal();render();startFlow(M.page);
  var el=document.getElementById('caMockPage');if(el)el.scrollTop=0;
@@ -54787,7 +54842,7 @@ function exportHtmlStr(){
  +sc.detail.map(function(d){return '<div><h3>'+(d.ok?'✓':'✗')+' Tarea '+d.tarea+' 第'+d.n+'题（模考）</h3><p>'+esc(d.prompt)
   +'</p><p>我的答案：'+esc(d.my==null?'未答':d.my)+'<br>正解：'+esc(d.correct)
   +'</p><p>定位：'+esc(d.loc)+'</p><p>解析：'+esc(d.exp)+'</p></div>';}).join('')
- +[1,2,3,4,5,6].map(function(t){return '<div><h3>逐字稿 Tarea '+t+'</h3><p style="white-space:pre-line">'+esc(tareaOf(t).transcript)+'</p></div>';}).join('');
+ +'<h2>听力全文（逐题定位标注）</h2>'+transcriptsHtml(sc.detail);
 }
 window.__caMockExport=function(){
  if(!proCan()){try{toast('导出对管理员 / Pro 及以上开放','err');}catch(e){}return;}
@@ -54814,6 +54869,7 @@ function ensureEl(){
   +'#caMockPage .big{text-align:center;padding:48px 20px}#caMockPage select{font:inherit;padding:6px;border:0;border-radius:2px;background:#F1EAF8;color:#7A1F2B;font-weight:700;max-width:62%}'
   +'#caMockPage .row{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#EFE9F6;border:0;border-radius:2px;padding:12px 16px;margin-top:10px}'
   +'#caMockPage mark{background:#FFF3B0;padding:0 3px;border-radius:2px}'
+  +'.ca-qtag{display:inline-block;background:#8E1F3C;color:#fff;border-radius:99px;padding:0 6px;margin:0 2px;font-size:10.5px;font-weight:800;line-height:1.7;vertical-align:super}.ca-qlegend{display:inline-block;margin:2px 0}'
   +'.ca-pool{line-height:2.1}.ca-sentence{margin-top:16px;font-size:16.5px;line-height:2}'
   +'.ca-elija{background:#8E1F3C;color:#fff;border:0;border-radius:2px;padding:4px 14px;font:inherit;font-weight:700;cursor:pointer}'
   +'.ca-panel{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#F7F3FB;border-radius:2px;padding:12px;margin-top:8px}'
@@ -54826,6 +54882,7 @@ function startTimer(){
  clearInterval(timer);timer=setInterval(function(){
   var c=document.getElementById('caClock');if(c)c.textContent=fmt(M.deadline-Date.now());
   var pc=document.getElementById('caPlayClock');if(pc&&M.phase==='playing')pc.textContent=fmt2(Date.now()-playStartAt);
+  var an=document.getElementById('caAutoNext');if(an&&M.autoNextAt)an.textContent=Math.max(0,Math.ceil((M.autoNextAt-Date.now())/1000));
   if(Date.now()>=M.deadline&&M.page>=1&&M.page<=6){try{toast(zhOn()?'Tiempo agotado. La prueba se entrega automáticamente. 时间到，自动交卷':'Tiempo agotado. La prueba se entrega automáticamente.','warn');}catch(e){}finish();}
  },500);
 }
