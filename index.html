@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.162-20261223165500';
+window.swVer = 'v103.163-20261223170000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19379,16 +19379,20 @@ function _histBoxReset(ev){
   if(typeof renderMain==='function')renderMain();
   if(ev){ev.preventDefault();ev.stopPropagation();}
 }
+/* v103.163 历史报告整块随拖动柄: 标题/平均/Tarea条/历次记录同一可拖容器, 占满左侧不错位 */
+function _histGripsHtml(){return '<div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div>';}
+function _histWrapOpen(){var _hb=_histBoxSize();return '<div class="hist-box-wrap hist-whole" style="width:'+_hb.w+'%;margin-left:calc(100% - '+_hb.w+'%);margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
+function _histWrapClose(){return '</div>'+_histGripsHtml()+'</div>';}
 function _sieleMockHistHtml(){
   try{
     var H=(ST.sieleMockHistory||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null||(h.steps&&h.steps.length)||h.byTarea);}).slice().reverse();
     var order=['1','2','3','4','5'];
     var col=function(v){ return v>=75?'#6E5A7E':(v>=55?'#A99BB5':'#A99BB5'); };
-    var h='<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
+    var h=_histWrapOpen()+'<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px;color:#2B2118">口语模考历次报告</b>'
       +'<span><button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window._sieleMockHistOpen=false;renderMain()">收起</button>'
       +(H.length?'<button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;margin-left:6px;cursor:pointer" onclick="_sieleMockHistClear()">清空</button>':'')+'</span></div>';
-    if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次全真模拟后会自动收录，并给出各 Tarea 的强弱。</div></div>'; }
+    if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次全真模拟后会自动收录，并给出各 Tarea 的强弱。</div></div>'+_histWrapClose(); }
     var allAvg=Math.round(H.reduce(function(p,r){return p+(r.avg||0);},0)/H.length);
     var agg={}; H.forEach(function(r){ Object.keys(r.byTarea||{}).forEach(function(t){ (agg[t]=agg[t]||[]).push(r.byTarea[t]); }); });
     var tAvg={}; order.forEach(function(t){ if(agg[t]){ var a=agg[t]; tAvg[t]=Math.round(a.reduce(function(p,c){return p+c;},0)/a.length); } });
@@ -19416,7 +19420,7 @@ function _sieleMockHistHtml(){
     }
     h+='</div>';
     var _hb=_histBoxSize();
-    h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span>'+(window._mockExpBarHtml?window._mockExpBarHtml():'')+'<div class="hist-box-wrap" style="width:'+_hb.w+'%;margin-left:calc(100% - '+_hb.w+'%);margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px"><table style="width:100%;border-collapse:collapse">'
+    h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span>'+(window._mockExpBarHtml?window._mockExpBarHtml():'')+'<table style="width:100%;border-collapse:collapse">'
       +'<tr style="font-size:10.5px;color:#B4A69C"><th style="text-align:left;padding:3px 4px">第 N 次</th><th style="text-align:center;padding:3px 4px">完成率</th><th style="text-align:left;padding:3px 4px">各 Tarea（1-5）</th></tr>';
     H.forEach(function(r,idx){
       var bt=r.byTarea||{}, opened=(window._sieleMockHistRow===r.created);
@@ -19440,7 +19444,7 @@ function _sieleMockHistHtml(){
         });
       }
     });
-    h+='</table></div><div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div></div></div></div>';
+    h+='</table></div></div>'+_histWrapClose();
     return h;
   }catch(e){ return ''; }
 }
@@ -54147,11 +54151,11 @@ function histHtml(){
  var H=((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).slice();
  var order=[1,2,3,4,5];
  var col=function(v){ return v>=75?'#6E5A7E':'#A99BB5'; };
- var h='<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
+ var h=_histWrapOpen()+'<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px;color:#2B2118">阅读模考历次报告</b>'
   +'<span><button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="_s4HistToggle(\'cl\')">收起</button>'
   +(H.length?'<button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;margin-left:6px" onclick="window.__clHistClear()">清空</button>':'')+'</span></div>';
- if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次阅读模考后会自动收录，报告与草稿随账号云同步，并给出各 Tarea 的强弱。</div></div>'; }
+ if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次阅读模考后会自动收录，报告与草稿随账号云同步，并给出各 Tarea 的强弱。</div></div>'+_histWrapClose(); }
  var pctOf=function(r){ return Math.round((r.correct||0)/38*100); };
  var allAvg=Math.round(H.reduce(function(p,r){return p+pctOf(r);},0)/H.length);
  var tAvg={}; order.forEach(function(t){ var v=(function(){ var a=H.map(function(r){var b=r.byTarea&&r.byTarea[t];return b?b[0]/b[1]*100:null;}).filter(function(v){return v!=null;}); return a.length?a.reduce(function(p,c){return p+c;},0)/a.length:null; })(); if(v!=null)tAvg[t]=Math.round(v); });
@@ -54176,7 +54180,7 @@ function histHtml(){
  if(qOpen){ h+=qHtml(); }
  h+='</div>';
  var _hb=(typeof _histBoxSize==='function')?_histBoxSize():{h:420,w:100};
- h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span><div class="hist-box-wrap" style="width:'+_hb.w+'%;margin-left:calc(100% - '+_hb.w+'%);margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px"><table style="width:100%;border-collapse:collapse">'
+ h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span><table style="width:100%;border-collapse:collapse">'
   +'<tr style="font-size:10.5px;color:#B4A69C"><th style="text-align:left;padding:3px 4px">第 N 次</th><th style="text-align:center;padding:3px 4px">答对率</th><th style="text-align:left;padding:3px 4px">各 Tarea（1-5）</th></tr>';
  H.forEach(function(r,idx){
   var opened=(M.expanded===r.created);
@@ -54188,7 +54192,7 @@ function histHtml(){
    +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+((r.correct!=null?r.correct:0)+'/38')+')</span></td></tr>';
   if(opened){ h+=expandHtml(r); }
  });
- h+='</table></div><div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div></div></div></div>';
+ h+='</table></div></div>'+_histWrapClose();
  return h;
  function expandHtml(r){
   var bt=r.byTarea||{};
@@ -54728,11 +54732,11 @@ function histHtml(){
  var H=((typeof ST!=='undefined'&&ST.sieleListeningMockHistory)||[]).slice();
  var order=[1,2,3,4,5,6];
  var col=function(v){ return v>=75?'#6E5A7E':'#A99BB5'; };
- var h='<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
+ var h=_histWrapOpen()+'<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px;color:#2B2118">听力模考历次报告</b>'
   +'<span><button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="_s4HistToggle(\'ca\')">收起</button>'
   +(H.length?'<button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;margin-left:6px" onclick="window.__caHistClear()">清空</button>':'')+'</span></div>';
- if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次听力模考后会自动收录，报告随账号云同步，并给出各 Tarea 的强弱。</div></div>'; }
+ if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次听力模考后会自动收录，报告随账号云同步，并给出各 Tarea 的强弱。</div></div>'+_histWrapClose(); }
  var pctOf=function(r){ return Math.round((r.correct||0)/38*100); };
  var allAvg=Math.round(H.reduce(function(p,r){return p+pctOf(r);},0)/H.length);
  var tAvg={}; order.forEach(function(t){ var v=(function(){ var a=H.map(function(r){var b=r.byTarea&&r.byTarea[t];return b?b[0]/b[1]*100:null;}).filter(function(v){return v!=null;}); return a.length?a.reduce(function(p,c){return p+c;},0)/a.length:null; })(); if(v!=null)tAvg[t]=Math.round(v); });
@@ -54757,7 +54761,7 @@ function histHtml(){
  if(qOpen){ h+=qHtml(); }
  h+='</div>';
  var _hb=(typeof _histBoxSize==='function')?_histBoxSize():{h:420,w:100};
- h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span><div class="hist-box-wrap" style="width:'+_hb.w+'%;margin-left:calc(100% - '+_hb.w+'%);margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px"><table style="width:100%;border-collapse:collapse">'
+ h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span><table style="width:100%;border-collapse:collapse">'
   +'<tr style="font-size:10.5px;color:#B4A69C"><th style="text-align:left;padding:3px 4px">第 N 次</th><th style="text-align:center;padding:3px 4px">答对率</th><th style="text-align:left;padding:3px 4px">各 Tarea（1-6）</th></tr>';
  H.forEach(function(r,idx){
   var opened=(M.expanded===r.created);
@@ -54769,7 +54773,7 @@ function histHtml(){
    +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+((r.correct!=null?r.correct:0)+'/38')+')</span></td></tr>';
   if(opened){ h+=expandHtml(r); }
  });
- h+='</table></div><div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div></div></div></div>';
+ h+='</table></div></div>'+_histWrapClose();
  return h;
  function expandHtml(r){
   var bt=r.byTarea||{};
@@ -55209,11 +55213,11 @@ function histHtml(){
  var H=((typeof ST!=='undefined'&&ST.sieleWritingMockHistory)||[]).slice();
  var order=[1,2];
  var col=function(v){ return v>=75?'#6E5A7E':'#A99BB5'; };
- var h='<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
+ var h=_histWrapOpen()+'<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
   +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px;color:#2B2118">写作模考历次报告</b>'
   +'<span><button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="_s4HistToggle(\'eie\')">收起</button>'
   +(H.length?'<button style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;margin-left:6px" onclick="window.__eieHistClear()">清空</button>':'')+'</span></div>';
- if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次写作模考后会自动收录，报告随账号云同步，并给出各 Tarea 的强弱。</div></div>'; }
+ if(!H.length){ return h+'<div class="sub" style="font-size:11.5px;color:#B4A69C;margin-top:6px">还没有模考记录。完成一次写作模考后会自动收录，报告随账号云同步，并给出各 Tarea 的强弱。</div></div>'+_histWrapClose(); }
  var pctOf=function(r){ return Math.round((r.scaled||0)/250*100); };
  var allAvg=Math.round(H.reduce(function(p,r){return p+pctOf(r);},0)/H.length);
  var tAvg={}; order.forEach(function(t){ var v=(function(){ var a=[]; H.forEach(function(r){ var d=(r.detail||[]).filter(function(x){return x.tarea===t;})[0]; if(d)a.push((d.scaled125||0)/125*100); }); return a.length?a.reduce(function(p,c){return p+c;},0)/a.length:null; })(); if(v!=null)tAvg[t]=Math.round(v); });
@@ -55236,7 +55240,7 @@ function histHtml(){
  if(qOpen){ h+=qHtml(); }
  h+='</div>';
  var _hb=(typeof _histBoxSize==='function')?_histBoxSize():{h:420,w:100};
- h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span><div class="hist-box-wrap" style="width:'+_hb.w+'%;margin-left:calc(100% - '+_hb.w+'%);margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px"><table style="width:100%;border-collapse:collapse">'
+ h+='<div style="margin-top:8px"><b style="font-size:11.5px">历次记录（点行展开逐题详情）</b><span style="font-size:10.5px;color:#B4A69C;margin-left:8px">底柄拖高 · 左/右柄拖宽 · 双击复位，尺寸会记住</span><table style="width:100%;border-collapse:collapse">'
   +'<tr style="font-size:10.5px;color:#B4A69C"><th style="text-align:left;padding:3px 4px">第 N 次</th><th style="text-align:center;padding:3px 4px">得分率</th><th style="text-align:left;padding:3px 4px">各 Tarea（1-2）</th></tr>';
  H.forEach(function(r,idx){
   var opened=(M.expanded===r.created);
@@ -55248,7 +55252,7 @@ function histHtml(){
    +'<td style="padding:3px 4px;font-size:11px">'+cells+' <span style="color:#B4A69C">('+((r.scaled!=null?r.scaled:0)+'/250')+')</span></td></tr>';
   if(opened){ h+=expandHtml(r); }
  });
- h+='</table></div><div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div></div></div></div>';
+ h+='</table></div></div>'+_histWrapClose();
  return h;
  function expandHtml(r){
   var bars='<div style="margin:4px 0 8px"><b style="font-size:11.5px">本场各 Tarea 分值分布 · 总分 '+(r.scaled!=null?r.scaled:'—')+'/250 · '+esc(r.level||'')+' · 得分率 '+pctOf(r)+'%</b><div style="display:grid;gap:4px;margin-top:5px">'
@@ -55607,5 +55611,13 @@ window.__eieMockScoreAll=function(texts,choice){
  });
 })();
 </script>
+<style>
+/* v103.163 历史整块同拖: 整块实底盖左列, 祖先不裁剪 */
+.hist-whole{z-index:20}
+.hist-whole .hist-box{background:rgba(255,251,247,.97);border-radius:14px;padding:0 14px 10px;box-sizing:border-box}
+@media (orientation:landscape) and (min-width:900px){
+ div:has(>.hist-whole),div:has(>div>.hist-whole),section:has(.hist-whole){overflow:visible!important}
+}
+</style>
 </body>
 </html>
