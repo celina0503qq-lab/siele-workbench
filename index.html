@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.182-20261223184500';
+window.swVer = 'v103.183-20261223185500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7202,6 +7202,7 @@ window._ttsPlayMp3 = function(text, accent, rate){
     }
 /* 例句录音 CDN（A1/A2 已全检 2880 条，静态托管直下不经云函数；未命中回落原链） */
     var _exm = window.__EX_AUDIO_MANIFEST;
+    if(!_exm && window.__exAudioManifestEnsure) window.__exAudioManifestEnsure(); /* v103.183 懒加载触发，本次回落原链 */
     if(_exm){
       var _exk = String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
       var _exEnt = _exm[_exk];
@@ -27900,7 +27901,7 @@ window._wbBundleManifestFetch = function(){
   var _mfKey = 'wb_manifest_v1_' + ((window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')) ? 'u' : 'g');
   try{
     var _mf = JSON.parse(localStorage.getItem(_mfKey) || 'null');
-    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 3600000 /* batch9 manifest缓存60分钟,签名失效回落云函数 */){
+    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 10800000 /* v103.183 manifest缓存3小时,签名失效回落云函数 */){
       window.__bundleManifest = _mf.manifest;
       window.__bundleManifestPromise = Promise.resolve(_mf.manifest);
       try{ if(_mf.manifest.counts && window._wbLandingStatsApply) window._wbLandingStatsApply(_mf.manifest.counts); }catch(e){}
@@ -31821,6 +31822,22 @@ window.addEventListener('DOMContentLoaded', () => {
   var FILE_HEAD = 'cloud://siele-prod-d2g15w3ug65796f47.7369-siele-prod-d2g15w3ug65796f47-1462979427/';
   var RENEW_AHEAD = 10 * 60 * 1000;
   var _cache = {}, _inflight = {}, _disabled = false;
+  /* v103.183 签名复用：已签 URL 落 localStorage 跨刷新复用（原纯内存，每次刷新重签
+     = 云函数调用 + media_sign_ledger 逐条写）。只存未过期、封顶 300 条。 */
+  var _SIGN_LS='wb_media_sign_v1';
+  try{
+    var _savedSign=JSON.parse(localStorage.getItem(_SIGN_LS)||'{}');
+    var _nowSign=Date.now();
+    Object.keys(_savedSign).forEach(function(k){ var c=_savedSign[k]; if(c&&c.url&&c.expiresAt>_nowSign+RENEW_AHEAD)_cache[k]=c; });
+  }catch(e){}
+  function _persistSign(){
+    try{
+      var keys=Object.keys(_cache).filter(function(k){return _cache[k].expiresAt>Date.now()+RENEW_AHEAD;});
+      if(keys.length>300)keys=keys.slice(keys.length-300);
+      var out={}; keys.forEach(function(k){out[k]=_cache[k];});
+      localStorage.setItem(_SIGN_LS,JSON.stringify(out));
+    }catch(e){}
+  }
 
   function hasSession(){ try{ return !!localStorage.getItem('swa_cloud_session_v1'); }catch(e){ return false; } }
   /* r31 anon：与 refine_data guestAnon 同口——优先 GuestMode.anon()
@@ -31858,6 +31875,7 @@ window.addEventListener('DOMContentLoaded', () => {
         Object.keys(urls).forEach(function(fid){
           if(urls[fid] && urls[fid].url) _cache[fid] = { url: urls[fid].url, expiresAt: urls[fid].expiresAt || (Date.now() + (resp.ttlSec || 2700) * 1000) };
         });
+        _persistSign(); /* v103.183 */
         return resp;
       });
       fresh.forEach(function(f){ _inflight[f] = p; });
@@ -32327,14 +32345,18 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
       window._verProbe();
     }catch(e){}
   }
+  /* v103.183 降耗止血：版本探针 60s→5min，回前台 5min 内不重复探，load 只探一次。
+     version.txt 仅 24B 但静态请求按次计点，频繁发版期多标签页叠加成量。 */
+  var _lastPokeAt=0;
+  function swPokeThrottled(){ var n=Date.now(); if(n-_lastPokeAt<300000)return; _lastPokeAt=n; swPoke(); }
   document.addEventListener('visibilitychange',function(){
-    if(document.visibilityState==='visible')swPoke();
+    if(document.visibilityState==='visible')swPokeThrottled();
     else verAutoReloadIfHidden();
   });
   setInterval(function(){
-    if(document.visibilityState==='visible')swPoke();
-  },60*1000);
-  window.addEventListener('load',function(){ setTimeout(swPoke,800); setTimeout(swPoke,6000); });
+    if(document.visibilityState==='visible')swPokeThrottled();
+  },300*1000);
+  window.addEventListener('load',function(){ setTimeout(function(){_lastPokeAt=Date.now();swPoke();},1500); });
 })();
 </script>
 
@@ -34619,7 +34641,7 @@ function openAdminPanel(targetPage){
   panel.classList.add('show');
   document.body.style.overflow='hidden';
   var frame=document.getElementById('wbAdminFrame');
-  if(frame && _orphanPurged && frame.src) frame.src='admin.html?embed=panel&auth='+Date.now();
+  if(frame && _orphanPurged && frame.src) frame.src='admin.html?embed=panel&auth='+(window.swVer||''); /* v103.183 降耗：版本串代替时间戳，同版命中缓存 */
   else if(frame && !frame.src) frame.src='admin.html?embed=panel';
   // 支持 'users'、'passwd' 等目标页
   if(targetPage && frame){
@@ -34916,7 +34938,7 @@ window.wbLogout=wbLogout;
     _seFlushing=true;
     var _call;
     try{ _call=window._deleCloudCall('reportStudyEvents',{payload:{events:batch, deviceTag:_seDeviceTag()}}); }
-    catch(e){ _seFlushing=false; _seSchedule(5000); return; } /* 同步抛错不得把 _seFlushing 焊死（旧口径无此兜底，焊死后全队滞留） */
+    catch(e){ _seFlushing=false; _seSchedule(60000) /* v103.183 失败退避60s，防5s死循环烧调用 */; return; } /* 同步抛错不得把 _seFlushing 焊死（旧口径无此兜底，焊死后全队滞留） */
     _call.then(function(res){
       _seFlushing=false;
       if(res&&res.ok){
@@ -34938,11 +34960,11 @@ window.wbLogout=wbLogout;
         _seSave(_seLoad().filter(function(e){ return !sent[e.eventId]; }).map(function(e){ if(attMap[e.eventId]) e._att=attMap[e.eventId]; return e; }));
         if(_seLoad().length) _seSchedule(keep?5000:1500);
       } else {
-        _seSchedule(5000);
+        _seSchedule(60000) /* v103.183 失败退避60s，防5s死循环烧调用 */;
       }
-    }).catch(function(){ _seFlushing=false; _seSchedule(5000); });
+    }).catch(function(){ _seFlushing=false; _seSchedule(60000) /* v103.183 失败退避60s，防5s死循环烧调用 */; });
   }
-  setInterval(function(){ try{ if(_seLoad().length) _seFlush(); }catch(e){} },30000);/* r132 batch6 empty queue skip */
+  setInterval(function(){ try{ if(_seLoad().length) _seFlush(); }catch(e){} },60000);/* v103.183 巡检60s，空队列零调用不变 */
   setTimeout(function(){ try{ _seFlush(); }catch(e){} },4000);
   /* v98.99 修复②：页面隐藏/恢复可见/网络恢复时尽力冲刷待发队列，减少轮末事件滞留 */
   try{
@@ -34973,7 +34995,7 @@ function _wbStatusFrameReady(cb){
   if(_wbStatusPingFrame&&_wbStatusPingFrame.contentWindow){try{cb(_wbStatusPingFrame);}catch(e){}return;}
   _wbStatusPingFrame=document.createElement('iframe');
   _wbStatusPingFrame.style.cssText='display:none;width:1px;height:1px;border:0';
-  _wbStatusPingFrame.src='admin.html?embed=bridge&v='+Date.now(); /* 统一管线：心跳框属桥身份 */
+  _wbStatusPingFrame.src='admin.html?embed=bridge'; /* v103.183 降耗：去时间戳走 SW 条件重验证，未变更 304 不再全量拉 811KB */
   _wbStatusPingFrame.onload=function(){try{cb(_wbStatusPingFrame);}catch(e){}};
   document.body.appendChild(_wbStatusPingFrame);
 }
@@ -54249,7 +54271,13 @@ window.__frDebug={poolFromVocab:poolFromVocab,conjPool:conjPool,pickConj:pickCon
 <script>
 /* 例句录音清单懒加载：空闲时拉一次静态 manifest，点播走腾讯静态托管 CDN */
 window.__EX_AUDIO_BASE='https://siele-prod-d2g15w3ug65796f47-1462979427.tcloudbaseapp.com/assets/example-audio/';
-setTimeout(function(){ try{ fetch(window.__EX_AUDIO_BASE+'manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(m){ if(m) window.__EX_AUDIO_MANIFEST=m; }).catch(function(){}); }catch(e){} },3000);
+/* v103.183 降耗止血：例句 manifest 约 682KB，原开页 3s 无条件拉、每次刷新一份出流量。
+   改首次例句点播时才拉（SW 跨域长缓存 6h，之后零网络）；未就绪本次回落原 TTS 链。 */
+window.__exAudioManifestEnsure=function(){
+  if(window.__EX_AUDIO_MANIFEST||window.__EX_AUDIO_MANIFEST_P)return window.__EX_AUDIO_MANIFEST_P;
+  window.__EX_AUDIO_MANIFEST_P=fetch(window.__EX_AUDIO_BASE+'manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(m){ if(m) window.__EX_AUDIO_MANIFEST=m; return m; }).catch(function(){ window.__EX_AUDIO_MANIFEST_P=null; return null; });
+  return window.__EX_AUDIO_MANIFEST_P;
+};
 </script>
 
 <style id="v10358-md0hl">

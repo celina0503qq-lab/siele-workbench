@@ -1,16 +1,15 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v103.182-20261223184500';
+const CACHE = 'siele-suite-v103.183-20261223185500';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v1';
 
 // 核心资源 - 安装时预缓存
 const CORE_ASSETS = [
-  './',
-  './index.html',
-  './admin.html',
+  /* v103.183 降耗止血：预缓存不再拉 index/admin（合计 5.48MB，每次发版 SW 更新
+     全量重拉是出流量大头）；HTML 走条件重验证，未变更 304。 */
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
@@ -50,7 +49,27 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (req.headers.has('range')) return; // 音频拖进度走原生 Range，不拦截
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // 云同步等跨域请求不拦截
+  if (url.origin !== location.origin) {
+    /* v103.183 跨域静态资产长缓存：腾讯静态托管音频/图片/manifest 命中零出流量。
+       manifest 6h TTL（Date 头判龄），mp3/图片内容不可变缓存优先。云函数等不拦截。 */
+    if (/(tcloudbaseapp\.com|tcb\.qcloud\.la)$/.test(url.hostname) && /\/(assets|audio)\//.test(url.pathname)) {
+      e.respondWith((async () => {
+        const c = await caches.open(LONG_CACHE);
+        const hit = await c.match(req);
+        if (hit) {
+          if (!/manifest\.json$/.test(url.pathname)) return hit;
+          const d = hit.headers.get('date');
+          if (d && (Date.now() - Date.parse(d)) < 6 * 3600 * 1000) return hit;
+        }
+        try {
+          const fresh = await fetch(req);
+          if (fresh && fresh.ok) { try { await c.put(req, fresh.clone()); } catch (_e) {} }
+          return fresh;
+        } catch (err) { if (hit) return hit; throw err; }
+      })());
+    }
+    return;
+  }
   const _p0 = url.pathname;
   if (_p0.endsWith('/version.txt')) {
     e.respondWith(fetch(req, { cache: 'no-store' }));
@@ -73,12 +92,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const c = await caches.open(LONG_CACHE);
       const hit = await c.match(_p0) || await c.match(req);
-      if (hit) {
-        if (_p0.indexOf('/assets/cafe-game/') < 0) {
-          fetch(req).then(r => { if (r && r.ok) c.put(_p0, r.clone()); }).catch(() => {});
-        }
-        return hit;
-      }
+      if (hit) return hit; /* v103.183：命中零网络（原每次命中还后台全量重拉一遍） */
       const fresh = await fetch(req);
       if (fresh && fresh.ok) { try { c.put(_p0, fresh.clone()); } catch (_e) {} }
       return fresh;
@@ -87,7 +101,7 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith((async () => {
     try {
-      const fresh = await fetch(req, { cache: 'no-store' });
+      const fresh = await fetch(req); /* v103.183 条件重验证：未变更 304，不再每次全量拉 4.45MB index */
       if (fresh && fresh.ok) {
         /* v72: 完整性校验 —— 截断的响应不落缓存（Content-Length 不符或 HTML 缺尾标记即跳过） */
         const p0 = req.url.split('?')[0];
