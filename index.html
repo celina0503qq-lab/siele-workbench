@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.0-20261223215500';
+window.swVer = 'v104.1-20261223220500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -22968,10 +22968,10 @@ const _WB_CONN = {
   comparison:['a diferencia de','frente a','en contraste con','mientras que','por el contrario']
 };
 const _WB_SUBJ = {
-  impersonal:['es necesario','es importante','es recomendable','es fundamental','es posible','es probable','es imprescindible','es preciso que','es esencial que','hace falta que','importa que','conviene que','recomiendo que','sugiero que','aconsejo que','ruego que','agradecería que','suplico que','pido que','exijo que','propongo que'],
+  impersonal:['es necesario que','es importante que','es recomendable que','es fundamental que','es posible que','es probable que','es imprescindible que','es preciso que','es esencial que','hace falta que','importa que','conviene que','recomiendo que','sugiero que','aconsejo que','ruego que','agradecería que','suplico que','pido que','exijo que','propongo que'],
   wishes:['ojalá','ojalá que','quisiera','me gustaría','desearía','deseo que','quiero que','prefiero que','espero que','confío en que','es mejor que','de ahí que','no es que','por mucho que','sea cual sea','a condición de que'],
   purpose:['para que','a fin de que','con el fin de que','antes de que','a menos que','a no ser que','sin que','en caso de que','con tal de que','salvo que','a condición de que','como si','aun cuando','por más que'],
-  doubt:['quizás','tal vez','acaso','puede que','puede ser que','dudo que','no creo que','no pienso que','temo que'],
+  doubt:['quizás','tal vez','acaso','puede que','puede ser que','dudo que','no creo que','no pienso que','no es cierto que','no es verdad que','es dudoso que','temo que','me alegra que','es una pena que','siento que'],
   temporal_subj:['hasta que','apenas','en cuanto','antes de que']
 };
 function _wbNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
@@ -23065,11 +23065,16 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
   const connectors = _wbConnDict();
   const connsByCat = {}; let totalConns = 0, uniqueConns = 0;
   const _normText = _wbNorm(tl);
-  Object.keys(connectors).forEach(function(cat){
-    const found = _wbDetect(connectors[cat], _normText);
-    if(found.length){ connsByCat[cat] = found; totalConns += found.length; uniqueConns += new Set(found).size; }
-  });
   const _BASIC_CONN = new Set(['y','e','o','ni','pero','porque','pues','como','cuando','donde','primero','primeramente','despues','luego','tambien','entonces','total']);
+  Object.keys(connectors).forEach(function(cat){
+    /* v104.1 mas(文学转折=pero)与más(比较)去重音同形:只认原文无重音的mas, más comunes不误命中 */
+    const found = _wbDetect(connectors[cat], _normText).filter(function(c){
+      return _wbNorm(c) !== 'mas' || /(^|[\s,;:])mas(?=[\s,;:])/.test(tl);
+    });
+    if(found.length){ connsByCat[cat] = found; totalConns += found.length;
+      /* v104.1 y/como等低级连接词不计高级去重数(仍留分类展示,不刷衔接分) */
+      uniqueConns += new Set(found.filter(function(c){ return !_BASIC_CONN.has(_wbNorm(c)); })).size; }
+  });
   let advConns = 0;
   Object.keys(connsByCat).forEach(function(cat){
     new Set(connsByCat[cat]).forEach(function(c){ if(!_BASIC_CONN.has(_wbNorm(c))) advConns++; });
@@ -23082,19 +23087,47 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
   });
   const _morphSubj = (tl.match(/\b(hubiera|hubiese|debiera|pudiera|quisiera|tuviera|estuviera|fuera|fueran|hubieran)\b/g) || []).length;
   if(_morphSubj) subjCount += Math.min(2, _morphSubj);
-  const advancedPatterns = ['no solo...sino también','no solo...sino que','por más que','a no ser que','como si + subj','es como si','mientras que','en la medida en que','a medida que','gracias a que','debido a que','habida cuenta','lejos de','no en vano','a todas luces','en última instancia','pese a','en detrimento de','a expensas de','si hubiera','hubiera + participio','cuanto más','a diferencia de','en contraste con','cabe añadir que','dicho esto','aun cuando','de modo que','de manera que','de forma que','siempre que','a condición de que','salvo que','con tal de que','en caso de que','a pesar de que','pese a que','si bien','cuyo','el cual','la cual','con quien'];
+  const advancedPatterns = ['no solo...sino también','no solo...sino que','no es solo...sino','no es solamente...sino','no solamente...sino','por más que','a no ser que','como si + subj','es como si','mientras que','en la medida en que','a medida que','gracias a que','debido a que','habida cuenta','lejos de','no en vano','a todas luces','en última instancia','pese a','en detrimento de','a expensas de','si hubiera','hubiera + participio','cuanto más','a diferencia de','en contraste con','cabe añadir que','dicho esto','aun cuando','de modo que','de manera que','de forma que','siempre que','a condición de que','salvo que','con tal de que','en caso de que','a pesar de que','pese a que','si bien','cuyo','el cual','la cual','con quien'];
   const advFound = advancedPatterns.filter(function(p){ return tl.includes(p.split(' + ')[0].split('...')[0]); });
   /* v103.198 句式搭配校验(RAE):aunque直陈=事实/虚拟=假设两可计证;como si+过去未完成虚拟;de modo que结果直陈/目的虚拟只记命中义交API;siempre que条件虚拟 */
   const _nt = _normText;
   const patternEvidence = [];
-  if(/\baunque\s+\w+/.test(_nt)) patternEvidence.push(/\baunque\s+(sea|sean|tenga|tengan|venga|vengan|llueva|haya|este|esten|pueda|puedan|quiera|quieran|fuera|fueran|tuviera|hubiera)\b/.test(_nt)?'aunque+虚拟(假设让步)':'aunque+直陈(事实让步)');
+  /* v104.1 作文实评漏检补库(RAE):虚拟式动词形表(现在虚拟高频+过去未完成虚拟) */
+  const _SUBJ_FORM = /^(sea|seas|sean|tenga|tengas|tengan|venga|vengas|vengan|pueda|puedas|puedan|quiera|quieras|quieran|haya|hayas|hayan|este|estes|esten|vaya|vayas|vayan|sepa|sepas|sepan|de|des|den|haga|hagas|hagan|diga|digas|digan|salga|salgas|salgan|ponga|pongas|pongan|conozca|conozcas|conozcan|aprenda|aprendas|aprendan|hable|hables|hablen|viva|vivas|vivan|coma|comas|coman|estudie|estudies|estudien|trabaje|trabajes|trabajen|llegue|llegues|lleguen|quede|quedes|queden|pase|pases|pasen|llueva|nieve|duerma|duermas|duerman|piense|pienses|piensen|vuelva|vuelvas|vuelvan|empiece|empieces|empiecen|juegue|juegues|jueguen|siga|sigas|sigan|pida|pidas|pidan|encuentre|encuentres|encuentren|pierda|pierdas|pierdan|entienda|entiendas|entiendan|recuerde|recuerdes|recuerden|fuera|fueras|fueran|fuese|fuesen|tuviera|tuvieras|tuvieran|hubiera|hubieras|hubieran|estuviera|estuvieras|estuvieran|pudiera|pudieras|pudieran|quisiera|quisieras|quisieran|supiera|supieras|supieran)$/;
+  const _ntToks = _nt.split(/[^a-zñ]+/).filter(Boolean);
+  /* 1 aunque+虚拟:主语可隔在aunque与动词间(aunque cada lugar tenga),查aunque后5词内虚拟形;无则直陈事实让步 */
+  let _aunqueSubj = false, _aunqueAny = false;
+  _ntToks.forEach(function(w,i){ if(w==='aunque'){ _aunqueAny = true;
+    for(let j=i+1;j<Math.min(i+6,_ntToks.length);j++){ if(_SUBJ_FORM.test(_ntToks[j])) _aunqueSubj = true; } } });
+  if(_aunqueAny) patternEvidence.push(_aunqueSubj?'aunque+虚拟(假设让步)':'aunque+直陈(事实让步)');
   if(/\bcomo si\s+(fuera|fueran|fuese|tuviera|tuvieran|estuviera|estuvieran|hubiera|hubieran|supiera|conociera|viviera|hablara|hiciera|pudiera|quisiera)\b/.test(_nt)) patternEvidence.push('como si+过去未完成虚拟');
   if(/\bde (modo|manera|forma) que\b/.test(_nt)) patternEvidence.push('de modo/manera/forma que(结果直陈/目的虚拟)');
   if(/\bsiempre que\s+(vengas|venga|vengan|tengas|tenga|puedas|pueda|quieras|quiera|sea|sean|haya|llueva|estes|este)\b/.test(_nt)) patternEvidence.push('siempre que+虚拟(条件)');
-  if(/\bno solo\b[^.]{0,80}\bsino\b/.test(_nt)) patternEvidence.push('no solo…sino también');
+  /* 3 no (es) solo/solamente…sino (también可省):强调结构 */
+  if(/\bno\s+(es\s+)?(solo|solamente)\b[^.]{0,80}\bsino\b/.test(_nt)) patternEvidence.push('no (es) solo…sino (también)');
   if(/\bcuanto mas\b[^.]{0,60}\bmas\b/.test(_nt)) patternEvidence.push('cuanto más…más');
   if(/\b(por mucho que|por mas que)\s+\w+/.test(_nt)) patternEvidence.push('por mucho/más que+虚拟');
   if(/\b(cuyo|cuya|cuyos|cuyas|el cual|la cual|los cuales|las cuales|con quien|con quienes)\b/.test(_nt)) patternEvidence.push('关系从句cuyo/el cual/con quien');
+  /* 2 否定命令+虚拟(RAE:否定命令用虚拟式):no hagas/digas/vayas…;从句lo que no quieras同计虚拟触发 */
+  const _negCmd = /\bno\s+(hagas|haga|hagan|digas|diga|digan|vayas|vaya|vayan|seas|sea|sean|tengas|tenga|tengan|quieras|quiera|quieran|puedas|pueda|puedan|vengas|venga|vengan|salgas|salga|salgan|pongas|ponga|pongan|hables|hable|hablen|comas|coma|coman|vivas|viva|vivan|estudies|estudie|estudien|trabajes|trabaje|trabajen|mires|mire|miren|escuches|escuche|escuchen|pienses|piense|piensen|olvides|olvide|olviden|preocupes|preocupe|preocupen|muevas|mueva|muevan|toques|toque|toquen|abras|abra|abran|cierres|cierre|cierren|entres|entre|entren|duermas|duerma|duerman)\b/.test(_nt);
+  if(_negCmd) patternEvidence.push('否定命令+虚拟(no hagas…)');
+  /* 4 sin+不定式(排除sin lugar/hogar/mujer等名词误检;sin embargo/duda不命中) */
+  const _sinInf = /\bsin\s+(?!lugar\b|hogar\b|mujer\b|taller\b|ayer\b|embargo\b|duda\b)(ir|ser|ver|dar|estar|[a-zñ]{3,}(?:ar|er|ir))\b/.test(_nt);
+  if(_sinInf) patternEvidence.push('sin+不定式');
+  /* 5 donde/que关系从句:donde须有先行词(非句首疑问);que须名词先行+动词,排除creo que/es importante que/para que/por lo que等补语从句 */
+  let _relClause = false;
+  const _QUE_PREV_BAD = new Set(['creo','pienso','dice','dicen','dijo','se','importante','necesario','necesaria','posible','probable','fundamental','esencial','para','por','de','lo','modo','manera','forma','siempre','antes','despues','hasta','aunque','porque','ya','puesto','dado','sin','con','tal','caso','condicion','fin','quiero','quieres','quiere','espero','esperas','espera','dudo','temo','siento','alegra','pena','cierto','verdad','dudoso','recomendable','imprescindible','preciso','mejor','peor','mas','menos','tan','tanto','cuanto','cuanta']);
+  _ntToks.forEach(function(w,i){
+    if(w==='donde' && i>0 && _ntToks[i-1].length>=3 && !_QUE_PREV_BAD.has(_ntToks[i-1])) _relClause = true;
+    if(w==='que' && i>0 && i+1<_ntToks.length && !_QUE_PREV_BAD.has(_ntToks[i-1]) && _ntToks[i-1].length>=3){
+      let nxt = _ntToks[i+1];
+      if(['la','lo','los','las','le','les','se','me','te','nos'].indexOf(nxt)>=0 && i+2<_ntToks.length) nxt = _ntToks[i+2];
+      if(/(an|en|aba|aban|ia|ian|aron|eron|aste|o|a|e)$/.test(nxt) && nxt.length>=3 && ['que','es','son','esta','estan','hay'].indexOf(nxt)<0) _relClause = true;
+    }
+  });
+  if(_relClause) patternEvidence.push('关系从句donde/que');
+  /* 6 虚拟触发扩充计数:aunque+虚拟/否定命令各计1,封顶防堆砌(subjCount不再只认词典触发) */
+  subjCount += Math.min(2, (_aunqueSubj?1:0) + (_negCmd?1:0));
   if(/\bsi\s+(no\s+)?(tuviera|fuera|estuviera|hubiera|pudiera|quisiera|supiera|viviera|hablara)\b[^.]{0,80}\b\w+(ria|rias|riamos|rian)\b/.test(_nt)) patternEvidence.push('si+过去未完成虚拟→条件式');
   if(/\bsi\s+hubiera\s+\w+(ado|ido)\b/.test(_nt)) patternEvidence.push('si+过去完成虚拟');
   const tenseCombos = [];
@@ -23248,7 +23281,7 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
     avgSentLen: Math.round(avgSentLen*10)/10,
     uniqContent: uniqContent.size,
     contentWords: contentWords.length,
-    engineVer: 'local-v3' /* v103.198 扩库:连接词9类/句式搭配/组合时态/介词支配/性别豁免,o sea不入高级 */
+    engineVer: 'local-v4' /* v104.1 作文漏检补库:aunque隔主语虚拟/否定命令/no es solo/sin+inf/donde-que关系/虚拟触发扩/mas-y-como误检修;v103.198 扩库:连接词9类/句式搭配/组合时态/介词支配/性别豁免,o sea不入高级 */
   };
 }
 
@@ -54808,7 +54841,7 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
 </script>
 <!-- v103.62 SIELE口语模考内测：官方一页式 T1四问/T4短文三问，方形气泡无边框线 -->
 <script>
-/* Ánimo 口语本地非API评分引擎 v5.8(v103.198扩库:连接词9类/句式搭配13类/组合时态/介词支配/性别豁免,o sea不入高级) 按Tarea分权重（2026-12-22，API两席必改清单修复：NaN防护/逐题聚合漏题扣分/准确基线句长封顶/relevance同义扩展/este误罚/性数·de de·时态检出/T1衔接下限/停顿静音+RAE入引擎）
+/* Ánimo 口语本地非API评分引擎 v5.9(v104.1作文漏检补库:aunque隔主语虚拟/否定命令/no es solo/sin+inf/donde-que关系/虚拟触发扩,mas比较不误检) v5.8(v103.198扩库:连接词9类/句式搭配13类/组合时态/介词支配/性别豁免,o sea不入高级) 按Tarea分权重（2026-12-22，API两席必改清单修复：NaN防护/逐题聚合漏题扣分/准确基线句长封顶/relevance同义扩展/este误罚/性数·de de·时态检出/T1衔接下限/停顿静音+RAE入引擎）
    五维：流利/准确/词汇语法/衔接/任务完成 0-100
    映射 Uso/Cumplimiento 各0-5，每Tarea=(Uso+Cumplimiento)/2*10 满分50
    v3: 防长度刷分(边际递减+重复n-gram惩罚)、跑题惩罚(题面词重合+必答项)、
@@ -54821,7 +54854,7 @@ var TAREA_SEC={1:20,2:120,3:90,4:60,5:240};
 var norm=function(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñü\s]/g,' ').replace(/\s+/g,' ').trim();};
 var STOP={};('el la los las un una unos unas de del al en y o que es son se su sus mi mis tu tus con por para como mas pero si no ya muy este esta estos estas esto eso lo le les me te nos hay ser estar tiene tienen puede pueden debe deben quiero quieres quiere cuando donde porque tambien ademas sin sobre entre hasta desde durante segun ante tras hacia contra mediante usted ustedes nosotros vosotros ellos ellas ella el yo tu').split(' ').forEach(function(w){STOP[w]=1;});
 var CONNECTORS={orden:['primero','segundo','despues','luego','finalmente','por ultimo','en primer lugar','en segundo lugar','a continuacion','para empezar','por una parte','por otra parte','seguidamente','acto seguido','ante todo','de entrada'],causa:['porque','ya que','puesto que','dado que','debido a','por eso','por lo tanto','por consiguiente','en consecuencia','asi que','de modo que','de manera que','de forma que','por lo que','a raiz de','en virtud de'],contraste:['pero','sin embargo','aunque','en cambio','mientras que','no obstante','a pesar de que','pese a que','si bien','por el contrario','a pesar de','aun cuando','con todo','aun asi','y eso que'],adicion:['ademas','tambien','incluso','asimismo','igualmente','es mas','de hecho','por anadidura','cabe anadir que'],ejemplo:['por ejemplo','es decir','en concreto','como por ejemplo','en particular','tal como'],opinion:['creo que','pienso que','en mi opinion','desde mi punto de vista','me parece que','considero que'],tiempo:['cuando era','cuando','mientras','antes de','despues de','desde que','hasta que'],resumen:['en resumen','en conclusion','en definitiva','en suma','para concluir','por todo ello','dicho esto','en sintesis','en ultima instancia'],condicion:['siempre que','a menos que','en caso de que','con tal de que','a condicion de que','salvo que','a no ser que','de lo contrario'],proposito:['para que','a fin de que','con el fin de que','con vistas a'],comparacion:['a diferencia de','frente a','en contraste con','mientras que','por el contrario']}; /* v103.198 连接词扩12功能类(RAE):a pesar de que+直陈,por lo que表结果,o sea不计高级 */
-var ADVANCED=['sin embargo','no obstante','aunque','mientras que','por lo tanto','por consiguiente','en consecuencia','en cambio','es necesario que','ojala','para que','a fin de que','a pesar de que','pese a que','si bien','en cuanto a','por un lado','por otro lado','por una parte','por otra parte','no solo','sino tambien','debido a','en lugar de','a medida que','es importante que','habria que','deberiamos','asimismo','en definitiva','cuanto mas','por mucho que','por mas que','a menos que','siempre que','en caso de que','cuyo','cuya','el cual','la cual','los cuales','las cuales','con quien','de modo que','de manera que','de forma que','a condicion de que','salvo que','a no ser que','con tal de que','aun cuando','como si','es decir','en concreto','en conclusion','en suma','dicho esto','a diferencia de','en contraste con','cabe anadir que','en ultima instancia','a raiz de','en virtud de','con todo','acto seguido','seguidamente']; /* v103.198 高级句式/连接证据扩库,o sea不在此列 */ /* v5.6高级句式/连接证据库，难词本身不在此列 */
+var ADVANCED=['sin embargo','no obstante','aunque','mientras que','por lo tanto','por consiguiente','en consecuencia','en cambio','es necesario que','ojala','para que','a fin de que','a pesar de que','pese a que','si bien','en cuanto a','por un lado','por otro lado','por una parte','por otra parte','no solo','sino tambien','debido a','en lugar de','a medida que','es importante que','habria que','deberiamos','asimismo','en definitiva','cuanto mas','por mucho que','por mas que','a menos que','siempre que','en caso de que','cuyo','cuya','el cual','la cual','los cuales','las cuales','con quien','de modo que','de manera que','de forma que','a condicion de que','salvo que','a no ser que','con tal de que','aun cuando','como si','es decir','en concreto','en conclusion','en suma','dicho esto','a diferencia de','en contraste con','cabe anadir que','en ultima instancia','a raiz de','en virtud de','con todo','acto seguido','seguidamente','no es solo','sin olvidar','no hagas','es importante que','no creo que']; /* v103.198 高级句式/连接证据扩库,o sea不在此列 */ /* v5.6高级句式/连接证据库，难词本身不在此列 */
 var VERB_END=/(o|as|a|amos|ais|an|es|e|emos|eis|en|aba|ia|ado|ido|ando|iendo|are|ere|ire|aria|eria|iria|aron|eron|aste|amos)$/;
 var ERRORS=[/\byo es\b/,/\byo tiene\b/,/\btu es\b/,/\byo no gusta\b/,/\bme gusta mucho los\b/,/\bmuy mucho\b/,/\bmas mejor\b/,/\bmas peor\b/,/\buna problema\b/,/\bunas problemas\b/,/\bun casa\b/,/\bla problema\b/,/\bel gente\b/,/\bnosotros es\b/,/\bellos es\b/,/\bestoy acuerdo\b/,/\bla movil\b/,/\bmis ojos no esta\b/,/\bojos de nosotros\b/,/\bno esta bien mis\b/,/\bnecesitan se limita\b/,/\buso de las redes sociales necesitan\b/,/\buna abrigo\b/,/\bla jardin\b/,/\bla dia\b/,/\bun botella\b/,/\bel ordenadores\b/,/\buna tema\b/,/\bla mapa\b/,/\buna sistema\b/,/\bel mano\b/,/\bla foto es bonito\b/,/\byo tienes\b/,/\byo sabe\b/,/\btu tengo\b/,/\bnosotros tienen\b/,/\bellos tiene\b/,/\bdepende en\b/,/\bme acuerdo que\b/,/\bme doy cuenta que\b/,/\binsiste de\b/,/\bconsiste de\b/,/\bla agua\b/,/\bla hacha\b/ /* v103.198 变位/介词支配/性别豁免外硬错;el agua fria/la mano/el dia正确不入 */,/\b(de de|la la|el el|en en|a a|que que|con con)\b/,/\bcuando era\b[^.]{0,40}\bme gustaria\b/,/\bera\b[^.]{0,30}\b(gustaria|tendria|seria|haria)\b/,/\bayer\b[^.]{0,30}\b(voy|hago|tengo|estoy)\b/,/\ben otra dia\b/,/\bpodemos tomamos\b/,/\btengo que con\b/,/\b(vivia|vivo|vive|vivimos) (el|la) [a-z]+\b/,/\bmuchisimo [a-z]+s\b/,/\bmuchisima [a-z]+s\b/,/\bmuchisimas (marisco|pescado|arroz)\b/,/\bmuchisimos tiempo\b/,/\b(amigos|ellos|ellas|personas) (tiene|esta|es)\b/,/\buna restaurante\b/,/\bme llama\b[^.]{0,20}\btiempo\b/];
 function contentWords(words){return words.filter(function(w){return w.length>2&&!STOP[w];});}
@@ -54829,7 +54862,7 @@ function stem(w){return w.replace(/(ando|iendo|ado|ido|aron|eron|aba|ia|es|os|as
 function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var tarea=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));
  var text=String(input.text==null?'':input.text),n=norm(text),words=n?n.split(' '):[],wc=words.length;
- if(!wc)return{engine:'v5.8',tarea:tarea,weights:W[tarea],dims:{fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0},uso:0,cumplimiento:0,score50:0,words:0,effectiveWords:0,wpm:0,fillers:0,connectorCats:0,dupRatio:0,topicRatio:null,relevance:null,tips:['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。']};
+ if(!wc)return{engine:'v5.9',tarea:tarea,weights:W[tarea],dims:{fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0},uso:0,cumplimiento:0,score50:0,words:0,effectiveWords:0,wpm:0,fillers:0,connectorCats:0,dupRatio:0,topicRatio:null,relevance:null,tips:['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。']};
  var seconds=Math.max(1,Math.min(600,num(input.seconds,TAREA_SEC[tarea])||TAREA_SEC[tarea])),wpm=wc/seconds*60;
  var targetWords=Math.max(10,Math.min(800,num(input.targetWords,Math.round(seconds*1.6))||Math.round(seconds*1.6)));
  var mustRatio=(input.mustRatio==null||!isFinite(Number(input.mustRatio))?null:Math.max(0,Math.min(1,Number(input.mustRatio))));
@@ -54937,14 +54970,17 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(relevance!=null&&relevance<0.10)cum100=Math.min(cum100,30);
  /* v5.6高级证据门槛：仅T4-5。连接词去重多样性/功能类/句式时态证据不足，不得靠难词与流利冲极高分 */
   var _pat=0,_patNames=[];var _addPat=function(name,ok){if(ok){_pat++;_patNames.push(name);}};
-  _addPat('no solo…sino',/no solo/.test(n)&&/sino/.test(n));
+  _addPat('no (es) solo…sino',/\bno\s+(es\s+)?(solo|solamente)\b/.test(n)&&/\bsino\b/.test(n));
+  _addPat('否定命令+虚拟',/\bno\s+(hagas|haga|hagan|digas|diga|digan|vayas|vaya|vayan|seas|sea|sean|tengas|tenga|tengan|quieras|quiera|quieran|puedas|pueda|puedan|vengas|venga|vengan|salgas|salga|salgan|pongas|ponga|pongan|hables|hable|hablen|comas|coma|coman|vivas|viva|vivan|estudies|estudie|estudien|trabajes|trabaje|trabajen|olvides|olvide|olviden|preocupes|preocupe|preocupen)\b/.test(n));
+  _addPat('sin+不定式',/\bsin\s+(?!lugar\b|hogar\b|mujer\b|taller\b|ayer\b|embargo\b|duda\b)(ir|ser|ver|dar|estar|[a-zñ]{3,}(?:ar|er|ir))\b/.test(n));
+  _addPat('关系从句donde/que',/[a-zñ]{3,}\s+donde\s+\w+/.test(n)||/\b(ideas|monumentos|herencia|ciudad|pueblo|casa|lugar|mundo|historia|cultura|fiestas|tradiciones|personas|cosas|libros|palabras)\s+que\s+(la\s+|lo\s+|se\s+)?\w+(an|en|aba|aron|eron|o|a|e)\b/.test(n));
   _addPat('si+虚拟→条件式',/\bsi\s+(no\s+)?(tuviera|fuera|estuviera|hubiera|pudiera|quisiera|supiera|viviera|hablara)\b[^.]{0,80}\b\w+(ria|rias|riamos|rian)\b/.test(n)||/\bsi\b[^.]{0,60}(tendria|seria|haria|podria|gustaria|deberia)/.test(n));
-  _addPat('虚拟触发',/(para que|a fin de que|es importante que|es necesario que|ojala|por mucho que|por mas que|a menos que|siempre que|a condicion de que|salvo que|a no ser que|con tal de que|en caso de que)/.test(n));
+  _addPat('虚拟触发',/(para que|a fin de que|es importante que|es necesario que|no creo que|no pienso que|ojala|por mucho que|por mas que|a menos que|siempre que|a condicion de que|salvo que|a no ser que|con tal de que|en caso de que)/.test(n)||/\baunque\s+(\w+\s+){0,4}(sea|sean|tenga|tengan|venga|vengan|pueda|puedan|quiera|quieran|haya|este|esten|llueva|fuera|fueran|tuviera|hubiera)\b/.test(n));
   _addPat('pluscuamperfecto',/(habia|habian)\s+\w+(ado|ido)/.test(n));
   _addPat('imperfecto+indefinido',/(cuando era|antes|solia|era|estaba|tenia|jugaba|vivia|trabajaba|estudiaba)/.test(n)&&/(fui|hice|tuve|estuve|ayer|el ano pasado|\w+(aron|aste|ieron)\b)/.test(n));
   _addPat('关系从句',/(cuyo|cuya|el cual|la cual|los cuales|las cuales|con quien)/.test(n));
   _addPat('como si+虚拟',/\bcomo si\s+(fuera|fueran|fuese|tuviera|tuvieran|estuviera|estuvieran|hubiera|hubieran|supiera|conociera|viviera|hablara|hiciera|pudiera|quisiera)\b/.test(n));
-  _addPat('aunque让步',/\baunque\s+\w+/.test(n));
+  _addPat('aunque让步',/\baunque\s+\w+/.test(n)); /* v104.1 aunque隔主语+虚拟由虚拟触发项识别(aunque cada lugar tenga) */
   _addPat('de modo que',/\bde (modo|manera|forma) que\b/.test(n));
   _addPat('siempre que+虚拟',/\bsiempre que\s+(vengas|venga|vengan|tengas|tenga|puedas|pueda|quieras|quiera|sea|sean|haya|llueva|estes|este)\b/.test(n));
   _addPat('cuanto más…más',/\bcuanto mas\b[^.]{0,60}\bmas\b/.test(n));
@@ -54972,7 +55008,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(task<65&&!(relevance!=null&&relevance<0.25))tips.push('任务完成：逐项回应题目要点，结尾补一句总结或请求确认。');
  if(_soft.length)tips.push('语法提示（不扣分，语义由API评语判）：'+_soft.map(function(x){return x.rule+'「'+x.evidence+'」';}).join('；'));
  if(!tips.length)tips.push('五维均衡，保持现在的组织方式，冲更高等级可加反方观点和具体例子。');
- return{engine:'v5.8',tarea:tarea,weights:w,dims:dims,uso:uso,cumplimiento:cumplimiento,score50:score50,words:wc,effectiveWords:Math.round(effectiveWords),wpm:Math.round(wpm),fillers:fillers,connectorCats:cats,patternEvidence:_patNames,advEvidence:(typeof _advEvidence!=='undefined'?_advEvidence:adv),grammar:_grammar,dupRatio:Math.round(dupRatio*100)/100,topicRatio:(topicRatio==null?null:Math.round(topicRatio*100)/100),relevance:(relevance==null?null:Math.round(relevance*100)/100),tips:tips};
+ return{engine:'v5.9',tarea:tarea,weights:w,dims:dims,uso:uso,cumplimiento:cumplimiento,score50:score50,words:wc,effectiveWords:Math.round(effectiveWords),wpm:Math.round(wpm),fillers:fillers,connectorCats:cats,patternEvidence:_patNames,advEvidence:(typeof _advEvidence!=='undefined'?_advEvidence:adv),grammar:_grammar,dupRatio:Math.round(dupRatio*100)/100,topicRatio:(topicRatio==null?null:Math.round(topicRatio*100)/100),relevance:(relevance==null?null:Math.round(relevance*100)/100),tips:tips};
 }
 
 root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object')?input:{};var _t=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));var seconds=Math.max(1,Math.min(600,num(input.seconds,TAREA_SEC[_t])||TAREA_SEC[_t]));input=Object.assign({},input,{tarea:_t,seconds:seconds});
@@ -54991,7 +55027,7 @@ root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object
  var _w=W[input.tarea]||W[5];
  if(input.pauseStats&&typeof input.pauseStats==='object'){var _pp=Math.min(20,num(input.pauseStats.pauses,0)*2+Math.max(0,num(input.pauseStats.longestPause,0)-2)*3);dims.fluency=clamp(dims.fluency-_pp);uso=Math.round(Math.max(0,uso-_pp*_w.uso[0]/20)*10)/10;}
  if(input.rae&&typeof input.rae==='object'&&num(input.rae.unknownRatio,0)>0.15){var _ex=num(input.rae.unknownRatio,0)-0.15;dims.accuracy=clamp(dims.accuracy-_ex*60);dims.vocabGrammar=clamp(dims.vocabGrammar-_ex*40);uso=Math.round(Math.max(0,uso-(_ex*60*_w.uso[1]+_ex*40*_w.uso[2])/20)*10)/10;}
- return{engine:'v5.8',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
+ return{engine:'v5.9',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
 /* 逐题聚合：T1四题/T3两题/T4三问逐小题评分后等权平均，漏答/空答按0计入不剔除 */
 root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input:{};
  var tarea=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));
@@ -55004,7 +55040,7 @@ root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input
  keys.forEach(function(k){dims[k]=Math.round(rows.reduce(function(a,r){var v=Number(r.dims&&r.dims[k]);return a+(isFinite(v)?v:0);},0)/expected);});
  var uso=Math.round(rows.reduce(function(a,r){var v=Number(r.uso);return a+(isFinite(v)?v:0);},0)/expected*10)/10;
  var cum=Math.round(rows.reduce(function(a,r){var v=Number(r.cumplimiento);return a+(isFinite(v)?v:0);},0)/expected*10)/10;
- return{engine:'v5.8',tarea:tarea,expected:expected,answered:rows.filter(function(r){return r.words>0;}).length,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10*10)/10,words:rows.reduce(function(a,r){return a+r.words;},0),items:rows,tips:rows[rows.length-1].tips};};
+ return{engine:'v5.9',tarea:tarea,expected:expected,answered:rows.filter(function(r){return r.words>0;}).length,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10*10)/10,words:rows.reduce(function(a,r){return a+r.words;},0),items:rows,tips:rows[rows.length-1].tips};};
 root.scoreOralLocal=scoreOralLocal;
 if(typeof module!=='undefined'&&module.exports)module.exports=scoreOralLocal;
 })(typeof window!=='undefined'?window:globalThis);
