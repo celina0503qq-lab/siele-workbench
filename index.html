@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.171-20261223170500';
+window.swVer = 'v103.172-20261223172000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -38095,14 +38095,67 @@ window._mockT2Attach = function(payload){
     }catch(e){ done(); }
   });
 };
+
+/* v103.172 整合版结合各Tarea范文与要求（她2026-12-23 17:14）：
+   旧整合版只把改后句连起来，T5 240秒只给71词重复空洞。
+   现按录音时长定词数目标、喂本题范文/高分结构，保留原意补结构不编造经历。 */
+window._mockTargetWords=function(d){
+  d=d||{}; var limit=(d.slot!=null&&window._mockSlotLimit&&window._mockSlotLimit[d.slot])||Number(d.seconds)||({1:30,2:120,3:90,4:60,5:240}[Number(d.tarea)]||60);
+  var map={15:[25,40],30:[50,75],60:[100,140],90:[150,200],120:[200,260],240:[450,550]};
+  var t=map[limit]||[Math.round(limit*1.7),Math.round(limit*2.2)];
+  return {limit:limit,lo:t[0],hi:t[1]};
+};
+window._mockTareaStructure=function(d){
+  var t=Number((d||{}).tarea)||0;
+  if(t===1) return 'T1结构：直接回答问题→补一句具体细节/理由→一句收尾；短问不展开成长篇。';
+  if(t===2) return 'T2结构：总述场景→人物关系与位置→衣着动作感受→地点物品细节→正在发生什么的推测→一句总结；只写画面要素，不臆造画面外内容。';
+  if(t===3) return 'T3结构：恰当问候→说明来意/情境→提出请求或提供信息（理由+具体细节）→确认/协商→恰当告别；语域按私人/公共情境。';
+  if(t===4) return 'T4结构（每问60秒）：明确观点/经历→理由→具体例子→一句结论或建议；只答本题这一问，不串其他问。';
+  if(t===5) return 'T5结构（240秒双立场）：开场表明所选立场→理由一+例子→理由二+例子→公平呈现反方观点→回应反方→结论重申立场；两立场都要展开，绝不能只说七十几词。';
+  return '';
+};
+
+window._mockModelFallback=function(t){
+  var m={
+   1:'[骨架] Sí/No, porque... Por ejemplo, en mi caso... Por eso creo que...',
+   2:'[骨架] En la fotografía se ve... En primer plano hay... A la izquierda/derecha... Parece que están... En general, la imagen transmite...',
+   3:'[骨架] Hola, buenos días. Te llamo porque... ¿Podrías...? Es que... Si te viene bien, podemos... Muchas gracias, hasta luego.',
+   4:'[骨架] En mi opinión... La razón principal es que... Por ejemplo... Sin embargo, también hay que tener en cuenta que... En definitiva...',
+   5:'[骨架双立场] Hoy voy a defender que... En primer lugar... Por ejemplo... En segundo lugar... Además... Quienes defienden lo contrario sostienen que... Sin embargo, este argumento no tiene en cuenta que... Por todo ello, concluyo que...'};
+  return m[t]||'';
+};
+window._mockModelInfo=function(d){
+  d=d||{}; var t=Number(d.tarea)||0, out='';
+  try{
+    var bank=(typeof getSieleOralBank==='function'&&getSieleOralBank()[t])||[];
+    var hit=null;
+    if(d.qid) hit=bank.filter(function(q){return q&&(q.id===d.qid||q.topic===d.qid);})[0];
+    if(!hit&&d.question){ var qq=String(d.question);
+      hit=bank.filter(function(q){ return q&&((q.q&&qq.indexOf(String(q.q).slice(0,40))>=0)||(q.title&&qq.indexOf(q.title)>=0)||(q.topic&&qq.indexOf(q.topic)>=0)); })[0];
+    }
+    if(hit){
+      var parts=[];
+      if(hit.model) parts.push(String(hit.model));
+      if(hit.subqs&&hit.subqs.length){ var si=(Number(d.sub)||1)-1; if(hit.subqs[si]&&hit.subqs[si].model) parts.push(String(hit.subqs[si].model)); }
+      if(hit.sample_scenarios&&hit.sample_scenarios.length) parts.push(String(hit.sample_scenarios[0].model||''));
+      if(hit.ab){ if(hit.ab.a&&hit.ab.a.model)parts.push(String(hit.ab.a.model)); if(hit.ab.b&&hit.ab.b.model)parts.push(String(hit.ab.b.model)); }
+      if(hit.stanceA)parts.push(String(hit.stanceA)); if(hit.stanceB)parts.push(String(hit.stanceB));
+      out=parts.join('\n').replace(/<[^>]+>/g,'').trim();
+    }
+    if(t===4&&d.qid&&window._T4_MODEL_SEGMENTS&&window._T4_MODEL_SEGMENTS[d.qid]) out=String(window._T4_MODEL_SEGMENTS[d.qid]).replace(/<[^>]+>/g,'');
+  }catch(e){}
+  if(!out) out=window._mockModelFallback(t);
+  return out.slice(0,t===5?2200:1400);
+};
 window._mockPerQPayload = function(d){
   var text=String(d.text||'').trim();
   var words=(window._mockWords?window._mockWords(d):(text?text.split(/\s+/).filter(Boolean).length:0));
+  var _tw=window._mockTargetWords(d); var _model=window._mockModelInfo(d); var _struct=window._mockTareaStructure(d);
   return {kind:'oral',
-    task:'SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据本题题目、范围要求和完整转录，不参考本地分。第一行严格只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，按官方两维独立判（Tarea1-3一套量表、Tarea4-5一套），不给等级。第二行起按固定结构中文讲解、西语例句：【题目分析】先用2到4句分析本题：题目到底问什么、属于哪类任务（描述/叙事/观点论证/比较等）、范围要求里必须覆盖的要点、规定时长下应有的答题结构与易跑题处；只分析题目本身，不评考生作答。【对题判断】对照上述题目分析一句话，并结合本题规定作答时长与词数判语速/完整度（没说满、停顿占时或过赶吞词须点明，参考分须体现）。【逐句修改】按转录顺序逐句编号，每句四行：原句「…」/问题：时态、性数、搭配、词序、答非所问或转录不清，正确句也写无明显问题/修改方向：具体怎么改/改后示例：「…」。不得漏句；转录成词不清时标明疑似识别误差并按上下文给最可能原意，不臆造。【整合版修改文章】把全部改后句连成保留原意、符合题目范围、可直接朗读的完整西语段落，补必要连接词，不新增观点，段末另起一行标注「（整合版共Y词）」，Y为你按空格分词数出的整合版西语词数。【字数统计】一行写清：转录共'+words+'词（系统已统计，以此数为准，不得重数或改数）；改后整合版共Y词（与整合版段末标注一致）；两者相差Z词（整合版比转录多/少须写明方向）。字数须与本题规定作答时长的说满区间对照一句：转录词数是否说满、整合版词数按规定秒数朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
+    task:'SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据本题题目、范围要求和完整转录，不参考本地分。第一行严格只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，按官方两维独立判（Tarea1-3一套量表、Tarea4-5一套），不给等级。第二行起按固定结构中文讲解、西语例句：【题目分析】先用2到4句分析本题：题目到底问什么、属于哪类任务（描述/叙事/观点论证/比较等）、范围要求里必须覆盖的要点、规定时长下应有的答题结构与易跑题处；只分析题目本身，不评考生作答。【对题判断】对照上述题目分析一句话，并结合本题规定作答时长与词数判语速/完整度（没说满、停顿占时或过赶吞词须点明，参考分须体现）。【逐句修改】按转录顺序逐句编号，每句四行：原句「…」/问题：时态、性数、搭配、词序、答非所问或转录不清，正确句也写无明显问题/修改方向：具体怎么改/改后示例：「…」。不得漏句；转录成词不清时标明疑似识别误差并按上下文给最可能原意，不臆造。【整合版修改文章】按本题Tarea范文结构与要求重写成可直接朗读、能说满规定时长的完整西语段落：本题规定'+_tw.limit+'秒，整合版目标'+_tw.lo+'-'+_tw.hi+'词（T1 15秒25-40词/30秒50-75词、T2 120秒200-260词、T3 90秒150-200词、T4每问60秒100-140词、T5 240秒450-550词），词数必须落入目标区间，明显不足（如T5只写七十几词）视为不合格须扩写到达标。结构：'+_struct+'以输入中的本题范文/高分结构为骨架与连接词范例（只学结构句式，不照抄范文内容充当考生经历）；保留考生原意与已说事实，在其观点上补理由展开、例子衔接与结论，扩写只能用通用论证与考生已提信息的合理展开，不编造考生没说过的具体经历、人物、数字；重复空洞的句子合并改写，不逐句拼接。段末另起一行标注「（整合版共Y词）」，Y为按空格分词数出的整合版西语词数且须在目标区间内。【字数统计】一行写清：转录共'+words+'词（系统已统计，以此数为准，不得重数或改数）；改后整合版共Y词（与整合版段末标注一致）；两者相差Z词（整合版比转录多/少须写明方向）。字数须与本题规定作答时长的说满区间对照一句：转录词数是否说满、整合版词数按规定秒数朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
     text:'【'+(d.label||('Tarea '+d.tarea))+'】\n题目：'+String(d.question||'').slice(0,800)
       +'\n范围要求：'+String(d.range||'')+'\n'+window._mockDurationInfo(d)
-      +(Number(d.tarea)===2 ? '\n'+window._mockT2Desc(d) : '')
+      +'\n【本题结构要求】'+_struct+'\n【整合版词数目标】规定'+_tw.limit+'秒，整合版须'+_tw.lo+'-'+_tw.hi+'词'+(_model?'\n【本题范文/高分结构（只学结构句式，不照抄内容）】\n'+_model:'\n【本题范文】题库未匹配到范文，按上述结构要求写') +(Number(d.tarea)===2 ? '\n'+window._mockT2Desc(d) : '')
       +'\n我的完整转录（共'+words+'词，系统统计）：'+text.slice(0,4000),
     transcript:text, transcriptChars:text.replace(/\s+/g,'').length,
     _t2photo:(Number(d.tarea)===2 ? window._mockT2Info(d).photo : undefined)};
@@ -38170,7 +38223,7 @@ window._mockPerQQueue = function(created, detail, root, opts){
       fired++; window._mockPerQPaint(root,d,'loading');
       return window._aiCall('comment', window._mockPerQPayload(d), 90000).then(function(r){
         if(r&&r.ok&&r.code==='AI_COMMENT'){
-          var _pr=window._mockPerQParseRef(r.comment||''); d.aiComment=String(_pr.comment||'').slice(0,6000); d.aiUso=_pr.uso; d.aiCumplimiento=_pr.cumplimiento; d.aiScore50=(_pr.score50==null?null:_pr.score50); d.aiRefMissing=(_pr.uso==null?1:0); d.aiModel=r.model||''; d.aiTs=Date.now(); d.aiStale=0;
+          var _pr=window._mockPerQParseRef(r.comment||''); d.aiComment=String(_pr.comment||'').slice(0,14000); d.aiUso=_pr.uso; d.aiCumplimiento=_pr.cumplimiento; d.aiScore50=(_pr.score50==null?null:_pr.score50); d.aiRefMissing=(_pr.uso==null?1:0); d.aiModel=r.model||''; d.aiTs=Date.now(); d.aiStale=0;
           if(opts&&opts.countApi) window._mockRedoBump(created,d,'api');
           try{
             var H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];
@@ -54044,11 +54097,11 @@ function avgDims(list){if(!list.length)return[0,0];return[Math.round(list.reduce
 
 function lastAttempt(id){var a=attempts(id);return a.length?a[a.length-1]:null;}
 function detailData(){var D=[];
-M.items[1].forEach(function(q,i){D.push({tarea:1,sub:i+1,slot:i,label:'Tarea 1 · Pregunta '+(i+1),question:q.q||'',range:'听问题后回答 '+(i<2?15:30)+' 秒；直接回应问题并补一句细节',attempt:lastAttempt(q.id),seconds:i<2?15:30});});
+M.items[1].forEach(function(q,i){D.push({tarea:1,sub:i+1,slot:i,label:'Tarea 1 · Pregunta '+(i+1),question:q.q||'',range:'听问题后回答 '+(i<2?15:30)+' 秒；直接回应问题并补一句细节',attempt:lastAttempt(q.id),seconds:i<2?15:30,qid:q.id||''});});
 D.push({tarea:2,sub:1,slot:4,label:'Tarea 2 · 描述照片',question:(M.chosen[2].title||'')+' '+(M.chosen[2].q||''),range:'准备2分钟，描述1–2分钟：人物关系、衣着动作感受、地点物品、正在发生什么',attempt:lastAttempt(M.chosen[2].id),seconds:120,draft:String((M.notes&&M.notes.t2)||'').slice(0,4000),qid:M.chosen[2].id||'',photo:(M.chosen[2].photo!==undefined?M.chosen[2].photo:null),imgTitle:M.chosen[2].title||'',overview:M.chosen[2].overview||'',object:M.chosen[2].object||'',hintCn:M.chosen[2].hintCn||''});
-[['3_0','私人情境 Parte primera'],['3_1','公共情境 Parte segunda']].forEach(function(x,i){var q=M.chosen[x[0]];D.push({tarea:3,sub:i+1,slot:5+i,label:'Tarea 3 · '+x[1]+'（共两题第'+(i+1)+'题）',question:(q.esTitle||q.title||'')+' '+(q.q||''),range:'二选一答一题，约1分30秒：问候、说明来意、请求/提供信息、恰当告别',attempt:lastAttempt(q.id),seconds:90});});
-M.t4qs.forEach(function(q,i){D.push({tarea:4,sub:i+1,slot:7+i,label:'Tarea 4 · Pregunta '+(i+1),question:q,range:'围绕主题短文回答1分钟：观点+理由+例子',attempt:lastAttempt(M.chosen[4].id+'#s'+i)||attempts(M.chosen[4].id)[i]||null,seconds:60});});
-D.push({tarea:5,sub:1,slot:10,label:'Tarea 5 · 立场论证',question:M.chosen[5]||'',range:'准备2分钟，论证3–4分钟：表明立场、理由、例子、回应反方、结论',attempt:lastAttempt(M.items[5].id+'#a')||lastAttempt(M.items[5].id+'#b')||lastAttempt(M.items[5].id),seconds:240,draft:String((M.notes&&M.notes.t5)||'').slice(0,4000)});
+[['3_0','私人情境 Parte primera'],['3_1','公共情境 Parte segunda']].forEach(function(x,i){var q=M.chosen[x[0]];D.push({tarea:3,sub:i+1,slot:5+i,label:'Tarea 3 · '+x[1]+'（共两题第'+(i+1)+'题）',question:(q.esTitle||q.title||'')+' '+(q.q||''),range:'二选一答一题，约1分30秒：问候、说明来意、请求/提供信息、恰当告别',attempt:lastAttempt(q.id),seconds:90,qid:q.id||''});});
+M.t4qs.forEach(function(q,i){D.push({tarea:4,sub:i+1,slot:7+i,label:'Tarea 4 · Pregunta '+(i+1),question:q,range:'围绕主题短文回答1分钟：观点+理由+例子',attempt:lastAttempt(M.chosen[4].id+'#s'+i)||attempts(M.chosen[4].id)[i]||null,seconds:60,qid:M.chosen[4].id||''});});
+D.push({tarea:5,sub:1,slot:10,label:'Tarea 5 · 立场论证',question:M.chosen[5]||'',range:'准备2分钟，论证3–4分钟：表明立场、理由、例子、回应反方、结论',attempt:lastAttempt(M.items[5].id+'#a')||lastAttempt(M.items[5].id+'#b')||lastAttempt(M.items[5].id),seconds:240,qid:M.items[5].id||'',draft:String((M.notes&&M.notes.t5)||'').slice(0,4000)});
 D.forEach(function(d){d.text=(d.attempt&&d.attempt.text)||'';d.rae=window._raeCheck?window._raeCheck(d.text):null;d.pauseStats=(M._pauseBySlot&&M._pauseBySlot[d.slot])||null;try{var r=(window.scoreOralLocalSegments||window.scoreOralLocal)({text:d.text,seconds:d.seconds,targetWords:Math.max(20,Math.round(d.seconds*1.6)),tarea:d.tarea,prompt:d.question+' '+d.range,rae:d.rae,pauseStats:d.pauseStats});d.dims=r.dims;d.tips=r.tips;d.words=r.words;d.segments=r.segments||[];d.uso=r.uso;d.cumplimiento=r.cumplimiento;d.score50=r.score50;}catch(e){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.tips=[];d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;}});
 return D;}
 function saveReportHistory(rep,D){try{if(typeof ST==='undefined')return;ST.sieleMockHistory=ST.sieleMockHistory||[];var entry={created:M.created,ts:Date.now(),tag:'eio',date:new Date().toLocaleDateString('zh-CN'),avg:Math.round(rep.total/250*100),total250:rep.total,level:rep.info.level,done:D.filter(function(d){return d.text;}).length,total:11,byTarea:{},rows:rep.rows,sessionId:'eio-'+M.created,draftNotes:{t2:String((M.notes&&M.notes.t2)||'').slice(0,4000),t5:String((M.notes&&M.notes.t5)||'').slice(0,4000)},detail:D.map(function(d){return{tarea:d.tarea,sub:d.sub,slot:d.slot,label:d.label,question:String(d.question).slice(0,800),range:d.range,text:String(d.text).slice(0,4000),dims:d.dims,tips:d.tips,words:d.words,segments:d.segments||[],aiComment:d.aiComment||'',aiUso:(d.aiUso==null?null:d.aiUso),aiCumplimiento:(d.aiCumplimiento==null?null:d.aiCumplimiento),aiScore50:(d.aiScore50==null?null:d.aiScore50),aiRefMissing:d.aiRefMissing||0,aiModel:d.aiModel||'',aiStale:d.aiStale||0,seconds:d.seconds||null,retranscribed:d.retranscribed||null,localRescored:d.localRescored||null,redoCounts:(window._mockRedoCounts?window._mockRedoCounts(d):(d.redoCounts||null)),qid:d.qid||'',photo:(d.photo!==undefined?d.photo:null),imgTitle:d.imgTitle||'',overview:d.overview||'',object:d.object||'',hintCn:d.hintCn||'',pauseStats:d.pauseStats||null,draft:String(d.draft||'').slice(0,4000),uso:d.uso,cumplimiento:d.cumplimiento,score50:d.score50};})};rep.rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});var ix=-1;ST.sieleMockHistory.forEach(function(h,i){if(h.created===M.created)ix=i;});if(ix>=0){var _old=ST.sieleMockHistory[ix];entry.aiTotalComment=_old.aiTotalComment||'';entry.aiTotalModel=_old.aiTotalModel||'';entry.aiTotalTs=_old.aiTotalTs||0;entry.aiTotalStale=_old.aiTotalStale||0;entry.aiTotalRedoCount=Number(_old.aiTotalRedoCount)||0;entry.detail.forEach(function(_d){var _od=(_old.detail||[]).filter(function(y){return y&&Number(y.slot)===Number(_d.slot);})[0];if(_od&&!String(_d.draft||'').trim()&&String(_od.draft||'').trim())_d.draft=_od.draft;});if(!String(entry.draftNotes.t2||'').trim()&&_old.draftNotes)entry.draftNotes.t2=_old.draftNotes.t2||'';if(!String(entry.draftNotes.t5||'').trim()&&_old.draftNotes)entry.draftNotes.t5=_old.draftNotes.t5||'';ST.sieleMockHistory[ix]=entry;}else ST.sieleMockHistory.push(entry);if(ST.sieleMockHistory.length>20)ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);if(typeof save==='function')save();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}}
