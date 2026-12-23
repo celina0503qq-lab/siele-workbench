@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.179-20261223182500';
+window.swVer = 'v103.180-20261223183000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -31033,6 +31033,22 @@ function _mergePraIdx(remote){
    此前上行有（wbSnap 是 ST 全量拷贝）、下行两条路径（hydrate 白名单 / mergeWbSnapshot 逐字段合并）
    都没有这个键 ⇒ 手机即使同步成功也永远合并不进来，只能看到「还没有模考记录」。
    语义：按 created（模考开始时刻，全局唯一）去重取并集；同一次模考保留完成度更高的那条；上限 20。 */
+/* v103.180 逐题API记录防丢（她18:16）：云合并此前整场 richer 替换、逐题只合次数，
+   本地新评语会被对端 ts 更新的旧场整包冲掉。四科逐题按 aiTs 取新（空让位、等时取长），
+   评语/参考分/模型/时刻双向写回两份 detail，整场谁赢都不丢逐题记录。 */
+function _aiDetailMergePair(o,d){
+  if(!o||!d)return;
+  var oc=String(o.aiComment||''),dc=String(d.aiComment||'');
+  if(!oc&&!dc)return;
+  var ot=Number(o.aiTs||0),dt=Number(d.aiTs||0),win;
+  if(oc&&!dc)win=o; else if(dc&&!oc)win=d;
+  else if(dt>ot)win=d; else if(ot>dt)win=o;
+  else win=dc.length>=oc.length?d:o;
+  [o,d].forEach(function(x){x.aiComment=win.aiComment||'';x.aiUso=(win.aiUso==null?null:win.aiUso);
+    x.aiCumplimiento=(win.aiCumplimiento==null?null:win.aiCumplimiento);
+    x.aiScore50=(win.aiScore50==null?null:win.aiScore50);x.aiRefMissing=win.aiRefMissing||0;
+    x.aiModel=win.aiModel||'';x.aiTs=Number(win.aiTs||0)||0;x.aiStale=win.aiStale||0;});
+}
 function _mergeMockHistory(remote){
   try{ if(typeof window!=='undefined'&&window.__mergeModuleHistories)window.__mergeModuleHistories(remote); }catch(e){}
   try{
@@ -31058,7 +31074,7 @@ function _mergeMockHistory(remote){
           _o.redoCounts=_d.redoCounts;
           var _odr=String(_o.draft||''), _ndr=String(_d.draft||'');
           var _keepDr=_ndr.trim()&&_odr.trim()?(_ndr.length>=_odr.length?_ndr:_odr):(_ndr||_odr);
-          _o.draft=_keepDr; _d.draft=_keepDr;
+          _o.draft=_keepDr; _d.draft=_keepDr; _aiDetailMergePair(_o,_d);
         });
       }catch(e){}
       x.aiTotalRedoCount=Math.max(Number(old.aiTotalRedoCount)||0,Number(x.aiTotalRedoCount)||0); old.aiTotalRedoCount=x.aiTotalRedoCount; x.batchLocalCount=Math.max(Number(old.batchLocalCount)||0,Number(x.batchLocalCount)||0); old.batchLocalCount=x.batchLocalCount; x.batchApiCount=Math.max(Number(old.batchApiCount)||0,Number(x.batchApiCount)||0); old.batchApiCount=x.batchApiCount; try{if(window._redoFloorApplyEntry){window._redoFloorApplyEntry(old,'eio');window._redoFloorApplyEntry(x,'eio');}}catch(e){} if(Number(x.aiTotalTs||0)>Number(old.aiTotalTs||0)&&x.aiTotalComment){old.aiTotalComment=x.aiTotalComment;old.aiTotalModel=x.aiTotalModel||'';old.aiTotalTs=x.aiTotalTs;old.aiTotalStale=x.aiTotalStale||0;} var richer=(nd>od)||(nd===od&&(((x.detail||[]).length>(old.detail||[]).length)||((x.detail||[]).filter(function(d){return d&&d.aiComment;}).length>(old.detail||[]).filter(function(d){return d&&d.aiComment;}).length)||(Number(x.ts||0)>Number(old.ts||0)&&x.detail&&x.detail.length))); if(richer){ var i = cur.indexOf(old); if(i >= 0) cur[i] = x; byKey[x.created] = x; }
@@ -33762,7 +33778,7 @@ function calcSig(){
   var pronSig='';
   try{ pronSig=JSON.stringify([JSON.parse(localStorage.getItem('pron_done_v1')||'{}'),JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')]); }catch(e){}
   var memoSig=''; try{ memoSig=localStorage.getItem('siele_oral_notes_v1')||''; }catch(e){}
-  var mockHistSig=''; try{ mockHistSig=['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'].map(function(k){return k+':'+(ST[k]||[]).map(function(h){return [h.created,h.ts||0,h.done||0,h.total250||h.scaled||0,Number(h.batchLocalCount)||0,Number(h.batchApiCount)||0,Number(h.aiTotalRedoCount)||0,((h.detail||[]).filter(function(d){return d&&(d.aiComment||d.apiCount);}).length),((h.detail||[]).map(function(d){var c=(d&&d.redoCounts)||{};return [(d&&d.slot!=null?d.slot:''),Number(c.retranscribe)||0,Number(c.api)||0,Number(c.local)||0,Number(d&&d.apiCount)||0].join(',');}).join('/')),((h.detail||[]).reduce(function(a,d){return a+String((d&&d.draft)||'').length;},0))].join(':');}).join(';');}).join('|'); }catch(e){} /* v103.176: 重评次数精确入签名，四科整卷/逐题任一变化都触发上行 */
+  var mockHistSig=''; try{ mockHistSig=['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'].map(function(k){return k+':'+(ST[k]||[]).map(function(h){return [h.created,h.ts||0,h.done||0,h.total250||h.scaled||0,Number(h.batchLocalCount)||0,Number(h.batchApiCount)||0,Number(h.aiTotalRedoCount)||0,((h.detail||[]).filter(function(d){return d&&(d.aiComment||d.apiCount);}).length),((h.detail||[]).map(function(d){var c=(d&&d.redoCounts)||{};return [(d&&d.slot!=null?d.slot:''),Number(c.retranscribe)||0,Number(c.api)||0,Number(c.local)||0,Number(d&&d.apiCount)||0,Number(d&&d.aiTs)||0,String((d&&d.aiComment)||'').length,(d&&d.aiUso==null?'':d.aiUso),(d&&d.aiCumplimiento==null?'':d.aiCumplimiento),(d&&d.aiScore50==null?'':d.aiScore50)].join(',');}).join('/')),((h.detail||[]).reduce(function(a,d){return a+String((d&&d.draft)||'').length;},0))].join(':');}).join(';');}).join('|'); }catch(e){} /* v103.176: 重评次数精确入签名，四科整卷/逐题任一变化都触发上行 */
   return JSON.stringify([memoSig,ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,mockHistSig,(ST.wexamLast&&ST.wexamLast.at)||0,(ST.zhuan4&&ST.zhuan4._ts)||0,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')]);
 }
 function wbSnap(){
@@ -38411,7 +38427,7 @@ window._mockPerQQueue = function(created, detail, root, opts){
           try{
             var H=(typeof ST!=='undefined'&&ST.sieleMockHistory)||[];
             H.forEach(function(h){ if(h&&h.created===created&&(h.detail||[])[d.slot]){ var _hd=h.detail[d.slot]; _hd.aiComment=d.aiComment; _hd.aiUso=d.aiUso; _hd.aiCumplimiento=d.aiCumplimiento; _hd.aiScore50=d.aiScore50; _hd.aiRefMissing=d.aiRefMissing; _hd.aiModel=d.aiModel; _hd.aiTs=d.aiTs; _hd.aiStale=0; _hd.redoCounts=window._mockRedoCounts(d); } });
-            if(typeof save==='function') save();
+            if(typeof save==='function') save(); if(typeof saveBackup==='function') saveBackup();
             if(opts&&opts.countApi){ try{ if(typeof cloudSync==='function'){ var _p=cloudSync(true); if(_p&&_p.catch)_p.catch(function(){}); } }catch(e2){} }
           }catch(e){}
           window._mockPerQPaint(root,d,'done');
@@ -38422,7 +38438,7 @@ window._mockPerQQueue = function(created, detail, root, opts){
       }).catch(function(){ window._mockPerQPaint(root,d,'error'); });
     });
   });
-  return chain.then(function(){ return {fired:fired, stopped:stopped}; });
+  return chain.then(function(){ try{if(fired){if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}}catch(e){} return {fired:fired, stopped:stopped}; });
 };
 
 window._mockHistPerQ = function(btn, created){
@@ -38557,8 +38573,8 @@ window._mockPerQRegen = function(btn, created, slot){
         d.aiScore50 = (pr.score50==null?null:pr.score50);
         d.aiRefMissing = (pr.uso==null?1:0);
         d.aiModel = r.model||modelId||''; d.aiTs = Date.now(); d.aiStale = 0;
-        window._mockRedoBump(created,d,'api');
-        if(typeof save==='function') save();
+        window._mockRedoBump(created,d,'api'); entry.ts=Date.now();
+        if(typeof save==='function') save(); if(typeof saveBackup==='function') saveBackup();
         try{ if(typeof cloudSync==='function') cloudSync(true); }catch(e){}
         window._mockPerQPaint(document, d, 'done');
         if(st) st.textContent = '已重新生成（'+(typeof aiModelName==='function'?aiModelName(d.aiModel):d.aiModel)+'）';
@@ -38848,7 +38864,7 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
           x.d.aiModel=res.model||''; x.d.aiTs=Date.now();
           window._s4Bump(mod,r,x.d,x.idx,'api'); ok++;
         }else{fail.push(x.idx);failWhy[x.idx]=(res&&res.code)||'AI_FAIL';}
-        if(typeof save==='function')save(); paint();
+        r.ts=Date.now(); if(typeof save==='function')save(); if(typeof saveBackup==='function')saveBackup(); paint();
         return worker();
       }).catch(function(e){delete running[x.idx];doneN++;fail.push(x.idx);failWhy[x.idx]='ERR:'+String((e&&e.message)||e||'').slice(0,40);paint();return worker();});
     }
@@ -39038,7 +39054,7 @@ window._mockBatchApi=function(btn,created,onlySlots){
           window._mockRedoBump(created,d,'api');ok++;
           window._mockPerQPaint(document,d,'done');
         }else{fail.push(d.slot);failWhy[d.slot]=(r&&r.code)||'AI_FAIL';window._mockPerQPaint(document,d,'error');}
-        if(typeof save==='function')save(); paint();
+        entry.ts=Date.now(); if(typeof save==='function')save(); if(typeof saveBackup==='function')saveBackup(); paint();
         return worker();
       }).catch(function(e){delete running[d.slot];doneN++;fail.push(d.slot);failWhy[d.slot]='ERR:'+String((e&&e.message)||e||'').slice(0,40);window._mockPerQPaint(document,d,'error');paint();return worker();});
     }
@@ -54795,7 +54811,7 @@ M.t4qs.forEach(function(q,i){D.push({tarea:4,sub:i+1,slot:7+i,label:'Tarea 4 · 
 D.push({tarea:5,sub:1,slot:10,label:'Tarea 5 · 立场论证',question:M.chosen[5]||'',range:'准备2分钟，论证3–4分钟：表明立场、理由、例子、回应反方、结论',attempt:lastAttempt(M.items[5].id+'#a')||lastAttempt(M.items[5].id+'#b')||lastAttempt(M.items[5].id),seconds:240,qid:M.items[5].id||'',draft:String((M.notes&&M.notes.t5)||'').slice(0,4000)});
 D.forEach(function(d){d.text=(d.attempt&&d.attempt.text)||'';d.rae=window._raeCheck?window._raeCheck(d.text):null;d.pauseStats=(M._pauseBySlot&&M._pauseBySlot[d.slot])||null;try{var r=(window.scoreOralLocalSegments||window.scoreOralLocal)({text:d.text,seconds:d.seconds,targetWords:Math.max(20,Math.round(d.seconds*1.6)),tarea:d.tarea,prompt:d.question+' '+d.range,rae:d.rae,pauseStats:d.pauseStats});d.dims=r.dims;d.tips=r.tips;d.words=r.words;d.segments=r.segments||[];d.uso=r.uso;d.cumplimiento=r.cumplimiento;d.score50=r.score50;}catch(e){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.tips=[];d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;}});
 return D;}
-function saveReportHistory(rep,D){try{if(typeof ST==='undefined')return;ST.sieleMockHistory=ST.sieleMockHistory||[];var entry={created:M.created,ts:Date.now(),tag:'eio',date:new Date().toLocaleDateString('zh-CN'),avg:Math.round(rep.total/250*100),total250:rep.total,level:rep.info.level,done:D.filter(function(d){return d.text;}).length,total:11,byTarea:{},rows:rep.rows,sessionId:'eio-'+M.created,draftNotes:{t2:String((M.notes&&M.notes.t2)||'').slice(0,4000),t5:String((M.notes&&M.notes.t5)||'').slice(0,4000)},detail:D.map(function(d){return{tarea:d.tarea,sub:d.sub,slot:d.slot,label:d.label,question:String(d.question).slice(0,800),range:d.range,text:String(d.text).slice(0,4000),dims:d.dims,tips:d.tips,words:d.words,segments:d.segments||[],aiComment:d.aiComment||'',aiUso:(d.aiUso==null?null:d.aiUso),aiCumplimiento:(d.aiCumplimiento==null?null:d.aiCumplimiento),aiScore50:(d.aiScore50==null?null:d.aiScore50),aiRefMissing:d.aiRefMissing||0,aiModel:d.aiModel||'',aiStale:d.aiStale||0,seconds:d.seconds||null,retranscribed:d.retranscribed||null,localRescored:d.localRescored||null,redoCounts:(window._mockRedoCounts?window._mockRedoCounts(d):(d.redoCounts||null)),qid:d.qid||'',photo:(d.photo!==undefined?d.photo:null),imgTitle:d.imgTitle||'',overview:d.overview||'',object:d.object||'',hintCn:d.hintCn||'',pauseStats:d.pauseStats||null,rae:d.rae||null,engine:d.engine||'v5.5',draft:String(d.draft||'').slice(0,4000),uso:d.uso,cumplimiento:d.cumplimiento,score50:d.score50};})};rep.rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});var ix=-1;ST.sieleMockHistory.forEach(function(h,i){if(h.created===M.created)ix=i;});if(ix>=0){var _old=ST.sieleMockHistory[ix];entry.aiTotalComment=_old.aiTotalComment||'';entry.aiTotalModel=_old.aiTotalModel||'';entry.aiTotalTs=_old.aiTotalTs||0;entry.aiTotalStale=_old.aiTotalStale||0;entry.aiTotalRedoCount=Number(_old.aiTotalRedoCount)||0;entry.batchLocalCount=Number(_old.batchLocalCount)||0;entry.batchApiCount=Number(_old.batchApiCount)||0;entry.detail.forEach(function(_d){var _od=(_old.detail||[]).filter(function(y){return y&&Number(y.slot)===Number(_d.slot);})[0];if(_od){if(!String(_d.draft||'').trim()&&String(_od.draft||'').trim())_d.draft=_od.draft;var _oc=_od.redoCounts||{},_nc=_d.redoCounts||{};_d.redoCounts={retranscribe:Math.max(Number(_oc.retranscribe)||0,Number(_nc.retranscribe)||0),api:Math.max(Number(_oc.api)||0,Number(_nc.api)||0),local:Math.max(Number(_oc.local)||0,Number(_nc.local)||0)};_d.apiCount=Math.max(Number(_od.apiCount)||0,Number(_d.apiCount)||0);}});try{if(window._redoFloorApplyEntry)window._redoFloorApplyEntry(entry,'eio');}catch(_e){}if(!String(entry.draftNotes.t2||'').trim()&&_old.draftNotes)entry.draftNotes.t2=_old.draftNotes.t2||'';if(!String(entry.draftNotes.t5||'').trim()&&_old.draftNotes)entry.draftNotes.t5=_old.draftNotes.t5||'';ST.sieleMockHistory[ix]=entry;}else ST.sieleMockHistory.push(entry);if(ST.sieleMockHistory.length>20)ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);if(typeof save==='function')save();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}}
+function saveReportHistory(rep,D){try{if(typeof ST==='undefined')return;ST.sieleMockHistory=ST.sieleMockHistory||[];var entry={created:M.created,ts:Date.now(),tag:'eio',date:new Date().toLocaleDateString('zh-CN'),avg:Math.round(rep.total/250*100),total250:rep.total,level:rep.info.level,done:D.filter(function(d){return d.text;}).length,total:11,byTarea:{},rows:rep.rows,sessionId:'eio-'+M.created,draftNotes:{t2:String((M.notes&&M.notes.t2)||'').slice(0,4000),t5:String((M.notes&&M.notes.t5)||'').slice(0,4000)},detail:D.map(function(d){return{tarea:d.tarea,sub:d.sub,slot:d.slot,label:d.label,question:String(d.question).slice(0,800),range:d.range,text:String(d.text).slice(0,4000),dims:d.dims,tips:d.tips,words:d.words,segments:d.segments||[],aiComment:d.aiComment||'',aiUso:(d.aiUso==null?null:d.aiUso),aiCumplimiento:(d.aiCumplimiento==null?null:d.aiCumplimiento),aiScore50:(d.aiScore50==null?null:d.aiScore50),aiRefMissing:d.aiRefMissing||0,aiModel:d.aiModel||'',aiTs:Number(d.aiTs||0)||0,aiStale:d.aiStale||0,seconds:d.seconds||null,retranscribed:d.retranscribed||null,localRescored:d.localRescored||null,redoCounts:(window._mockRedoCounts?window._mockRedoCounts(d):(d.redoCounts||null)),qid:d.qid||'',photo:(d.photo!==undefined?d.photo:null),imgTitle:d.imgTitle||'',overview:d.overview||'',object:d.object||'',hintCn:d.hintCn||'',pauseStats:d.pauseStats||null,rae:d.rae||null,engine:d.engine||'v5.5',draft:String(d.draft||'').slice(0,4000),uso:d.uso,cumplimiento:d.cumplimiento,score50:d.score50};})};rep.rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});var ix=-1;ST.sieleMockHistory.forEach(function(h,i){if(h.created===M.created)ix=i;});if(ix>=0){var _old=ST.sieleMockHistory[ix];entry.aiTotalComment=_old.aiTotalComment||'';entry.aiTotalModel=_old.aiTotalModel||'';entry.aiTotalTs=_old.aiTotalTs||0;entry.aiTotalStale=_old.aiTotalStale||0;entry.aiTotalRedoCount=Number(_old.aiTotalRedoCount)||0;entry.batchLocalCount=Number(_old.batchLocalCount)||0;entry.batchApiCount=Number(_old.batchApiCount)||0;entry.detail.forEach(function(_d){var _od=(_old.detail||[]).filter(function(y){return y&&Number(y.slot)===Number(_d.slot);})[0];if(_od){if(!String(_d.draft||'').trim()&&String(_od.draft||'').trim())_d.draft=_od.draft;var _oc=_od.redoCounts||{},_nc=_d.redoCounts||{};_d.redoCounts={retranscribe:Math.max(Number(_oc.retranscribe)||0,Number(_nc.retranscribe)||0),api:Math.max(Number(_oc.api)||0,Number(_nc.api)||0),local:Math.max(Number(_oc.local)||0,Number(_nc.local)||0)};_d.apiCount=Math.max(Number(_od.apiCount)||0,Number(_d.apiCount)||0);if(typeof _aiDetailMergePair==='function')_aiDetailMergePair(_od,_d);}});try{if(window._redoFloorApplyEntry)window._redoFloorApplyEntry(entry,'eio');}catch(_e){}if(!String(entry.draftNotes.t2||'').trim()&&_old.draftNotes)entry.draftNotes.t2=_old.draftNotes.t2||'';if(!String(entry.draftNotes.t5||'').trim()&&_old.draftNotes)entry.draftNotes.t5=_old.draftNotes.t5||'';ST.sieleMockHistory[ix]=entry;}else ST.sieleMockHistory.push(entry);if(ST.sieleMockHistory.length>20)ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);if(typeof save==='function')save();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}}
 function detailHtml(D){var names={fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务完成'};
 return '<h3>逐题解析 · 录音回听 · 转录对照（11小题）</h3><p>T1四问 / T2一题 / <b>T3私人+公共共两题</b> / T4三问 / T5一题。录音存本机浏览器不上云；转录、T2/T5草稿与报告随模考历史云同步保存，刷新重进在历史报告逐题回看。</p>'+D.map(function(d){if(!String(d.text||'').trim()){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;d.tips=['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。'];}d.words=isFinite(Number(d.words))?Number(d.words):0;var bars=(window._mockDimsHtml?window._mockDimsHtml(d):'');
 return '<article class="em-q" style="margin:12px 0"><h3>'+esc(d.label)+'</h3><p><b>题目：</b>'+esc(d.question||'（题目文本未保存）')+'</p><p><b>范围要求：</b>'+esc(d.range)+'</p><p><b>我的转录：</b>'+(d.text?esc(d.text):'（未识别到文本：未识别/未作答，不扣积分）')+'<span style="color:#96857A">'+window._mockWordsSuffix(d)+'</span></p><div data-audio-slot="'+d.slot+'"><span>录音回听加载中…</span></div>'+bars+'<p>'+window._mockPerQScoreHtml(d).split('<br>')[0].replace('本地引擎分','本地评分')+'（五维见上）</p><p><b>解析：</b>'+esc((d.tips||[]).join(' '))+'</p>'+'<p data-perq-slot="'+d.slot+'" style="white-space:pre-wrap;background:rgba(255,251,245,.9);padding:8px 10px">'+(d.aiComment?window._mockPerQScoreHtml(d,true)+'<br><b>AI 逐题评语：</b>'+window._mockPerQCommentHtml(d.aiComment):(d.aiStale?'<b>AI 逐题评语：</b>转录已更新，逐题 API 自动生成未成功，可补生成':'<b>AI 逐题评语：</b>交卷后逐题生成中…（本地分见上，API参考分生成后并排显示、不合并）'))+'</p>'+window._mockLocalRegenHtml(M.created,d)+window._mockPerQRegenHtml(M.created,d)+'</article>';}).join('');}
@@ -56378,7 +56394,7 @@ window.__eieMockScoreAll=function(texts,choice){
             var rc={retranscribe:Math.max(Number(oc.retranscribe)||0,Number(nc.retranscribe)||0),
                     api:Math.max(Number(oc.api)||0,Number(nc.api)||0),
                     local:Math.max(Number(oc.local)||0,Number(nc.local)||0)};
-            o.redoCounts=rc; d.redoCounts=rc;
+            o.redoCounts=rc; d.redoCounts=rc; if(typeof _aiDetailMergePair==='function')_aiDetailMergePair(o,d);
           });
         }catch(e){}
         x.batchLocalCount=Math.max(Number(old.batchLocalCount)||0,Number(x.batchLocalCount)||0); old.batchLocalCount=x.batchLocalCount;
