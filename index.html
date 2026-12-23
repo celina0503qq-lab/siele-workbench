@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.11-20261224011500';
+window.swVer = 'v104.13-20261224020500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -33628,6 +33628,27 @@ window.__animoLastSync=function(){try{return Number((ADB&&ADB.meta&&(ADB.meta.la
    手动同步（云朵 + 云同步子页「立即同步」共用本入口）限频 60 秒一次：
    窗口内重复点只提示还差几秒，不调云端、不烧点；做题/数据变化的自动同步、
    5 分钟监管、登录首同步都不受此限，数据不会被限频卡住。 */
+
+/* v104.13 降耗二批+云同步门禁（她2026-12-24定）：云同步只给Lite(entry)以上，
+   免费/游客不给；站长/未过期管理员恒可，临时管理员到期即停、云端旧数据不删，
+   恢复会员/管理员后自动恢复同步。后端r159同口径执法，前端先拦省调用。 */
+window.__wbSyncEntitled=function(){
+  try{
+    var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+    if(!s||!s.sessionToken)return false;
+    var u=s.user||s.me||{};
+    var role=String(s.role||u.role||'').toLowerCase();
+    var rexp=Number(s.roleExpiresAt||u.roleExpiresAt||0);
+    if(role==='owner'||role.indexOf('站长')>=0)return true;
+    if((role==='admin'||role.indexOf('管理员')>=0)&&!(rexp&&rexp<=Date.now()))return true;
+    var k=String(s.plan||s.tier||s.membershipTier||s.memberTier||s.planLabel||u.plan||u.planLabel||'free').toLowerCase().replace(/[\s_-]/g,'');
+    if(k==='lite')k='entry'; if(k==='pro+')k='proplus';
+    if(['entry','plus','pro','proplus'].indexOf(k)<0)return false;
+    var until=Number(s.memberUntil||s.planExpiresAt||u.memberUntil||0);
+    if(until&&until<=Date.now()&&!s.planPermanent&&!u.planPermanent)return false;
+    return true;
+  }catch(e){return false;}
+};
 window.__wbManualSyncMinMs=60000;
 window.__wbManualSyncLastAt=0;
 window.__wbManualSync=function(src){
@@ -33636,6 +33657,10 @@ window.__wbManualSync=function(src){
   if(window._wbChipState==='notoken'||window._wbChipState==='nologin'||!alive){
     if(window._wbRelogin&&window._wbRelogin())return {ok:false,reason:'relogin'};
     return {ok:false,reason:'nologin'};
+  }
+  if(window.__wbSyncEntitled&&!window.__wbSyncEntitled()){
+    try{ if(typeof toast==='function')toast('云同步为 Lite 及以上会员功能，免费档数据保存在本机；开通后自动恢复同步，云端旧数据不会删','ok'); }catch(e){}
+    return {ok:false,reason:'plan'};
   }
   var now=Date.now(), wait=window.__wbManualSyncMinMs-(now-(window.__wbManualSyncLastAt||0));
   if(wait>0){
@@ -34167,7 +34192,7 @@ function doPush(){
   if(_wbHasSubstance(_wbSnapNow))MIR.wbTs=now;
   ADB.meta.rev=(ADB.meta.rev||0)+1;
   lss(dataKey(AU),ADB);lss(mirKey(AU),MIR);
-  if(ADB.syncCfg){if(!cloudT)cloudT=setTimeout(function(){cloudT=null;cloudSync(true);},30000); /* 快照30s聚合flush：窗口内多次变化只推一轮，切后台/手动立即冲刷 */}
+  if(ADB.syncCfg&&window.__wbSyncEntitled&&window.__wbSyncEntitled()){if(!cloudT)cloudT=setTimeout(function(){cloudT=null;cloudSync(true);},30000); /* 快照30s聚合flush：窗口内多次变化只推一轮，切后台/手动立即冲刷 */}
 }
 
 /* ---------- 云同步（sessionToken 通道，登录即同步、零配置） ---------- */
@@ -34669,7 +34694,13 @@ function _wbDeltaPayload(payload,baseSigs){
 window.__wbDeltaPayload=_wbDeltaPayload;window.__wbKeySigs=_wbKeySigs;
 window.__animoCloudPayloadSig=_cloudPayloadSig;
 async function cloudSync(silent){
-  var _csDefer=_syncPollMark;_syncPollMark=false; /* v98.87：消费轮询标记（用户动作/事件触发恒 false） */
+  var _csDefer=_syncPollMark;_syncPollMark=false;
+  if(window.__wbSyncEntitled&&!window.__wbSyncEntitled()){
+    try{ window._wbSyncReady=true; }catch(e){}
+    try{ if(typeof _wbGateRelease==='function')_wbGateRelease(); }catch(e){}
+    try{ setChip(AU?'local':'nologin'); }catch(e){}
+    return {ok:false,code:'SYNC_PLAN_REQUIRED'};
+  } /* v98.87：消费轮询标记（用户动作/事件触发恒 false） */
   /* v103.175: syncing时不丢调用，排队补跑（交卷直调曾被正在跑的同步吞掉） */
   if(syncing){window.__wbSyncQueued=true;return;}
   if(!AU||!ADB)return;
@@ -34765,10 +34796,10 @@ window.__mpSyncPanel=function(){
   var last=window.__animoLastSync?window.__animoLastSync():0;
   var lastStr=last?new Date(last).toLocaleString('zh-CN'):'尚未同步';
   var body='<div class="mp-card mp-list">'
-    +'<div class="row"><span class="e" style="background:#E7EDF1;color:#5F7D8F">☁</span>云同步<span class="v" id="mpSyncState">'+(sess?'已开启':'登录后开启')+'</span></div>'
+    +'<div class="row"><span class="e" style="background:#E7EDF1;color:#5F7D8F">☁</span>云同步<span class="v" id="mpSyncState">'+(sess?(window.__wbSyncEntitled&&window.__wbSyncEntitled()?'已开启':'Lite 及以上开启'):'登录后开启')+'</span></div>'
     +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>同步账号<span class="v">'+(sess?sess.username:'未登录')+'</span></div>'
     +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">◷</span>上次同步<span class="v" id="mpSyncLast">'+lastStr+'</span></div></div>'
-    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">学习进度、错题、收藏与做题记录会在做题或数据变化时自动同步到账号，并每 5 分钟自动同步一次作监管兜底；30 分钟没有操作会自动暂停监管同步，回来操作即恢复。点右下角云朵或下面按钮可立即同步一次，手动同步 1 分钟内只记一次，连点不会重复烧点。</p>'
+    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">云同步为 Lite 及以上会员功能（免费档与游客数据保存在本机，云端旧数据不删，恢复会员后自动恢复同步）。学习进度、错题、收藏与做题记录会在做题或数据变化时自动同步到账号，并每 5 分钟自动同步一次作监管兜底；30 分钟没有操作会自动暂停监管同步，回来操作即恢复。点右下角云朵或下面按钮可立即同步一次，手动同步 1 分钟内只记一次，连点不会重复烧点。</p>'
     +'<button type="button" class="mp-sync-now" id="mpSyncNow" style="border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;box-shadow:0 4px 14px rgba(160,120,110,.14);cursor:pointer" '+(sess?'':'disabled style="opacity:.5"')+'>立即同步</button>'
     +'<div id="mpSyncMsg" style="margin-top:12px;color:#8A857D;font-size:13px;line-height:1.7"></div>'
     +((sess&&sess.role!=='admin'&&sess.role!=='owner')?'<div style="margin-top:14px;border-top:1px solid rgba(0,0,0,.06);padding-top:14px"><p style="line-height:1.8;margin:0 0 10px">换新设备？生成 24 小时有效的传输码，在新设备登录页输入即可整体搬家。</p><button type="button" id="mpTransferBtn" style="border:1px solid #DCCFB4;background:#fff;border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;cursor:pointer">设备迁移 · 生成传输码</button></div>':'')
