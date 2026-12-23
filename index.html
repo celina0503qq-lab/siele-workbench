@@ -5975,7 +5975,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.148-20261223102249';
+window.swVer = 'v103.149-20261223104500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -27718,7 +27718,7 @@ window._wbBundleManifestFetch = function(){
   var _mfKey = 'wb_manifest_v1_' + ((window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')) ? 'u' : 'g');
   try{
     var _mf = JSON.parse(localStorage.getItem(_mfKey) || 'null');
-    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 1800000 /* batch7 manifest缓存30分钟,签名URL时效内 */){
+    if(_mf && _mf.manifest && (Date.now() - _mf.at) < 3600000 /* batch9 manifest缓存60分钟,签名失效回落云函数 */){
       window.__bundleManifest = _mf.manifest;
       window.__bundleManifestPromise = Promise.resolve(_mf.manifest);
       try{ if(_mf.manifest.counts && window._wbLandingStatsApply) window._wbLandingStatsApply(_mf.manifest.counts); }catch(e){}
@@ -27915,7 +27915,7 @@ window._deleFetchContentEdits = function(namespace, callback){
   if(namespace!=='quiz' && namespace!=='__audit'){
     try{
       var _ce=JSON.parse(localStorage.getItem('wb_ce_cache_v1_'+namespace)||'null');
-      if(_ce && _ce.edits && Date.now()-(_ce.at||0)<600000){
+      if(_ce && _ce.edits && Date.now()-(_ce.at||0)<3600000){ /* batch9内容编辑缓存60分钟,保存清缓存不变 */
         window._contentEdits[namespace]=_ce.edits;
         var _cb=window._contentEditsCb[namespace];
         if(_cb){ _cb(_ce.edits); delete window._contentEditsCb[namespace]; }
@@ -34812,10 +34812,10 @@ function triggerCloudKickCheck(reason){
   if(_wbPingInFlight)return;
   var now=Date.now();
   if(reason==='timer' && !_wbHeartbeatTimerDue(now))return;
-  if(now-_wbLastPingAt<60000)return;
+  if(now-_wbLastPingAt<120000)return; /* batch9 ping120s */
   /* v102.70 降耗·多标签选主：共享上次 ping 时刻，别的标签刚 ping 过
      本标签定时轮次跳过（主动触发不拦）；ping 回包经广播同步各标签。 */
-  if(reason!=='first'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',60000))return; /* batch7: 多标签共享ping,点击/切页/回前台不重复 */
+  if(reason!=='first'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',120000))return; /* batch7: 多标签共享ping,点击/切页/回前台不重复 */
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
   /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
@@ -34865,7 +34865,7 @@ function startWorkbenchStatusPing(){
   // 启动 5s 后立即发一次（不等到第一个 60s 周期），把"已停用但漏过 broadcast"的用户快速踢出
   setTimeout(function(){triggerCloudKickCheck('first');},5000);
   // 定时心跳 60s 一跳 (v102.19 降耗, 原 20s; 隐藏页/静默降频在 triggerCloudKickCheck 入口跳过, 静默满 30 分钟后实际每 30 分钟发一次)
-  _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},60000);
+  _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},120000); /* batch9 */
   // 用户回到标签页时（visibilitychange→visible）立即检查一次，常发生在 admin 改完切回来看
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible')triggerCloudKickCheck('visible');
@@ -35268,7 +35268,8 @@ window.addEventListener('storage',function(e){
    本机同步失败/待同步也会被监管轮次自动补上。切子菜单本身不触发额外同步。
    隐藏页不跑（省点）；回前台若距上次监管已满 5 分钟或有待同步，立即补查一次。
    连续失败 ≥6 次退避到每 15 分钟一轮（3 跳一次），成功清零恢复 5 分钟，防故障时空转烧点。 */
-window.__wbSyncSuperviseMs=300000;
+window.__wbSyncSuperviseMs=600000; /* batch9监管10分钟,数据变化即时推不变 */
+window.__wbSyncPullDueMs=300000; /* 回前台/联网/恢复操作补拉门槛仍5分钟 */
 window.__wbSyncLastSuperviseAt=Date.now();
 /* v102.34 站长定版：静默 30 分钟无变化自动停云同步监管（2026-12-19 12:01）。
    无操作（点按/按键/触摸/滚轮）且无数据变化满 30 分钟，5 分钟监管轮次自动停跑，
@@ -35284,7 +35285,7 @@ function _wbSyncMarkActivity(){
   window.__wbSyncLastActivityAt=now;
   if(window.__wbSyncIdleStopped){
     window.__wbSyncIdleStopped=false;
-    if(!document.hidden&&AU&&ADB&&ADB.syncCfg&&!syncing&&(window.__wbSyncPending||now-(window.__wbSyncLastSuperviseAt||0)>=window.__wbSyncSuperviseMs)){
+    if(!document.hidden&&AU&&ADB&&ADB.syncCfg&&!syncing&&(window.__wbSyncPending||now-(window.__wbSyncLastSuperviseAt||0)>=(window.__wbSyncPullDueMs||300000))){
       window.__wbSyncLastSuperviseAt=now;try{_syncPollMark=true;cloudSync(true);}catch(e){}
     }
   }
@@ -35328,12 +35329,12 @@ document.addEventListener('visibilitychange',function(){
   }else{
     try{window.__wbSyncLastActivityAt=Date.now();window.__wbSyncIdleStopped=false;}catch(e){}
     // v102.33：回前台补查——有待同步，或隐藏期间错过监管轮次（距上次监管满 5 分钟）才同步，未满不额外调用
-    if(!syncing&&(window.__wbSyncPending||Date.now()-(window.__wbSyncLastSuperviseAt||0)>=window.__wbSyncSuperviseMs)){
+    if(!syncing&&(window.__wbSyncPending||Date.now()-(window.__wbSyncLastSuperviseAt||0)>=(window.__wbSyncPullDueMs||300000))){
       window.__wbSyncLastSuperviseAt=Date.now();try{cloudSync(true);}catch(e){}
     }
   }
 });
-window.addEventListener('online',function(){if(AU&&ADB&&ADB.syncCfg&&(window.__wbSyncPending||(!window.__wbSyncIdleStopped&&Date.now()-(window.__wbSyncLastSuperviseAt||0)>=window.__wbSyncSuperviseMs))){window.__wbSyncLastSuperviseAt=Date.now();cloudSync(true);}}); /* v102.33/v102.34：恢复网络补推待同步/超期监管，静默停跑中不单独唤醒 */
+window.addEventListener('online',function(){if(AU&&ADB&&ADB.syncCfg&&(window.__wbSyncPending||(!window.__wbSyncIdleStopped&&Date.now()-(window.__wbSyncLastSuperviseAt||0)>=(window.__wbSyncPullDueMs||300000)))){window.__wbSyncLastSuperviseAt=Date.now();cloudSync(true);}}); /* v102.33/v102.34：恢复网络补推待同步/超期监管，静默停跑中不单独唤醒 */
 window.addEventListener('beforeunload',function(){if(AU){clearTimeout(pushT);doPush();}});
 
 /* ===== v98.1 番茄钟四阶段可视化（零逻辑侵入：观测既有 #pomoTime/#pomoMode 文本） ===== */
@@ -39591,10 +39592,12 @@ if(typeof renderMain==='function' && !window.__pronHooked){
       finish();
     });
   }
-  function loadConfig() {
+  function loadConfig() { /* batch9: 水印配置缓存1h;登录用户随ping带回不独立查 */
+    try{ var _wmC=JSON.parse(localStorage.getItem('wb_img_wm_v1')||'null'); if(_wmC&&_wmC.cfg){ refresh(_wmC.cfg); if(Date.now()-(_wmC.at||0)<3600000) return; } }catch(e){}
+    try{ var _wmS=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_wmS&&_wmS.sessionToken) return; }catch(e){}
     if (typeof window._deleCloudCall !== 'function') return;
     window._deleCloudCall('getSiteConfig', {}).then(function (r) {
-      if (r && r.ok && r.imageWatermark) refresh(r.imageWatermark);
+      if (r && r.ok && r.imageWatermark){ refresh(r.imageWatermark); try{localStorage.setItem('wb_img_wm_v1',JSON.stringify({at:Date.now(),cfg:r.imageWatermark}));}catch(e){} }
     }).catch(function () { /* 失败用默认，不阻塞看图 */ });
   }
   new MutationObserver(function (ms) {
@@ -47364,10 +47367,11 @@ window.__animoApplyPing=function(p){
    if(!(window.__animoCmClearedAt&&Date.now()-window.__animoCmClearedAt<8000&&_ut>unread)){unread=_ut;paintBadges();}
    _vbPollLast=Date.now();}
   if(p.feedback&&typeof p.feedback.totalUnseen==='number'&&window.__fbxApplyPing)window.__fbxApplyPing(p.feedback);
+  if(sc&&sc.imageWatermark){try{localStorage.setItem('wb_img_wm_v1',JSON.stringify({at:Date.now(),cfg:sc.imageWatermark}));if(window.__imgWm&&window.__imgWm.refresh)window.__imgWm.refresh(sc.imageWatermark);}catch(e){}} /* batch9水印随ping */
   if(p.frontendVersion){window.__animoPingFrontendVersion=String(p.frontendVersion);
    if(window.__animoVerFromPing)window.__animoVerFromPing(window.__animoPingFrontendVersion);}
  }catch(e){}};
-window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-window.__animoPingAt<90000)};
+window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-window.__animoPingAt<150000)}; /* batch9 */
 var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
 function pollUnread(force){var _g=window.__animoRedDotPoll;
  if(_g&&_g.enabled===false)return;
@@ -50150,9 +50154,10 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     if (typeof window._deleCloudCall !== 'function') return Promise.resolve({ ok: false, code: 'BRIDGE_UNAVAILABLE' });
     return window._deleCloudCall(action, params || {}).catch(function (e) { return { ok: false, code: (e && e.code) || 'NETWORK' }; });
   }
-  function syncCloud() {
+  function syncCloud(force) { /* batch9: 开页周报push+pull节流30分钟,打开周报force */
     var s = sess();
     if (!s || !s.username) return Promise.resolve();
+    try{ var _wk='wb_weekly_sync_at_'+s.username; if(!force && Date.now()-Number(localStorage.getItem(_wk)||0)<1800000) return Promise.resolve(); localStorage.setItem(_wk,String(Date.now())); }catch(e){}
     var snaps = collect();
     var today = snaps[dayStr(new Date())];
     return call('weeklySnapshotPush', today).then(function () {
@@ -50598,7 +50603,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     layer.style.display = 'block';
     layer.scrollTop = 0;
     document.body.style.overflow = 'hidden';
-    syncCloud().then(function () { if (layer.style.display !== 'none') render(); });
+    syncCloud(true).then(function () { if (layer.style.display !== 'none') render(); });
   }
   function close() {
     if (!layer || layer.style.display === 'none') return;
