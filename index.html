@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.165-20261223174000';
+window.swVer = 'v103.166-20261223163000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19332,61 +19332,131 @@ window._mockT4Question=function(q,sub){var t=String(q||'');var ms=t.match(/¿[^?
    右下角柄同调高宽、双击任一柄复位；尺寸按竖屏/横屏分别记 localStorage，下次展开/刷新/重渲都沿用。
    默认高从原固定 320px 抬到约 58vh（她嫌页面太短），宽默认 100%。 */
 function _histBoxKey(){ try{ return window.matchMedia('(max-width:899px)').matches?'p':'l'; }catch(e){ return 'l'; } }
+/* v103.166 拖动柄真机仍卡死重构：像素宽 + vw 存储，默认 84vw 不顶满 90vw 留外拉余量；
+   左柄右锚（左缘跟手）、右柄/角柄左锚（右缘跟手，原右锚使右柄拖时纹丝不动像卡死）；
+   文档级捕获委托 + pointer/mouse/touch 三通道，柄子元素不吃事件，拖中重渲染自动重绑新节点。 */
 function _histBoxSize(){
-  var d={h:Math.round(Math.min(560,Math.max(320,(window.innerHeight||700)*0.52))),w:(_histBoxKey()==='l'?225:100)};
+  var vh=window.innerHeight||700;
+  var d={h:Math.round(Math.min(520,Math.max(320,vh*0.5))),vw:(_histBoxKey()==='l'?84:90)};
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v6')||'{}'),v=all[_histBoxKey()];
-    if(v){ if(+v.h>=240)d.h=Math.round(Math.min(+v.h,(window.innerHeight||700)*0.9)); if(+v.w>=50&&+v.w<=240)d.w=Math.round(+v.w); }
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}'),v=all[_histBoxKey()];
+    if(v){ if(+v.h>=240)d.h=Math.round(Math.min(+v.h,vh*0.9)); if(+v.vw>=35&&+v.vw<=90)d.vw=Math.round(+v.vw*10)/10; }
   }catch(e){}
   return d;
 }
-function _histBoxSave(h,w){
+function _histBoxSave(h,vw){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v6')||'{}');
-    all[_histBoxKey()]={h:Math.round(h),w:Math.round(w)};
-    localStorage.setItem('wb_hist_box_v6',JSON.stringify(all));
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}');
+    all[_histBoxKey()]={h:Math.round(h),vw:Math.round(vw*10)/10};
+    localStorage.setItem('wb_hist_box_v7',JSON.stringify(all));
   }catch(e){}
 }
 function _histBoxDrag(ev,mode){
-  var grip=ev.currentTarget,wrap=grip.parentElement;if(!wrap)return;
+  var grip=ev.currentTarget||ev.target;
+  if(grip&&grip.closest)grip=grip.closest('.hist-grip-l,.hist-grip-r,.hist-grip-b,.hist-grip-c')||grip;
+  var wrap=grip?grip.parentElement:null;if(!wrap)return;
+  var now=Date.now();
+  if(window.__histDragAt&&now-window.__histDragAt<350)return; /* pointer+touch/mouse 双发去重 */
+  window.__histDragAt=now;
+  var pt=(ev.touches&&ev.touches[0])||(ev.changedTouches&&ev.changedTouches[0])||ev;
+  var startX=pt.clientX,startY=pt.clientY;
   var box=wrap.querySelector('.hist-box');if(!box)return;
-  var parent=wrap.parentElement,parW=parent?parent.getBoundingClientRect().width:window.innerWidth;
-  var startX=ev.clientX,startY=ev.clientY,startH=box.getBoundingClientRect().height,startW=wrap.getBoundingClientRect().width;
-  var curH=startH,curW=startW/Math.max(1,parW)*100;
-  try{grip.setPointerCapture(ev.pointerId);}catch(e){}
+  var parent=wrap.parentElement;
+  var parRect=parent?parent.getBoundingClientRect():{left:0,width:window.innerWidth};
+  var wrapRect=wrap.getBoundingClientRect();
+  var startW=wrapRect.width,startH=box.getBoundingClientRect().height;
+  var startMargin=wrapRect.left-parRect.left; /* 相对父容器内容左缘的像素边距 */
+  var curW=startW,curH=startH;
+  var pid=(ev.pointerId!=null?ev.pointerId:null);
+  var wrapIdx=Array.prototype.indexOf.call(document.querySelectorAll('.hist-box-wrap.hist-whole'),wrap);
+  window.__histDragging=true;
+  try{if(pid!=null&&grip.setPointerCapture)grip.setPointerCapture(pid);}catch(e){}
   wrap.classList.add('dragging');
+  function rebind(){
+    if(wrap.isConnected&&box.isConnected)return true;
+    var all=document.querySelectorAll('.hist-box-wrap.hist-whole');
+    var nw=all[Math.max(0,Math.min(all.length-1,wrapIdx))]||all[0];
+    if(!nw)return false;
+    wrap=nw;box=wrap.querySelector('.hist-box');parent=wrap.parentElement;
+    if(parent)parRect=parent.getBoundingClientRect();
+    wrap.classList.add('dragging');
+    return !!box;
+  }
+  function apply(){
+    var maxW=(window.innerWidth||1200)*0.9,minW=Math.min(320,maxW);
+    curW=Math.max(minW,Math.min(maxW,curW));
+    curH=Math.max(240,Math.min((window.innerHeight||700)*0.9,curH));
+    /* 按绝对左缘定位：父级 grid 列宽会随报告变宽而漂移，像素 margin 相对父级会跳 */
+    if(parent)parRect=parent.getBoundingClientRect();
+    var targetLeft=(mode==='wl')?(wrapRect.left-(curW-startW)):wrapRect.left;
+    var margin=targetLeft-parRect.left;
+    /* 柄不出屏：左缘不小于 2vw，右缘不大于 98vw（在 90vw 宽上限内再钳） */
+    var leftAbs=parRect.left+margin;
+    var minLeft=(window.innerWidth||1200)*0.02,maxRight=(window.innerWidth||1200)*0.98;
+    if(leftAbs<minLeft){ if(mode==='wl'){curW-= (minLeft-leftAbs);} margin+=(minLeft-leftAbs); leftAbs=minLeft; }
+    if(leftAbs+curW>maxRight){ curW=maxRight-leftAbs; }
+    curW=Math.max(minW,Math.min(maxW,curW));
+    wrap.style.setProperty('width',curW+'px','important');
+    wrap.style.setProperty('margin-left',margin+'px','important');
+    box.style.height=curH+'px';
+  }
   function mv(e){
+    var q=(e.touches&&e.touches[0])||e;
+    if(q.clientX==null)return;
     if(e.preventDefault)e.preventDefault();
-    if(mode==='h'||mode==='both'){ curH=Math.max(240,Math.min((window.innerHeight||700)*0.9,startH+(e.clientY-startY))); box.style.height=curH+'px'; }
-    if(mode==='w'||mode==='both'){ curW=Math.max(50,Math.min(240,(window.innerWidth||1200)*0.9/Math.max(1,parW)*100,(startW+(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width='min('+curW+'%,90vw)'; wrap.style.marginLeft='calc(100% - min('+curW+'%,90vw))'; }
-    if(mode==='wl'){ curW=Math.max(50,Math.min(240,(window.innerWidth||1200)*0.9/Math.max(1,parW)*100,(startW-(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width='min('+curW+'%,90vw)'; wrap.style.marginLeft='calc(100% - min('+curW+'%,90vw))'; }
+    if(!rebind())return;
+    var dx=q.clientX-startX,dy=q.clientY-startY;
+    if(mode==='h'||mode==='both')curH=startH+dy;
+    if(mode==='w'||mode==='both')curW=startW+dx;
+    if(mode==='wl')curW=startW-dx;
+    apply();
   }
   function up(){
-    window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
-    window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);
-    grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);
-    wrap.classList.remove('dragging');
-    _histBoxSave(curH,curW);
-    try{toast('报告区尺寸已记住（'+Math.round(curH)+'px 高 · '+Math.round(curW)+'% 宽）','ok');}catch(e){}
+    window.removeEventListener('pointermove',mv,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',up,true);
+    window.removeEventListener('mousemove',mv,true);window.removeEventListener('mouseup',up,true);
+    window.removeEventListener('touchmove',mv,true);window.removeEventListener('touchend',up,true);window.removeEventListener('touchcancel',up,true);
+    try{if(wrap&&wrap.classList)wrap.classList.remove('dragging');}catch(e){}
+    window.__histDragging=false;
+    _histBoxSave(curH,curW/Math.max(1,window.innerWidth||1200)*100);
+    try{toast('报告区尺寸已记住（'+Math.round(curH)+'px 高 · '+Math.round(curW)+'px 宽）','ok');}catch(e){}
+    /* 吞掉拖后 click，防误触下方按钮 */
+    var swallow=function(e){e.stopPropagation();e.preventDefault();document.removeEventListener('click',swallow,true);};
+    document.addEventListener('click',swallow,true);
+    setTimeout(function(){document.removeEventListener('click',swallow,true);},350);
   }
-  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
-  window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);
-  grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);
-  ev.preventDefault();ev.stopPropagation();
+  window.addEventListener('pointermove',mv,true);window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true);
+  window.addEventListener('mousemove',mv,true);window.addEventListener('mouseup',up,true);
+  window.addEventListener('touchmove',mv,{capture:true,passive:false});window.addEventListener('touchend',up,true);window.addEventListener('touchcancel',up,true);
+  if(ev.preventDefault)ev.preventDefault();
+  if(ev.stopPropagation)ev.stopPropagation();
 }
 function _histBoxReset(ev){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v6')||'{}');
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}');
     delete all[_histBoxKey()];
-    localStorage.setItem('wb_hist_box_v6',JSON.stringify(all));
+    localStorage.setItem('wb_hist_box_v7',JSON.stringify(all));
   }catch(e){}
   try{toast('报告区尺寸已复位','ok');}catch(e){}
   if(typeof renderMain==='function')renderMain();
   if(ev){ev.preventDefault();ev.stopPropagation();}
 }
-/* v103.163 历史报告整块随拖动柄: 标题/平均/Tarea条/历次记录同一可拖容器, 占满左侧不错位 */
-function _histGripsHtml(){return '<div class="hist-grip-l" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'wl\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" onpointerdown="_histBoxDrag(event,\'h\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'w\')" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" onpointerdown="_histBoxDrag(event,\'both\')" ondblclick="_histBoxReset(event)"><i></i></div>';}
-function _histWrapOpen(){var _hb=_histBoxSize();return '<div class="hist-box-wrap hist-whole" style="width:min('+_hb.w+'%,90vw);margin-left:calc(100% - min('+_hb.w+'%,90vw));margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
+/* 文档级捕获委托：内联 handler 被重渲染/浮层干扰时仍能起拖；模式由柄 class 判定 */
+(function(){
+  if(window.__histGripDelegated)return;window.__histGripDelegated=true;
+  function modeOf(g){return g.classList.contains('hist-grip-l')?'wl':g.classList.contains('hist-grip-r')?'w':g.classList.contains('hist-grip-c')?'both':'h';}
+  function onDown(e){
+    var t=e.target;if(!t||!t.closest)return;
+    var g=t.closest('.hist-grip-l,.hist-grip-r,.hist-grip-b,.hist-grip-c');
+    if(!g)return;
+    /* 伪造 currentTarget 供 _histBoxDrag 使用 */
+    try{Object.defineProperty(e,'currentTarget',{value:g,configurable:true});}catch(_e){}
+    _histBoxDrag(e,modeOf(g));
+  }
+  document.addEventListener('pointerdown',onDown,true);
+  document.addEventListener('touchstart',onDown,{capture:true,passive:false});
+})();
+function _histGripsHtml(){return '<div class="hist-grip-l" data-hist-grip="wl" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" data-hist-grip="h" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" data-hist-grip="w" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" data-hist-grip="both" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div>';}
+function _histWrapOpen(){var _hb=_histBoxSize();return '<div class="hist-box-wrap hist-whole" style="width:min('+_hb.vw+'vw,90vw);margin-left:calc(100% - min('+_hb.vw+'vw,90vw));margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
 function _histWrapClose(){return '</div>'+_histGripsHtml()+'</div>';}
 function _sieleMockHistHtml(){
   try{
@@ -32084,7 +32154,8 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   function showVerBanner(pv,remote){
     try{
       var snooze=Number(sessionStorage.getItem('dele_ver_banner_snooze_until')||0);
-      if(Date.now()<snooze)return;
+      var snoozeVer=sessionStorage.getItem('dele_ver_banner_snooze_ver')||'';
+      if(Date.now()<snooze&&snoozeVer===String(remote))return;
       if(document.getElementById('deleSwUpdBanner'))return;
       var bar=document.createElement('div');
       bar.id='deleSwUpdBanner';
@@ -32094,7 +32165,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
         'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload();else location.reload()">立即刷新</button>'+
         '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
-        'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+30*60*1000));}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
+        'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+30*60*1000));sessionStorage.setItem(\'dele_ver_banner_snooze_ver\',\''+remote+'\');}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
       (document.body||document.documentElement).appendChild(bar);
     }catch(e){}
   }
@@ -32107,9 +32178,9 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   };
   window._verProbe=function(){
     try{
-      if(window.__animoPingFrontendVersion&&window.__animoPingAt&&Date.now()-window.__animoPingAt<90000)return;/* ping 已带版本，跳过静态探针 */
+      /* v103.166: 不再因 ping 带版本跳过探针——后端 FRONTEND_VERSION 可能滞后，跳过会漏报新版 */
       if(location.protocol.indexOf('http')!==0)return;
-      fetch('version.txt',{cache:'no-store'}).then(function(r){
+      fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){
         if(!r||!r.ok)return null;
         return r.text();
       }).then(function(t){
@@ -32165,8 +32236,8 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   });
   setInterval(function(){
     if(document.visibilityState==='visible')swPoke();
-  },5*60*1000);
-  window.addEventListener('load',function(){ setTimeout(swPoke,2500); });
+  },60*1000);
+  window.addEventListener('load',function(){ setTimeout(swPoke,800); setTimeout(swPoke,6000); });
 })();
 </script>
 
@@ -55638,6 +55709,20 @@ window.__eieMockScoreAll=function(texts,choice){
 .hist-box{max-height:90vh!important}
 .hist-box-wrap .hist-grip-l,.hist-box-wrap .hist-grip-r,.hist-box-wrap .hist-grip-b,.hist-box-wrap .hist-grip-c{touch-action:none}
 @media (max-width:899px){.hist-box-wrap{width:100%!important;max-width:90vw!important;margin-left:0!important}}
+</style>
+<style>
+/* v103.166 拖动柄真机修复: 柄加大/子元素不吃事件/整块层级抬高防浮层遮挡/不出屏 */
+.hist-whole{z-index:120!important}
+.s4-grid>*{min-width:0!important}
+section:has(.hist-whole){min-width:0!important}
+.hist-box-wrap .hist-grip-l{left:0!important;width:44px!important;z-index:130!important;pointer-events:auto!important;touch-action:none!important;-webkit-touch-callout:none}
+.hist-box-wrap .hist-grip-r{right:0!important;width:44px!important;z-index:130!important;pointer-events:auto!important;touch-action:none!important;-webkit-touch-callout:none}
+.hist-box-wrap .hist-grip-b{left:44px!important;right:44px!important;bottom:0!important;height:36px!important;z-index:130!important;pointer-events:auto!important;touch-action:none!important;-webkit-touch-callout:none}
+.hist-box-wrap .hist-grip-c{right:0!important;bottom:0!important;width:44px!important;height:44px!important;z-index:131!important;pointer-events:auto!important;touch-action:none!important;-webkit-touch-callout:none}
+.hist-box-wrap .hist-grip-l i,.hist-box-wrap .hist-grip-r i,.hist-box-wrap .hist-grip-b i,.hist-box-wrap .hist-grip-c i{pointer-events:none!important;touch-action:none!important}
+.hist-box-wrap{max-width:90vw!important;box-sizing:border-box}
+.hist-box{max-height:90vh!important}
+@media (max-width:899px){.hist-box-wrap{max-width:90vw!important}}
 </style>
 </body>
 </html>
