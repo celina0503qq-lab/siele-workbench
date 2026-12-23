@@ -7775,7 +7775,7 @@ async function loadAiStats(force){
       aiuRangeMismatch(Number(hit.r.rangeDays || (hit.r.days || []).length || 0)); return; } }
   aiuSetLoading(true, days);
   try{
-    var r = await callSieleAi({ action:'getAiStats', sessionToken: aiuToken(), days: days });
+    var r = await callSieleAi({ action:'getAiStats', sessionToken: aiuToken(), days: days, force: !!force }); /* v103.195 刷新须透传 force 绕后端15分钟统计缓存，否则新调用（含DeepSeek官方席）聚合不计入 */
     if(seq !== _aiuSeq) return;
     if(r && r.ok){ _aiStats = r; _aiStatsDays = days; _aiuCache.ai[days] = { r:r, at:Date.now() };
       aiuPaintRange(); aiuRenderStats(); aiuRangeMismatch(Number(r.rangeDays || (r.days || []).length || 0)); }
@@ -7836,7 +7836,7 @@ function aiuSeatLine(label,u){
 }
 function aiuSeatHtml(seat,extra){
   if(!seat) return '后端未回传本席状态（siele-ai 待部署新版后刷新）。';
-  var st=seat.configured?'<b style="color:#15803D">已配置</b>':'<b style="color:#C2410C">未配置</b>';
+  var st=seat.configured===null||seat.configured===undefined?'<b>配置状态待后端回传</b>':(seat.configured?'<b style="color:#15803D">已配置</b>':'<b style="color:#C2410C">未配置</b>');
   var en=seat.enabled===false?' · <b style="color:#C2410C">已停用</b>':' · 已启用';
   var caps=seat.caps||{};
   var capTxt='限额 日 '+(caps.capDay!=null?aiuFmtTok(caps.capDay):'—')+' / 月 '+(caps.capMonth!=null?aiuFmtTok(caps.capMonth):'—')+' token'+(caps.capTotal!=null?' / 总 '+aiuFmtTok(caps.capTotal)+' token':'');
@@ -7844,15 +7844,20 @@ function aiuSeatHtml(seat,extra){
     +aiuSeatLine('今日',seat.day)+'<br>'+aiuSeatLine('本月',seat.month)+'<br>'+aiuSeatLine('累计',seat.total)+'<br>'
     +capTxt+(extra||'');
 }
+function aiuSeatFallback(r,mid){
+  var u=r&&r.modelUsage&&r.modelUsage[mid]; if(!u) return null;
+  return { configured:null, enabled:true, upstreamModel:(mid==='deepseek-official-flash'?'deepseek-flash':'glm-5.3-flash'),
+    caps:u.caps||null, day:u.day, month:u.month, total:u.total, _fromModelUsage:true };
+}
 function aiuRenderOfficialSeats(r){
   var g=$('glmSeatBody'), d=$('dsSeatBody');
   if(g){
-    var gs=r&&r.glmOfficial, extra='';
+    var gs=(r&&r.glmOfficial)||aiuSeatFallback(r,'glm-official-flash'), extra='';
     if(gs&&gs.packageTokens) extra='<br>资源包 '+aiuFmtTok(gs.packageTokens)+' token · 已用约 '+(gs.packageUsedPct!=null?gs.packageUsedPct+'%':'—')+(gs.packageAlert?' · <b style="color:#C2410C">用量告警 '+gs.packageAlert+'%</b>':'');
     g.innerHTML=aiuSeatHtml(gs,extra)+'<div style="font-size:11.5px">尝鲜包 5,000 万至 2027-03-18，实名赠送 500 万至 2027-01-18；密钥只存云函数环境变量、不在本页展示。</div>';
   }
   if(d){
-    d.innerHTML=aiuSeatHtml(r&&r.deepseekOfficial,'')+'<div style="font-size:11.5px">密钥变量 SIELE_DEEPSEEK_OFFICIAL_API_KEY（旧名 DEEPSEEK_OFFICIAL_API_KEY 兼容）；未配置时本席自动跳过走原链。</div>';
+    d.innerHTML=aiuSeatHtml((r&&r.deepseekOfficial)||aiuSeatFallback(r,'deepseek-official-flash'),'')+'<div style="font-size:11.5px">密钥变量 SIELE_DEEPSEEK_OFFICIAL_API_KEY（旧名 DEEPSEEK_OFFICIAL_API_KEY 兼容）；未配置时本席自动跳过走原链。</div>';
   }
 }
 function aiuRenderStats(){
@@ -7874,8 +7879,17 @@ function aiuRenderStats(){
     $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入怎么算：每笔调用先按峰值成本算应扣积分=max(3,ceil(成本×3000))（成本0则0分），只有付费注册用户（调用当时档位）的积分算收入积分，面值收入按其档位月价÷积分折算（非现金到账，免费档不算）；差额=面值收入−本范围全部调用成本（含站长/管理员/游客成本）；站长/管理员/游客/免费档面值恒0纯成本，成本0只称不亏。所以模型块面值低甚至亏损，通常是这段时间主要站长/管理员/免费档在用。本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : '') + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
   /* 逐 API/模型 */
   var pricing = r.pricing || {}, byModel = r.byModel || {};
-  var mids = Object.keys(byModel).sort(function(a,b){ return (byModel[b].costYuan||0) - (byModel[a].costYuan||0); });
-  var mrows = mids.map(function(mid){ var m = byModel[mid], pr = pricing[mid] || {}, tot = (at.byModel || {})[mid] || {};
+  /* v103.195 逐模型聚合并入 modelUsage 与官方双席：区间内无行但席位有累计/今日/本月用量时也入表，
+     DeepSeek 官方席不再因 byModel 缺行被漏计；区间列无记录显0，累计列取席位/modelUsage 真值 */
+  var _mu = r.modelUsage || {};
+  var _seatTot = { 'glm-official-flash': r.glmOfficial, 'deepseek-official-flash': r.deepseekOfficial };
+  var _midSet = {};
+  Object.keys(byModel).forEach(function(k){ _midSet[k]=1; });
+  Object.keys(_mu).forEach(function(k){ var u=_mu[k]||{}; if(((u.total||{}).calls||0)>0||((u.day||{}).calls||0)>0||((u.month||{}).calls||0)>0) _midSet[k]=1; });
+  Object.keys(_seatTot).forEach(function(k){ var s=_seatTot[k]; if(s&&(((s.total||{}).calls||0)>0||((s.day||{}).calls||0)>0||((s.month||{}).calls||0)>0)) _midSet[k]=1; });
+  var mids = Object.keys(_midSet).sort(function(a,b){ return ((byModel[b]||{}).costYuan||0) - ((byModel[a]||{}).costYuan||0); });
+  var mrows = mids.map(function(mid){ var m = byModel[mid] || { calls:0, inTokens:0, outTokens:0, cachedTokens:0, costYuan:0 }, pr = pricing[mid] || {};
+    var tot = (at.byModel || {})[mid] || ((_mu[mid]||{}).total) || ((_seatTot[mid]||{}).total) || {};
     return '<tr><td>' + aiuDot(aiuModelColor(mid)) + esc(aiuModelName(mid)) + '<div style="font-size:11px;color:var(--soft)">' + esc(mid) + '</div></td>'
       + '<td>' + (pr.inPerM != null ? pr.inPerM : '—') + ' / ' + (pr.outPerM != null ? pr.outPerM : '—') + ' / ' + (pr.cachedPerM != null ? pr.cachedPerM : '—') + '</td>'
       + '<td>' + m.calls + '</td><td>' + aiuFmtTok(m.inTokens) + '</td><td>' + aiuFmtTok(m.outTokens) + '</td><td>' + aiuFmtTok(m.cachedTokens) + '</td>'
@@ -8460,7 +8474,7 @@ async function loadAsrStats(force){
       aiuRangeMismatch(Number(hit.r.rangeDays || hit.r.days || 0)); return; } }
   aiuSetLoading(true, days);
   try{
-    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken(), days: days });
+    var r = await callSieleAuth({ action:'getAsrStats', sessionToken: aiuToken(), days: days, force: !!force }); /* v103.195 同上：ASR统计刷新透传force */
     if(seq !== _aiuSeq) return;
     if(r && r.ok){ _asrStats = r; _asrStatsDays = days; _aiuCache.asr[days] = { r:r, at:Date.now() };
       aiuPaintRange(); asrRenderStats(); aiuRangeMismatch(Number(r.rangeDays || r.days || 0)); }
