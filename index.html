@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.17-20261224030000';
+window.swVer = 'v104.19-20261224035000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -32308,7 +32308,7 @@ function _fcvAnyBusy(){
   }catch(_ge){}
   return false;
 }
-function _swDoReload(){
+function _swDoReload(targetVer){
   window._swReloadPending = false;
   if(window._swReloadTimer){ clearInterval(window._swReloadTimer); window._swReloadTimer = null; }
   /* v98.65 P1-2：刷新前会话有效则落「刷新后直达学苑」标记——门户启动见标记即跳过
@@ -32323,8 +32323,13 @@ function _swDoReload(){
       if(typeof currentPage!=='undefined' && currentPage){ sessionStorage.setItem('swa_last_route_v1', String(currentPage)); localStorage.setItem('swa_last_route_v1', String(currentPage)); }
     }
   }catch(_re){}
-  console.log('[sw] 新版本已激活，自动刷新 ('+window._swPendingVer+')');
-  window.location.reload();
+  var _tv=String(targetVer||window.__verMismatch||window._swPendingVer||'');
+  console.log('[sw] 新版本已激活，自动刷新 ('+_tv+')');
+  try{
+    var _u=new URL(window.location.href);
+    if(_tv)_u.searchParams.set('v',_tv); else _u.searchParams.set('r',String(Date.now()));
+    window.location.replace(_u.toString());
+  }catch(_e){ window.location.reload(); }
 }
 function _swBusyNow(){
   /* 刷新闪退修复：忙碌判定扩到全部音视频/全屏/画中画/输入中，不再只认 .fcv-video */
@@ -32452,7 +32457,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
             'font-size:13px;padding:8px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.12);font-family:inherit';
           bar.innerHTML='🆕 检测到新版本（当前页面 '+pv+' / 已发布 '+swOnly+'）　'+
             '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
-            'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload();else location.reload()">立即刷新</button>'+
+            'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload(\''+swOnly+'\');else location.reload()">立即刷新</button>'+
             '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
             'onclick="var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
           (document.body||document.documentElement).appendChild(bar);
@@ -32475,7 +32480,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         'font-size:13px;padding:8px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.12);font-family:inherit';
       bar.innerHTML='🆕 检测到新版本（当前页面 '+pv+' / 已发布 '+remote+'）　'+
         '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
-        'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload();else location.reload()">立即刷新</button>'+
+        'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload(\''+remote+'\');else location.reload()">立即刷新</button>'+
         '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
         'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+30*60*1000));sessionStorage.setItem(\'dele_ver_banner_snooze_ver\',\''+remote+'\');}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
       (document.body||document.documentElement).appendChild(bar);
@@ -46577,7 +46582,7 @@ setInterval(function(){
               :Promise.resolve(confirm('发现新版本 '+latest+'，现在刷新更新吗？'));
             if(await ask){
               try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r=>r.update().catch(()=>{})));}}catch(e){}
-              location.reload(); return;
+              try{const _u=new URL(location.href);_u.searchParams.set('v',latest);location.replace(_u.toString());}catch(e){location.reload();} return;
             }
           }
         }catch(err){if(v)v.textContent=cur; if(window.toast)toast('检查更新失败，请稍后重试','err');}

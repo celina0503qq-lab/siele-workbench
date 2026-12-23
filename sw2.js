@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v104.17-20261224030000';
+const CACHE = 'siele-suite-v104.19-20261224035000';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v1';
@@ -101,7 +101,7 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith((async () => {
     try {
-      const fresh = await fetch(req); /* v103.183 条件重验证：未变更 304，不再每次全量拉 4.45MB index */
+      const fresh = await fetch(req,{cache:'no-cache'}); /* HTML 强制条件重验证，未变更 304，防 HTTP 缓存卡旧版 */
       if (fresh && fresh.ok) {
         /* v72: 完整性校验 —— 截断的响应不落缓存（Content-Length 不符或 HTML 缺尾标记即跳过） */
         const p0 = req.url.split('?')[0];
