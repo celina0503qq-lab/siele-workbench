@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.195-20261223205000';
+window.swVer = 'v103.196-20261223211500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -23142,6 +23142,12 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
     pAcc = Math.max(0, Math.min(15, 13.6 - errDensity * 1.0 - Math.min(3, errTotal * 0.35)
       + (subjCount >= 1 ? 0.7 : 0) + (advFound.length ? 0.5 : 0) + (avgSentLen >= 12 ? 0.4 : 0)));
   }
+  /* v103.196她21:11定版：写作T1重语法准确，T2重高级连接句式；难词(词汇维)封顶参考，不单独冲高分 */
+  if(_hasContent){
+    if(tarea===1){ pAcc=Math.min(20,pAcc*1.35); pConn*=0.85; pStruct*=0.9; pVocab=Math.min(pVocab,14); }
+    else { pConn=Math.min(20,pConn*1.3); pStruct=Math.min(23,pStruct*1.15); pVocab=Math.min(pVocab,14); pAcc*=0.9; }
+    if(tarea===2&&effWc>=150&&(advConns<4||Object.keys(connsByCat).length<3)) pConn=Math.min(pConn,10); /* T2连接多样性/功能覆盖不足，衔接封顶 */
+  }
   let score = Math.round(Math.min(100, pTask + pVocab + pConn + pStruct + pAcc));
   if(effWc < 5) score = Math.min(score, effWc);              /* 标点串/1词≈0-1分 */
   else if(effWc < 15) score = Math.min(score, 25);
@@ -38372,7 +38378,7 @@ window._mockPerQPayload = function(d){
   var words=(window._mockWords?window._mockWords(d):(text?text.split(/\s+/).filter(Boolean).length:0));
   var _tw=window._mockTargetWords(d); var _model=window._mockModelInfo(d); var _struct=window._mockTareaStructure(d);
   return {kind:'oral',
-    task:'SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据本题题目、范围要求和完整转录，不参考本地分。第一行严格只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，按官方两维独立判（Tarea1-3一套量表、Tarea4-5一套），不给等级。第二行起按固定结构中文讲解、西语例句，排版严格统一（交卷生成与重新生成同一模板）：六个标题【题目分析】【对题判断】【逐句修改】【整合版修改文章】【字数统计】【下次提醒】必须依次出现、每个标题独占一行、标题后换行写正文、段与段之间空一行；禁止把标题和正文挤在同一行，禁止使用Markdown标题/加粗/表格。【题目分析】先用2到4句分析本题：题目到底问什么、属于哪类任务（描述/叙事/观点论证/比较等）、范围要求里必须覆盖的要点、规定时长下应有的答题结构与易跑题处；只分析题目本身，不评考生作答。【对题判断】对照上述题目分析一句话，并结合本题规定作答时长与词数判语速/完整度（没说满、停顿占时或过赶吞词须点明，参考分须体现）。【逐句修改】按转录顺序逐句编号，每句单独成组、四行分开：第一行「1、原句「…」」、第二行「问题：…」、第三行「修改方向：…」、第四行「改后示例：「…」」，组与组之间空一行；原句「…」/问题：时态、性数、搭配、词序、答非所问或转录不清，正确句也写无明显问题/修改方向：具体怎么改/改后示例：「…」。不得漏句；转录成词不清时标明疑似识别误差并按上下文给最可能原意，不臆造。【整合版修改文章】按本题Tarea范文结构与要求重写成可直接朗读、能说满规定时长的完整西语段落：本题规定'+_tw.limit+'秒，整合版目标'+_tw.lo+'-'+_tw.hi+'词（统一语速1.2-2.0词/秒：T1 Q1/Q2 15秒18-30词、Q3/Q4 30秒36-60词、T4每问60秒72-120词、T3每题90秒108-180词、T2 120秒144-240词、T5 240秒288-480词），词数必须落入目标区间、瞄准区间中段写，写完逐词自数一遍再输出：明显不足（如T3 90秒只写63词、T5只写七十几词）视为不合格，必须在考生稿子基础上扩写到达标；明显超出（如30秒写70词）同样不合格须删减收进区间。整合版以考生稿子为底稿，前后顺序、连接词、句式都可调整重组，不必逐句对应原顺序。结构：'+_struct+'以输入中的本题范文/高分结构为骨架与连接词范例（只学结构句式，不照抄范文内容充当考生经历）；保留考生原意与已说事实，在其观点上按范文结构补理由展开、例子衔接与结论，扩写只能用通用论证与考生已提信息的合理展开，不编造考生没说过的具体经历、人物、数字；重复空洞的句子合并改写，不逐句拼接。段末另起一行标注「（整合版共Y词）」，Y为按空格分词数出的整合版西语词数且须在目标区间内。【字数统计】一行写清：转录共'+words+'词（系统已统计，以此数为准，不得重数或改数）；改后整合版共Y词（与整合版段末标注一致）；两者相差Z词（整合版比转录多/少须写明方向）。字数须与本题规定作答时长的说满区间对照一句：转录词数是否说满、整合版词数按规定秒数朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
+    task:'SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据本题题目、范围要求和完整转录，不参考本地分。第一行严格只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，按官方两维独立判（Tarea1-3一套量表、Tarea4-5一套），不给等级。【评分侧重·她定版】T1-T3重语法准确：时态/性数/主谓一致/搭配对错是Uso主判据，连接词只记组织不堆高级分，短句说对胜过长句堆难词；T4-T5重高级连接句式：连接词多样性与功能覆盖（asimismo/por otra parte/sin embargo/por lo tanto/en definitiva等框架词）、复杂句式（aunque让步、para que+虚拟、si+过去虚拟→条件式、no solo…sino、关系从句）与组合时态决定高分档，难词仅参考维度封顶约20%，堆难词无句式连接词不得极高分，T5还须对比连接呈现双立场。RAE为准：a pesar de que/pese a que+直陈、para que+虚拟、aunque直陈=事实/虚拟=假设、por lo que表结果≠porque表原因；o sea口语只记低级组织词不计高级。反馈优先给可套用框架连接词与合并短句的升级句，不推荐更难的词。第二行起按固定结构中文讲解、西语例句，排版严格统一（交卷生成与重新生成同一模板）：六个标题【题目分析】【对题判断】【逐句修改】【整合版修改文章】【字数统计】【下次提醒】必须依次出现、每个标题独占一行、标题后换行写正文、段与段之间空一行；禁止把标题和正文挤在同一行，禁止使用Markdown标题/加粗/表格。【题目分析】先用2到4句分析本题：题目到底问什么、属于哪类任务（描述/叙事/观点论证/比较等）、范围要求里必须覆盖的要点、规定时长下应有的答题结构与易跑题处；只分析题目本身，不评考生作答。【对题判断】对照上述题目分析一句话，并结合本题规定作答时长与词数判语速/完整度（没说满、停顿占时或过赶吞词须点明，参考分须体现）。【逐句修改】按转录顺序逐句编号，每句单独成组、四行分开：第一行「1、原句「…」」、第二行「问题：…」、第三行「修改方向：…」、第四行「改后示例：「…」」，组与组之间空一行；原句「…」/问题：时态、性数、搭配、词序、答非所问或转录不清，正确句也写无明显问题/修改方向：具体怎么改/改后示例：「…」。不得漏句；转录成词不清时标明疑似识别误差并按上下文给最可能原意，不臆造。【整合版修改文章】按本题Tarea范文结构与要求重写成可直接朗读、能说满规定时长的完整西语段落：本题规定'+_tw.limit+'秒，整合版目标'+_tw.lo+'-'+_tw.hi+'词（统一语速1.2-2.0词/秒：T1 Q1/Q2 15秒18-30词、Q3/Q4 30秒36-60词、T4每问60秒72-120词、T3每题90秒108-180词、T2 120秒144-240词、T5 240秒288-480词），词数必须落入目标区间、瞄准区间中段写，写完逐词自数一遍再输出：明显不足（如T3 90秒只写63词、T5只写七十几词）视为不合格，必须在考生稿子基础上扩写到达标；明显超出（如30秒写70词）同样不合格须删减收进区间。整合版以考生稿子为底稿，前后顺序、连接词、句式都可调整重组，不必逐句对应原顺序。结构：'+_struct+'以输入中的本题范文/高分结构为骨架与连接词范例（只学结构句式，不照抄范文内容充当考生经历）；保留考生原意与已说事实，在其观点上按范文结构补理由展开、例子衔接与结论，扩写只能用通用论证与考生已提信息的合理展开，不编造考生没说过的具体经历、人物、数字；重复空洞的句子合并改写，不逐句拼接。段末另起一行标注「（整合版共Y词）」，Y为按空格分词数出的整合版西语词数且须在目标区间内。【字数统计】一行写清：转录共'+words+'词（系统已统计，以此数为准，不得重数或改数）；改后整合版共Y词（与整合版段末标注一致）；两者相差Z词（整合版比转录多/少须写明方向）。字数须与本题规定作答时长的说满区间对照一句：转录词数是否说满、整合版词数按规定秒数朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
     text:'【'+(d.label||('Tarea '+d.tarea))+'】\n题目：'+String(d.question||'').slice(0,800)
       +'\n范围要求：'+String(d.range||'')+'\n'+window._mockDurationInfo(d)
       +'\n【本题结构要求】'+_struct+'\n【整合版词数目标】规定'+_tw.limit+'秒，整合版须'+_tw.lo+'-'+_tw.hi+'词'+(_model?'\n【本题范文/高分结构（只学结构句式，不照抄内容）】\n'+_model:'\n【本题范文】题库未匹配到范文，按上述结构要求写') +(Number(d.tarea)===2 ? '\n'+window._mockT2Desc(d) : '')
@@ -54731,12 +54737,12 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
 (function(root){'use strict';
 var num=function(v,d){var n=Number(v);return isFinite(n)?n:d;};
 var clamp=function(v){v=num(v,0);return Math.max(0,Math.min(100,Math.round(v)));};
-var W={1:{uso:[.32,.27,.27,.14],cum:[.64,.10,.14,.07,.05]},2:{uso:[.28,.23,.32,.17],cum:[.56,.16,.13,.08,.07]},3:{uso:[.27,.24,.31,.18],cum:[.56,.18,.12,.07,.07]},4:{uso:[.30,.26,.28,.16],cum:[.56,.15,.14,.08,.07]},5:{uso:[.28,.23,.28,.21],cum:[.52,.20,.12,.08,.08]}}; /* v5.4任务权重降温防ASR漏检一票否决 */
+var W={1:{uso:[.30,.34,.22,.14],cum:[.62,.08,.20,.06,.04]},2:{uso:[.27,.30,.27,.16],cum:[.54,.14,.20,.06,.06]},3:{uso:[.26,.31,.26,.17],cum:[.54,.16,.19,.05,.06]},4:{uso:[.26,.20,.32,.22],cum:[.54,.19,.10,.06,.11]},5:{uso:[.24,.18,.33,.25],cum:[.50,.24,.08,.06,.12]}}; /* v5.6她21:11定版：T1-3重语法准确(accuracy权重升)，T4-5重高级连接句式(cohesion+vocabGrammar升)；任务权重降温防ASR漏检一票否决 */
 var TAREA_SEC={1:20,2:120,3:90,4:60,5:240};
 var norm=function(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñü\s]/g,' ').replace(/\s+/g,' ').trim();};
 var STOP={};('el la los las un una unos unas de del al en y o que es son se su sus mi mis tu tus con por para como mas pero si no ya muy este esta estos estas esto eso lo le les me te nos hay ser estar tiene tienen puede pueden debe deben quiero quieres quiere cuando donde porque tambien ademas sin sobre entre hasta desde durante segun ante tras hacia contra mediante usted ustedes nosotros vosotros ellos ellas ella el yo tu').split(' ').forEach(function(w){STOP[w]=1;});
-var CONNECTORS={orden:['primero','segundo','despues','luego','finalmente','por ultimo','en primer lugar','a continuacion'],causa:['porque','ya que','puesto que','debido a','por eso','por lo tanto','asi que','de modo que'],contraste:['pero','sin embargo','aunque','en cambio','mientras que','no obstante','a pesar de'],adicion:['ademas','tambien','incluso','asimismo','por otra parte','igualmente'],ejemplo:['por ejemplo','es decir','en concreto','como por ejemplo','en particular'],opinion:['creo que','pienso que','en mi opinion','desde mi punto de vista','me parece que','considero que'],tiempo:['cuando era','cuando','mientras','antes de','despues de','desde que','hasta que']};
-var ADVANCED=['sin embargo','no obstante','aunque','mientras que','por lo tanto','en cambio','es necesario que','ojala','para que','a pesar de','en cuanto a','por un lado','por otro lado','no solo','sino tambien','debido a','en lugar de','a medida que','es importante que','habria que','deberiamos'];
+var CONNECTORS={orden:['primero','segundo','despues','luego','finalmente','por ultimo','en primer lugar','en segundo lugar','a continuacion','para empezar','por una parte','por otra parte'],causa:['porque','ya que','puesto que','dado que','debido a','por eso','por lo tanto','por consiguiente','en consecuencia','asi que','de modo que','por lo que'],contraste:['pero','sin embargo','aunque','en cambio','mientras que','no obstante','a pesar de que','pese a que','si bien','por el contrario','a pesar de'],adicion:['ademas','tambien','incluso','asimismo','igualmente','es mas','de hecho'],ejemplo:['por ejemplo','es decir','en concreto','como por ejemplo','en particular'],opinion:['creo que','pienso que','en mi opinion','desde mi punto de vista','me parece que','considero que'],tiempo:['cuando era','cuando','mientras','antes de','despues de','desde que','hasta que'],resumen:['en resumen','en conclusion','en definitiva','en suma','para concluir','por todo ello']}; /* v5.6连接词九功能扩库(RAE)：a pesar de que/pese a que+直陈，por lo que表结果，o sea不计高级 */
+var ADVANCED=['sin embargo','no obstante','aunque','mientras que','por lo tanto','por consiguiente','en consecuencia','en cambio','es necesario que','ojala','para que','a fin de que','a pesar de que','pese a que','si bien','en cuanto a','por un lado','por otro lado','por una parte','por otra parte','no solo','sino tambien','debido a','en lugar de','a medida que','es importante que','habria que','deberiamos','asimismo','en definitiva','cuanto mas','por mucho que','a menos que','siempre que','en caso de que','cuyo','el cual','la cual']; /* v5.6高级句式/连接证据库，难词本身不在此列 */
 var VERB_END=/(o|as|a|amos|ais|an|es|e|emos|eis|en|aba|ia|ado|ido|ando|iendo|are|ere|ire|aria|eria|iria|aron|eron|aste|amos)$/;
 var ERRORS=[/\byo es\b/,/\byo tiene\b/,/\btu es\b/,/\byo no gusta\b/,/\bme gusta mucho los\b/,/\bmuy mucho\b/,/\bmas mejor\b/,/\bmas peor\b/,/\buna problema\b/,/\bunas problemas\b/,/\bun casa\b/,/\bla problema\b/,/\bel gente\b/,/\bnosotros es\b/,/\bellos es\b/,/\bestoy acuerdo\b/,/\bla movil\b/,/\bmis ojos no esta\b/,/\bojos de nosotros\b/,/\bno esta bien mis\b/,/\bnecesitan se limita\b/,/\buso de las redes sociales necesitan\b/,/\buna abrigo\b/,/\bla jardin\b/,/\bla dia\b/,/\bun botella\b/,/\bel ordenadores\b/,/\buna tema\b/,/\bla mapa\b/,/\buna sistema\b/,/\bel mano\b/,/\bla foto es bonito\b/,/\b(de de|la la|el el|en en|a a|que que|con con)\b/,/\bcuando era\b[^.]{0,40}\bme gustaria\b/,/\bera\b[^.]{0,30}\b(gustaria|tendria|seria|haria)\b/,/\bayer\b[^.]{0,30}\b(voy|hago|tengo|estoy)\b/,/\ben otra dia\b/,/\bpodemos tomamos\b/,/\btengo que con\b/,/\b(vivia|vivo|vive|vivimos) (el|la) [a-z]+\b/,/\bmuchisimo [a-z]+s\b/,/\bmuchisima [a-z]+s\b/,/\bmuchisimas (marisco|pescado|arroz)\b/,/\bmuchisimos tiempo\b/,/\b(amigos|ellos|ellas|personas) (tiene|esta|es)\b/,/\buna restaurante\b/,/\bme llama\b[^.]{0,20}\btiempo\b/];
 function contentWords(words){return words.filter(function(w){return w.length>2&&!STOP[w];});}
@@ -54744,7 +54750,7 @@ function stem(w){return w.replace(/(ando|iendo|ado|ido|aron|eron|aba|ia|es|os|as
 function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var tarea=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));
  var text=String(input.text==null?'':input.text),n=norm(text),words=n?n.split(' '):[],wc=words.length;
- if(!wc)return{engine:'v5.5',tarea:tarea,weights:W[tarea],dims:{fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0},uso:0,cumplimiento:0,score50:0,words:0,effectiveWords:0,wpm:0,fillers:0,connectorCats:0,dupRatio:0,topicRatio:null,relevance:null,tips:['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。']};
+ if(!wc)return{engine:'v5.6',tarea:tarea,weights:W[tarea],dims:{fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0},uso:0,cumplimiento:0,score50:0,words:0,effectiveWords:0,wpm:0,fillers:0,connectorCats:0,dupRatio:0,topicRatio:null,relevance:null,tips:['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。']};
  var seconds=Math.max(1,Math.min(600,num(input.seconds,TAREA_SEC[tarea])||TAREA_SEC[tarea])),wpm=wc/seconds*60;
  var targetWords=Math.max(10,Math.min(800,num(input.targetWords,Math.round(seconds*1.6))||Math.round(seconds*1.6)));
  var mustRatio=(input.mustRatio==null||!isFinite(Number(input.mustRatio))?null:Math.max(0,Math.min(1,Number(input.mustRatio))));
@@ -54792,14 +54798,16 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var longSentPenalty=avgSent>28?Math.min(14,(avgSent-28)*0.8):0;
  /* 校准v5.1：基线68、句长加分封顶8无标点不白送防虚高；每错6分封顶18防一错到底（T1实录准确22→50目标45-60，干净短答68） */
  var sentBonus=(hasPunct&&sentences.length>=2)?Math.min(8,Math.max(0,avgSent-5)*1.2):0;
- var accuracy=clamp(70+sentBonus-Math.min(20,errHits*5.5)-(sentences.length?frag/sentences.length*26:17)-repeats*2-dupEff*26-longSentPenalty); /* v5.5准确基线72 */
+ var _errW=tarea<=3?7.5:5.5; /* v5.6 T1-3重语法：错误惩罚加重；T4-5不因小错压高级证据 */
+ var accuracy=clamp(70+sentBonus-Math.min(tarea<=3?26:20,errHits*_errW)-(sentences.length?frag/sentences.length*26:17)-repeats*2-dupEff*26-longSentPenalty);
  if(wc<15)accuracy=Math.min(accuracy,55);
  /* 词汇语法：TTR随篇幅校正(长文TTR天然低)，高级表达去重封顶 */
  var ttr=wc?uniqN/wc:0;
  var ttrAdj=ttr*Math.min(1.45,0.75+Math.sqrt(Math.max(wc,1))/14);
  var adv=ADVANCED.filter(function(a){return n.indexOf(a)>=0;}).length;
  var verbForms={};words.forEach(function(w){if(VERB_END.test(w)&&w.length>3)verbForms[w.slice(-3)]=1;});
- var vocabGrammar=clamp(31+Math.min(39,ttrAdj*56)+Math.min(18,adv*4)+Math.min(14,Object.keys(verbForms).length*1.8)-dupRatio*42-Math.min(12,fillerRate*90));
+ var _advW=tarea>=4?5:3.2,_advCap=tarea>=4?24:14; /* v5.6 T4-5高级连接句式加权，T1-3不靠堆高级词抬分 */
+ var vocabGrammar=clamp(31+Math.min(28,ttrAdj*44)+Math.min(_advCap,adv*_advW)+Math.min(14,Object.keys(verbForms).length*1.8)-dupRatio*42-Math.min(12,fillerRate*90)); /* 难词/TTR贡献封顶28≈参考维度，不单独冲高分 */
  if(wc<20)vocabGrammar=Math.min(vocabGrammar,50);else if(wc<40)vocabGrammar=Math.min(vocabGrammar,58); /* v5.5词汇短答封顶放宽 */
  /* 衔接：类别覆盖为主，同类灌水只计前2个 */
  var cats=0,kinds=0;
@@ -54843,6 +54851,11 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(tarea===5){if(stance&&reasons>=2&&conclusion)cum100=Math.min(100,cum100+3);if(!stance||reasons<1)cum100=Math.min(cum100,50);else if(!conclusion)cum100=Math.min(cum100,60);}
  if(tarea===1&&relevance!=null&&relevance<0.10)cum100=Math.min(cum100,40);
  if(relevance!=null&&relevance<0.10)cum100=Math.min(cum100,30);
+ /* v5.6高级证据门槛：仅T4-5。连接词去重多样性/功能类/句式时态证据不足，不得靠难词与流利冲极高分 */
+ var _pat=0;if(/no solo/.test(n)&&/sino/.test(n))_pat++;if(/\bsi\b[^.]{0,60}(tendria|seria|haria|podria|gustaria|deberia)/.test(n))_pat++;if(/(para que|a fin de que|es importante que|es necesario que|ojala|por mucho que|a menos que|siempre que)/.test(n))_pat++;if(/(habia|habian)\s+\w+(ado|ido)/.test(n))_pat++;if(/(cuando era|antes|solia)/.test(n)&&/(fui|hice|tuve|estuve|ayer|el ano pasado)/.test(n))_pat++;if(/(cuyo|el cual|la cual|con quien)/.test(n))_pat++;
+ var _advEvidence=adv+_pat;
+ if(tarea>=4&&wc>=60&&(_advEvidence<4||cats<3))uso100=Math.min(uso100,80); /* 封顶Uso≈4.0，评语说明缺连接句式 */
+ if(tarea===5&&wc>=120&&!/(sin embargo|en cambio|mientras que|por el contrario|por una parte|por un lado)/.test(n))uso100=Math.min(uso100,78); /* T5双立场须对比连接 */
  uso100=uso100*0.81+Math.max(0,uso100-60)*0.28;cum100=cum100*0.87+Math.max(0,cum100-60)*0.23; /* v5.5两维曲线中段放宽：五维47样本18→约22，高段收敛防虚高 */ /* v5.4 Cum曲线0.76→0.83，Uso不抬防虚高 */ /* v5.1校准：T1实录Uso2.0/Cum1.2（API人工2.0/0.5-1.0），防五维中位虚高两维 */
  if(wc===0){uso100=0;cum100=0;}else if(wc<15){uso100=Math.min(uso100,38);cum100=Math.min(cum100,36);}
  var uso=Math.round(Math.max(0,Math.min(5,uso100/20))*10)/10;
@@ -54855,11 +54868,13 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(dupRatio>0.18)tips.push('别重复同一句刷长度：换例子、换理由，重复内容不加分。');
  if(fluency<60)tips.push('流利度：减少停顿和填充词（eh/este），先说完整句再补细节。');
  if(accuracy<65)tips.push('准确度：检查主谓一致和常用动词变位，短句说对胜过长句说错。');
- if(vocabGrammar<60)tips.push('词汇语法：换用更具体的词，加入过去时/将来时和 aunque、sin embargo 等结构。');
+ if(vocabGrammar<60)tips.push(tarea>=4?'高级连接句式：T4/T5重论述组织——补 asimismo、por otra parte、sin embargo、por lo tanto 等框架连接词与 aunque/para que/si+虚拟→条件式等句式，难词堆砌不救场。':'词汇语法：换用更具体的词，加入过去时/将来时和 aunque、sin embargo 等结构。');
+ if(tarea>=4&&wc>=60&&typeof _advEvidence!=='undefined'&&(_advEvidence<4||cats<3))tips.push('封顶说明：高级连接/句式证据不足（多样性或功能覆盖不够），Uso 已封顶——先补连接词与复杂句式，再谈难词。');
+ if(tarea<=3&&accuracy<70)tips.push('语法准确优先：T1-T3先把时态、性数、主谓一致说对，短句说对胜过长句堆高级词。');
  if(cohesion<60)tips.push('衔接：用 primero/después/finalmente 排顺序，用 porque、por eso 说清因果。');
  if(task<65&&!(relevance!=null&&relevance<0.25))tips.push('任务完成：逐项回应题目要点，结尾补一句总结或请求确认。');
  if(!tips.length)tips.push('五维均衡，保持现在的组织方式，冲更高等级可加反方观点和具体例子。');
- return{engine:'v5.5',tarea:tarea,weights:w,dims:dims,uso:uso,cumplimiento:cumplimiento,score50:score50,words:wc,effectiveWords:Math.round(effectiveWords),wpm:Math.round(wpm),fillers:fillers,connectorCats:cats,dupRatio:Math.round(dupRatio*100)/100,topicRatio:(topicRatio==null?null:Math.round(topicRatio*100)/100),relevance:(relevance==null?null:Math.round(relevance*100)/100),tips:tips};
+ return{engine:'v5.6',tarea:tarea,weights:w,dims:dims,uso:uso,cumplimiento:cumplimiento,score50:score50,words:wc,effectiveWords:Math.round(effectiveWords),wpm:Math.round(wpm),fillers:fillers,connectorCats:cats,advEvidence:(typeof _advEvidence!=='undefined'?_advEvidence:adv),dupRatio:Math.round(dupRatio*100)/100,topicRatio:(topicRatio==null?null:Math.round(topicRatio*100)/100),relevance:(relevance==null?null:Math.round(relevance*100)/100),tips:tips};
 }
 
 root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object')?input:{};var _t=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));var seconds=Math.max(1,Math.min(600,num(input.seconds,TAREA_SEC[_t])||TAREA_SEC[_t]));input=Object.assign({},input,{tarea:_t,seconds:seconds});
@@ -54878,7 +54893,7 @@ root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object
  var _w=W[input.tarea]||W[5];
  if(input.pauseStats&&typeof input.pauseStats==='object'){var _pp=Math.min(20,num(input.pauseStats.pauses,0)*2+Math.max(0,num(input.pauseStats.longestPause,0)-2)*3);dims.fluency=clamp(dims.fluency-_pp);uso=Math.round(Math.max(0,uso-_pp*_w.uso[0]/20)*10)/10;}
  if(input.rae&&typeof input.rae==='object'&&num(input.rae.unknownRatio,0)>0.15){var _ex=num(input.rae.unknownRatio,0)-0.15;dims.accuracy=clamp(dims.accuracy-_ex*60);dims.vocabGrammar=clamp(dims.vocabGrammar-_ex*40);uso=Math.round(Math.max(0,uso-(_ex*60*_w.uso[1]+_ex*40*_w.uso[2])/20)*10)/10;}
- return{engine:'v5.5',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
+ return{engine:'v5.6',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
 /* 逐题聚合：T1四题/T3两题/T4三问逐小题评分后等权平均，漏答/空答按0计入不剔除 */
 root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input:{};
  var tarea=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));
@@ -54891,7 +54906,7 @@ root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input
  keys.forEach(function(k){dims[k]=Math.round(rows.reduce(function(a,r){var v=Number(r.dims&&r.dims[k]);return a+(isFinite(v)?v:0);},0)/expected);});
  var uso=Math.round(rows.reduce(function(a,r){var v=Number(r.uso);return a+(isFinite(v)?v:0);},0)/expected*10)/10;
  var cum=Math.round(rows.reduce(function(a,r){var v=Number(r.cumplimiento);return a+(isFinite(v)?v:0);},0)/expected*10)/10;
- return{engine:'v5.5',tarea:tarea,expected:expected,answered:rows.filter(function(r){return r.words>0;}).length,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10*10)/10,words:rows.reduce(function(a,r){return a+r.words;},0),items:rows,tips:rows[rows.length-1].tips};};
+ return{engine:'v5.6',tarea:tarea,expected:expected,answered:rows.filter(function(r){return r.words>0;}).length,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10*10)/10,words:rows.reduce(function(a,r){return a+r.words;},0),items:rows,tips:rows[rows.length-1].tips};};
 root.scoreOralLocal=scoreOralLocal;
 if(typeof module!=='undefined'&&module.exports)module.exports=scoreOralLocal;
 })(typeof window!=='undefined'?window:globalThis);
@@ -56565,13 +56580,13 @@ function promptText(t){
 function perQPayload(t){
  var d=M.score.detail[t-1];
  return{kind:'writing',level:M.score.level||'',
-  task:'SIELE写作模考 Tarea '+t+' 逐题精批：题目与要点见下，本地五维 '+JSON.stringify(d.parts)+'，本地分 '+d.score+'/100（'+d.band+'）。请逐句修改并给整合版。\n'+promptText(t),
+  task:'SIELE写作模考 Tarea '+t+' 逐题精批（评分侧重：T1重语法准确与书信任务完成，T2重高级连接句式与论述组织，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准a pesar de que+直陈/para que+虚拟）：题目与要点见下，本地五维 '+JSON.stringify(d.parts)+'，本地分 '+d.score+'/100（'+d.band+'）。请逐句修改并给整合版。\n'+promptText(t),
   text:d.text||'（未作答）'};
 }
 function totalPayload(){
  var sc=M.score;
  return{kind:'writing',_isMockTotal:true,_mockCreated:M.created,level:sc.level||'',
-  task:'SIELE写作模考整卷总评：2 Tarea，站内估分 '+sc.scaled+'/250（'+sc.level+'），T1 '+sc.detail[0].score+'/100、T2 '+sc.detail[1].score+'/100。请逐 Tarea 点评任务完成、衔接与准确度，并给下一步练习建议。\n'+promptText(1)+'\n\n'+promptText(2),
+  task:'SIELE写作模考整卷总评（T1看语法准确、T2看高级连接句式，难词封顶参考）：2 Tarea，站内估分 '+sc.scaled+'/250（'+sc.level+'），T1 '+sc.detail[0].score+'/100、T2 '+sc.detail[1].score+'/100。请逐 Tarea 点评任务完成、衔接与准确度，并给下一步练习建议。\n'+promptText(1)+'\n\n'+promptText(2),
   text:'【Tarea 1 作答】\n'+(sc.detail[0].text||'（未作答）')+'\n\n【Tarea 2 作答】\n'+(sc.detail[1].text||'（未作答）')};
 }
 function barsHtml(sc){
