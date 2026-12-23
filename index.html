@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.166-20261223163000';
+window.swVer = 'v103.167-20261223164000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19335,20 +19335,43 @@ function _histBoxKey(){ try{ return window.matchMedia('(max-width:899px)').match
 /* v103.166 拖动柄真机仍卡死重构：像素宽 + vw 存储，默认 84vw 不顶满 90vw 留外拉余量；
    左柄右锚（左缘跟手）、右柄/角柄左锚（右缘跟手，原右锚使右柄拖时纹丝不动像卡死）；
    文档级捕获委托 + pointer/mouse/touch 三通道，柄子元素不吃事件，拖中重渲染自动重绑新节点。 */
+/* 习惯保存: 纯前端拖动; 只本机 localStorage 按账号隔离, 不走云同步、不动后端 */
+function _histAcct(){
+  try{
+    var keys=['swa_cloud_session_v1','swa_admin_session_v1'];
+    for(var i=0;i<keys.length;i++){var v=JSON.parse(localStorage.getItem(keys[i])||'null');if(v&&(v.username||v.user||v.name))return String(v.username||v.user||v.name);}
+  }catch(e){}
+  return 'guest';
+}
+function _histStoreKey(){return 'wb_hist_box_v7_'+_histAcct();}
+function _histStored(){
+  try{ var a=JSON.parse(localStorage.getItem(_histStoreKey())||'{}'); if(a[_histBoxKey()])return a[_histBoxKey()]; }catch(e){}
+  try{ var b=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}'); if(b[_histBoxKey()])return b[_histBoxKey()]; }catch(e){}
+  return null;
+}
 function _histBoxSize(){
   var vh=window.innerHeight||700;
-  var d={h:Math.round(Math.min(520,Math.max(320,vh*0.5))),vw:(_histBoxKey()==='l'?84:90)};
+  /* 定版默认: 横屏宽84vw高62vh, 竖屏宽90vw高58vh; 不顶满90留拖动余量, 底柄屏内 */
+  var d={h:Math.round(Math.max(320,vh*(_histBoxKey()==='l'?0.62:0.58))),vw:(_histBoxKey()==='l'?84:90)};
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}'),v=all[_histBoxKey()];
-    if(v){ if(+v.h>=240)d.h=Math.round(Math.min(+v.h,vh*0.9)); if(+v.vw>=35&&+v.vw<=90)d.vw=Math.round(+v.vw*10)/10; }
+    var v=_histStored();
+    if(v){
+      var hvh=(+v.hvh>0?+v.hvh:(+v.h>0?+v.h/vh*100:0)); /* 旧存量px高迁移为vh, 超限钳制 */
+      if(hvh>0)d.h=Math.round(Math.max(320,Math.min(vh*0.9,vh*hvh/100)));
+      if(+v.vw>=50&&+v.vw<=90)d.vw=Math.round(+v.vw*10)/10;
+      else if(+v.vw>90)d.vw=90;
+      if(+v.leftVw>=0&&+v.leftVw<=95)d.leftVw=Math.round(+v.leftVw*10)/10;
+    }
   }catch(e){}
   return d;
 }
-function _histBoxSave(h,vw){
+function _histBoxSave(h,vw,leftVw){
+  var rec={h:Math.round(h),hvh:Math.round(h/Math.max(1,window.innerHeight||700)*1000)/10,vw:Math.round(Math.max(50,Math.min(90,vw))*10)/10};
+  if(leftVw!=null&&isFinite(leftVw))rec.leftVw=Math.round(Math.max(0,Math.min(95,leftVw))*10)/10;
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}');
-    all[_histBoxKey()]={h:Math.round(h),vw:Math.round(vw*10)/10};
-    localStorage.setItem('wb_hist_box_v7',JSON.stringify(all));
+    var all=JSON.parse(localStorage.getItem(_histStoreKey())||'{}');
+    all[_histBoxKey()]=rec;
+    localStorage.setItem(_histStoreKey(),JSON.stringify(all));
   }catch(e){}
 }
 function _histBoxDrag(ev,mode){
@@ -19383,9 +19406,9 @@ function _histBoxDrag(ev,mode){
     return !!box;
   }
   function apply(){
-    var maxW=(window.innerWidth||1200)*0.9,minW=Math.min(320,maxW);
+    var maxW=(window.innerWidth||1200)*0.9,minW=Math.min((window.innerWidth||1200)*0.5,maxW);
     curW=Math.max(minW,Math.min(maxW,curW));
-    curH=Math.max(240,Math.min((window.innerHeight||700)*0.9,curH));
+    curH=Math.max(320,Math.min((window.innerHeight||700)*0.9,curH));
     /* 按绝对左缘定位：父级 grid 列宽会随报告变宽而漂移，像素 margin 相对父级会跳 */
     if(parent)parRect=parent.getBoundingClientRect();
     var targetLeft=(mode==='wl')?(wrapRect.left-(curW-startW)):wrapRect.left;
@@ -19417,7 +19440,8 @@ function _histBoxDrag(ev,mode){
     window.removeEventListener('touchmove',mv,true);window.removeEventListener('touchend',up,true);window.removeEventListener('touchcancel',up,true);
     try{if(wrap&&wrap.classList)wrap.classList.remove('dragging');}catch(e){}
     window.__histDragging=false;
-    _histBoxSave(curH,curW/Math.max(1,window.innerWidth||1200)*100);
+    var _finLeft=(wrap&&wrap.isConnected)?wrap.getBoundingClientRect().left:null;
+    _histBoxSave(curH,curW/Math.max(1,window.innerWidth||1200)*100,_finLeft!=null?_finLeft/Math.max(1,window.innerWidth||1200)*100:null);
     try{toast('报告区尺寸已记住（'+Math.round(curH)+'px 高 · '+Math.round(curW)+'px 宽）','ok');}catch(e){}
     /* 吞掉拖后 click，防误触下方按钮 */
     var swallow=function(e){e.stopPropagation();e.preventDefault();document.removeEventListener('click',swallow,true);};
@@ -19432,9 +19456,9 @@ function _histBoxDrag(ev,mode){
 }
 function _histBoxReset(ev){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v7')||'{}');
+    var all=JSON.parse(localStorage.getItem(_histStoreKey())||'{}');
     delete all[_histBoxKey()];
-    localStorage.setItem('wb_hist_box_v7',JSON.stringify(all));
+    localStorage.setItem(_histStoreKey(),JSON.stringify(all));
   }catch(e){}
   try{toast('报告区尺寸已复位','ok');}catch(e){}
   if(typeof renderMain==='function')renderMain();
@@ -19456,7 +19480,21 @@ function _histBoxReset(ev){
   document.addEventListener('touchstart',onDown,{capture:true,passive:false});
 })();
 function _histGripsHtml(){return '<div class="hist-grip-l" data-hist-grip="wl" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-b" data-hist-grip="h" role="separator" aria-label="上下拖动调整报告区高度，双击复位" title="拖动调高 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-r" data-hist-grip="w" role="separator" aria-label="左右拖动调整报告区宽度，双击复位" title="拖动调宽 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div><div class="hist-grip-c" data-hist-grip="both" aria-label="拖动同时调整报告区高宽，双击复位" title="拖动调高宽 · 双击复位" ondblclick="_histBoxReset(event)"><i></i></div>';}
-function _histWrapOpen(){var _hb=_histBoxSize();return '<div class="hist-box-wrap hist-whole" style="width:min('+_hb.vw+'vw,90vw);margin-left:calc(100% - min('+_hb.vw+'vw,90vw));margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
+function _histWrapOpen(){var _hb=_histBoxSize();
+  if(_hb.leftVw!=null&&_histBoxKey()==='l'){
+    setTimeout(function(){
+      document.querySelectorAll('.hist-box-wrap.hist-whole').forEach(function(w){
+        var r=w.getBoundingClientRect(),want=window.innerWidth*_hb.leftVw/100;
+        var par=w.parentElement? w.parentElement.getBoundingClientRect():{left:0};
+        var ml=r.left-par.left;
+        var shift=want-r.left;
+        if(Math.abs(shift)>1)w.style.setProperty('margin-left',(ml+shift)+'px','important');
+        var r2=w.getBoundingClientRect();
+        if(r2.right>window.innerWidth*0.98){var par2=w.parentElement? w.parentElement.getBoundingClientRect():{left:0};var ml2=r2.left-par2.left;w.style.setProperty('margin-left',(ml2-(r2.right-window.innerWidth*0.98))+'px','important');}
+      });
+    },0);
+  }
+  return '<div class="hist-box-wrap hist-whole" style="width:min('+_hb.vw+'vw,90vw);margin-left:calc(100% - min('+_hb.vw+'vw,90vw));margin-top:5px"><div class="hist-box" style="height:'+_hb.h+'px">';}
 function _histWrapClose(){return '</div>'+_histGripsHtml()+'</div>';}
 function _sieleMockHistHtml(){
   try{
@@ -55724,5 +55762,38 @@ section:has(.hist-whole){min-width:0!important}
 .hist-box{max-height:90vh!important}
 @media (max-width:899px){.hist-box-wrap{max-width:90vw!important}}
 </style>
+<style>
+/* v103.167 柄位置定版: 竖屏90vw居中, 柄贴缘内侧居中命中>=36px */
+@media (max-width:899px){.hist-box-wrap{margin-left:auto!important;margin-right:auto!important}}
+.hist-box-wrap .hist-grip-l i,.hist-box-wrap .hist-grip-r i{margin:auto}
+.hist-box-wrap .hist-grip-b i{margin:auto}
+</style>
+<script>
+/* v103.167 横竖切换/窗口变化: 已展开报告按vw/vh钳回屏内, 不重渲染打断阅读 */
+(function(){
+ if(window.__histResizeClamp)return;window.__histResizeClamp=true;
+ var t=null;
+ window.addEventListener('resize',function(){
+  clearTimeout(t);t=setTimeout(function(){
+   if(window.__histDragging)return;
+   document.querySelectorAll('.hist-box-wrap.hist-whole').forEach(function(w){
+    var maxW=window.innerWidth*0.9,maxH=window.innerHeight*0.9;
+    var r=w.getBoundingClientRect();
+    if(r.width>maxW)w.style.setProperty('width',maxW+'px','important');
+    var b=w.querySelector('.hist-box');
+    if(b&&b.getBoundingClientRect().height>maxH)b.style.height=maxH+'px';
+    r=w.getBoundingClientRect();
+    if(r.left<window.innerWidth*0.02||r.right>window.innerWidth*0.98){
+      var ml=parseFloat(w.style.marginLeft)||0;
+      var shift=0;
+      if(r.left<window.innerWidth*0.02)shift=window.innerWidth*0.02-r.left;
+      if(r.right+shift>window.innerWidth*0.98)shift=window.innerWidth*0.98-r.right;
+      w.style.setProperty('margin-left',(ml+shift)+'px','important');
+    }
+   });
+  },200);
+ });
+})();
+</script>
 </body>
 </html>
