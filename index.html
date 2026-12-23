@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.184-20261223193000';
+window.swVer = 'v103.185-20261223194500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -47875,7 +47875,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       bonus:d?Number(d.voiceBonusSec||0):0,
       exempt:d?!!d.voiceExempt:!!(s&&s.role==='owner'),calls:d?Number(d.voiceCalls||0):null,
       tencentCalls:d?Number(d.tencentCalls||0):null,
-      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],reconcile:d?(d.reconcile||null):null,detailCredits:d?(d.detailCredits!=null?Number(d.detailCredits):null):null,preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
+      byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],reconcile:d?(d.reconcile||null):null,detailCredits:d?(d.detailCredits!=null?Number(d.detailCredits):null):null,detailByEngine:d?(d.detailByEngine||null):null,detailRange:d?(d.detailRange||null):null,detailCostYuan:d?(d.detailCostYuan!=null?Number(d.detailCostYuan):null):null,detailDays:d?(d.detailDays||30):30,preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
       detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,
       loading:acctState.loading,error:acctState.error,server:!!d,
       queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
@@ -48019,7 +48019,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
          语音管理员按真实秒+积分+次数（v103.23 她定撤折算秒：积分制后 1分≠6秒真实换算，折算秒误导），
          普通用户只显次数+积分；无引擎记录的旧账显「旧账 · 未分类」不冒充识别方式。
          AI 真实价格只在后端回传 costYuan 时显示（getMyAccount 现行未回传，见备包缺字段清单），不反推假价格。 */
-      var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类'};
+      var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类',voiceAll:'语音识别（各引擎合计）'};
       var isAdm=!!(s&&(s.role==='admin'||s.role==='owner'));
       var fmtYuan6=function(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6);};
       var engLabel=function(x){
@@ -48041,29 +48041,69 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       var bar='<div class="ac-groupbar" role="tablist" aria-label="额度明细分组">'
         +'<button type="button" data-ac-group="day" class="'+(grp==='day'?'on':'')+'">按日期</button>'
         +'<button type="button" data-ac-group="engine" class="'+(grp==='engine'?'on':'')+'">按用途</button></div>';
+      /* v103.185 明细口径统一（她19:22图：按用途本周期¥0.777 vs 按日期近30天¥1.585对不上）：
+         按用途与按日期同为近30天同一批记录、同合计。根因双：①byEngine原只算本周期、byDay只算近30天；
+         ②逐日语音成本前端用1.75元/时平板价估算（火山录音实际0.8），成本虚高一倍。
+         r150后端回detailByEngine/detailRange/detailCostYuan+逐日voiceCostYuan真实成本；
+         旧后端未部署时按用途由byDay聚合语音/AI/旧账三类兜底，范围与积分合计仍与按日期一致，语音成本不编造。 */
+      var _rangeDays=sum.detailDays||30;
+      var _rangeFrom=(sum.detailRange&&sum.detailRange.fromDay)||'';
+      var _rangeTo=(sum.detailRange&&sum.detailRange.toDay)||'';
+      if(!_rangeFrom||!_rangeTo){
+        var _sh=new Date(Date.now()+8*3600000);
+        _rangeTo=_sh.toISOString().slice(0,10);
+        _rangeFrom=new Date(_sh.getTime()-(_rangeDays-1)*86400000).toISOString().slice(0,10);
+      }
+      var _fmtDay=function(day){var p=String(day||'').split('-');return p.length===3?((+p[1])+'月'+(+p[2])+'日'):String(day||'');};
+      var _rangeLabel='近 '+_rangeDays+' 天（'+_fmtDay(_rangeFrom)+'–'+_fmtDay(_rangeTo)+'）';
+      var _dayCreditsOf=function(x){return (x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)?((x.voiceCredits||0)+(x.otherCredits||0)+(((s&&s.role==='owner'))?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0))):(x.credits||0);};
+      var _detailTotal=sum.detailCredits!=null?sum.detailCredits:(sum.byDay||[]).reduce(function(a,x){return a+_dayCreditsOf(x);},0);
+      var _detailCost=sum.detailCostYuan;
+      var _totalNote=function(other){
+        return '<p class="ac-note">合计（'+_rangeLabel+'）：扣 '+fmtCreditsVal(_detailTotal)
+          +(isAdm&&_detailCost!=null?' · 真实成本 '+fmtYuan6(_detailCost):'')
+          +'。与「'+other+'」是同一范围、同一批记录，合计相同，不要把两个页签相加。本周期已用 '
+          +(sum.usedCredits==null?'—':fmtCreditsVal(sum.usedCredits))+' 是周期窗口的单独口径（决定剩余额度），与近 '+_rangeDays+' 天合计不要相加。</p>';
+      };
       var body;
       if(grp==='engine'){
-        var engRows=(sum.byEngine||[]).map(function(x){
+        var _engSrc=sum.detailByEngine;
+        if(!_engSrc){
+          var _agg={voice:{engine:'voiceAll',calls:0,rawSec:0,credits:0,wouldCredits:0,costYuan:null,earlyCalls:0},
+            ai:{engine:'ai',calls:0,rawSec:0,credits:0,wouldCredits:0,costYuan:0,earlyCalls:0},
+            unknown:{engine:'unknown',calls:0,rawSec:0,credits:0,wouldCredits:0,costYuan:null,earlyCalls:0}};
+          (sum.byDay||[]).forEach(function(x){
+            _agg.voice.calls+=x.voiceCalls||0;_agg.voice.rawSec+=x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0);
+            _agg.voice.credits+=x.voiceCredits||0;_agg.voice.earlyCalls+=x.earlyCalls||0;
+            if(x.voiceCostYuan!=null)_agg.voice.costYuan=(_agg.voice.costYuan||0)+x.voiceCostYuan;
+            _agg.ai.calls+=x.aiCalls||0;_agg.ai.credits+=x.aiCredits||0;
+            _agg.ai.wouldCredits+=x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0);
+            _agg.ai.costYuan+=x.aiCostYuan||0;
+            _agg.unknown.calls+=x.otherCalls||0;_agg.unknown.credits+=x.otherCredits||0;
+          });
+          _engSrc=[_agg.voice,_agg.ai,_agg.unknown].filter(function(x){return x.calls>0;});
+        }
+        var engRows=_engSrc.map(function(x){
           var cr=creditsOf(x);
           var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条已按新口径重算':'';
           var d;
           if(x.engine==='ai'){
-            d='本周期 '+x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):'')
+            d='近 '+_rangeDays+' 天 '+x.calls+' 次'+(isAdm?(' · 真实价格 '+(x.costYuan!=null?fmtYuan6(x.costYuan):'—（后端未回传）')):'')
               +((s&&s.role==='owner')?' · 站长不限额，记账扣积分不扣池':(isAdm?' · 管理员记账扣积分':''))+early;
             if(x.wouldCredits!=null) cr=x.wouldCredits;
           }else if(!engName[x.engine]||x.engine==='unknown'){
-            d='本周期 '+x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'
+            d='近 '+_rangeDays+' 天 '+x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'
               +(isAdm&&x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':'')+early;
           }else{
-            d='本周期 '+x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒'+asrCostTxt(x)+((s&&s.role==='owner')?' · 站长纯亏损':'')):'')+early;
+            d='近 '+_rangeDays+' 天 '+x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒'+(x.engine==='voiceAll'?(x.costYuan!=null?' · 真实成本(最高价) '+fmtYuan6(x.costYuan):' · 真实成本待后端回传'):asrCostTxt(x))+((s&&s.role==='owner')?' · 站长纯亏损':'')):'')+early;
           }
           return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engLabel(x))
             +'</div><div class="d">'+d+'</div></div>'
             +'<span class="v">扣 '+fmtCreditsVal(cr)+'</span></div>';
         }).join('');
-        body='<div class="ac-group-title">本周期 · 按用途汇总</div><section class="ac-list">'
-          +(engRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">本周期暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
-          +'</section>';
+        body='<div class="ac-group-title">'+_rangeLabel+' · 按用途汇总</div><section class="ac-list">'
+          +(engRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 '+_rangeDays+' 天暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
+          +'</section>'+_totalNote('按日期');
       }else{
         var shNow=new Date(Date.now()+8*3600000);
         var todayStr=shNow.toISOString().slice(0,10);
@@ -48089,7 +48129,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
             var parts=[];
             parts.push('语音ASR '+(x.voiceCalls||0)+' 次'
               +(isAdm?(' · 真实 '+Math.round(x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0))+' 秒'):'')
-              +(isAdm?(' · 真实成本(最高价) '+fmtYuan6(x.voiceCostYuan!=null?x.voiceCostYuan:(Number(x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0))/3600*1.75))+((s&&s.role==='owner')?'（站长纯亏损）':'')):'')+' · 扣 '+fmtCreditsVal(x.voiceCredits||0));
+              +(isAdm?(x.voiceCostYuan!=null?(' · 真实成本(最高价) '+fmtYuan6(x.voiceCostYuan)+((s&&s.role==='owner')?'（站长纯亏损）':'')):' · 真实成本待后端回传'):'')+' · 扣 '+fmtCreditsVal(x.voiceCredits||0));
             parts.push('AI '+(x.aiCalls||0)+' 次'
               +(isAdm&&x.aiCostYuan!=null?' · 真实价格 '+fmtYuan6(x.aiCostYuan):'')
               +' · 记账扣 '+fmtCreditsVal(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0))
@@ -48103,18 +48143,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
             +'</div><div class="d">'+d+'</div></div>'
             +'<span class="v">扣 '+fmtCreditsVal(cr)+'</span></div>';
         }).join('');
-        /* r137 对账行（全站同口径）：逐日是近30天、本周期是周期窗口，两数差额明示不重复加 */
-        var _daySum=(sum.byDay||[]).reduce(function(a,x){return a+((x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)?((x.voiceCredits||0)+(x.otherCredits||0)+(((s&&s.role==='owner'))?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0))):(x.credits||0));},0);
-        var _recNote='';
-        if(sum.usedCredits!=null&&(sum.byDay||[]).length){
-          var _diff=_daySum-sum.usedCredits;
-          _recNote='<p class="ac-note">对账：近 30 天逐日合计 '+fmtCreditsVal(_daySum)+'；本周期已用 '+fmtCreditsVal(sum.usedCredits)
-            +(_diff>0?'；差额 '+fmtCreditsVal(_diff)+' 是近 30 天内本周期外（含会员生效前）旧账，不计入本周期、不要重复加。'
-              :(_diff<0?'；本周期含 30 天前的账 '+fmtCreditsVal(-_diff)+'，不在逐日列表内。':'；两数对平。'))+'</p>';
-        }
-        body='<div class="ac-group-title">近 30 天 · 按日期汇总（每天一行：语音ASR + AI）</div><section class="ac-list">'
-          +(dayRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 30 天暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
-          +'</section>'+_recNote;
+        body='<div class="ac-group-title">'+_rangeLabel+' · 按日期汇总（每天一行：语音ASR + AI）</div><section class="ac-list">'
+          +(dayRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">近 '+_rangeDays+' 天暂无记录</div><div class="d">用语音测评或 AI 后会在这里出现</div></div></div>')
+          +'</section>'+_totalNote('按用途');
       }
       /* v103.21 旧账生效期前标注（她 2026-12-20 定）：会员生效期前旧账单独一组，
          不计入本周期池；后端 r115 回 preSegment{byEngine,byDay,calls,credits} 后自动显示，
@@ -48133,7 +48164,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         }).join('');
         preHtml='<div class="ac-group-title">会员生效前旧账 · 不计入本周期</div><section class="ac-list">'
           +(preRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">会员生效前旧账</div><div class="d">'+(pre.calls||0)+' 次 · 不计入本周期</div></div><span class="v">旧账 '+fmtCreditsVal(pre.credits||0)+'</span></div>')
-          +'</section><p class="ac-note">生效期前旧账只作记录展示，不扣本周期积分池；近 30 天内的这部分已含在上方逐日行里，不要与逐日合计重复加。原始账本不改。</p>';
+          +'</section><p class="ac-note">生效期前旧账只作记录展示，不扣本周期积分池；落在上方近 '+_rangeDays+' 天范围内的这部分已含在按日期/按用途合计里，不要重复加。原始账本不改。</p>';
       }
       return head+bar+body+preHtml
         +'<p class="ac-note">'+(sum.exempt
