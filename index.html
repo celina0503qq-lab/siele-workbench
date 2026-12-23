@@ -20980,7 +20980,7 @@ function _s4WrongZoneHtml(){
   function sel(k,opts){return '<select onchange="_s4WrongFilter(\''+k+'\',this.value)" style="font:inherit;padding:6px 10px;border:0;border-radius:10px;background:#F1EAF8">'
     +opts.map(function(o){return '<option value="'+o[0]+'"'+(String(F[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
   var h='<section class="s4-zone" id="s4WrongZone" style="margin:10px 0"><h3>错题与复盘</h3>'
-    +'<div class="hint">练习错题与模考错题同池，每题尾注来源（模考）/（练习）；模考历史报告在各模块练习方式-模块历史报告里，不混在这里。</div>'
+    +'<div class="hint">阅读/听力错题与写作/口语低分题同池，每题标来源与作答日期时间；模考历史报告在各模块练习方式-模块历史报告里，不混在这里。</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'
     +sel('src',[['all','全部来源'],['mock','模考'],['practice','练习'],['other','其他']])
     +sel('tarea',[['all','全部题型'],['1','Tarea 1'],['2','Tarea 2'],['3','Tarea 3'],['4','Tarea 4'],['5','Tarea 5'],['6','Tarea 6']])
@@ -20990,11 +20990,12 @@ function _s4WrongZoneHtml(){
   else h+=list.map(function(w){
     var src=w.source==='mock'?'（模考）':w.source==='practice'?'（练习）':'（其他）';
     return '<details style="background:#fff;border:0;border-radius:16px;padding:14px 18px;margin-top:10px">'
-      +'<summary style="cursor:pointer"><b>'+String(w.mod||'').toUpperCase()+' · Tarea '+w.tarea+' 第'+w.n+'题</b> '+esc(w.prompt||'')+' <span style="color:#8A7A96">'+src+'</span></summary>'
+      +'<summary style="cursor:pointer"><b>'+String(w.mod||'').toUpperCase()+' · Tarea '+w.tarea+' 第'+w.n+'题</b> '+esc(w.prompt||'')+' <span style="color:#8A7A96">'+src+' · '+_s4WrongDate(w.ts)+'</span></summary>'
+      +'<p style="color:#8A7A96">'+_s4WrongDate(w.ts)+'</p>'
       +'<p>我的答案：'+esc(w.my||'未答')+'<br>正解：'+esc(w.correct||'')+'</p>'
       +(w.loc?'<p>📍 定位原文：<mark style="background:#FFF3B0;padding:0 3px;border-radius:4px">'+esc(w.loc)+'</mark></p>':'')
       +(w.exp?'<p>解析：'+esc(w.exp)+'</p>':'')
-      +(w.source==='mock'&&w.mockReportId?'<button class="s4-mode" onclick="'+(w.mod==='ca'?'window.__caMockHist':'window.__clMockHist')+'('+w.mockReportId+')"><span class="go">回看整场 ›</span><b>回看这场模考报告</b><small>逐题 / 定位 / 总评都在整场报告里</small></button>':'')
+      +(w.source==='mock'&&w.mockReportId?'<button class="s4-mode" onclick="'+(w.mod==='ca'?'window.__caMockHist':w.mod==='eie'?'window.__eieMockHist':w.mod==='eio'?'_s4HistToggle(\'eio\')':'window.__clMockHist')+'('+w.mockReportId+')"><span class="go">回看整场 ›</span><b>回看这场模考报告</b><small>逐题 / 定位 / 总评都在整场报告里</small></button>':'')
       +'</details>';}).join('');
   return h+'</section>';
 }
@@ -21013,11 +21014,50 @@ function _s4MenuGo(i){
 function _s4WrongToggle(){window._s4WrongOpen=!window._s4WrongOpen;if(typeof renderMain==='function')renderMain();}
 function _s4WrongFilter(k,v){window._s4WrongF=window._s4WrongF||{src:'all',tarea:'all',mod:'all'};window._s4WrongF[k]=v;if(typeof renderMain==='function')renderMain();}
 function _s4WrongItems(){
-  var items=[];
-  try{items=items.concat(((typeof ST!=='undefined'&&ST.sieleWrongItems)||[]));}catch(e){}
-  try{if(typeof window.__clWrongPractice==='function')items=items.concat(window.__clWrongPractice());}catch(e){}
+  var items=[],seen={};
+  function add(w){if(!w)return;var k=w.id||[w.mod,w.source,w.mockReportId,w.tarea,w.n].join('-');
+    if(seen[k]){var o=seen[k];if(w.ts&&Number(w.ts)>Number(o.ts||0))o.ts=w.ts;return;}seen[k]=w;items.push(w);}
+  try{(((typeof ST!=='undefined'&&ST.sieleWrongItems)||[])).forEach(function(w){
+    if(w&&!w.ts&&w.mockReportId)w=Object.assign({},w,{ts:Number(w.mockReportId)||0});add(w);});}catch(e){}
+  try{if(typeof window.__clWrongPractice==='function')(window.__clWrongPractice()||[]).forEach(add);}catch(e){}
+  /* 全模块从历史报告派生：存量场次没写入错题池的也补齐，作答时间=该场交卷/开始时间 */
+  try{
+    var S=(typeof ST!=='undefined')?ST:{};
+    [['cl',S.sieleReadingMockHistory],['ca',S.sieleListeningMockHistory]].forEach(function(pair){
+      (pair[1]||[]).forEach(function(r){(r.detail||[]).forEach(function(d){
+        var ok=d.ok;
+        if(pair[0]==='cl'&&d.my!=null&&d.correct!=null)ok=(Number(d.my)===Number(d.correct));
+        if(pair[0]==='ca'&&d.tarea!==6&&d.my!=null)ok=(String(d.my)===String(d.correct));
+        if(ok)return;
+        add({id:pair[0]+'-mock-'+r.created+'-t'+d.tarea+'q'+d.n,mod:pair[0],source:'mock',tarea:d.tarea,n:d.n,
+          prompt:d.prompt,my:(d.my==null?'未答':(pair[0]==='cl'?((d.options||[])[d.my]||d.my):d.my)),
+          correct:(pair[0]==='cl'?((d.options||[])[d.correct]||d.correct):d.correct),
+          loc:d.loc,exp:d.exp,mockReportId:r.created,ts:Number(r.ts||r.created)||0});
+      });});
+    });
+    (S.sieleWritingMockHistory||[]).forEach(function(r){(r.detail||[]).forEach(function(d,i){
+      if(!(Number(d.score)<60))return;
+      add({id:'eie-mock-'+r.created+'-t'+d.tarea+'q'+(i+1),mod:'eie',source:'mock',tarea:d.tarea,n:i+1,
+        prompt:d.title||('写作 Tarea '+d.tarea),my:String(d.text||'未答').slice(0,300),
+        correct:'本地分 '+(d.score==null?'—':d.score)+'/100，目标词数 '+((d.target||[]).join('-')||'—'),
+        loc:'',exp:'低分复盘：看整场报告五维依据与逐题评语。',mockReportId:r.created,ts:Number(r.ts||r.created)||0});
+    });});
+    (S.sieleMockHistory||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null);})
+      .forEach(function(r){(r.detail||[]).forEach(function(d,i){
+        var sc=(d.score50!=null?Number(d.score50):null);
+        if(sc==null||sc>=25)return;
+        add({id:'eio-mock-'+r.created+'-t'+d.tarea+'q'+(i+1),mod:'eio',source:'mock',tarea:d.tarea,n:i+1,
+          prompt:d.question||d.label||('口语 Tarea '+d.tarea),my:String(d.text||'未识别到文本').slice(0,300),
+          correct:'本题 '+sc+'/50，范围要求：'+(d.range||'—'),
+          loc:'',exp:(d.tips||[]).join(' '),mockReportId:r.created,ts:Number(r.ts||r.created)||0});
+      });});
+  }catch(e){}
+  items.sort(function(a,b){return (Number(b.ts)||0)-(Number(a.ts)||0);});
   return items;
 }
+function _s4WrongDate(ts){ts=Number(ts)||0;if(!ts)return '作答时间未记录';
+  var d=new Date(ts),p=function(x){return (x<10?'0':'')+x;};
+  return '作答 '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function _s4BackHome(){_smPractice=false;if(typeof renderMain==='function')renderMain();}
 function _renderSieleStandard(){
   var m=_SM_MODS.filter(function(x){return x.id===_smMod;})[0]||_SM_MODS[0];
@@ -39099,9 +39139,9 @@ window._s4BatchHtml=function(mod,created){
   return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0">'
     +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#8A7A96;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._s4BatchLocal(\''+mod+'\',this,'+created+')">一键各题本地重新评分</button>'
     +'<span style="font-size:11px;color:#96857A">已整卷本地重评 '+(Number(r.batchLocalCount)||0)+' 次 · 不调用 API 不扣积分</span>'
-    +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._s4BatchApi(\''+mod+'\',this,'+created+')">一键各题 API 重新评分</button>'
+    +'<button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:6px 14px;cursor:pointer" onclick="window._s4BatchApi(\''+mod+'\',this,'+created+')">'+(mod==='eie'?'一键各题 API 重新评分':'一键错题 API 解析')+'</button>'
     +(window._aiModelPickHtml?window._aiModelPickHtml():'')
-    +'<span style="font-size:11px;color:#96857A">已整卷 API 重评 '+(Number(r.batchApiCount)||0)+' 次 · 每题单独调用 API 按实际用量扣积分（失败不扣）'+(mod==='eie'?'，整合版词数不在区间自动重写一次亦计调用':'')+'</span>'
+    +'<span style="font-size:11px;color:#96857A">已整卷 API 重评 '+(Number(r.batchApiCount)||0)+' 次 · '+(mod==='eie'?'每题单独调用 API 按实际用量扣积分（失败不扣），整合版词数不在区间自动重写一次亦计调用':'只评错题、不评对题，每题单独调用 API 按实际用量扣积分（失败不扣、保留旧解析），生成一题立即更新该题')+'</span>'
     +'<span data-s4-batch-st="'+mod+'-'+created+'" style="font-size:11px;color:#6E5A7E"></span></div>';
 };
 window._s4LevelName=function(mod,scaled){
@@ -39170,7 +39210,7 @@ window._s4ApiPayload=function(mod,r,d){
   var myTxt=mod==='cl'?(d.my==null?'未答':(d.options||[])[d.my]):(d.my==null?'未答':d.my);
   var okTxt=mod==='cl'?(d.options||[])[d.correct]:d.correct;
   return {kind:'reading',level:r.level||'',
-    task:'SIELE'+(mod==='cl'?'阅读':'听力')+'逐题解析 Tarea '+d.tarea+' 第'+d.n+'题：讲清为什么选正解、我的答案错在哪、定位方法。整合版修改文章写本题的正确作答思路与定位句复述（60-120词），字数统计段写清整合版词数。'+six,
+    task:'SIELE'+(mod==='cl'?'阅读':'听力')+'错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段、标题独占一行、禁 Markdown、全文不超过180个汉字：【定位】引用定位句关键短语并指出它对应正解哪一点（一句）；【为什么】正解为何对、我的答案错在哪（一到两句）；【下次】一个可执行定位动作（一句）。不要六段，不要逐句修改，不要整合版文章，不要字数统计，不要复述全文，不要长篇讲解。',
     text:'题干：'+d.prompt+'\n选项：'+(d.options||[]).join(' / ')+'\n我的答案：'+myTxt+'\n正解：'+okTxt+'\n定位句：'+d.loc+'\n站内解析：'+d.exp};
 };
 window._s4IntegratedWords=function(comment){
@@ -39186,11 +39226,18 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
     var st=document.querySelector('[data-s4-batch-st="'+mod+'-'+created+'"]');
     var list=(r.detail||[]).map(function(d,idx){return {d:d,idx:idx};})
       .filter(function(x){return !onlyIdx||onlyIdx.indexOf(x.idx)>=0;});
+    if(mod==='cl'||mod==='ca'){
+      list=list.filter(function(x){var d=x.d;
+        if(mod==='cl'&&d.my!=null&&d.correct!=null)d.ok=(Number(d.my)===Number(d.correct));
+        if(mod==='ca'&&d.tarea!==6&&d.my!=null)d.ok=(String(d.my)===String(d.correct));
+        return !d.ok;});
+      if(!list.length){if(st)st.textContent='本场无错题，一键 API 不调用、不扣积分';return;}
+    }
     if(btn)btn.disabled=true;
     var i=0,ok=0,fail=[];
     function done(){
       var n=window._s4BatchBump(mod,r,'api');
-      if(st)st.innerHTML='API 批量完成 '+ok+'/'+list.length+' 题（整卷第 '+n+' 次，每题按实际用量扣积分）'
+      if(st)st.innerHTML=(mod==='eie'?'API 批量完成 ':'错题 API 解析完成 ')+ok+'/'+list.length+' 题（整卷第 '+n+' 次，每题按实际用量扣积分）'
         +(fail.length?'，失败 '+fail.length+' 题 <button type="button" style="font-size:11px;font-family:inherit;border:1px solid #C9B8D8;background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer" onclick="window._s4BatchApi(\''+mod+'\',this,'+created+',['+fail.join(',')+'])">重试失败题</button>':'');
       if(btn)btn.disabled=false;
       if(typeof renderMain==='function')renderMain();
@@ -39221,7 +39268,7 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
     function paint(){
       if(!st)return;
       var run=Object.keys(running).map(function(k){return running[k];}).join('、');
-      st.textContent='API 重新评分中 已完成 '+doneN+'/'+list.length+' · 成功 '+ok+' · 失败 '+fail.length+(run?' · 正在评 '+run+'（4路并行，扣积分）':'')+' · 已用 '+Math.round((Date.now()-t0)/1000)+' 秒…';
+      st.textContent=(mod==='eie'?'API 重新评分中 已完成 ':'错题 API 解析中 已完成 ')+doneN+'/'+list.length+' · 成功 '+ok+' · 失败 '+fail.length+(run?' · 正在评 '+run+'（4路并行，扣积分）':'')+' · 已用 '+Math.round((Date.now()-t0)/1000)+' 秒…';
     }
     hb=setInterval(paint,1000); paint();
     function worker(){
@@ -39234,6 +39281,13 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
           x.d.aiComment=String(window._mockPerQNormalize?window._mockPerQNormalize(res.comment):res.comment).slice(0,14000);
           x.d.aiModel=res.model||''; x.d.aiTs=Date.now();
           window._s4Bump(mod,r,x.d,x.idx,'api'); ok++;
+          /* 实时更新该题最新解析，不等整批完成 */
+          try{var _el=document.querySelector('[data-s4-ai="'+mod+'-'+created+'-'+x.idx+'"]');
+            if(_el)_el.innerHTML='<b>'+(mod==='eie'?'AI 逐题评语（六段）':'AI 逐题解析（简短定位）')+'</b>'+(window._mockPerQCommentHtml?window._mockPerQCommentHtml(x.d.aiComment):'<div style="white-space:pre-line">'+window._s4Esc(x.d.aiComment)+'</div>');
+            var _cnt=document.querySelector('[data-s4-aicnt="'+mod+'-'+created+'-'+x.idx+'"]');
+            if(_cnt)_cnt.textContent='已本地重新评分 '+(window._s4Counts?window._s4Counts(mod,r,x.d,x.idx).local:0)+' 次 · 已生成 API 解析 '+(window._s4Counts?window._s4Counts(mod,r,x.d,x.idx).api:(Number(x.d.apiCount)||0))+' 次 · 随报告云同步';
+            if(typeof cloudSync==='function'){var _cp=cloudSync(true);if(_cp&&_cp.catch)_cp.catch(function(){});}
+          }catch(_e){}
         }else{fail.push(x.idx);failWhy[x.idx]=(res&&res.code)||'AI_FAIL';}
         r.ts=Date.now(); if(typeof save==='function')save(); if(typeof saveBackup==='function')saveBackup(); paint();
         return worker();
@@ -39269,11 +39323,11 @@ window._s4DetailExtraHtml=function(mod,r,d,idx){
       +'<span style="flex:1;height:14px;background:rgba(183,166,201,.25);border-radius:999px;overflow:hidden;display:block"><span style="display:block;height:100%;width:'+v+'%;background:'+(d.ok?'#7C9A6D':'#C46A5A')+';border-radius:999px"></span></span><b style="width:38px;flex:none;text-align:right">'+v+'</b></div>'
       +'<div style="margin:0 0 6px 72px;color:#7A6A5E">依据：我的答案与正解'+(d.ok?'一致':'不一致')+'，定位句与站内解析见上；改进：先圈题干关键词，再回定位句核对主语与范围。</div></div>';
   }
-  h+='<div style="font-size:11px;color:#96857A">已本地重新评分 '+cnt.local+' 次 · 已生成 API 解析 '+cnt.api+' 次 · 随报告云同步</div>';
-  if(d.aiComment){
-    h+='<div style="margin-top:6px"><b>AI 逐题评语（六段）</b>'
-      +(window._mockPerQCommentHtml?window._mockPerQCommentHtml(d.aiComment):'<div style="white-space:pre-line">'+esc(d.aiComment)+'</div>')+'</div>';
-  }
+  h+='<div data-s4-aicnt="'+mod+'-'+(r&&r.created)+'-'+idx+'" style="font-size:11px;color:#96857A">已本地重新评分 '+cnt.local+' 次 · 已生成 API 解析 '+cnt.api+' 次 · 随报告云同步</div>';
+  h+='<div data-s4-ai="'+mod+'-'+(r&&r.created)+'-'+idx+'" style="margin-top:6px">'
+    +(d.aiComment?'<b>'+(mod==='eie'?'AI 逐题评语（六段）':'AI 逐题解析（简短定位）')+'</b>'
+      +(window._mockPerQCommentHtml?window._mockPerQCommentHtml(d.aiComment):'<div style="white-space:pre-line">'+esc(d.aiComment)+'</div>'):'')
+    +'</div>';
   return h;
 };
 window._s4HistEntryExportHtml=function(mod,r){
@@ -56086,10 +56140,10 @@ window.__clMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.displa
  var _sel=document.getElementById('clPerQModel'+idx),_model=_sel?_sel.value:'glm-official-flash',_created=M.created;
  window._aiCommentMount(slot,function(){return{kind:'reading',level:M.score.level||'',modelId:_model||undefined,
   _onAiSuccess:function(r){try{d.apiCount=Math.max(Number(d.apiCount)||0,(window._redoFloorGet?window._redoFloorGet('sieleReadingMockHistory:'+_created+':'+idx+':apiCount'):0))+1;try{window._redoFloorSet('sieleReadingMockHistory:'+_created+':'+idx+':apiCount',d.apiCount);}catch(_e){}d.apiModel=(r&&r.model)||_model;var _c=document.getElementById('clPerQCount'+idx);if(_c)_c.textContent='已生成 API 解析 '+d.apiCount+' 次 · 随报告云同步';if(typeof ST!=='undefined'){var _h=(ST.sieleReadingMockHistory||[]).filter(function(x){return x.created===_created;})[0];if(_h&&_h.detail&&_h.detail[idx]){_h.detail[idx].apiCount=Math.max(Number(_h.detail[idx].apiCount)||0,d.apiCount);_h.detail[idx].apiModel=d.apiModel;}if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}}catch(e){}},
-  task:'SIELE阅读逐题解析 Tarea '+d.tarea+' 第'+d.n+'题：讲清为什么选正解、我的答案错在哪、定位方法，并可追问。',
+  task:'SIELE阅读错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段【定位】【为什么】【下次】，全文不超过180个汉字：定位句对应正解哪一点、正解为何对而我的答案错在哪、下次一个定位动作。不要六段/逐句修改/整合版/字数统计/长篇讲解，可追问。',
   text:'完整原文：\n'+T.stimulus+'\n题干：'+d.prompt+'\n选项：'+d.options.map(function(o,j){return String.fromCharCode(97+j)+'. '+o;}).join(' / ')
    +'\n我的答案：'+(d.my==null?'未答':d.options[d.my])+'\n正解：'+d.options[d.correct]
-   +'\n定位句：'+d.loc+'\n站内解析：'+d.exp+'\n请讲清为什么选正解、我的答案错在哪、定位方法，并可追问。'};});
+   +'\n定位句：'+d.loc+'\n站内解析：'+d.exp+'\n只按三段简短定位解析输出，不超过180个汉字。'};});
  var btn=slot.querySelector('.ai-cmt-btn');if(btn)btn.textContent='生成逐题 API 解析';
 };
 function exportHtmlStr(){
@@ -56673,7 +56727,7 @@ window.__caMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.displa
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('caPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
  window._aiCommentMount(slot,function(){return{kind:'reading',level:M.score.level||'',
-  task:'SIELE听力逐题解析 Tarea '+d.tarea+' 第'+d.n+'题：讲清为什么选正解、我的答案错在哪、听力定位方法，并可追问。',
+  task:'SIELE听力错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段【定位】【为什么】【下次】，全文不超过180个汉字：逐字稿定位句对应正解哪一点、正解为何对而我的答案错在哪、下次一个听力定位动作。不要六段/逐句修改/整合版/字数统计/长篇讲解，可追问。',
   text:'完整逐字稿：\n'+T.transcript+'\n题干：'+d.prompt+'\n选项：'+d.options.join(' / ')
    +'\n我的答案：'+(d.my==null?'未答':d.my)+'\n正解：'+d.correct
    +'\n定位句：'+d.loc+'\n站内解析：'+d.exp+'\n请讲清为什么选正解、我的答案错在哪、听力定位方法，并可追问。'};});
