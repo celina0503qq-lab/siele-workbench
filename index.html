@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.180-20261223183000';
+window.swVer = 'v103.181-20261223184000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -47801,10 +47801,14 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       var rd=new Date(Number(d.resetAt));
       if(!isNaN(rd))reset=(isAdmin(s)?reset+' · ':'')+'按开通日周期 · '+(rd.getMonth()+1)+' 月 '+rd.getDate()+' 日重置（段切换即按新档重置）';
     }
-    var totalCredits=d&&d.voiceTotalCredits!=null?Math.ceil(Number(d.voiceTotalCredits)):Math.ceil(total/6);
+    /* v103.181 加量包显示拆分（她18:20 Fabian +1800未到账）：本周期档位积分与加量池结转分开，
+       合计=本周期+加量池；后端 voiceTotalCredits 本就含加量池，此前只标「本周期」误读为没到账。 */
+    var bonusCredits=d?(d.voiceBonusCredits!=null?Math.ceil(Number(d.voiceBonusCredits)):Math.ceil(Math.max(0,Number(d.voiceBonusSec||0))/6)):0;
+    var quotaCredits=d&&d.voiceQuotaCredits!=null?Math.ceil(Number(d.voiceQuotaCredits)):Math.ceil(p.totalSec/6);
+    var totalCredits=d&&d.voiceTotalCredits!=null?Math.ceil(Number(d.voiceTotalCredits)):(quotaCredits+bonusCredits);
     var usedCredits=d&&d.voiceUsedCredits!=null?Math.ceil(Number(d.voiceUsedCredits)):(used==null?null:Math.ceil(used/6));
     var remainCredits=(d&&d.voiceExempt)?null:(d&&d.voiceRemainCredits!=null?Math.ceil(Number(d.voiceRemainCredits)):(usedCredits==null?null:Math.max(0,totalCredits-usedCredits)));
-    return {key:key,label:PLANS[key].label,total:total,used:used,remain:remain,totalCredits:totalCredits,usedCredits:usedCredits,remainCredits:remainCredits,
+    return {key:key,label:PLANS[key].label,total:total,used:used,remain:remain,totalCredits:totalCredits,quotaCredits:quotaCredits,bonusCredits:bonusCredits,usedCredits:usedCredits,remainCredits:remainCredits,
       quota:d?Number(d.voiceQuotaSec||0):p.totalSec,
       bonus:d?Number(d.voiceBonusSec||0):0,
       exempt:d?!!d.voiceExempt:!!(s&&s.role==='owner'),calls:d?Number(d.voiceCalls||0):null,
@@ -47928,12 +47932,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<div><div class="nm">'+esc(s.username)+'</div><div class="meta">'+role+'</div></div>'
       +'<div class="ac-badge"><b>'+sum.label+'</b><span>正常</span></div></section>'
       +'<section class="ac-quota"><div class="lab">积分 · 语音与 AI 共用</div>'
-      +'<div class="big">'+big+(sum.exempt?'':' <small>/ 本周期 '+fmtCreditsVal(sum.totalCredits)+'</small>')+'</div>'
+      +'<div class="big">'+big+(sum.exempt?'':' <small>/ 合计 '+fmtCreditsVal(sum.totalCredits)+'（本周期 '+fmtCreditsVal(sum.quotaCredits)+(sum.bonusCredits?' + 加量池 '+fmtCreditsVal(sum.bonusCredits)+' 结转':'')+'）</small>')+'</div>'
       +(sum.exempt?'':'<div class="ac-bar" role="progressbar" aria-label="剩余积分 '+(sum.remainCredits==null?'读取中':fmtCreditsVal(sum.remainCredits))+'，本周期 '+fmtCreditsVal(sum.totalCredits)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pct)+'"><i style="width:'+pctTxt+'%'+(pct>0?';min-width:10px':'')+'"></i></div>')
       +'<div class="ac-qmeta"><span>本周期已用 <b>'+usedTxt+'</b></span>'
-      +(sum.bonus?'<span>含加量池 <b>'+fmtCredits(sum.bonus)+'</b></span>':'')
+      +(sum.bonusCredits?'<span>加量池 <b>'+fmtCreditsVal(sum.bonusCredits)+'</b> · 跨周期结转</span>':'<span>加量池 <b>0 积分</b></span>')
       +(sum.calls!=null?'<span>本周期 <b>'+sum.calls+'</b> 次</span>':'')
-      +'<span>'+esc(sum.reset)+'</span><span>额度不结转</span></div>'
+      +'<span>'+esc(sum.reset)+'</span><span>本周期额度不结转 · 加量池结转</span></div>'
       +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span><b>'+sum.expiry+'</b></span></div>'
       +timelineHtml(s,sum)
       +'<div class="ac-status"><span>● 额度保护已开启</span><span>'+((s&&(s.role==='admin'||s.role==='owner'))?'腾讯每次12积分（0.90x） · 火山每4秒2积分（流式0.60x · 录音0.50x） · 谷歌0积分':'腾讯云 0.90x · 火山流式 0.60x · 火山录音 0.50x · 短句更省，以实际扣分为准')+'</span><span>更新于 '+upd+'</span></div></section>'
@@ -48072,8 +48076,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       return head+bar+body+preHtml
         +'<p class="ac-note">'+(sum.exempt
           ? '不限额 · 本周期已用 '+(sum.usedCredits==null?'—':fmtCreditsVal(sum.usedCredits))+' · '+esc(sum.reset)
-          : '本周期积分 '+fmtCreditsVal(sum.totalCredits)+(sum.bonus?'（含加量池 '+fmtCredits(sum.bonus)+'，加量池跨周期结转）':'')
-            +' · '+esc(sum.reset)+' · 额度不结转')+'</p>';
+          : '本周期 '+fmtCreditsVal(sum.quotaCredits)+(sum.bonusCredits?' + 加量池 '+fmtCreditsVal(sum.bonusCredits)+'（跨周期结转）':'')+' = 合计 '+fmtCreditsVal(sum.totalCredits)
+            +' · '+esc(sum.reset)+' · 本周期额度不结转')+'</p>';
     }
     if(sec==='member'){
       var rows=['free','entry','plus','pro','proplus'].map(function(k){
@@ -48456,8 +48460,11 @@ function mountRedeem(){var w=document.getElementById('payWin');if(!w||w.querySel
      return (x.label||x.plan)+(x.permanent||!x.endsAt?'（永久）':(_d?' '+_d+'天':''))+(x.startsAt?'，预计'+_rcFmtUntil(x.startsAt)+'起生效':'');
    }).join('；')+'。'):'';
    if(r.deduped){m.textContent=r.message||('该码已兑换过，权益已在账，未重复发放。'+(untilTxt?' '+untilTxt+'。':'')+_qTxt);}
-   else{var _what=r.type==='voice'?('积分 +'+((r.voiceMinutes||0)*10)+' 积分已到账（语音测评与 AI 共用）。'):('会员「'+(r.planLabel||r.plan||'')+'」已到账'+(r.memberUntil?'':'（永久）')+'。');
+   else{var _what=r.type==='voice'?('积分 +'+((r.addedCredits!=null?r.addedCredits:(r.voiceMinutes||0)*10))+' 积分已到账'+(r.voiceBonusCredits!=null?'，加量池余额 '+r.voiceBonusCredits+' 积分（跨周期结转）':'')+'（语音测评与 AI 共用）。'):('会员「'+(r.planLabel||r.plan||'')+'」已到账'+(r.memberUntil?'':'（永久）')+'。');
     m.textContent=r.message||('兑换成功，'+_what+(untilTxt?' '+untilTxt+'。':'')+_qTxt);}
+   /* v103.181：兑换成功必须失效5分钟账户缓存并强制重拉，否则刚到账的加量池被旧缓存盖住显未到账 */
+   try{var s2=sess();if(s2&&r.voiceBonusSec!=null){s2.voiceBonusSec=r.voiceBonusSec;localStorage.setItem('swa_cloud_session_v1',JSON.stringify(s2));}}catch(e){}
+   try{if(window.__wbAcctInvalidate)window.__wbAcctInvalidate();}catch(e){}
    var ap=document.getElementById('acctPage');
    if(ap&&ap.style.display==='block'&&typeof window.openMyAccount==='function')window.openMyAccount('overview');
   })}}
