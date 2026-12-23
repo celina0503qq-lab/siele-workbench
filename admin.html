@@ -1158,12 +1158,20 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="hint" id="aiuRangeNote" style="font-size:11.5px;color:var(--soft);margin:-5px 0 13px;line-height:1.6">默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。</div>
 
   <div id="aiuPaneAi">
-  <div class="card" id="glmOfficialNote" style="margin-bottom:13px">
-    <h3><span class="ic">📝</span>GLM 官方备注</h3>
-    <div style="font-size:13px;line-height:1.8;color:var(--soft)">
-      智谱 GLM 官方 API 已接入，模型 <b>glm-5.3-flash</b>，资源包共 5,500 万 token
-      （尝鲜包 5,000 万至 2027-03-18，实名赠送 500 万至 2027-01-18）。
-      核查与润色优先走 GLM 官方；与译桥暂混用一个 Key，密钥只存保险库、不在本页展示。
+  <div class="g g2" style="margin-bottom:13px" id="officialSeats">
+    <div class="card" id="glmOfficialNote">
+      <h3><span class="ic">📝</span>GLM 官方席</h3>
+      <div id="glmSeatBody" style="font-size:13px;line-height:1.8;color:var(--soft)">
+        智谱 GLM 官方 API，模型 <b>glm-5.3-flash</b>，资源包共 5,500 万 token
+        （尝鲜包 5,000 万至 2027-03-18，实名赠送 500 万至 2027-01-18）。状态／用量读取中…
+      </div>
+    </div>
+    <div class="card" id="deepseekOfficialNote">
+      <h3><span class="ic">🐳</span>DeepSeek 官方席</h3>
+      <div id="dsSeatBody" style="font-size:13px;line-height:1.8;color:var(--soft)">
+        DeepSeek 官方 API，模型 <b>deepseek-flash</b>，密钥只走云函数环境变量
+        SIELE_DEEPSEEK_OFFICIAL_API_KEY、不在本页展示。状态／用量读取中…
+      </div>
     </div>
   </div>
   <div class="g g4" style="margin-bottom:13px" id="aiuTotals">
@@ -7745,6 +7753,33 @@ function idBadge(u){ var r=(u&&u.role)||((u&&u.type)==='guest'?'guest':'user'); 
 function marginYuan(credits,cost){ return (Number(credits)||0)*(29.9/6000)-(Number(cost)||0); }
 function marginHtml(credits,cost,revYuan){ var rev=(revYuan!=null?Number(revYuan)||0:(Number(credits)||0)*(29.9/6000)), m=rev-(Number(cost)||0); var head='面值收入(非现金) '+aiuFmtYuan(rev)+'（'+(Number(credits)||0)+' 付费收入积分）· '; if(m<0)return head+'<b style="color:#C2410C">亏损 '+aiuFmtYuan(m)+(rev>0?' · 面值差率 '+(m/rev*100).toFixed(1)+'%':'')+'</b>'; if((Number(cost)||0)<=0)return head+'<b style="color:#15803D">不亏（成本0，非现金盈利）</b>'; return head+'<b style="color:#15803D">面值差额 +'+aiuFmtYuan(m)+(rev>0?' · 面值差率 '+(m/rev*100).toFixed(1)+'%':'')+'</b>'; }
 function identitySplitHtml(o){ var bi=(o&&o.byIdentity)||{}; var names={owner:'站长',admin:'管理员',guest:'游客',registered:'注册'}; var parts=['owner','admin','guest','registered'].filter(function(k){return bi[k]&&bi[k].calls;}).map(function(k){ var x=bi[k]; return names[k]+' '+x.calls+'次·成本'+aiuFmtYuan(x.costYuan)+(k==='registered'?'·付费收入积分'+(x.revenueCredits||0):'·面值0'); }); return parts.length?'<div style="font-size:11px;color:var(--soft);line-height:1.6">逐调用身份：'+parts.join('；')+'</div>':''; }
+/* 【v103.187】官方双席状态卡：GLM 官方与 DeepSeek 官方并排，数据同源
+   getAiStats.glmOfficial / deepseekOfficial（configured 只回布尔不回 Key） */
+function aiuSeatLine(label,u){
+  u=u||{};
+  return label+' '+(u.calls||0)+' 次 · '+aiuFmtTok((u.inTokens||0)+(u.outTokens||0))+' token · '+aiuFmtYuan(u.costYuan);
+}
+function aiuSeatHtml(seat,extra){
+  if(!seat) return '后端未回传本席状态（siele-ai 待部署新版后刷新）。';
+  var st=seat.configured?'<b style="color:#15803D">已配置</b>':'<b style="color:#C2410C">未配置</b>';
+  var en=seat.enabled===false?' · <b style="color:#C2410C">已停用</b>':' · 已启用';
+  var caps=seat.caps||{};
+  var capTxt='限额 日 '+(caps.capDay!=null?aiuFmtTok(caps.capDay):'—')+' / 月 '+(caps.capMonth!=null?aiuFmtTok(caps.capMonth):'—')+' token'+(caps.capTotal!=null?' / 总 '+aiuFmtTok(caps.capTotal)+' token':'');
+  return '状态 '+st+en+' · 上游模型 <b>'+esc(seat.upstreamModel||'—')+'</b><br>'
+    +aiuSeatLine('今日',seat.day)+'<br>'+aiuSeatLine('本月',seat.month)+'<br>'+aiuSeatLine('累计',seat.total)+'<br>'
+    +capTxt+(extra||'');
+}
+function aiuRenderOfficialSeats(r){
+  var g=$('glmSeatBody'), d=$('dsSeatBody');
+  if(g){
+    var gs=r&&r.glmOfficial, extra='';
+    if(gs&&gs.packageTokens) extra='<br>资源包 '+aiuFmtTok(gs.packageTokens)+' token · 已用约 '+(gs.packageUsedPct!=null?gs.packageUsedPct+'%':'—')+(gs.packageAlert?' · <b style="color:#C2410C">用量告警 '+gs.packageAlert+'%</b>':'');
+    g.innerHTML=aiuSeatHtml(gs,extra)+'<div style="font-size:11.5px">尝鲜包 5,000 万至 2027-03-18，实名赠送 500 万至 2027-01-18；密钥只存云函数环境变量、不在本页展示。</div>';
+  }
+  if(d){
+    d.innerHTML=aiuSeatHtml(r&&r.deepseekOfficial,'')+'<div style="font-size:11.5px">密钥变量 SIELE_DEEPSEEK_OFFICIAL_API_KEY（旧名 DEEPSEEK_OFFICIAL_API_KEY 兼容）；未配置时本席自动跳过走原链。</div>';
+  }
+}
 function aiuRenderStats(){
   var r = _aiStats; if(!r) return;
   var t = r.totals || { calls:0, inTokens:0, outTokens:0, costYuan:0 };
@@ -7752,6 +7787,7 @@ function aiuRenderStats(){
   $('aiuTTokens').textContent = aiuFmtTok((t.inTokens || 0) + (t.outTokens || 0));
   $('aiuTCost').textContent = aiuFmtYuan(t.costYuan);
   $('aiuTGuests').textContent = (r.guests && r.guests.calls) || 0;
+  aiuRenderOfficialSeats(r);
   var gd = r.globalToday || {}, gm = r.globalMonth || {};
   $('aiuGDay').textContent = (gd.count || 0) + ' 次 · ' + aiuFmtYuan(gd.costYuan);
   $('aiuGMonth').textContent = (gm.count || 0) + ' 次 · ' + aiuFmtYuan(gm.costYuan);
@@ -7973,6 +8009,8 @@ function aiPoolRead(){
 var AI_MODEL_CATALOG = [
   { id:'doubao-seed-2-1-turbo-260628', name:'豆包 Turbo', inPerM:3, outPerM:15, cachedPerM:0.6 },
   { id:'glm-5-3-flash-260828', name:'GLM-5.3 Flash', inPerM:0.8, outPerM:2.8, cachedPerM:0.23 },
+  { id:'glm-official-flash', name:'GLM-5.3 Flash（官方）', inPerM:0.8, outPerM:2.8, cachedPerM:0.23, capDay:200000, capMonth:3000000 },
+  { id:'deepseek-official-flash', name:'DeepSeek Flash（官方）', inPerM:2, outPerM:8, cachedPerM:0.04, capDay:50000, capMonth:500000 },
   { id:'deepseek-v4-pro-ga-260813', name:'DeepSeek Pro', inPerM:9, outPerM:27, cachedPerM:0.3, capDay:20000, capMonth:200000 },
   { id:'glm-5-4-261123', name:'GLM-5.4（仅站长）', inPerM:8, outPerM:28, cachedPerM:2, capDay:20000, capMonth:200000, ownerOnly:true, note:'仅站长自选、不入链' },
   { id:'kimi-k3-1-pro-261024', name:'Kimi K3.1 Pro（仅站长）', inPerM:13, outPerM:68, cachedPerM:1.3, capDay:20000, capMonth:200000, ownerOnly:true, note:'仅站长自选、不入链' }
