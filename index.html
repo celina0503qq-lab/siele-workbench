@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.163-20261223170000';
+window.swVer = 'v103.164-20261223172500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19333,18 +19333,18 @@ window._mockT4Question=function(q,sub){var t=String(q||'');var ms=t.match(/¿[^?
    默认高从原固定 320px 抬到约 58vh（她嫌页面太短），宽默认 100%。 */
 function _histBoxKey(){ try{ return window.matchMedia('(max-width:899px)').matches?'p':'l'; }catch(e){ return 'l'; } }
 function _histBoxSize(){
-  var d={h:Math.round(Math.min(720,Math.max(360,(window.innerHeight||700)*0.58))),w:(_histBoxKey()==='l'?225:100)};
+  var d={h:Math.round(Math.min(560,Math.max(320,(window.innerHeight||700)*0.52))),w:(_histBoxKey()==='l'?225:100)};
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v4')||'{}'),v=all[_histBoxKey()];
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v5')||'{}'),v=all[_histBoxKey()];
     if(v){ if(+v.h>=240&&+v.h<=2000)d.h=Math.round(+v.h); if(+v.w>=60&&+v.w<=240)d.w=Math.round(+v.w); }
   }catch(e){}
   return d;
 }
 function _histBoxSave(h,w){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v4')||'{}');
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v5')||'{}');
     all[_histBoxKey()]={h:Math.round(h),w:Math.round(w)};
-    localStorage.setItem('wb_hist_box_v4',JSON.stringify(all));
+    localStorage.setItem('wb_hist_box_v5',JSON.stringify(all));
   }catch(e){}
 }
 function _histBoxDrag(ev,mode){
@@ -19356,24 +19356,29 @@ function _histBoxDrag(ev,mode){
   try{grip.setPointerCapture(ev.pointerId);}catch(e){}
   wrap.classList.add('dragging');
   function mv(e){
+    if(e.preventDefault)e.preventDefault();
     if(mode==='h'||mode==='both'){ curH=Math.max(240,Math.min(2000,startH+(e.clientY-startY))); box.style.height=curH+'px'; }
-    if(mode==='w'||mode==='both'){ curW=Math.max(40,Math.min(240,(startW+(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; wrap.style.marginLeft='calc(100% - '+curW+'%)'; }
-    if(mode==='wl'){ curW=Math.max(60,Math.min(240,(startW-(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; wrap.style.marginLeft='calc(100% - '+curW+'%)'; }
+    if(mode==='w'||mode==='both'){ curW=Math.max(50,Math.min(240,(startW+(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; wrap.style.marginLeft='calc(100% - '+curW+'%)'; }
+    if(mode==='wl'){ curW=Math.max(50,Math.min(240,(startW-(e.clientX-startX))/Math.max(1,parW)*100)); wrap.style.width=curW+'%'; wrap.style.marginLeft='calc(100% - '+curW+'%)'; }
   }
   function up(){
     window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);
+    grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);
     wrap.classList.remove('dragging');
     _histBoxSave(curH,curW);
     try{toast('报告区尺寸已记住（'+Math.round(curH)+'px 高 · '+Math.round(curW)+'% 宽）','ok');}catch(e){}
   }
   window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);
+  grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);
   ev.preventDefault();ev.stopPropagation();
 }
 function _histBoxReset(ev){
   try{
-    var all=JSON.parse(localStorage.getItem('wb_hist_box_v4')||'{}');
+    var all=JSON.parse(localStorage.getItem('wb_hist_box_v5')||'{}');
     delete all[_histBoxKey()];
-    localStorage.setItem('wb_hist_box_v4',JSON.stringify(all));
+    localStorage.setItem('wb_hist_box_v5',JSON.stringify(all));
   }catch(e){}
   try{toast('报告区尺寸已复位','ok');}catch(e){}
   if(typeof renderMain==='function')renderMain();
@@ -55618,6 +55623,14 @@ window.__eieMockScoreAll=function(texts,choice){
 @media (orientation:landscape) and (min-width:900px){
  div:has(>.hist-whole),div:has(>div>.hist-whole),section:has(.hist-whole){overflow:visible!important}
 }
+</style>
+<style>
+/* v103.164 拖动柄修复: 柄移入边缘内侧加大命中区高层级防遮挡, 底柄贴底可见 */
+.hist-box-wrap .hist-grip-l{left:0!important;width:36px!important;z-index:60!important;pointer-events:auto!important}
+.hist-box-wrap .hist-grip-r{right:0!important;width:36px!important;z-index:60!important;pointer-events:auto!important}
+.hist-box-wrap .hist-grip-r i{width:8px;height:96px}
+.hist-box-wrap .hist-grip-b{left:36px!important;right:36px!important;bottom:0!important;height:28px!important;z-index:60!important;pointer-events:auto!important}
+.hist-box-wrap .hist-grip-c{right:0!important;bottom:0!important;width:36px!important;height:36px!important;z-index:61!important;pointer-events:auto!important}
 </style>
 </body>
 </html>
