@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.167-20261223164000';
+window.swVer = 'v103.168-20261223170000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19377,7 +19377,10 @@ function _histBoxSave(h,vw,leftVw){
 function _histBoxDrag(ev,mode){
   var grip=ev.currentTarget||ev.target;
   if(grip&&grip.closest)grip=grip.closest('.hist-grip-l,.hist-grip-r,.hist-grip-b,.hist-grip-c')||grip;
-  var wrap=grip?grip.parentElement:null;if(!wrap)return;
+  /* v103.168 真机根因: 真实DOM柄嵌在.hist-box内(内容div未闭合层级), parentElement是hist-box非wrap,
+     旧码 wrap.querySelector('.hist-box') 为null直接return=三柄一秒无反应。按closest找wrap, 并把柄提升为wrap直接子级防hist-box滚动裁剪。 */
+  var wrap=grip?(grip.closest('.hist-box-wrap')||grip.parentElement):null;if(!wrap)return;
+  try{wrap.querySelectorAll('.hist-grip-l,.hist-grip-r,.hist-grip-b,.hist-grip-c').forEach(function(g){if(g.parentElement!==wrap)wrap.appendChild(g);});}catch(e){}
   var now=Date.now();
   if(window.__histDragAt&&now-window.__histDragAt<350)return; /* pointer+touch/mouse 双发去重 */
   window.__histDragAt=now;
