@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.10-20261224005000';
+window.swVer = 'v104.11-20261224011500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -13018,7 +13018,7 @@ window._wbFlagsLoad = function(){
 };
 window._wbFlagsLoad();
 // v95.4: 启动一次性清理历史备份键（旧游标/旧快照复活源；正式数据在主键 dele_siele_wb_v3 与云端）
-try{ Object.keys(localStorage).forEach(function(k){ if(/^dele_siele_wb_v3_backup_/.test(k)) { try{ localStorage.removeItem(k); }catch(e){} } }); }catch(e){} /* R-39修复：原正则 bak$ 把现行备份键 dele_siele_wb_v3_bak 一并误删，现只清旧时间戳备份 backup_ 系列 */
+try{ Object.keys(localStorage).forEach(function(k){ if(/^dele_siele_wb_v3_backup_\d+$/.test(k)) { try{ localStorage.removeItem(k); }catch(e){} } }); }catch(e){} /* R-39修复：原正则 bak$ 把现行备份键 dele_siele_wb_v3_bak 一并误删，现只清纯时间戳后缀旧备份，账号隔离备份 backup_<账号/unknown> 不删（v104.11 P0修） */
 window._wbIsAdmin = function(){
   try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); return !!(s && (s.role === 'admin' || s.role === 'owner')); }catch(e){ return false; }
 };
@@ -35580,12 +35580,12 @@ window._deleStOwnerGuard=function(){
        只要归属键缺失（清缓存残留/首次运行/存储清理误删归属键）就会整包串给新账号，
        随后 doPush 还会把串来的进度推上新账号云端。改：prev 为空且 ST 无实质进度
        才认领（真新浏览器）；prev 为空但有实质进度＝无主进度，先备份到
-       dele_siele_wb_v3_backup_unknown（不删数据）再隔离重建，当前账号进度由
+       dele_siele_wb_v3_isobak_unknown（不删数据）再隔离重建，当前账号进度由
        hydrate 从其 ADB/云端恢复。prev 为他人同理备份隔离。 */
     var _hasSub=false;
     try{ _hasSub=(typeof _wbHasSubstance==='function')&&_wbHasSubstance(ST); }catch(e){}
     if(!prev&&!_hasSub){ localStorage.setItem(ST_OWNER_KEY,AU); return false; }
-    var _bakKey='dele_siele_wb_v3_backup_'+(prev||'unknown');
+    var _bakKey='dele_siele_wb_v3_isobak_'+(prev||'unknown'); /* v104.11改前缀避启动清理；存量backup_<账号>由启动纯时间戳正则保护 */
     try{
       if(localStorage.getItem(_bakKey)) _bakKey=_bakKey+'_'+Date.now();
       localStorage.setItem(_bakKey, JSON.stringify(ST));
@@ -39723,7 +39723,6 @@ window._wbStorageSlim = function(force){
     if(/_vocab_[ab][12]$/.test(k)) return false;
     if(k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0) return true;
     if(k==='siele_bundle_v1_vocab'||k==='siele_guest_bundle_v1_vocab') return true;
-    if(k.indexOf('dele_siele_wb_v3_backup_')===0) return true;
     if(k==='dele_siele_wb_v2') return true;
     if(k==='siele_daily_bilingual_reading_v2'){
       try{ return !!localStorage.getItem('siele_daily_bilingual_reading_v3'); }catch(e){ return false; }
@@ -47001,7 +47000,7 @@ setInterval(function(){
    items.sort(function(a,b){return b.kb-a.kb;});
    var slimKeys=items.filter(function(it){var k=it.k;
      return k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
-       ||k.indexOf('dele_siele_wb_v3_backup_')===0||k==='dele_siele_wb_v2'
+       ||k==='dele_siele_wb_v2'
        ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3'));});
    var slimKB=slimKeys.reduce(function(s,x){return s+x.kb;},0);
    var fmt=window.__mpFmtBytes||function(b){return Math.round(b/1024)+' KB';};
@@ -47036,7 +47035,7 @@ setInterval(function(){
      e.stopPropagation();e.preventDefault();
      var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
        if(k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
-         ||k.indexOf('dele_siele_wb_v3_backup_')===0||k==='dele_siele_wb_v2'
+         ||k==='dele_siele_wb_v2'
          ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3')))keys.push(k);}
      if(!keys.length){if(window.toast)toast('没有可安全瘦身的缓存','info');return;}
      var ask2=(typeof window._wbConfirm==='function')?window._wbConfirm('安全瘦身将删除 '+keys.length+' 项可重新拉取的缓存，账号数据、主数据、登录状态不动。继续吗？'):Promise.resolve(confirm('安全瘦身？'));
