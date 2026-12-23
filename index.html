@@ -5976,7 +5976,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v103.191-20261223201000';
+window.swVer = 'v103.192-20261223212000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -48624,11 +48624,13 @@ window._histWhen=function(r){
       load(false);
     });
   }
-  function renderInbox(){
-    var old=document.getElementById('rdinInbox'); if(old)old.remove();
-    var w=document.createElement('div'); w.id='rdinInbox';
-    w.style.cssText='position:fixed;inset:0;z-index:99991;background:rgba(15,23,42,.28);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 12px;overflow:auto';
-    var rows=items.length?items.map(function(x,i){
+  /* v103.191 兑换通知并入意见箱：不再叠独立面板。意见箱弹层内分区
+     「🎁 兑换码 / ✉ 意见」切换，兑换列表注入 #fbxModalBody 顶部，
+     原意见内容整体包进意见区；fbx 内部重渲染（我的意见/表单/筛选）
+     会抹掉注入区，MutationObserver 发现缺失即补注入。 */
+  var curTab=null, injecting=false;
+  function rowsHtml(){
+    return items.length?items.map(function(x,i){
       var st=x.status==='unused'?'待兑换':x.status==='used'?'已兑换':x.status==='void'?'已作废':'已过期';
       var code=x.status==='unused'?(x.code||('ANIMO-••••-••••-'+(x.codeTail||''))):('ANIMO-••••-••••-'+(x.codeTail||'••••'));
       return '<div style="display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.5);margin-bottom:9px;flex-wrap:wrap">'
@@ -48639,23 +48641,76 @@ window._histWhen=function(r){
         +'<span style="font-size:11px;font-weight:700;color:'+(x.status==='unused'?'#C2410C':'#94A3B8')+'">'+st+'</span>'
         +(x.status==='unused'?'<button type="button" class="rdin-btn rdin-main" data-rdin-one="'+i+'">一键兑换</button>':'')
         +'</div>';
-    }).join(''):'<p style="font-size:12.5px;color:#64748B">信箱里暂无兑换码。</p>';
-    w.innerHTML='<section class="rdin-glass" style="width:min(640px,100%)"><div style="display:flex;align-items:center;gap:10px"><h3 style="font-size:15px;flex:1">✉ 信箱 · 兑换码</h3>'
-      +'<button type="button" class="rdin-btn rdin-ghost" data-rdin-close>关闭</button></div>'
-      +'<div style="margin-top:12px">'+rows+'</div><div data-rdin-msg style="font-size:12px;color:#475569"></div></section>';
-    document.body.appendChild(w);
-    w.querySelector('[data-rdin-close]').onclick=function(){w.remove();};
-    w.addEventListener('click',function(e){if(e.target===w)w.remove();});
-    w.querySelectorAll('[data-rdin-one]').forEach(function(b){
-      b.onclick=function(){redeem(items[Number(b.dataset.rdinOne)],w.querySelector('[data-rdin-msg]'),function(){renderInbox();});};
-    });
-    items.filter(function(x){return x.status==='unused'&&x.noticeState==='unread';}).forEach(function(x){
-      call('redeemInboxAck',{id:x.id,state:'read'}).then(function(){x.noticeState='read';});
-    });
+    }).join(''):'<p style="font-size:12.5px;color:#64748B">暂无兑换码通知。站长发放的兑换码会出现在这里。</p>';
   }
-  /* v103.189 折叠只收通知条：信箱打开强制拉 redeemInboxList 最新列表，
-     folded/read 的未兑换码照常列出+一键兑换（此前信箱钮只开意见箱、
-     兑换码面板无入口，折叠一次就找不到）。 */
+  function tabBtn(key,txt){
+    var on=curTab===key;
+    return '<button type="button" data-rdin-tab="'+key+'" style="flex:1;border:0;cursor:pointer;padding:10px 8px;border-radius:999px;font-size:13px;font-weight:700;font-family:inherit;'
+      +(on?'background:linear-gradient(135deg,#D9502A,#B93A16);color:#fff;box-shadow:0 6px 16px rgba(217,80,42,.30)':'background:rgba(255,255,255,.55);color:#64748B')+'">'+txt+'</button>';
+  }
+  function inject(){
+    var body=document.getElementById('fbxModalBody');
+    if(!body||injecting)return false;
+    if(body.querySelector('[data-rdin-zone]'))return true;
+    if(!sess())return false;
+    injecting=true;
+    try{
+      if(!curTab)curTab=pending>0?'redeem':'opinion';
+      var op=body.querySelector(':scope > [data-rdin-opinion]');
+      if(!op){op=document.createElement('div');op.setAttribute('data-rdin-opinion','1');
+        while(body.firstChild)op.appendChild(body.firstChild);}
+      var zone=document.createElement('div');zone.setAttribute('data-rdin-zone','1');
+      zone.innerHTML='<div style="display:flex;gap:8px;margin:0 0 12px">'
+        +tabBtn('redeem','🎁 兑换码'+(pending>0?'（'+pending+' 待兑换）':''))
+        +tabBtn('opinion','✉ 意见')+'</div>'
+        +'<div data-rdin-redeemzone>'+rowsHtml()+'<div data-rdin-msg style="font-size:12px;color:#475569"></div></div>';
+      body.appendChild(zone);body.appendChild(op);
+      applyTab(body);
+      zone.querySelectorAll('[data-rdin-tab]').forEach(function(b){
+        b.onclick=function(){curTab=b.dataset.rdinTab;refreshZone();};
+      });
+      zone.querySelectorAll('[data-rdin-one]').forEach(function(b){
+        b.onclick=function(){redeem(items[Number(b.dataset.rdinOne)],zone.querySelector('[data-rdin-msg]'),function(){refreshZone();});};
+      });
+      items.filter(function(x){return x.status==='unused'&&x.noticeState==='unread';}).forEach(function(x){
+        call('redeemInboxAck',{id:x.id,state:'read'}).then(function(){x.noticeState='read';});
+      });
+      watch(body);
+      return true;
+    }finally{injecting=false;}
+  }
+  function applyTab(body){
+    var rz=body.querySelector('[data-rdin-redeemzone]');
+    var op=body.querySelector('[data-rdin-opinion]');
+    if(rz)rz.style.display=curTab==='redeem'?'':'none';
+    if(op)op.style.display=curTab==='opinion'?'':'none';
+  }
+  function refreshZone(){
+    var body=document.getElementById('fbxModalBody');
+    if(!body)return;
+    var zone=body.querySelector('[data-rdin-zone]');
+    if(zone)zone.remove();
+    inject();
+  }
+  var watched=null;
+  function watch(body){
+    if(watched===body)return;watched=body;
+    try{
+      new MutationObserver(function(){
+        if(injecting)return;
+        var ov=document.getElementById('fbxOverlay');
+        if(!ov||!ov.classList.contains('on'))return;
+        if(!body.querySelector('[data-rdin-zone]'))inject();
+      }).observe(body,{childList:true});
+    }catch(e){}
+  }
+  function renderInbox(){ /* 兼容旧调用：打开意见箱并切到兑换区 */
+    curTab='redeem';
+    if(typeof window._fbxOpen==='function'){window._fbxOpen();}
+    else inject();
+  }
+  /* v103.189 折叠只收通知条：打开强制拉 redeemInboxList 最新列表，
+     folded/read 的未兑换码照常列出+一键兑换。 */
   function load(showBar){
     if(!sess())return Promise.resolve(false);
     return call('redeemInboxList',{}).then(function(r){
@@ -48665,10 +48720,12 @@ window._histWhen=function(r){
       return true;
     }).catch(function(){return false;});
   }
-  function openInbox(){ load(false).then(function(){renderInbox();}); }
+  function openInbox(){ curTab='redeem'; load(false).then(function(){
+    if(typeof window._fbxOpen==='function')window._fbxOpen(); else inject();
+  }); }
   window.__redeemInboxOpen=openInbox;
-  /* 信箱入口接线：意见箱打开后若有待兑换码，兑换码面板叠在信箱之上，
-     关闭即回意见箱；无待兑换不打扰。 */
+  /* 信箱入口接线：意见箱打开后拉最新兑换列表并注入分区（默认有待兑换
+     先看兑换区，无待兑换先看意见区，兑换区始终可切）。 */
   (function(){
     var tries=0;
     var iv=setInterval(function(){
@@ -48677,9 +48734,8 @@ window._histWhen=function(r){
         var orig=window._fbxOpen;
         var wrapped=function(){
           var r=orig.apply(this,arguments);
-          if(sess())load(false).then(function(ok){
-            if(ok&&pending>0&&!document.getElementById('rdinInbox'))renderInbox();
-          });
+          if(sess())load(false).then(function(ok){ if(ok)inject(); });
+          else inject();
           return r;
         };
         wrapped.__rdinWrapped=true;
