@@ -1498,7 +1498,10 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" type="button" id="bundleSyncBtn" onclick="bundleSyncRun()">🪣 一键备桶（15 包全量）</button>
       <button class="btn ol" type="button" id="bundleManifestBtn" onclick="bundleManifestCheck()">核清单 URL</button>
+      <button class="btn ol" type="button" id="bundleExportBtn" onclick="bundleExportRun()">⬇ 导出 content_bundles 全键（备份）</button>
     </div>
+    <div class="hint" id="bundleExportMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">周全量备份用：把 content_bundles 全部键逐键写到云存储 backup/content-bundles-20261223/（每键一个 JSON＋manifest.json 清单），分批调用防超时。仅管理员/站长，服务端复核，操作留痕。须 siele-auth r146 及以上。</div>
+    <div id="bundleExportResult" style="margin-top:8px"></div>
     <div class="hint" id="bundleSyncMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未执行。备桶后点「核清单 URL」，15 键都应有 URL（专项五键有 URL＝CDN 通道已通）。</div>
     <div id="bundleSyncResult" style="margin-top:8px"></div>
   </div>
@@ -8867,6 +8870,42 @@ async function bundleSyncRun(){
   }catch(e){
     meta.textContent = '备桶失败：' + (e.message || String(e));
     toast('备桶失败：' + (e.message || String(e)), 'err');
+  }finally{ btn.disabled = false; btn.textContent = oldTxt; }
+}
+async function bundleExportRun(){
+  var btn = $('bundleExportBtn'), meta = $('bundleExportMeta'), box = $('bundleExportResult');
+  if(btn.disabled) return;
+  btn.disabled = true; var oldTxt = btn.textContent;
+  var entries = [], errors = [], total = null, offset = 0, BATCH = 8;
+  try{
+    while(total === null || offset < total){
+      btn.textContent = '导出中… ' + entries.length + (total ? ' / ' + total : '') + ' 键（勿关页面）';
+      meta.textContent = '正在调用 adminExportContentBundles（offset=' + offset + '，每批 ' + BATCH + ' 键）…';
+      var r = await callSieleAuth({ action:'adminExportContentBundles', sessionToken: aiuToken(), offset: offset, limit: BATCH });
+      if(!r || !r.ok) throw new Error((r && r.code) || '未知错误（函数须 r146 及以上）');
+      total = r.total;
+      (r.exported || []).forEach(function(e){ entries.push(e); });
+      (r.errors || []).forEach(function(e){ errors.push(e); });
+      offset += BATCH;
+      if(!(r.exported || []).length && !(r.errors || []).length) break;
+    }
+    var mf = null;
+    if(entries.length){
+      meta.textContent = '逐键导出完成，正在写 manifest.json 清单…';
+      var r2 = await callSieleAuth({ action:'adminExportContentBundles', sessionToken: aiuToken(), manifestEntries: entries });
+      if(r2 && r2.ok) mf = r2.manifest;
+    }
+    meta.innerHTML = '导出完成：<b>' + entries.length + ' / ' + total + '</b> 键已写云存储 backup/content-bundles-20261223/'
+      + (errors.length ? '；<span style="color:#c62828">失败 ' + errors.length + ' 键：' + errors.map(function(e){ return esc(e.key); }).join('、') + '</span>' : '')
+      + (mf ? '；清单 manifest.json 已写' + (mf.url ? '，<a href="' + mf.url + '" target="_blank" rel="noopener">点此下载清单</a>（签名 30 分钟有效）' : '') : '；清单未写成，请重试');
+    box.innerHTML = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.5">'
+      + '<tr style="text-align:left;color:var(--soft)"><th style="padding:4px 6px">键</th><th style="padding:4px 6px">size</th><th style="padding:4px 6px">updatedAt</th><th style="padding:4px 6px">文件</th></tr>'
+      + entries.map(function(e){ return '<tr style="border-top:1px solid #F0E4D8"><td style="padding:4px 6px;font-weight:700">' + esc(e.key) + '</td><td style="padding:4px 6px">' + e.size + '</td><td style="padding:4px 6px">' + esc(String(e.updatedAt)) + '</td><td style="padding:4px 6px">' + (e.url ? '<a href="' + e.url + '" target="_blank" rel="noopener">下载</a>' : esc(e.path)) + '</td></tr>'; }).join('')
+      + '</table></div>';
+    toast(errors.length ? '导出部分失败 ' + entries.length + '/' + total : '导出完成 ' + entries.length + '/' + total, errors.length ? 'err' : '');
+  }catch(e){
+    meta.textContent = '导出失败：' + (e.message || String(e)) + '（已导出 ' + entries.length + ' 键，重跑会覆盖同名文件、可续）';
+    toast('导出失败：' + (e.message || String(e)), 'err');
   }finally{ btn.disabled = false; btn.textContent = oldTxt; }
 }
 async function bundleManifestCheck(){
