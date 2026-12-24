@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.31-20261224202000';
+window.swVer = 'v104.32-20261224211500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -24647,7 +24647,7 @@ async function renderRefineBody(force){
         <span class="pill">${(a.quiz||[]).length} 道阅读题</span>
         ${src.source ? `<span class="pill">来源：${esc(src.source)}</span>` : ''}
         ${src.topic ? `<span class="pill">选题：${esc(src.topic)}</span>` : ''}
-        <label class="rf2-zhsw"><span>中文翻译</span><input type="checkbox" checked onchange="__rfToggleZh(this,'${lvKey}')"><i></i></label>
+        <label class="rf2-zhsw"><span>中文翻译</span><input type="checkbox"${(function(){try{return localStorage.getItem('swa_rf_zh_'+lvKey)==='0'?'':' checked';}catch(e){return ' checked';}})()} onchange="__rfToggleZh(this,'${lvKey}')"><i></i></label>
       </div>`;
 
     const buildWordsInner = () => `<div class="rf2-words" id="refine-vocab">${words.map((w,wi) => {
@@ -24705,7 +24705,7 @@ async function renderRefineBody(force){
           ? `<div class="rf2-nextwrap"><button type="button" class="rf2-next" onclick="__rfNavGo('${nextLv.toLowerCase()}')">本篇完 · 下一篇 ${nextLv} ↓</button></div>`
           : `<div class="rf2-nextwrap"><button type="button" class="rf2-next" onclick="window.scrollTo({top:0,behavior:'smooth'})">本篇完 · 回到顶部 ↑</button></div>`;
         sections += `<section class="rf2-sec ${lv === openLv ? 'open' : ''}" data-sec="${lvKey}">${secHead(lvHead(lv, a))}<div class="rf2-sec-b">
-          <div class="refine-article-card" id="refine-${lvKey}">
+          <div class="refine-article-card${(function(){try{return localStorage.getItem('swa_rf_zh_'+lvKey)==='0'?' nozh':'';}catch(e){return '';}})()}" id="refine-${lvKey}">
             ${buildMeta(a, src, lvKey)}
             <div class="rf2-vidwrap">${buildVideo(a, lv, lvKey, src)}${buildFloats(a, lv, lvKey, src)}</div>
             ${buildDele(a, lv, lvKey)}
@@ -24850,8 +24850,10 @@ if(!window.__rf2ToolsBound){
   });
 }
 function __rfToggleZh(input, lvKey){
+  const on = !!(input && input.checked);
   const card = document.getElementById('refine-' + lvKey);
-  if(card) card.classList.toggle('nozh', !(input && input.checked));
+  if(card) card.classList.toggle('nozh', !on);
+  try{ localStorage.setItem('swa_rf_zh_' + lvKey, on ? '1' : '0'); }catch(e){} /* v104.32 关后刷新保持关 */
 }
 function __rfFloatFlip(btn){
   if(!btn) return;
@@ -37131,7 +37133,7 @@ window._aiCall = function(action, params, timeoutMs){
     return new Promise(function(resolve){
       var reqId = 'ai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       _aiPending[reqId] = { resolve: resolve };
-      setTimeout(function(){ if(_aiPending[reqId]){ delete _aiPending[reqId]; resolve({ ok:false, code:'AI_TIMEOUT' }); } }, (action==='comment'&&(!timeoutMs||timeoutMs<=90000))?120000:(timeoutMs || 90000)); /* v104.31 后端链截止75秒,前端等120秒 */
+      setTimeout(function(){ if(_aiPending[reqId]){ delete _aiPending[reqId]; resolve({ ok:false, code:'AI_TIMEOUT' }); } }, (action==='comment'&&(!timeoutMs||timeoutMs<=90000))?65000:(timeoutMs || 90000)); /* v104.32 后端链截止钳50秒(云函数60秒限内),前端等65秒早失败 */
       try{
         if(typeof window._deleCloudBridgeInit === 'function') window._deleCloudBridgeInit();
         var msg = { type:'siele-ai-request', reqId:reqId, action:action, params:prm };
@@ -39785,14 +39787,56 @@ window._aiCommentMount = function(slot, payloadFn){
   slot.innerHTML = '<div class="ai-cmt"><button type="button" class="ai-cmt-btn">AI 参考评语</button> '
     + window._aiModelPickHtml()
     + '<span class="ai-cmt-note">手动生成 · 只评语不给分，不改站内分数</span>'
-    + '<div class="ai-cmt-out"></div></div>';
+    + '<div class="ai-cmt-out"></div>'
+    + '<div class="ai-cmt-follow" style="margin-top:8px"><div class="ai-cmt-turns"></div>'
+    + '<div class="ai-askrow" style="min-width:0"><textarea class="ai-cmt-follow-in" rows="2" maxlength="500" placeholder="追问本题：如 为什么不选我选的那个？（带本题原文与解析上下文，计 1 次，失败不扣）"></textarea>'
+    + '<button type="button" class="ai-send ai-cmt-follow-btn">追问</button></div>'
+    + '<div class="ai-cmt-follow-err ai-err" hidden></div></div></div>';
   var btn = slot.querySelector('.ai-cmt-btn');
   var out = slot.querySelector('.ai-cmt-out');
   if(!btn || !out) return;
+  var _lastComment = '', _followTurns = [], _followBusy = false;
+  function _headTail(t, n){ t = String(t || ''); if(t.length <= n) return t; var h = Math.floor(n * 0.6); return t.slice(0, h) + '\n…（中间省略）…\n' + t.slice(-(n - h - 12)); }
+  var _fIn = slot.querySelector('.ai-cmt-follow-in'), _fBtn = slot.querySelector('.ai-cmt-follow-btn'),
+      _fTurns = slot.querySelector('.ai-cmt-turns'), _fErr = slot.querySelector('.ai-cmt-follow-err');
+  if(_fBtn && _fIn) _fBtn.addEventListener('click', function(){
+    if(_followBusy) return;
+    var q = (_fIn.value || '').trim();
+    if(!q){ if(_fErr){ _fErr.textContent = '先写下你的追问。'; _fErr.hidden = false; } _fIn.focus(); return; }
+    var payload; try{ payload = payloadFn() || {}; }catch(e){ payload = {}; }
+    var stem = _headTail(((payload.task || '') + '\n' + (payload.text || payload.transcript || '')).trim(), 2000);
+    if(stem.length < 10){ if(_fErr){ _fErr.textContent = '本题上下文还没就绪，先生成解析再追问。这次没扣次数。'; _fErr.hidden = false; } return; }
+    if(_fErr) _fErr.hidden = true;
+    _followBusy = true; _fBtn.disabled = true; _fBtn.textContent = '思考中…';
+    var hist = [];
+    _followTurns.slice(-3).forEach(function(t){ hist.push({ role:'user', content:String(t.q).slice(0, 500) }); hist.push({ role:'assistant', content:String(t.a).slice(0, 1000) }); });
+    var params = { context:{ stem:stem, options:'', userAnswer:'', correctAnswer:'', analysis:_lastComment ? ('已生成解析：' + _headTail(_lastComment, 1900)) : '' },
+      question:q, history:hist, scene:'ask-panel' };
+    if(payload.modelId) params.modelId = payload.modelId;
+    if(typeof aiHasSession === 'function' && !aiHasSession() && typeof aiAnon === 'function') params.anon = aiAnon();
+    window._aiCall('ask', params, 65000).then(function(r){
+      _followBusy = false; _fBtn.disabled = false; _fBtn.textContent = '追问';
+      try{ if(typeof aiQuotaSaveResult === 'function') aiQuotaSaveResult(r); }catch(e){}
+      if(r && r.ok && r.code === 'AI_ANSWER'){
+        _followTurns.push({ q:q, a:r.answer || '', model:r.model || '' });
+        if(_fTurns) _fTurns.innerHTML = _followTurns.map(function(t){
+          return '<div class="ai-turn"><div class="ai-q">' + aiEsc(t.q) + '</div><div class="ai-a"><div class="ai-a-meta"><span class="ai-badge">AI 追问</span><span class="ai-model">' + aiEsc(aiModelName(t.model)) + '</span></div><div class="ai-a-text">' + aiEsc(t.a).replace(/\n/g, '<br>') + '</div></div></div>';
+        }).join('');
+        _fIn.value = '';
+      } else if(_fErr){
+        _fErr.textContent = (typeof aiErrText === 'function' ? aiErrText(r) : '这次没成功，没扣次数，稍后再试。') + '（输入已保留）';
+        _fErr.hidden = false;
+      }
+    }).catch(function(){
+      _followBusy = false; _fBtn.disabled = false; _fBtn.textContent = '追问';
+      if(_fErr){ _fErr.textContent = '这次没成功，没扣次数，稍后再试。（输入已保留）'; _fErr.hidden = false; }
+    });
+  });
   /* 已保存评语回显：刷新/重进不丢，不重复调用 AI、不重复扣分 */
   try{
     var _saved = _aiCommentSaved(payloadFn() || {});
     if(_saved && _saved.comment){
+      _lastComment = _saved.comment;
       btn.textContent = '重新生成总评';
       out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 整卷总评</span>'
         + '<span class="ai-model">' + aiEsc(aiModelName(_saved.model)) + '</span></div>'
@@ -39821,6 +39865,7 @@ window._aiCommentMount = function(slot, payloadFn){
     window._aiCall('comment', payload, 90000).then(function(r){
       btn.disabled = false;
       if(r && r.ok && r.code === 'AI_COMMENT'){
+        _lastComment = r.comment || '';
         _aiCommentSave(payload, r);
         try{ if(payload._onAiSuccess) payload._onAiSuccess(r); }catch(e){}
         var _redoN=0; if(payload._isMockTotal&&payload._mockCreated)_redoN=window._mockTotalRecord(payload._mockCreated,r.comment,r.model,btn.dataset.hadTotal==='1');
