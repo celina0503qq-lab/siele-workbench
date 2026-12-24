@@ -1555,6 +1555,9 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <h3><span class="ic">🔏</span>媒体签名配置</h3>
     <fieldset id="mediaSignCfgFs" style="border:0;padding:0;margin:0;min-width:0">
       <div class="fld"><label>总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="msEnabled" type="checkbox" style="width:auto"> 启用媒体时效签名（关掉后前端回落既有播放路径）</label></div>
+      <div class="fld"><label>站长/管理员档签名时长·秒（60–2592000，604800＝7 天；仅站长可调）</label><input id="msAdminTtl" type="number" min="60" max="2592000" step="1"></div>
+      <div class="fld"><label>公开内容包签名时长·秒（60–2592000，604800＝7 天；仅站长可调）</label><input id="msPublicTtl" type="number" min="60" max="2592000" step="1"></div>
+      <div class="fld"><label>付费档签名时长·秒（60–604800，86400＝24 小时；影响所有付费用户）</label><input id="msPaidTtl" type="number" min="60" max="604800" step="1"></div>
       <div class="fld"><label>登录档签名时长·秒（60–86400，21600＝6 小时）</label><input id="msUserTtl" type="number" min="60" max="86400" step="1"></div>
       <div class="fld"><label>游客档签名时长·秒（60–86400，7200＝2 小时）</label><input id="msGuestTtl" type="number" min="60" max="86400" step="1"></div>
       <div class="fld"><label>单次批量签发上限·条（1–200）</label><input id="msBatchLimit" type="number" min="1" max="200" step="1"></div>
@@ -1563,7 +1566,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="btn blk" type="button" onclick="mediaSignCfgSave()" style="margin-top:6px">保存配置</button>
     </fieldset>
     <div class="hint" id="mediaSignCfgMeta" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">尚未读取。</div>
-    <div class="hint" id="mediaSignCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">只有站长（owner）能修改配置，管理员可查看。</div>
+    <div class="hint" id="mediaSignCfgOwnerNote" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6;display:none">管理员只能调下级档（付费/登录/游客/限额），站长/管理员档与公开包时长仅站长可调。</div>
   </div>
 
 
@@ -9337,25 +9340,33 @@ async function mediaSignCfgLoad(){
     if(r && r.ok && r.config){
       _mediaSignCfg = r.config;
       $('msEnabled').checked = r.config.enabled !== false;
+      $('msAdminTtl').value = r.config.adminTtlSec != null ? r.config.adminTtlSec : 604800;
+      $('msPublicTtl').value = r.config.publicTtlSec != null ? r.config.publicTtlSec : 604800;
+      $('msPaidTtl').value = r.config.paidTtlSec != null ? r.config.paidTtlSec : 86400;
       $('msUserTtl').value = r.config.userTtlSec != null ? r.config.userTtlSec : '';
       $('msGuestTtl').value = r.config.guestTtlSec != null ? r.config.guestTtlSec : '';
       $('msBatchLimit').value = r.config.batchLimit != null ? r.config.batchLimit : '';
       $('msGuestDaily').value = r.config.guestDailyLimit != null ? r.config.guestDailyLimit : '';
       $('msUserDaily').value = r.config.userDailyLimit != null ? r.config.userDailyLimit : '';
       $('mediaSignCfgMeta').textContent = '当前生效：version ' + (r.version != null ? r.version : '—') + ' · 来源 ' + (r.source || '—') + '（config＝后台配置，fallback＝默认口径）';
-      _sysLoaded.media = true; if(fs) fs.disabled = !owner; return true;
+      _sysLoaded.media = true; if(fs) fs.disabled = false;
+      ['msEnabled','msAdminTtl','msPublicTtl'].forEach(function(id){ var el = $(id); if(el) el.disabled = !owner; });
+      return true;
     } else { $('mediaSignCfgMeta').textContent = '⚠️ 读取失败：' + ((r && (r.message || r.code)) || '未知') + '（未回显，已禁用保存）'; return false; }
   }catch(e){ $('mediaSignCfgMeta').textContent = '⚠️ 读取失败：' + (e.message || String(e)) + '（未回显，已禁用保存）'; return false; }
 }
 async function mediaSignCfgSave(){
   if(!_sysGuard('media','媒体签名')) return;
-  if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
-  var patch = { enabled: $('msEnabled').checked,
+  var patch = {
+    paidTtlSec: Math.floor(Number($('msPaidTtl').value) || 0),
     userTtlSec: Math.floor(Number($('msUserTtl').value) || 0),
     guestTtlSec: Math.floor(Number($('msGuestTtl').value) || 0),
     batchLimit: Math.floor(Number($('msBatchLimit').value) || 0),
     guestDailyLimit: Math.floor(Number($('msGuestDaily').value) || 0),
     userDailyLimit: ($('msUserDaily').value === '' || $('msUserDaily').value == null) ? null : Math.max(0, Math.floor(Number($('msUserDaily').value) || 0)) };
+  if(aiuIsOwner()){ patch.enabled = $('msEnabled').checked;
+    patch.adminTtlSec = Math.floor(Number($('msAdminTtl').value) || 0);
+    patch.publicTtlSec = Math.floor(Number($('msPublicTtl').value) || 0); }
   try{
     var r = await callSieleAuth({ action:'setMediaSignConfig', sessionToken: aiuToken(), config: patch });
     if(r && r.ok){ toast('媒体签名配置已保存'); mediaSignCfgLoad(); }
