@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.37-20261225004000';
+window.swVer = 'v104.38-20261225005725';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -21147,6 +21147,7 @@ function _md0ClearDrafts(){
   tns.forEach(function(tn){for(var c=0;c<4;c++){try{localStorage.removeItem(_md0DraftKeyFor(tn,c));}catch(e){}}});
 }
 function _md0Open(mod,tarea){
+  try{_caHistStopAll();}catch(e){}
   try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};_md0CaPending={};}catch(e){}
   if(mod==='eie')_md0MigrateDrafts();
   var _saved=tarea>=0?_md0LoadProg(mod,tarea):null;
@@ -21174,7 +21175,7 @@ function _md0Open(mod,tarea){
   _md0ScrollTop();
   _md0Load(function(){if(_md0){_md0.loading=false;if(typeof renderMain==='function')renderMain();_md0ScrollTop();}});
 }
-function _md0Back(){try{_md0AnaClose();}catch(e){}_md0SaveProg();try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};}catch(e){}try{document.body.classList.remove('md0-open');}catch(e){}_md0=null;_smPractice=false;if(_md0TimerId){clearInterval(_md0TimerId);_md0TimerId=null;}if(typeof renderMain==='function')renderMain();_md0ScrollTop();}
+function _md0Back(){try{_caHistStopAll();}catch(e){}try{_md0AnaClose();}catch(e){}_md0SaveProg();try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}});_md0CaAudio={};}catch(e){}try{document.body.classList.remove('md0-open');}catch(e){}_md0=null;_smPractice=false;if(_md0TimerId){clearInterval(_md0TimerId);_md0TimerId=null;}if(typeof renderMain==='function')renderMain();_md0ScrollTop();}
 function _md0Redo(){
   if(!_md0)return;
   try{_md0AnaClose();}catch(e){}
@@ -21813,7 +21814,9 @@ function _md0CaSkipEnabled(tareaN,on){
 function _md0CaRestoreAll(){window.__caAudioController.restoreAll();}
 
 function _md0CaSegs(tareaN){
-  var m=_md0Mod();if(!m)return[];
+  var m=null;
+  try{m=(_md0&&_md0.mod==='ca')?_md0Mod():((_md0Data()||{}).CA||null);}catch(e){m=null;}
+  if(!m)return[];
   var t=(m.tareas||[]).filter(function(x){return x.n===tareaN;})[0];
   return (t&&t.audioSegments)||[];
 }
@@ -21884,46 +21887,131 @@ function _md0CaPlayerHtml(t,review){
        +'<div class="md0-locklines"><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i></div>'
        +'<p class="tnote" style="font-size:12px;color:#B8A696;margin:10px 0 0">每小题限播 2 次、各自独立计数（服务端计数），点题号切换小题听对应段；一题用完不影响其他小题。暂停、拖动、快调不重复扣次，重做重置次数。</p></div>');
 }
-function _md0CaPlay(tareaN,seekTo,segEnd,qN){
-  if(!_md0)return;
+/* ===== v104.38 听力历史回听：复用 _md0CaPlay review 路径 + _md0CaSegForQ + getCaAudio(review=1)；
+   独立注册表 _caHistAudio（不进 _md0CaAudio，防作答复用已加载音频绕限播）、独立倍速 _caRateHist（不写草稿）、
+   attemptId=历史 created+'-rev'（不扣作答限播、不写播放计数）；音频每次签名拉取不落本地，跨设备一致。 ===== */
+var _caHistAudio={},_caHistBusy={},_caRateHist=1,_caHistSegToken=0;
+function _caHistBtnPaint(tareaN){
+  var cur=_caHistAudio[tareaN],b=document.getElementById('caHistBtn'+tareaN);
+  if(b){var playing=!!(cur&&cur.audio&&!cur.audio.paused&&!cur.audio.ended);b.textContent=playing?'⏸':'▶';}
+}
+function _caHistPaint(tareaN,au){
+  var cur=_caHistAudio[tareaN];
+  if(cur&&cur.audio===au&&cur.segEnd!=null&&au.currentTime>=cur.segEnd){cur.segEnd=null;au.pause();}
+  var prog=document.getElementById('caHistProg'+tareaN);
+  if(prog&&au)prog.textContent=_md0FmtDur(au.currentTime)+' / '+_md0FmtDur(au.duration||0);
+  _caHistBtnPaint(tareaN);
+}
+function _caHistStopAll(){
+  if(typeof _caHistAudio==='undefined'||!_caHistAudio)return;
+  _caHistSegToken++;
+  Object.keys(_caHistAudio).forEach(function(k){var cur=_caHistAudio[k];
+    if(cur&&cur.audio){try{cur.audio.pause();cur.audio.removeAttribute('src');cur.audio.load();}catch(e){}}
+    _caHistBtnPaint(+k);});
+  _caHistAudio={};_caHistBusy={};
+}
+window._caHistStopAll=_caHistStopAll;
+window._caRateHistVal=function(){return _caRateHist;};
+window._caHistCur=function(tareaN,created){
+  var cur=_caHistAudio[tareaN];
+  return (cur&&String(cur.created)===String(created==null?'':created).replace(/[^A-Za-z0-9-]/g,''))?cur:null;
+};
+function _caHistRateSet(rate){
+  if([0.75,1,1.25].indexOf(+rate)<0)return;
+  _caRateHist=+rate;
+  Object.keys(_caHistAudio).forEach(function(k){try{_caHistAudio[k].audio.playbackRate=_caRateHist;}catch(e){}});
+  document.querySelectorAll('.ca-hist-rate').forEach(function(b){
+    var on=+b.getAttribute('data-rate')===_caRateHist;
+    b.classList.toggle('on',on);
+    b.style.background=on?'#6E5A7E':'rgba(255,255,255,.55)';
+    b.style.color=on?'#fff':'#8A7A96';});
+}
+window._caHistRateSet=_caHistRateSet;
+window._caHistPlay=function(created,tareaN,qN,zh){
+  var cid=String(created==null?'':created).replace(/[^A-Za-z0-9-]/g,'');
+  if(!cid){try{toast(zh===false?'No se puede reproducir este historial.':'这条历史记录无法回听','err');}catch(e){}return;}
+  var hist={created:cid,zh:zh!==false};
+  _caHistSegToken++;var tok=_caHistSegToken;
+  /* 单流：停其他 Tarea 历史音频与练习音频，防叠音 */
+  Object.keys(_caHistAudio).forEach(function(k){
+    if(+k!==tareaN&&_caHistAudio[k]&&_caHistAudio[k].audio){try{_caHistAudio[k].audio.pause();}catch(e){}_caHistBtnPaint(+k);}});
+  try{Object.keys(_md0CaAudio).forEach(function(k){try{_md0CaAudio[k].audio.pause();}catch(e){}_md0CaBtnPaint(+k);});}catch(e){}
+  /* 同 Tarea 换一条历史：旧音频作废，按新 created 重新签名 */
+  var cur=_caHistAudio[tareaN];
+  if(cur&&cur.created!==cid){try{cur.audio.pause();cur.audio.removeAttribute('src');cur.audio.load();}catch(e){}delete _caHistAudio[tareaN];}
+  if(qN==null){_md0CaPlay(tareaN,null,null,null,hist);return;}
+  var go=function(){
+    if(tok!==_caHistSegToken)return;
+    var seg=null;try{seg=_md0CaSegForQ(tareaN,qN);}catch(e){}
+    if(seg)_md0CaPlay(tareaN,seg.s,seg.e,qN,hist);
+    else{try{toast(hist.zh?'该小题暂无分段，改为整段回听':'Sin fragmento para esta pregunta; se reproduce la tarea completa','warn');}catch(e){}
+      _md0CaPlay(tareaN,null,null,null,hist);}
+  };
+  if(_md0Data())go();else _md0Load(go);
+};
+function _md0CaPlay(tareaN,seekTo,segEnd,qN,hist){
+  if(!_md0&&!hist)return;
+  if(!hist)_caHistStopAll(); /* 作答/解析开播先停历史回听，防叠音串账 */
   var mainBtn=(seekTo==null&&qN==null); /* 主播放键: 播放/暂停切换, 不按跳段重听计数 */
-  var review=!!_md0.submitted;
-  _md0.caCurQ=_md0.caCurQ||{};
-  if(!review&&qN==null&&seekTo==null){qN=_md0.caCurQ[tareaN]||1;var _seg=_md0CaSegForQ(tareaN,qN);if(_seg){seekTo=_seg.s;segEnd=_seg.e;}}
-  if(qN!=null)_md0.caCurQ[tareaN]=qN;
-  _md0SaveProg();
-  qN=qN||_md0.caCurQ[tareaN]||1;
-  _md0CaPaintLeft(tareaN);
-  var cur=_md0CaAudio[tareaN];
+  var review=hist?true:!!_md0.submitted;
+  var _reg=hist?_caHistAudio:_md0CaAudio;
+  var _btnId=(hist?'caHistBtn':'md0CaBtn')+tareaN;
+  var _rate=function(){return hist?_caRateHist:(review?(_md0.caRate||1):1);};
+  var _paintBtn=function(){if(hist)_caHistBtnPaint(tareaN);else _md0CaBtnPaint(tareaN);};
+  var _zh=!hist||hist.zh!==false;
+  if(!hist){
+    _md0.caCurQ=_md0.caCurQ||{};
+    if(!review&&qN==null&&seekTo==null){qN=_md0.caCurQ[tareaN]||1;var _seg=_md0CaSegForQ(tareaN,qN);if(_seg){seekTo=_seg.s;segEnd=_seg.e;}}
+    if(qN!=null)_md0.caCurQ[tareaN]=qN;
+    _md0SaveProg();
+    qN=qN||_md0.caCurQ[tareaN]||1;
+    _md0CaPaintLeft(tareaN);
+  }
+  var cur=_reg[tareaN];
   if(review&&cur&&cur.audio&&seekTo!=null){
-    try{cur.audio.playbackRate=_md0.caRate||1;}catch(e){}
+    try{cur.audio.playbackRate=_rate();}catch(e){}
+    if(hist){
+      cur.segEnd=(segEnd!=null?segEnd:null);cur.qN=qN||0;
+      try{cur.audio.currentTime=Math.max(0,seekTo);}catch(e){}
+      var _sp=cur.audio.play();if(_sp&&_sp.catch)_sp.catch(function(){_paintBtn();});
+      _caHistPaint(tareaN,cur.audio);return;
+    }
     window.__caAudioController.seek(tareaN,seekTo,{segEnd:(segEnd!=null?segEnd:null),play:true});
     return;
   }
   if(review&&cur&&cur.audio&&seekTo==null&&cur.audio.ended){
-    /* 解析整段重播复用已加载音频，不重新签发、不限次数 */
-    cur.segEnd=null;try{cur.audio.currentTime=0;cur.audio.playbackRate=_md0.caRate||1;}catch(e){}
+    /* 解析/历史整段重播复用已加载音频，不重新签发、不限次数 */
+    cur.segEnd=null;try{cur.audio.currentTime=0;cur.audio.playbackRate=_rate();}catch(e){}
     var _p=cur.audio.play();if(_p&&_p.catch)_p.catch(function(){});
-    var _b=document.getElementById('md0CaBtn'+tareaN);if(_b)_b.textContent='⏸';
+    var _b=document.getElementById(_btnId);if(_b)_b.textContent='⏸';
     return;
   }
-  if(cur&&cur.audio&&!cur.audio.paused&&cur.qN===qN&&(mainBtn||seekTo==null)){cur.audio.pause();var b0=document.getElementById('md0CaBtn'+tareaN);if(b0)b0.textContent='▶';return;}
+  if(hist&&mainBtn&&cur&&cur.audio){
+    if(!cur.audio.paused&&!cur.audio.ended){cur.audio.pause();_paintBtn();return;}
+    if(cur.audio.paused&&!cur.audio.ended&&cur.audio.currentTime>0){
+      cur.segEnd=null;try{cur.audio.playbackRate=_caRateHist;}catch(e){}
+      var _hp=cur.audio.play();if(_hp&&_hp.catch)_hp.catch(function(){_paintBtn();});
+      _paintBtn();return;
+    }
+  }
+  if(cur&&cur.audio&&!cur.audio.paused&&cur.qN===qN&&(mainBtn||seekTo==null)){cur.audio.pause();var b0=document.getElementById(_btnId);if(b0)b0.textContent='▶';return;}
   if(!mainBtn&&!review&&cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&!cur.audio.ended&&cur.segEnd!=null&&cur.audio.currentTime<cur.segEnd-0.2&&seekTo!=null&&Math.abs(cur.audio.currentTime-seekTo)>1){
     /* 点同一小题题号重听该段：走下方计数签发，不免费重播 */
   }else if(cur&&cur.audio&&cur.qN===qN&&cur.audio.paused&&cur.audio.currentTime>0&&!cur.audio.ended&&(cur.segEnd==null||cur.audio.currentTime<cur.segEnd-0.2)){
-    cur.audio.play();var b1=document.getElementById('md0CaBtn'+tareaN);if(b1)b1.textContent='⏸';return;}
+    try{cur.audio.playbackRate=_rate();}catch(e){}cur.audio.play();var b1=document.getElementById(_btnId);if(b1)b1.textContent='⏸';return;}
   if(!review&&(_md0.caPlays[_md0CaKey(tareaN,qN)]||0)>=2){try{toast('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题','warn');}catch(e){}return;}
-  if(_md0.caBusy[tareaN])return;
-  _md0.caBusy[tareaN]=true;
-  var btn=document.getElementById('md0CaBtn'+tareaN);if(btn){btn.disabled=true;btn.textContent='…';}
+  var _busy=hist?_caHistBusy:_md0.caBusy;
+  if(_busy[tareaN])return;
+  _busy[tareaN]=true;
+  var btn=document.getElementById(_btnId);if(btn){btn.disabled=true;btn.textContent='…';}
   var anon='';
   try{anon=(window.GuestMode&&window.GuestMode.anon&&window.GuestMode.anon())||'';}catch(e){}
-  window._deleCloudCall('getCaAudio',{tarea:tareaN,q:review?0:qN,review:review?1:0,attemptId:_md0.attemptId+(review?'-rev':''),anon:anon}).then(function(resp){
-    _md0.caBusy[tareaN]=false;
+  window._deleCloudCall('getCaAudio',{tarea:tareaN,q:review?0:qN,review:review?1:0,attemptId:hist?(hist.created+'-rev'):(_md0.attemptId+(review?'-rev':'')),anon:anon}).then(function(resp){
+    _busy[tareaN]=false;
     if(btn)btn.disabled=false;
     if(!resp||!resp.ok||!resp.url){
       if(btn)btn.textContent='▶';
-      var msg=review?'解析音频加载失败，请再点一次重试':(resp&&resp.code==='CA_PLAY_LIMIT')?('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题')
+      var msg=hist?(_zh?'回听音频加载失败，请再点一次重试':'No se pudo cargar el audio; inténtelo de nuevo'):review?'解析音频加载失败，请再点一次重试':(resp&&resp.code==='CA_PLAY_LIMIT')?('第 '+qN+' 题播放次数已用完（每小题限播 2 次），点其他题号可听其他小题')
         :(resp&&resp.code==='CA_PLAY_DAILY_LIMIT')?'今天听力播放次数已达上限，明天再继续'
         :(resp&&resp.code==='ENTITLEMENT_DISABLED')?'SIELE 专项当前未开放'
         :'音频加载失败，请再点一次重试';
@@ -21931,9 +22019,9 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
       return;
     }
     if(!review){var _ck=_md0CaKey(tareaN,qN);_md0.caPlays[_ck]=Math.min(2,Math.max((_md0.caPlays[_ck]||0)+1,Number(resp.used)||0));}
-    _md0CaPaintLeft(tareaN);_md0SaveProg();
-    var au=new Audio(resp.url);au.preload='auto';au.playbackRate=review?(_md0.caRate||1):1;
-    _md0CaAudio[tareaN]={audio:au,segEnd:(segEnd!=null?segEnd:null),segIdx:-1,qN:qN};
+    if(!hist){_md0CaPaintLeft(tareaN);_md0SaveProg();}
+    var au=new Audio(resp.url);au.preload='auto';au.playbackRate=_rate();
+    _reg[tareaN]={audio:au,segEnd:(segEnd!=null?segEnd:null),segIdx:-1,qN:hist?(qN||0):qN,created:hist?hist.created:null};
     au.addEventListener('loadedmetadata',function(){
       var target=(seekTo!=null?seekTo:null);
       if(target==null&&_md0CaPending[tareaN]!=null){
@@ -21942,26 +22030,34 @@ function _md0CaPlay(tareaN,seekTo,segEnd,qN){
       }
       delete _md0CaPending[tareaN];
       if(target!=null)try{au.currentTime=Math.max(0,Math.min((au.duration||target)-0.05,target));}catch(e){}
-      window.__caAudioController.restore(tareaN);
+      if(hist)_caHistPaint(tareaN,au);else window.__caAudioController.restore(tareaN);
     });
     au.addEventListener('error',function(){
-      _md0CaBtnPaint(tareaN);
-      try{toast('听力音频加载失败，请再点播放重试','err');}catch(e){}
+      if(hist&&!hist._retry){
+        hist._retry=1;
+        var _resumeAt=(au.currentTime>1)?au.currentTime:seekTo;
+        if(_reg[tareaN]&&_reg[tareaN].audio===au)delete _reg[tareaN];
+        _md0CaPlay(tareaN,_resumeAt,segEnd,qN,hist);return;
+      }
+      if(hist&&_reg[tareaN]&&_reg[tareaN].audio===au)delete _reg[tareaN];
+      _paintBtn();
+      try{toast(hist?(_zh?'回听音频加载失败，请再点播放重试':'No se pudo cargar el audio; pulse reproducir para reintentar'):'听力音频加载失败，请再点播放重试','err');}catch(e){}
     });
-    au.addEventListener('play',function(){_md0CaBtnPaint(tareaN);});
-    au.addEventListener('pause',function(){_md0CaBtnPaint(tareaN);});
-    au.addEventListener('timeupdate',function(){_md0CaPaintSeek(tareaN,au);_md0CaPaintSeg(tareaN,au);});
+    au.addEventListener('play',function(){_paintBtn();});
+    au.addEventListener('pause',function(){_paintBtn();});
+    au.addEventListener('timeupdate',function(){if(hist)_caHistPaint(tareaN,au);else{_md0CaPaintSeek(tareaN,au);_md0CaPaintSeg(tareaN,au);}});
     au.addEventListener('ended',function(){
-      var b=document.getElementById('md0CaBtn'+tareaN);if(b)b.textContent='▶';
+      var b=document.getElementById(_btnId);if(b)b.textContent='▶';
+      if(hist){_caHistPaint(tareaN,au);return;}
       if(_md0&&_md0.submitted){_md0CaPaintSeg(tareaN,au);return;}
       _md0CaSkipEnabled(tareaN,true);
       var sk=document.getElementById('md0CaSeek'+tareaN);if(sk){sk.disabled=false;}
     });
-    au.play().then(function(){if(btn)btn.textContent='⏸';}).catch(function(){if(btn)btn.textContent='▶';try{toast('播放失败，请再点一次','err');}catch(e){}});
+    au.play().then(function(){if(btn)btn.textContent='⏸';}).catch(function(){if(btn)btn.textContent='▶';try{toast(hist?(_zh?'播放失败，请再点一次':'No se pudo reproducir; inténtelo de nuevo'):'播放失败，请再点一次','err');}catch(e){}});
   }).catch(function(){
-    _md0.caBusy[tareaN]=false;
+    _busy[tareaN]=false;
     if(btn){btn.disabled=false;btn.textContent='▶';}
-    try{toast('音频加载失败，请检查网络后重试','err');}catch(e){}
+    try{toast(hist?(_zh?'回听音频加载失败，请检查网络后重试':'No se pudo cargar el audio; compruebe la conexión'):'音频加载失败，请检查网络后重试','err');}catch(e){}
   });
 }
 function _renderModelo(){
@@ -39104,6 +39200,7 @@ window._s4HistDeleteSel=async function(mod,btn){
     var ok=(typeof _wbConfirm==='function')?await _wbConfirm(msg):window.confirm(msg);
     if(!ok)return;
     if(btn)btn.disabled=true;
+    if(mod==='ca'&&window._caHistStopAll)window._caHistStopAll();
     if(window._mockHistTombMark)window._mockHistTombMark(m.key,ids);
     ST[m.key]=(ST[m.key]||[]).filter(function(h){return ids.indexOf(Number(h&&h.created))<0;});
     ids.forEach(function(id){delete sel[id];});
@@ -56813,9 +56910,35 @@ function histHtml(){
   var bars='<div style="margin:4px 0 8px"><b style="font-size:11.5px">本场各 Tarea 分值分布 · 总分 '+(r.scaled!=null?r.scaled:'—')+'/250 · '+esc(r.level||'')+' · 答对率 '+pctOf(r)+'%</b><div style="display:grid;gap:4px;margin-top:5px">'
    +order.map(function(t){ var b=bt[t]; if(!b)return ''; var v=Math.round(b[0]/b[1]*100);
      return '<div style="display:flex;align-items:center;gap:7px"><span style="width:34px;font-size:11px;color:#96857A">T'+t+'</span><div style="flex:1;height:9px;background:rgba(183,166,201,.18);border-radius:5px;overflow:hidden"><div style="width:'+v+'%;height:100%;background:'+col(v)+'"></div></div><b style="width:82px;flex:none;white-space:nowrap;text-align:right;font-size:11px">'+b[0]+'/'+b[1]+' · '+v+'%</b></div>'; }).join('')+'</div></div>';
+   var zh=zhOn();
+   var _rateNow=(typeof window._caRateHistVal==='function')?window._caRateHistVal():1;
+   var replay='<div style="margin:8px 0 4px"><b style="font-size:11.5px">'+(zh?'回听（不限次）':'Escuchar de nuevo (sin límite)')+'</b>'
+    +'<span style="margin-left:8px;font-size:11px;color:#96857A">'+(zh?'倍速':'Velocidad')+' '
+    +[0.75,1,1.25].map(function(rate){var on=_rateNow===rate;
+      return '<button type="button" class="ca-hist-rate'+(on?' on':'')+'" data-rate="'+rate+'" aria-label="'+(zh?'倍速 ':'Velocidad ')+rate+'×" style="font-size:11px;font-family:inherit;border:0;border-radius:999px;padding:3px 10px;cursor:pointer;margin-left:4px;background:'+(on?'#6E5A7E':'rgba(255,255,255,.55)')+';color:'+(on?'#fff':'#8A7A96')+'" onclick="window.__caHistRate('+rate+')">'+rate.toFixed(2).replace(/0$/,'')+'×</button>';}).join('')
+    +'</span></div>'
+    +order.map(function(t){
+      var qs=(r.detail||[]).filter(function(d){return d.tarea===t;});
+      if(!qs.length&&!bt[t])return '';
+      var cur=(typeof window._caHistCur==='function')?window._caHistCur(t,r.created):null;
+      var playing=!!(cur&&cur.audio&&!cur.audio.paused&&!cur.audio.ended);
+      var prog=(cur&&cur.audio&&typeof _md0FmtDur==='function')?(_md0FmtDur(cur.audio.currentTime)+' / '+_md0FmtDur(cur.audio.duration||0)):'00:00 / 00:00';
+      return '<div style="display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:6px 8px;background:rgba(255,255,255,.45);border-radius:8px">'
+       +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:11.5px">Tarea '+t+'</b>'
+       +'<button type="button" id="caHistBtn'+t+'" aria-label="'+(zh?'整段回听 Tarea ':'Escuchar la tarea completa ')+t+'" title="'+(zh?'整段回听':'Tarea completa')+'" style="font-size:13px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;width:34px;height:34px;cursor:pointer" onclick="window.__caHistPlay('+r.created+','+t+',null)">'+(playing?'⏸':'▶')+'</button>'
+       +'<span style="font-size:11px;color:#96857A">'+(zh?'整段回听':'Tarea completa')+'</span>'
+       +'<span id="caHistProg'+t+'" style="font-size:11px;color:#96857A;font-variant-numeric:tabular-nums">'+prog+'</span></div>'
+       +(t===6
+         ?'<div style="font-size:11px;color:#96857A;margin-top:4px">'+(zh?'Tarea 6 仅整段回听':'Tarea 6: solo audio completo')+'</div>'
+         :qs.map(function(d){
+            return '<button type="button" aria-label="'+(zh?'回听第 '+d.n+' 题':'Escuchar la pregunta '+d.n)+'" title="'+(zh?'回听第 '+d.n+' 题':'Escuchar la pregunta '+d.n)+'" style="display:block;width:100%;box-sizing:border-box;text-align:left;font-size:11.5px;font-family:inherit;color:#2B2118;background:rgba(255,255,255,.55);border:0;border-radius:8px;padding:6px 10px;cursor:pointer;margin-top:4px" onclick="window.__caHistPlay('+r.created+','+t+','+d.n+')">'+(d.ok?'✓ ':'✗ ')+(zh?'第 '+d.n+' 题':'Pregunta '+d.n)+'</button>';
+          }).join(''))
+       +'</div>';
+    }).join('');
   var out='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px">'+bars
    +(window._mockLevelBarHtml?window._mockLevelBarHtml(Number(r.scaled)||0,[33,66,112,164,211]):'')
    +(window._s4BatchHtml?window._s4BatchHtml('ca',r.created):'')
+   +replay
    +'<p style="font-size:11px;color:#96857A;margin:4px 0 0">音频为本地多声线渲染朗读逐字稿，非官方原录音。判分对标准答案本地算，解析提前备好、定位句已标。</p>'
    +(proCan()?'<div id="caAiSlot"></div><button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#8A7A96;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;margin-top:6px" data-mod="ca" onclick="window._s4HistExportOne(this.dataset.mod,"+r.created+",true)">导出 PDF</button><button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;margin:6px 0 0 6px" data-mod="ca" onclick="window._s4HistExportOne(this.dataset.mod,"+r.created+",false)">导出 HTML</button>'
      :'<p style="font-size:11px;color:#96857A;margin:4px 0 0">API 总评、逐题 API 与导出对管理员 / Pro 及以上开放。</p>')
@@ -56937,14 +57060,17 @@ function startTimer(){
   if(Date.now()>=M.deadline&&M.page>=1&&M.page<=6){try{toast(zhOn()?'Tiempo agotado. La prueba se entrega automáticamente. 时间到，自动交卷':'Tiempo agotado. La prueba se entrega automáticamente.','warn');}catch(e){}finish();}
  },500);
 }
-window.__caHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空听力模考历次报告？'))) return; if(typeof ST!=='undefined')if(window._mockHistTombMark)window._mockHistTombMark('sieleListeningMockHistory',(ST.sieleListeningMockHistory||[]).map(function(h){return h&&h.created;}));ST.sieleListeningMockHistory=[]; if(typeof save==='function')save(); window.__caMockHist(); if(typeof toast==='function')toast('已清空听力模考历次报告','ok'); }catch(e){} };
+window.__caHistClear=async function(){ try{ if(!(await _wbConfirm('确认清空听力模考历次报告？'))) return; if(window._caHistStopAll)window._caHistStopAll(); if(typeof ST!=='undefined')if(window._mockHistTombMark)window._mockHistTombMark('sieleListeningMockHistory',(ST.sieleListeningMockHistory||[]).map(function(h){return h&&h.created;}));ST.sieleListeningMockHistory=[]; if(typeof save==='function')save(); window.__caMockHist(); if(typeof toast==='function')toast('已清空听力模考历次报告','ok'); }catch(e){} };
 window.__caMockPlayNow=function(){if(!M||M.page<1||M.page>6||M.phase==='playing'||M.phase==='done')return;clearFlow();playPass(M.page,(M.plays[M.page]||0)+1);render();};
 window.__caMockStart=function(){playStartAt=Date.now();if(!can()){try{toast('听力模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}ensureEl();var saved=null;try{saved=JSON.parse(localStorage.getItem('wb_ca_mock_v1')||'null');}catch(e){}if(saved&&saved.page>=0&&saved.page<7&&(saved.page>0||saved.soundOk!=null||Object.keys(saved.ans||{}).length)){M=saved;M.ans=M.ans||{};M.plays=M.plays||{};M.deadline=Date.now()+(M.remainingMs||3300000);try{toast('已恢复暂停的听力模考，从本 Tarea 续考','ok');}catch(e){}}else{M={page:0,tarea:1,ans:{},plays:{},panel:null,soundOk:null,phase:'prep',zh:true,created:Date.now(),deadline:Date.now()+3300000,remainingMs:3300000};}saveLocal();render();startTimer();if(M.page>=1&&M.page<=6)startFlow(M.page);else if(M.page===0&&M.soundOk==null){setTimeout(function(){if(M&&M.page===0&&M.soundOk==null)window.__caMockSoundPlay(true);},350);}var el=document.getElementById('caMockPage');if(el)el.scrollTop=0;};
 window.__caHistHtml=function(){ if(!M)M={expanded:null}; return histHtml(); };
+ window.__caHistPlay=function(created,t,qN){ if(typeof window._caHistPlay==='function')window._caHistPlay(created,t,qN,zhOn()); };
+ window.__caHistRate=function(rate){ if(typeof window._caHistRateSet==='function')window._caHistRateSet(rate); };
 window.__caMockHist=function(created){
  /* 历史在练习方式页内展开（对标口语），不再进考场shell */
  if(!can()){try{toast('听力模考先对管理员和 Plus 及以上用户开放','err');}catch(e){}return;}
  if(!M)M={expanded:null};
+ if(created&&window._caHistStopAll)window._caHistStopAll();
  if(created)M.expanded=(M.expanded===created&&window._s4HistInline==='ca')?null:created;
  try{_smMod='ca';}catch(e){}
  window._s4HistInline='ca';
