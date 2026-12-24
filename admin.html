@@ -1192,7 +1192,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="card" id="deepseekOfficialNote">
       <h3><span class="ic">🐳</span>DeepSeek 官方席</h3>
       <div id="dsSeatBody" style="font-size:13px;line-height:1.8;color:var(--soft)">
-        DeepSeek 官方 API，模型 <b>deepseek-flash</b>，密钥只走云函数环境变量
+        DeepSeek 官方 API，模型 <b>deepseek-flash</b> / <b>deepseek-v4-pro</b>（Pro 仅自选、不入默认链，复用同一密钥），密钥只走云函数环境变量
         SIELE_DEEPSEEK_OFFICIAL_API_KEY、不在本页展示。状态／用量读取中…
       </div>
     </div>
@@ -1315,6 +1315,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
           <div class="fld"><label>链总等待上限·秒</label><input id="aiuMcWait" type="number" min="10" max="110" step="5"></div>
           <div class="fld"><label>温度 temperature</label><input id="aiuMcTemp" type="number" min="0" max="2" step="0.05"></div>
           <div class="fld"><label>全站单次长度上限 token（留空不限）</label><input id="aiuMcCap" type="number" min="100" max="8000" step="50" placeholder="留空不限"></div>
+          <div class="fld"><label>DeepSeek 官方 Pro 开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="aiuDsProEnabled" type="checkbox" style="width:auto"> 启用 DeepSeek Pro（官方）（deepseek-v4-pro，全站自选下拉可选，牌价入 9 / 出 27 / 缓存 0.30 元/百万 token 按最高峰记账；关掉后自选与链均跳过本席，Flash 不受影响）</label></div>
         </div>
       </div>
       <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:linear-gradient(150deg,rgba(255,138,101,.16),rgba(255,253,248,.35))">
@@ -7957,7 +7958,7 @@ function aiuModelName(id){
   var r = _aiStats || {};
   if(r.pricing && r.pricing[id] && r.pricing[id].name) return r.pricing[id].name;
   if(r.modelUsage && r.modelUsage[id] && r.modelUsage[id].name) return r.modelUsage[id].name;
-  var MAP={'glm-official-flash':'GLM-5.3 Flash（官方）','deepseek-official-flash':'DeepSeek Flash（官方）','deepseek-flash':'DeepSeek Flash（官方）','glm-5.3-flash':'GLM-5.3 Flash（官方）','deepseek-v4-pro-ga-260813':'DeepSeek Pro（方舟）'};
+  var MAP={'glm-official-flash':'GLM-5.3 Flash（官方）','deepseek-official-flash':'DeepSeek Flash（官方）','deepseek-official-pro':'DeepSeek Pro（官方）','deepseek-flash':'DeepSeek Flash（官方）','glm-5.3-flash':'GLM-5.3 Flash（官方）','deepseek-v4-pro-ga-260813':'DeepSeek Pro（方舟）'};
   return MAP[id] || id;
 } /* v104.14 模型标注兜底：池名→后端pricing/modelUsage名→内置映射→id，配置未加载/已删池不再只显原始id */
 function aiuFmtTok(n){ n = Number(n || 0); return n >= 10000 ? (Math.round(n / 1000) / 10) + ' 万' : String(n); }
@@ -8041,7 +8042,7 @@ function aiuSeatHtml(seat,extra){
 }
 function aiuSeatFallback(r,mid){
   var u=r&&r.modelUsage&&r.modelUsage[mid]; if(!u) return null;
-  return { configured:null, enabled:true, upstreamModel:(mid==='deepseek-official-flash'?'deepseek-flash':'glm-5.3-flash'),
+  return { configured:null, enabled:true, upstreamModel:(mid==='deepseek-official-flash'?'deepseek-flash':(mid==='deepseek-official-pro'?'deepseek-v4-pro':'glm-5.3-flash')),
     caps:u.caps||null, day:u.day, month:u.month, total:u.total, _fromModelUsage:true };
 }
 function aiuRenderOfficialSeats(r){
@@ -8052,7 +8053,7 @@ function aiuRenderOfficialSeats(r){
     g.innerHTML=aiuSeatHtml(gs,extra)+'<div style="font-size:11.5px">尝鲜包 5,000 万至 2027-03-18，实名赠送 500 万至 2027-01-18；密钥只存云函数环境变量、不在本页展示。</div>';
   }
   if(d){
-    d.innerHTML=aiuSeatHtml((r&&r.deepseekOfficial)||aiuSeatFallback(r,'deepseek-official-flash'),'')+'<div style="font-size:11.5px">密钥变量 SIELE_DEEPSEEK_OFFICIAL_API_KEY（旧名 DEEPSEEK_OFFICIAL_API_KEY 兼容）；未配置时本席自动跳过走原链。</div>';
+    d.innerHTML=aiuSeatHtml((r&&r.deepseekOfficial)||aiuSeatFallback(r,'deepseek-official-flash'),'')+((r&&r.deepseekOfficialPro)?'<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><b>DeepSeek Pro（官方）</b> · 仅自选不入默认链<br>'+aiuSeatHtml(r.deepseekOfficialPro,'')+'</div>':'')+'<div style="font-size:11.5px">密钥变量 SIELE_DEEPSEEK_OFFICIAL_API_KEY（旧名 DEEPSEEK_OFFICIAL_API_KEY 兼容）；未配置时本席自动跳过走原链。</div>';
   }
 }
 function aiuRenderStats(){
@@ -8084,7 +8085,7 @@ function aiuRenderStats(){
   /* v103.195 逐模型聚合并入 modelUsage 与官方双席：区间内无行但席位有累计/今日/本月用量时也入表，
      DeepSeek 官方席不再因 byModel 缺行被漏计；区间列无记录显0，累计列取席位/modelUsage 真值 */
   var _mu = r.modelUsage || {};
-  var _seatTot = { 'glm-official-flash': r.glmOfficial, 'deepseek-official-flash': r.deepseekOfficial };
+  var _seatTot = { 'glm-official-flash': r.glmOfficial, 'deepseek-official-flash': r.deepseekOfficial, 'deepseek-official-pro': r.deepseekOfficialPro };
   var _midSet = {};
   Object.keys(byModel).forEach(function(k){ _midSet[k]=1; });
   Object.keys(_mu).forEach(function(k){ var u=_mu[k]||{}; if(((u.total||{}).calls||0)>0||((u.day||{}).calls||0)>0||((u.month||{}).calls||0)>0) _midSet[k]=1; });
@@ -8271,6 +8272,7 @@ function aiuRenderCfgForm(keepScroll){
   if($('aiuMcWait')) $('aiuMcWait').value = _mc.waitMs != null ? Math.round(_mc.waitMs/1000) : 75;
   if($('aiuMcTemp')) $('aiuMcTemp').value = _mc.temperature != null ? _mc.temperature : 0.2;
   if($('aiuMcCap')) $('aiuMcCap').value = _mc.maxTokensCap != null ? _mc.maxTokensCap : '';
+  if($('aiuDsProEnabled')) $('aiuDsProEnabled').checked = _aiCfg.deepseekOfficialProEnabled !== false;
   aiuRenderPrompts();
 }
 /* 【v3.17】封顶单位按引擎声明：GLM/DeepSeek/Kimi 按 token 计（DeepSeek
@@ -8304,6 +8306,11 @@ function aiPoolRead(){
     out.timeoutMs = (r.timeoutMs === '' || r.timeoutMs == null) ? null : Math.min(55000, Math.max(5000, Math.floor((Number(r.timeoutMs) || 5) * 1000)));
     out.temperature = (r.temperature === '' || r.temperature == null) ? null : Math.min(2, Math.max(0, Number(r.temperature) || 0));
     if(r.ownerOnly === '1' || aiIsOwnerOnlyModel(out)) { out.ownerOnly = true; out.allowed_roles = ['owner']; }
+    var _prev = ((_aiCfg && _aiCfg.models) || []).filter(function(m){ return m.id === out.id; })[0];
+    if(_prev && _prev.provider) out.provider = _prev.provider;
+    if(_prev && _prev.upstreamModel) out.upstreamModel = _prev.upstreamModel;
+    if(out.id === 'deepseek-official-pro'){ out.provider = 'deepseek'; out.upstreamModel = 'deepseek-v4-pro'; }
+    if(out.id === 'deepseek-official-flash'){ out.provider = 'deepseek'; out.upstreamModel = 'deepseek-flash'; }
     if(out.ownerOnly){
       out.capReleased = r.capReleased === '1';
       out.capReleaseReason = (r.capReleaseReason || '').trim() || null;
@@ -8324,6 +8331,7 @@ var AI_MODEL_CATALOG = [
   { id:'glm-5-3-flash-260828', name:'GLM-5.3 Flash', inPerM:0.8, outPerM:2.8, cachedPerM:0.23 },
   { id:'glm-official-flash', name:'GLM-5.3 Flash（官方）', inPerM:0.8, outPerM:2.8, cachedPerM:0.23, capDay:200000, capMonth:3000000 },
   { id:'deepseek-official-flash', name:'DeepSeek Flash（官方）', inPerM:2, outPerM:8, cachedPerM:0.04, capDay:50000, capMonth:500000 },
+  { id:'deepseek-official-pro', name:'DeepSeek Pro（官方）', inPerM:9, outPerM:27, cachedPerM:0.3, capDay:20000, capMonth:200000, provider:'deepseek', upstreamModel:'deepseek-v4-pro', note:'官方直连、仅自选不入默认链' },
   { id:'deepseek-v4-pro-ga-260813', name:'DeepSeek Pro', inPerM:9, outPerM:27, cachedPerM:0.3, capDay:20000, capMonth:200000 },
   { id:'glm-5-4-261123', name:'GLM-5.4（仅站长）', inPerM:8, outPerM:28, cachedPerM:2, capDay:20000, capMonth:200000, ownerOnly:true, note:'仅站长自选、不入链' },
   { id:'kimi-k3-1-pro-261024', name:'Kimi K3.1 Pro（仅站长）', inPerM:13, outPerM:68, cachedPerM:1.3, capDay:20000, capMonth:200000, ownerOnly:true, note:'仅站长自选、不入链' }
@@ -8355,6 +8363,8 @@ function aiPoolPick(v){
     AI_MODEL_CATALOG.forEach(function(x){ if(x.id === v) c = x; });
     if(!c) return;
     var _nm = { id:c.id, name:c.name, inPerM:c.inPerM, outPerM:c.outPerM, cachedPerM:c.cachedPerM };
+    if(c.provider) _nm.provider = c.provider;
+    if(c.upstreamModel) _nm.upstreamModel = c.upstreamModel;
     if(c.capDay != null) _nm.capDay = c.capDay;
     if(c.capMonth != null) _nm.capMonth = c.capMonth;
     if(c.ownerOnly){ _nm.ownerOnly = true; _nm.allowed_roles = ['owner']; }
@@ -8401,6 +8411,7 @@ function aiuHarvestCfgSoft(){
       dailyLimitUser: Math.max(0, Math.floor(Number($('aiuCmtDailyUser').value) || 0)),
       dailyLimitUser7d: Math.max(0, Math.floor(Number($('aiuCmtDailyUser7d').value) || 0)) };
     /* 【v98.75】GLM 双封顶：框里留空＝不覆盖现值（不把空当 0 误存成全停） */
+    if($('aiuDsProEnabled')) _aiCfg.deepseekOfficialProEnabled = !!$('aiuDsProEnabled').checked;
     var _ge = $('aiuGlmReasoningEffort');
     if(_ge) _aiCfg.glmOfficialReasoningEffort = ['low','high','max'].indexOf(String(_ge.value || 'low').toLowerCase()) >= 0 ? String(_ge.value || 'low').toLowerCase() : 'low';
     _aiCfg.modelControl = {
@@ -8471,6 +8482,7 @@ async function aiCfgSaveZone(zone){
     if(_aiCfg.maxTokensComment != null) patch.maxTokensComment = _aiCfg.maxTokensComment;
     if(_aiCfg.comment) patch.comment = _aiCfg.comment;
     if(_aiCfg.modelControl) patch.modelControl = _aiCfg.modelControl;
+    patch.deepseekOfficialProEnabled = _aiCfg.deepseekOfficialProEnabled !== false;
   } else if(zone === 'models'){
     var pool = aiPoolRead();
     if(!pool.length){ toast('模型池不能为空', 'err'); return; }
@@ -8499,7 +8511,7 @@ async function aiCfgSave(){
     maxTokensAsk:_aiCfg.maxTokensAsk, maxTokensAnalyze:_aiCfg.maxTokensAnalyze,
     glmOfficialReasoningEffort:(['low','high','max'].indexOf(String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase()) >= 0 ? String(_aiCfg.glmOfficialReasoningEffort || 'low').toLowerCase() : 'low'),
     maxTokensComment:(_aiCfg.maxTokensComment != null ? _aiCfg.maxTokensComment : 2500),
-    comment:(_aiCfg.comment || { enabled:true, dailyLimitUser:3, dailyLimitUser7d:5 }), modelControl:(_aiCfg.modelControl || null) };
+    comment:(_aiCfg.comment || { enabled:true, dailyLimitUser:3, dailyLimitUser7d:5 }), modelControl:(_aiCfg.modelControl || null), deepseekOfficialProEnabled:(_aiCfg.deepseekOfficialProEnabled !== false) };
   /* 【v98.75】GLM 双封顶随保存一并提交：仅当输入框非空才带（留空＝不改现值）；
      函数 v2.5 起对两键做非负数校验、非法整单拒；保存门禁沿用上方 aiuIsOwner（非 owner 先行拦截＋函数侧 requireOwner 兜底） */
   await aiCfgSendPatch(patch);
