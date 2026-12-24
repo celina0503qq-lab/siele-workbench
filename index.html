@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.24-20261224105500';
+window.swVer = 'v104.27-20261224133500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -14686,7 +14686,7 @@ function saveWriting(_opts){
     </div>`;
     _v65RollNums(gradeEl);
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
-    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ return { kind:'writing', task:((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType)), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ return { kind:'writing', scene:'siele-writing-comment', task:((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType)), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
     // 自动滚动到批改区
     setTimeout(()=>gradeEl.scrollIntoView({behavior:'smooth',block:'center'}), 100);
   } else {
@@ -17012,7 +17012,7 @@ function scoreSpeaking(text){
         <b>改进建议：</b><br>${advice.map(a => '<div style="margin:3px 0">• ' + a + '</div>').join('')}
       </div>`;
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
-    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', task:(((topic && (topic.title || topic.zh)) || '') + '（口语单题：文本为语音识别转录，成词不清或同音错词请标疑似识别误差并按上下文给最可能原意，不把识别噪声当语法错误）'), level:((topic && topic.lvl) || ''), text:text }; }); }catch(e){}
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', scene:'siele-oral-comment', task:(((topic && (topic.title || topic.zh)) || '') + '（口语单题：文本为语音识别转录，成词不清或同音错词请标疑似识别误差并按上下文给最可能原意，不把识别噪声当语法错误）'), level:((topic && topic.lvl) || ''), text:text }; }); }catch(e){}
   }
   res.classList.add('show');
   updateStreak();
@@ -38755,7 +38755,7 @@ window._mockPerQCallChecked=function(d,payload){
     /* D混合：只单独重写整合版（短任务、达标前置），不整题重跑；评分与逐句改保留 */
     var tw=window._mockTargetWords(d); var mid=Math.round((tw.lo+tw.hi)/2);
     var gap=chk.words<tw.lo?('差'+(tw.lo-chk.words)+'词，须扩写'):('超'+(chk.words-tw.hi)+'词，须删减');
-    var p2={kind:'oral',
+    var p2={kind:'oral',scene:'siele-oral-comment',
       task:'【硬性·先读】整合版单独重写：必须'+tw.lo+'-'+tw.hi+'词（规定'+tw.limit+'秒，瞄准约'+mid+'词），上一版'+chk.words+'词、'+gap+'。只输出【整合版修改文章】一段西语正文，段末另起一行标（整合版共Y词），不要评分、不要逐句修改、不要其他段落。写完逐词自数，标注与实际一致。结构：'+window._mockTareaStructure(d)+'以考生转录与上一版整合版为底稿重组，学范文结构句式不照抄内容，保留原意与已说事实，补理由、例子、结论，不编造经历人物数字。',
       text:String(payload.text||'')+'\n【上一版整合版（共'+chk.words+'词，供扩写/删减底稿）】\n'+chk.body.slice(0,2500),
       transcript:payload.transcript, transcriptChars:payload.transcriptChars};
@@ -56166,7 +56166,7 @@ window.__clMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.displa
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('clPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
  var _sel=document.getElementById('clPerQModel'+idx),_model=_sel?_sel.value:'glm-official-flash',_created=M.created;
- window._aiCommentMount(slot,function(){return{kind:'reading',level:M.score.level||'',modelId:_model||undefined,
+ window._aiCommentMount(slot,function(){return{kind:'reading',scene:'siele-reading-batch',level:M.score.level||'',modelId:_model||undefined,
   _onAiSuccess:function(r){try{d.apiCount=Math.max(Number(d.apiCount)||0,(window._redoFloorGet?window._redoFloorGet('sieleReadingMockHistory:'+_created+':'+idx+':apiCount'):0))+1;try{window._redoFloorSet('sieleReadingMockHistory:'+_created+':'+idx+':apiCount',d.apiCount);}catch(_e){}d.apiModel=(r&&r.model)||_model;var _c=document.getElementById('clPerQCount'+idx);if(_c)_c.textContent='已生成 API 解析 '+d.apiCount+' 次 · 随报告云同步';if(typeof ST!=='undefined'){var _h=(ST.sieleReadingMockHistory||[]).filter(function(x){return x.created===_created;})[0];if(_h&&_h.detail&&_h.detail[idx]){_h.detail[idx].apiCount=Math.max(Number(_h.detail[idx].apiCount)||0,d.apiCount);_h.detail[idx].apiModel=d.apiModel;}if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}}catch(e){}},
   task:'SIELE阅读错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段【定位】【为什么】【下次】，全文不超过180个汉字：定位句对应正解哪一点、正解为何对而我的答案错在哪、下次一个定位动作。不要六段/逐句修改/整合版/字数统计/长篇讲解，可追问。',
   text:'完整原文：\n'+T.stimulus+'\n题干：'+d.prompt+'\n选项：'+d.options.map(function(o,j){return String.fromCharCode(97+j)+'. '+o;}).join(' / ')
@@ -57083,7 +57083,7 @@ function promptText(t){
 }
 function perQPayload(t){
  var d=M.score.detail[t-1];
- return{kind:'writing',level:M.score.level||'',
+ return{kind:'writing',scene:'siele-writing-comment',level:M.score.level||'',
   task:'SIELE写作模考 Tarea '+t+' 逐题精批（评分侧重：T1重语法准确与书信任务完成，T2重高级连接句式与论述组织，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准a pesar de que+直陈/para que+虚拟）：题目与要点见下，本地五维 '+JSON.stringify(d.parts)+'，本地分 '+d.score+'/100（'+d.band+'）。请逐句修改并给整合版。\n'+promptText(t),
   text:d.text||'（未作答）'};
 }

@@ -3800,6 +3800,15 @@ window.addEventListener('message',function(ev){
             review: Number((ev.data.params && ev.data.params.review) || 0),
             attemptId: (ev.data.params && ev.data.params.attemptId) || '',
             anon: (ev.data.params && ev.data.params.anon) || ''});
+        } else if(lAct==='oralRecInit'||lAct==='oralRecCommit'||lAct==='oralRecList'||lAct==='oralRecSign'||lAct==='oralRecDelete'){
+          // v104.26 口语录音云同步桥白名单补齐：后端 r156/r160 已有五 action，
+          // 此前漏登记致请求未到云函数即回 UNKNOWN_BRIDGE_ACTION（上传与回听全挂）。
+          // 只透传业务字段，sessionToken 由桥附带；账号隔离/限额/开关全在云函数侧执法。
+          var _op = ev.data.params || {};
+          lResult = await callSieleAuth({action:lAct, sessionToken:lToken,
+            sessionId:_op.sessionId||'', slot:Number(_op.slot||0), tarea:Number(_op.tarea||0),
+            sub:_op.sub||'', durationSec:Number(_op.durationSec||0), mime:_op.mime||'',
+            size:Number(_op.size||0), recId:_op.recId||'', idempotencyKey:_op.idempotencyKey||''});
         } else if(lAct==='getMediaUrls'){
           // v98.91 media sign (siele-auth r25): items passthrough; no session = guest tier
           lResult = await callSieleAuth({action:'getMediaUrls', sessionToken: lToken,
