@@ -899,14 +899,14 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 <!-- ===== 题库管理 ===== -->
 <section class="page" id="pg-quiz">
   <div class="tb">
-    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-pencil"></use></svg> 题库管理</h2><div class="d">练习题的增删改查与作答进度</div></div>
+    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-pencil"></use></svg> 题库管理</h2><div class="d">练习题的增删改查与作答进度</div><div class="d" id="qScopeNote" style="margin-top:2px"></div></div>
     <div class="acts"><button class="btn sm" onclick="openQuizForm()">＋ 新增题目</button></div>
   </div>
   <div class="toolbar">
     <div class="sinput"><input placeholder="搜索题干 / 选项 / 解析…" oninput="Q.kw=this.value;Q.page=1;renderQuiz()"></div>
     <select onchange="Q.ex=this.value;Q.page=1;renderQuiz()"><option value="all">全部考试</option><option value="dele">DELE</option><option value="siele">SIELE</option></select>
     <select onchange="Q.lvl=this.value;Q.page=1;renderQuiz()"><option value="all">全部等级</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option></select>
-    <select onchange="Q.type=this.value;Q.page=1;renderQuiz()"><option value="all">全部题型</option><option value="grammar">语法</option><option value="reading">阅读</option><option value="vocab">词汇</option><option value="listening">听力</option></select>
+    <select id="qTypeSel" onchange="Q.type=this.value;Q.page=1;renderQuiz()"><option value="all">全部题型</option><option value="grammar">语法</option><option value="reading">阅读</option><option value="vocab">词汇</option><option value="listening">听力</option></select>
     <select onchange="Q.done=this.value;Q.page=1;renderQuiz()"><option value="all">全部状态</option><option value="done">已作答</option><option value="todo">未作答</option></select>
   </div>
   <div class="tblwrap"><div class="tscroll"><table class="vt" id="qTable"></table></div><div class="pgn" id="qPgn"></div></div>
@@ -1862,6 +1862,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const fmtDT=ts=>{if(!ts)return '—';const d=new Date(ts);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const fmtAgo=ts=>{if(!ts)return '';const m=Math.round((Date.now()-ts)/60000);if(m<1)return '刚刚';if(m<60)return m+' 分钟前';const h=Math.round(m/60);if(h<24)return h+' 小时前';return Math.round(h/24)+' 天前';};
+/* 同步时间两来源勿混：DB.wb.ts=主站快照镜像时刻（看板），DB.meta.lastSync=云同步完成时刻（云同步页）；
+   两处统一绝对+相对并标明语义，不再一处相对一处绝对对不上 */
+const fmtSyncDT=ts=>ts?(fmtDT(ts)+'（'+fmtAgo(ts)+'）'):'—';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function toast(msg,type){const t=document.createElement('div');t.className='toast '+(type||'info');t.innerHTML=esc(msg);$('toasts').appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),320);},3200);}
 
@@ -3989,6 +3993,7 @@ function refreshBadges(){
   if(!DB)return;
   $('bdgWords').textContent=window.__COUNTS.vocab;
   $('bdgQuiz').textContent=window.__COUNTS.quiz;
+  $('bdgQuiz').title='qbank 四包正本总量；题库管理列表为作答镜像+自建题，条数见页内注记';
   $('bdgRev').textContent=DB.reviews.length;
   $('bdgPlan').textContent=DB.plans.length;
   var seedEl=document.getElementById('wSeedCount');
@@ -4040,7 +4045,7 @@ function renderDash(){
   const md=(DB.wb&&DB.wb.data&&DB.wb.data.dash)||null;
   const wbAgo=(function(){if(!DB.wb||!DB.wb.ts)return '';const m=Math.round((Date.now()-DB.wb.ts)/60000);if(m<1)return '刚刚';if(m<60)return m+' 分钟前';const h=Math.round(m/60);if(h<24)return h+' 小时前';return Math.round(h/24)+' 天前';})();
   const syncTag=(DB.wb&&DB.wb.ts)?' · 同步于 '+wbAgo:'';
-  $('dashDate').textContent='今天是 '+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' · '+['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]+(DB.settings.examDate?' · 距考试 '+Math.max(0,Math.ceil((new Date(DB.settings.examDate)-d)/86400000))+' 天':'')+(DB.wb&&DB.wb.ts?' · 主站数据同步于 '+wbAgo+'（管理员本人·本机浏览器）':' · 看板=管理员本人数据；学员数据见「用户管理」');
+  $('dashDate').textContent='今天是 '+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' · '+['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]+(DB.settings.examDate?' · 距考试 '+Math.max(0,Math.ceil((new Date(DB.settings.examDate)-d)/86400000))+' 天':'')+(DB.wb&&DB.wb.ts?' · 主站快照更新于 '+wbAgo+'（'+fmtDT(DB.wb.ts)+'，管理员本人·本机浏览器）':' · 看板=管理员本人数据；学员数据见「用户管理」');
   const qDone=DB.questions.filter(q=>q.done).length;
   const qCorrect=DB.questions.filter(q=>q.done&&q.correct).length;
   const accuracy=qDone?Math.round(qCorrect/qDone*100):0;
@@ -4418,25 +4423,39 @@ function saveWord(id){
 
 // ================= 题库管理 =================
 const Q={kw:'',ex:'all',lvl:'all',type:'all',done:'all',page:1,size:20};
-const QTYPES={grammar:'语法',reading:'阅读',vocab:'词汇',listening:'听力'};
+/* 题库映射修复：qbank 题型枚举词汇=word（非 vocab），writing/oral 不在 6000 正本内、
+   仅当列表真有此类记录时才动态进筛选下拉（见 renderQuiz），不加死选项误导 */
+const QTYPES={grammar:'语法',reading:'阅读',vocab:'词汇',word:'词汇',listening:'听力',writing:'写作',oral:'口语'};
+function qTypeNorm(t){return t==='word'?'vocab':(t||'');}
 function qFiltered(){
   const kw=Q.kw.trim().toLowerCase();
-  return DB.questions.filter(q=>
-    (Q.ex==='all'||q.ex===Q.ex)&&(Q.lvl==='all'||q.lvl===Q.lvl)&&(Q.type==='all'||q.type===Q.type)&&
+  return (Array.isArray(DB.questions)?DB.questions:[]).filter(q=>q&&
+    (Q.ex==='all'||q.ex===Q.ex)&&(Q.lvl==='all'||q.lvl===Q.lvl)&&(Q.type==='all'||qTypeNorm(q.type)===qTypeNorm(Q.type))&&
     (Q.done==='all'||(Q.done==='done')===!!q.done)&&
-    (!kw||(q.q+' '+(q.opts||[]).join(' ')+' '+q.fb).toLowerCase().includes(kw)));
+    (!kw||((q.q||'')+' '+(Array.isArray(q.opts)?q.opts:[]).join(' ')+' '+(q.fb||'')).toLowerCase().includes(kw)));
 }
 function qJump(p,size){if(size)Q.size=size;Q.page=p;renderQuiz();}
 function renderQuiz(){
   if(!DB)return;
-  const list=qFiltered().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)||a.id.localeCompare(b.id));
+  /* 口径注记：徽标 6000=qbank 四包正本总量；本表=作答镜像+自建/导入+种子存根，两口径不同物 */
+  const _all=Array.isArray(DB.questions)?DB.questions:[];
+  const _mir=_all.filter(q=>q&&(q.src==='wb-quiz'||q.source==='wb-quiz')).length;
+  const _seed=_all.filter(q=>q&&q.src==='seed').length;
+  const _note=$('qScopeNote');
+  if(_note)_note.textContent='本表共 '+_all.length+' 条（作答镜像 '+_mir+' · 自建/导入 '+(_all.length-_mir-_seed)+' · 种子存根 '+_seed+'）；侧栏 6000 为 qbank 四包正本总量，正本题目不在本表逐条列出。';
+  const _sel=$('qTypeSel');
+  if(_sel){['writing','oral'].forEach(t=>{
+    if(_all.some(q=>q&&q.type===t)&&!_sel.querySelector('option[value="'+t+'"]')){
+      const o=document.createElement('option');o.value=t;o.textContent=QTYPES[t];_sel.appendChild(o);
+    }});}
+  const list=qFiltered().slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)||String(a.id||'').localeCompare(String(b.id||'')));
   const {slice,total,pages}=paginate(list,Q);
   $('qTable').innerHTML='<thead><tr><th>题干</th><th>考试</th><th>等级</th><th>题型</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
     (slice.length?slice.map(q=>'<tr>'+
-      '<td data-l="题干" class="ellip" style="max-width:340px" title="'+esc(q.q)+'">'+esc(q.q)+'</td>'+
-      '<td data-l="考试"><span class="tm '+(q.ex==='dele'?'tr2':'tg')+'">'+(q.ex||'').toUpperCase()+'</span></td>'+
-      '<td data-l="等级"><span class="tm l'+q.lvl+'">'+q.lvl+'</span></td>'+
-      '<td data-l="题型"><span class="tm ta">'+(QTYPES[q.type]||q.type)+'</span></td>'+
+      '<td data-l="题干" class="ellip" style="max-width:340px" title="'+esc(q.q||'')+'">'+esc(q.q||'—')+'</td>'+
+      '<td data-l="考试">'+(q.ex?'<span class="tm '+(q.ex==='dele'?'tr2':'tg')+'">'+esc(String(q.ex).toUpperCase())+'</span>':'—')+'</td>'+
+      '<td data-l="等级">'+(q.lvl?'<span class="tm l'+esc(q.lvl)+'">'+esc(q.lvl)+'</span>':'—')+'</td>'+
+      '<td data-l="题型">'+(q.type?'<span class="tm ta">'+esc(QTYPES[q.type]||q.type)+'</span>':'—')+'</td>'+
       '<td data-l="状态">'+(q.done?(q.correct?'<span class="tm tg">✓ 答对</span>':'<span class="tm tr2">✗ 答错</span>'):'<span class="tm tk">未作答</span>')+'</td>'+
       '<td data-l="操作"><div class="rowacts"><button class="btn xs t" onclick="doQuiz(\''+q.id+'\')">作答</button><button class="btn xs gh" onclick="openQuizForm(\''+q.id+'\')">编辑</button><button class="btn xs dgr" onclick="delQuiz(\''+q.id+'\')">删除</button></div></td></tr>').join('')
     :'<tr><td colspan="6"><div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>没有符合条件的题目</div></td></tr>')+'</tbody>';
@@ -4444,6 +4463,13 @@ function renderQuiz(){
 }
 function doQuiz(id){
   const q=DB.questions.find(x=>x.id===id);if(!q)return;
+  if(!Array.isArray(q.opts)||!q.opts.length){ /* 存量镜像无选项：降级展示不抛错 */
+    openModal('在线作答',
+      '<div style="font-size:14px;font-weight:600;line-height:1.6;margin-bottom:12px">'+esc(q.q||'—')+'</div>'+
+      '<div class="note info">这条是历史作答镜像记录，没有选项数据，无法在此作答；新作答的题目会自动带齐选项。'+(q.fb?'<br>解析：'+esc(q.fb):'')+'</div>',
+      '<button class="btn gh" onclick="closeModal()">关闭</button>');
+    return;
+  }
   openModal('在线作答',
     '<div style="font-size:14px;font-weight:600;line-height:1.6;margin-bottom:12px">'+esc(q.q)+'</div>'+
     '<div style="display:flex;flex-direction:column;gap:8px">'+q.opts.map((o,i)=>
@@ -4464,14 +4490,14 @@ function delQuiz(id){
 }
 function openQuizForm(id){
   const q=id?DB.questions.find(x=>x.id===id):null;
-  const opts=q?q.opts:['','','',''];
+  const opts=(q&&Array.isArray(q.opts))?q.opts:['','','',''];
   openModal(q?'编辑题目':'新增题目',
   '<div class="fld" id="fq_q"><label>题干 <span class="req">*</span></label><textarea id="q_q" rows="2" maxlength="400" placeholder="题目内容">'+esc(q?q.q:'')+'</textarea><div class="err-msg">请输入题干（至少5个字符）</div></div>'+
   '<div class="frow">'+
   '<div class="fld"><label>考试</label><select id="q_ex"><option value="siele"'+((q?q.ex:'siele')==='siele'?' selected':'')+'>SIELE</option><option value="dele"'+((q?q.ex:'')==='dele'?' selected':'')+'>DELE</option></select></div>'+
   '<div class="fld"><label>等级</label><select id="q_lvl">'+['A1','A2','B1','B2','C1'].map(l=>'<option'+((q?q.lvl:'A1')===l?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
   '</div>'+
-  '<div class="fld"><label>题型</label><select id="q_type">'+Object.keys(QTYPES).map(t=>'<option value="'+t+'"'+((q?q.type:'grammar')===t?' selected':'')+'>'+QTYPES[t]+'</option>').join('')+'</select></div>'+
+  '<div class="fld"><label>题型</label><select id="q_type">'+['grammar','reading','vocab','listening','writing','oral'].map(t=>'<option value="'+t+'"'+(qTypeNorm(q?q.type:'grammar')===t?' selected':'')+'>'+QTYPES[t]+'</option>').join('')+'</select></div>'+
   '<div class="fld" id="fq_opts"><label>选项（至少2个）<span class="req">*</span></label>'+
     [0,1,2,3].map(i=>'<div style="display:flex;gap:7px;align-items:center;margin-bottom:6px"><input type="radio" name="q_ans" value="'+i+'"'+((q?q.ans:0)===i?' checked':'')+' style="accent-color:var(--tr)" title="设为正确答案"><input id="q_opt'+i+'" maxlength="120" placeholder="选项 '+String.fromCharCode(65+i)+'" value="'+esc(opts[i]||'')+'" style="flex:1"></div>').join('')+
     '<div class="hint">左侧圆点选择正确答案</div><div class="err-msg">至少填写前两个选项，且正确答案对应的选项不能为空</div></div>'+
@@ -5203,7 +5229,7 @@ function setSyncState(st,msg){
   const big=$('syncBigDot');
   if(big){big.className='sync-big-dot '+st;big.textContent=({off:'☁️',ok:'✅',ing:'🔄',err:'⚠️'})[st];
     $('syncStateTitle').textContent=({off:'未开启云同步',ok:'云同步已开启 · 数据最新',ing:'正在同步…',err:'同步失败'})[st];
-    $('syncStateDesc').textContent=msg||({off:'选择下方一种云端，配置后即可自动同步',ok:'上次同步：'+fmtDT(DB&&DB.meta.lastSync),ing:'正在与云端交换数据',err:'请检查网络与令牌，点击「立即同步」重试'})[st];
+    $('syncStateDesc').textContent=msg||({off:'选择下方一种云端，配置后即可自动同步',ok:'上次同步：'+fmtSyncDT(DB&&DB.meta.lastSync),ing:'正在与云端交换数据',err:'请检查网络与令牌，点击「立即同步」重试'})[st];
   }
   const ms=$('msyncBtn');if(ms)ms.textContent=({off:'☁️',ok:'☁️',ing:'🔄',err:'⚠️'})[st];
 }
@@ -5237,7 +5263,7 @@ async function syncNow(silent){
   if(window.__sieleEmbeddedSyncOff()){
     if(!silent&&!__adminManualSyncGate())return;
     try{window.parent.postMessage({type:'siele-admin-request-sync',mode:window.__sieleEmbedMode},location.origin);}catch(e){}
-    setSyncState('ok','已交主站统一同步 · 上次同步：'+fmtDT(DB.meta.lastSync));
+    setSyncState('ok','已交主站统一同步 · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
     if(!silent)toast('已交主站同步（统一管线）','info');
     return;
   }
@@ -7634,8 +7660,8 @@ function updateSyncUI(){
   if(!DB)return;
   $('btnUnbind')&&$('btnUnbind').classList.toggle('hide',!DB.syncCfg);
   if(!DB.syncCfg)setSyncState('off');
-  else if(window.__sieleEmbeddedSyncOff())setSyncState('ok','主站统一同步 · 上次同步：'+fmtDT(DB.meta.lastSync));
-  else if(syncState==='off')setSyncState('ok','上次同步：'+fmtDT(DB.meta.lastSync));
+  else if(window.__sieleEmbeddedSyncOff())setSyncState('ok','主站统一同步 · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
+  else if(syncState==='off')setSyncState('ok','上次同步：'+fmtSyncDT(DB.meta.lastSync));
 }
 function renderSyncDetail(){
   const el=$('syncDetail');if(!el)return;
@@ -7643,7 +7669,7 @@ function renderSyncDetail(){
   el.innerHTML=c?
     '<div class="kv"><span class="k">云端</span><span class="v">'+(PROVIDERS[c.provider]?PROVIDERS[c.provider].name:'旧同步服务（已下线）')+'</span></div>'+
     '<div class="kv"><span class="k">同步标识</span><span class="v" style="font-family:monospace;font-size:11px;max-width:60%;word-break:break-all">'+esc(c.provider==='cloudbase'?'CloudBase 独立同步令牌':(c.gistId||'（首次同步时自动创建）'))+'</span></div>'+
-    '<div class="kv"><span class="k">上次同步</span><span class="v">'+fmtDT(DB.meta.lastSync)+'</span></div>'+
+    '<div class="kv"><span class="k">上次同步</span><span class="v">'+fmtSyncDT(DB.meta.lastSync)+'</span></div>'+
     '<div class="kv"><span class="k">同步内容</span><span class="v">'+DB.words.length+' 词 · '+DB.questions.length+' 题 · '+DB.reviews.length+' 记录 · '+DB.plans.length+' 计划</span></div>'+
     '<div class="note" style="margin-top:10px">📱 <b>在手机上使用：</b>用手机浏览器打开本系统网址 → 注册/登录任意账号 → 云同步页选择腾讯云 CloudBase，填入<b>同一同步令牌</b> → 立即同步，即可接续电脑进度。</div>'
     :'<div class="empty" style="padding:14px"><span class="big">🔌</span>尚未配置云端<br><span style="font-size:11px">配置后这里会显示同步详情</span></div>';

@@ -4769,6 +4769,121 @@ var VDATA_BY_LVL = {A1:[],A2:[],B1:[],B2:[],'专四':[]};
 </script>
 <!-- v99.9：audio/manifest.js 退出加载链，音频清单改走云包 refine_tts_manifest（refine_data.js 内 __TTS_MANIFEST_READY__，过渡回落开关开时失败才回落旧文件） -->
 <script>
+/* ===== 存储配额守卫（storage-full-fix 备包，基线 v104.38）=====
+   只淘汰可再生缓存，绝不触碰学习数据存量：主档/备份/游客桶/隔离备份/
+   当前与他人 swa_data/镜像/登录态/每日阅读 v3/外刊包/vocab 种子一律保护。
+   可回收清单单一出处：瘦身、存储面板、save 失败重试共用 isReclaimable，
+   新增可再生缓存键必须在此注册，否则重蹈签名缓存不在清理名单的覆辙。
+   不新增轮询：仅 load 后瘦身、save/lss 写失败、面板手动三处触发。 */
+window._wbStorageGuard = (function(){
+  var QUOTA_KB = 5120; /* 保守按 5MB：旧瘦身按 10240KB 算水位，5MB 配额下永远触发不了 */
+  var SIGN_KEY = 'wb_media_sign_v1', SIGN_MAX_ENTRIES = 400, SIGN_MAX_CHARS = 300000;
+  var _evicting = false;
+  function kbOf(k){ try{ var v = localStorage.getItem(k) || ''; return Math.round((k.length + v.length) * 2 / 1024); }catch(e){ return 0; } }
+  function usageKB(){ var t = 0; try{ for(var i = 0; i < localStorage.length; i++) t += kbOf(localStorage.key(i)); }catch(e){} return t; }
+  function isProtected(k){
+    if(!k) return true;
+    if(k === 'dele_siele_wb_v3' || k === 'dele_siele_wb_v3_bak' ||
+       k === 'dele_siele_wb_v3_guest' || k === 'dele_siele_wb_v3_guest_bak') return true;
+    if(/^dele_siele_wb_v3_(isobak_|backup_)/.test(k)) return true;
+    if(k.indexOf('swa_data_v1_') === 0 || k.indexOf('swa_wb_mirror_v1_') === 0) return true;
+    if(k === 'swa_cloud_session_v1' || k === 'swa_admin_session_v1' || k === 'siele_guest_v1') return true;
+    if(k === 'siele_daily_bilingual_reading_v3' || k === 'swa_refine_bundle_cache_v2') return true;
+    if(/_vocab_[ab][12]$/.test(k)) return true; /* vocab 种子：启动同步预置依赖，不自动删 */
+    return false;
+  }
+  /* level1=日常可回收（可重拉/重复副本）；level2=紧急（save 重试仍满时，含审计日志本地副本，云端另有存档） */
+  function isReclaimable(k, level){
+    if(isProtected(k)) return false;
+    if(k === SIGN_KEY || k === 'wb_ai_comments_v1' || k === 'wb_acct_cache_v1' || k === 'siele_bundle_fail_v1') return true;
+    if(k.indexOf('wb_ce_cache_v1_') === 0 || k.indexOf('wb_manifest_v1_') === 0) return true;
+    if(k.indexOf('siele_bundle_v1_') === 0 || k.indexOf('siele_guest_bundle_v1_') === 0) return true; /* 非 vocab 包 LS 残留，IDB 为主存 */
+    if(k === 'dele_siele_wb_v2'){ try{ return !!localStorage.getItem('dele_siele_wb_v3'); }catch(e){ return false; } }
+    if(k === 'siele_daily_bilingual_reading_v2'){ try{ return !!localStorage.getItem('siele_daily_bilingual_reading_v3'); }catch(e){ return false; } }
+    if(level >= 2 && k === 'wb_content_edits_audit_v1') return true;
+    return false;
+  }
+  /* 签名缓存双上限：条数 + 序列化字符数，按 expiresAt 降序保留（晚过期优先） */
+  function capSignObject(obj, maxEntries, maxChars){
+    var now = Date.now();
+    var keys = Object.keys(obj || {}).filter(function(k){ return obj[k] && obj[k].url && obj[k].expiresAt > now; });
+    keys.sort(function(a, b){ return (obj[b].expiresAt || 0) - (obj[a].expiresAt || 0); });
+    var out = {}, size = 2;
+    for(var i = 0; i < keys.length && i < maxEntries; i++){
+      var k = keys[i], add = k.length + String(obj[k].url).length + 32;
+      if(size + add > maxChars && i >= 50) break;
+      out[k] = obj[k]; size += add;
+    }
+    return out;
+  }
+  function trimSignCache(){
+    try{
+      var raw = localStorage.getItem(SIGN_KEY); if(!raw) return 0;
+      var before = kbOf(SIGN_KEY);
+      var out = capSignObject(JSON.parse(raw) || {}, SIGN_MAX_ENTRIES, SIGN_MAX_CHARS);
+      localStorage.setItem(SIGN_KEY, JSON.stringify(out));
+      return Math.max(0, before - kbOf(SIGN_KEY));
+    }catch(e){ return 0; }
+  }
+  /* wb_ai_comments_v1 是 ST.aiComments 的重复副本：先并入 ST 再删，ST 不可用时不删（防丢旧评语） */
+  function dropAiCommentsDup(){
+    try{
+      if(typeof ST === 'undefined' || !ST) return false;
+      var raw = localStorage.getItem('wb_ai_comments_v1'); if(!raw) return false;
+      var all = JSON.parse(raw) || {};
+      ST.aiComments = ST.aiComments || {};
+      Object.keys(all).forEach(function(k){ if(!ST.aiComments[k]) ST.aiComments[k] = all[k]; });
+      localStorage.removeItem('wb_ai_comments_v1');
+      return true;
+    }catch(e){ return false; }
+  }
+  function evict(level, source){
+    var res = { freedKB: 0, removed: [], source: source || '', level: level || 1 };
+    if(_evicting) return res;
+    _evicting = true;
+    try{
+      var keys = [];
+      try{ for(var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); }catch(e){}
+      keys.forEach(function(k){
+        if(!isReclaimable(k, level)) return;
+        if(k === SIGN_KEY){
+          if(level >= 2){ res.freedKB += kbOf(k); try{ localStorage.removeItem(k); res.removed.push(k); }catch(e){} }
+          else { var f = trimSignCache(); if(f > 0){ res.freedKB += f; res.removed.push(k + '(trim)'); } }
+          return;
+        }
+        if(k === 'wb_ai_comments_v1'){
+          var kb = kbOf(k);
+          if(dropAiCommentsDup()){ res.freedKB += kb; res.removed.push(k); }
+          return;
+        }
+        res.freedKB += kbOf(k);
+        try{ localStorage.removeItem(k); res.removed.push(k); }catch(e){}
+      });
+    }catch(e){}
+    _evicting = false;
+    try{
+      window._wbStorageGuardLog = window._wbStorageGuardLog || [];
+      window._wbStorageGuardLog.push({ ts: Date.now(), source: res.source, level: res.level, freedKB: res.freedKB, removed: res.removed.slice() });
+      if(window._wbStorageGuardLog.length > 20) window._wbStorageGuardLog = window._wbStorageGuardLog.slice(-20);
+    }catch(e){}
+    return res;
+  }
+  function reclaimableKB(){
+    var t = 0;
+    try{
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(!isReclaimable(k, 1)) continue;
+        if(k === SIGN_KEY) t += Math.max(0, kbOf(k) - Math.round(SIGN_MAX_CHARS * 2 / 1024));
+        else t += kbOf(k);
+      }
+    }catch(e){}
+    return t;
+  }
+  return { QUOTA_KB: QUOTA_KB, SIGN_MAX_ENTRIES: SIGN_MAX_ENTRIES, SIGN_MAX_CHARS: SIGN_MAX_CHARS,
+           kbOf: kbOf, usageKB: usageKB, isProtected: isProtected, isReclaimable: isReclaimable,
+           capSignObject: capSignObject, trimSignCache: trimSignCache, evict: evict, reclaimableKB: reclaimableKB };
+})();
 /* ===== v98.92 数据包缓存层：IndexedDB 主存（库 siele-bundle-cache / 表 bundles）=====
    背景：siele_bundle_v1_* 大包全塞 localStorage（单包可达 2.7MB），浏览器约 10MB
    配额常被顶满、连带登录写入失败。改 IDB 为主存后 LS 只剩小键。
@@ -4910,9 +5025,13 @@ window.__bundleStore=(function(){
     setEntry: function(k, ent){
       if(!ent||typeof ent.data!=='string') return Promise.resolve(false);
       mem[k]=ent;
-      if(isVocabSeed(k)) lsWrite(k, ent);
+      if(isVocabSeed(k)&&!lsWrite(k, ent)){
+        try{ if(window._wbStorageGuard) window._wbStorageGuard.evict(1,'vocab-seed'); }catch(e){}
+        lsWrite(k, ent); /* 仍失败静默降级 IDB 水合，不报保存失败 */
+      }
       return idbPut(k, ent).then(function(ok){
-        if(!ok){ lsWrite(k, ent); return false; }
+        /* IDB 失败降级：大包只留内存下次重拉，禁止把 2.7MB 级数据包写回 localStorage 顶满配额 */
+        if(!ok){ if(ent.data.length<=200000) lsWrite(k, ent); return false; }
         return true;
       });
     }
@@ -5979,7 +6098,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.38-20261225005725';
+window.swVer = 'v104.39-20261225075556';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6633,29 +6752,50 @@ function _stSerialize(){
   var copy = Object.assign({}, ST);
   delete copy.quizSession;
   delete copy.quizQuestionState;
+  delete copy.readingArticles; /* 每日阅读全文与独立键 siele_daily_bilingual_reading_v3 重复且只写不读，不再随主档/备份多份复制 */
   return JSON.stringify(copy);
 }
 function save(){
+  var json;
+  try{ json = _stSerialize(); }catch(e){ return; }
+  /* 写前预检：主档序列化已超 3.5MB 时先淘汰可再生缓存（60 秒节流，不新增轮询） */
   try{
-    var json = _stSerialize();
-    localStorage.setItem(_stKey(), json);
-    // 双写备份键（每10次save写一次备份，减少IO但保证安全）
-    if(!save._cnt) save._cnt=0;
-    save._cnt++;
-    if(save._cnt%10===0) localStorage.setItem(_stBakKey(), json);
-    /* 2026-09-26 词卡同步增强：通知云同步模块（wb-saved 事件）。此前翻词只写本地，
-       推送依赖「切后台/beforeunload/150s轮询」⇒ 另一设备拉取可能抢在推送前（race），或最长等150s */
-    try{document.dispatchEvent(new Event('wb-saved'));}catch(e2){}
-  }catch(e){
-    /* R-01修复：保存失败不再静默吞掉——留标记并节流提示（60秒最多一次），避免用户以为已存其实丢失 */
+    if(json.length > 1750000 && window._wbStorageGuard && (!save._preTs || Date.now()-save._preTs > 60000)){
+      save._preTs = Date.now();
+      window._wbStorageGuard.evict(1, 'save-precheck');
+    }
+  }catch(e){}
+  var mainOk = false;
+  try{ localStorage.setItem(_stKey(), json); mainOk = true; }
+  catch(e){
+    /* 主写失败：先淘汰可再生缓存重试一次（level1 不够再 level2），核心数据不丢、不先报错 */
     try{
-      window._wbSaveFailed=true; window._wbSaveFailTs=Date.now();
-      if(!save._warnTs || Date.now()-save._warnTs>60000){
-        save._warnTs=Date.now();
-        if(typeof toast==='function') toast('⚠️ 学习记录本地保存失败（浏览器存储空间可能已满），请尽快在「系统」里导出备份','err');
+      if(window._wbStorageGuard){
+        window._wbStorageGuard.evict(1, 'save-retry');
+        try{ localStorage.setItem(_stKey(), json); mainOk = true; }
+        catch(e2){
+          window._wbStorageGuard.evict(2, 'save-retry-2');
+          try{ localStorage.setItem(_stKey(), json); mainOk = true; }catch(e3){}
+        }
       }
-    }catch(e2){}
+    }catch(e4){}
   }
+  if(mainOk){
+    window._wbSaveFailed = false;
+    if(!save._cnt) save._cnt = 0;
+    save._cnt++;
+    /* 备份独立 try：备份写满不误报主保存失败、不阻断云同步通知 */
+    if(save._cnt % 10 === 0){ try{ localStorage.setItem(_stBakKey(), json); }catch(e){} }
+    try{ document.dispatchEvent(new Event('wb-saved')); }catch(e2){}
+    return;
+  }
+  try{
+    window._wbSaveFailed = true; window._wbSaveFailTs = Date.now();
+    if(!save._warnTs || Date.now()-save._warnTs > 60000){
+      save._warnTs = Date.now();
+      if(typeof toast==='function') toast('⚠️ 学习记录本地保存失败（浏览器存储空间已满），请到「我的 → 清理缓存 → 一键安全瘦身」清理后重试','err');
+    }
+  }catch(e2){}
 }
 // 紧急备份：在关键操作后强制写备份（v98.62：与 save() 同走 _stSerialize 剔除，备份不再把 quizSession 全量塞进备份键）
 function saveBackup(){ try{ localStorage.setItem(_stBakKey(), _stSerialize()); }catch(e){} }
@@ -13434,12 +13574,19 @@ function answerQuiz(optIdx, isCorrect){
   _qrOnAnswer(isCorrect, curQ); /* 预览·一轮定数：本轮计数（只写本机 localStorage，不进 ST/云同步） */
   // Track individual question result for admin sync
   if(!ST.quizAnsweredLog) ST.quizAnsweredLog = [];
+  /* 题库映射修复：日志带齐 ex/lvl/type/opts/fb/key，后台镜像不再 undefined；
+     ans 为原始选项序下标（correctAns 是洗牌后下标，两者不可混用） */
   ST.quizAnsweredLog.push({
-    q: ST.quizSession[ST.quizIdx].q || '',
+    q: curQ.q || '',
+    ex: curQ.ex || '', lvl: curQ.lvl || '', type: curQ.type || '',
+    key: quizQuestionKey(curQ),
+    opts: Array.isArray(curQ.opts) ? curQ.opts.slice() : [],
+    ans: (typeof curQ.ans === 'number' ? curQ.ans : _quizOpts.findIndex(o=>o.correct)),
+    fb: curQ.fb || curQ.exp || '',
     correct: isCorrect,
     myAnswer: optIdx,
     correctAns: _quizOpts.findIndex(o=>o.correct),
-    date: todayStr()
+    date: todayStr(), ts: Date.now()
   });
   // Keep log manageable
   if(ST.quizAnsweredLog.length > 200) ST.quizAnsweredLog = ST.quizAnsweredLog.slice(-100);
@@ -15283,7 +15430,12 @@ const SPEAKING_EXTRA = [
   {lvl:'B2', cat:'SIELE T3', topic:'Describe una foto de una biblioteca y elige entre leer libros físicos o digitales.', zh:'描述一张图书馆照片，选择纸质书还是电子书。', prep:'TAREA3高频话题。表达偏好：prefiero... porque。'},
 ];
 
-SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
+/* oral-fix: EXTRA 与上方 v86 六条逐字重复，原无去重 push 造成 22 条中 11-16 与 17-22 完全重复；
+   改为按 topic 文本判重后追加（数组保留，日后改成真新题仍可进列表） */
+SPEAKING_EXTRA.forEach(function(t){
+  var k = String((t && t.topic) || '').trim().toLowerCase();
+  if(k && !SPEAKING_TOPICS.some(function(x){ return String((x && x.topic) || '').trim().toLowerCase() === k; })) SPEAKING_TOPICS.push(t);
+});
 
 /* ================= v94.6 · 口语话题页新增 T4/T5 拓展话题 =================
  * 来源：window.SIELE_ORAL_EXT（外链）。cat 用 'SIELE T4'/'SIELE T5' 以自动归入分类树「SIELE 题型」组。
@@ -15688,24 +15840,72 @@ SPEAKING_TOPICS.push(...SPEAKING_EXTRA);
 })();
 
 
+// ===== oral-fix: 范文守卫（占位符/邮件式称呼/明显异题）——只影响展示合并，不删云端原文 =====
+/* 事故样本：社区活动/图书馆范文为题库 T3 邀请类「Hola Marta…」、语言课程含 [número] 占位符、
+   阅读调查配到音乐范文（同属「文化城市」主题组、关键词共现为0仍过阈值）。 */
+window._speakEssayBadText = function(txt){
+  var s = String(txt || '');
+  if(/\[[^\]]{1,40}\]/.test(s) || /\{[^}]{1,40}\}/.test(s) || /_{4,}/.test(s)) return '占位符';
+  if(/^\s*Hola,?\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+[,!]/.test(s)) return '邮件式称呼';
+  return '';
+};
+window._SPEAK_ESSAY_FAMILIES = {
+  lectura: ['lectura','libro','leer','leyendo','lector'],
+  musica: ['música','musica','canción','cancion','concierto','melodía','melodia'],
+  salud: ['salud','ejercicio','deporte','dormir','sueño','alimentación','alimentacion','dieta'],
+  idioma: ['idioma','español','espanol','curso','aprender','clase','lengua'],
+  mercado: ['mercado','puesto','producto','precio','comprar','comida','fruta','verdura'],
+  biblioteca: ['biblioteca','libro','lectura','leer','estudiar','sala'],
+  comunidad: ['comunidad','barrio','vecino','actividad','voluntari','asociación','asociacion']
+};
+window._speakEssayBad = function(t){
+  try{
+    if(!t || !t.essay || !String(t.essay).trim()) return '';
+    var r = window._speakEssayBadText(t.essay);
+    if(r) return r;
+    var topicTxt = (String(t.topic || '') + ' ' + String(t.zh || '')).toLowerCase();
+    var essayTxt = String(t.essay).toLowerCase();
+    var fams = window._SPEAK_ESSAY_FAMILIES, mine = [];
+    Object.keys(fams).forEach(function(f){
+      if(fams[f].some(function(w){ return topicTxt.indexOf(w) >= 0; })) mine.push(f);
+    });
+    if(!mine.length) return '';
+    var ownHit = mine.some(function(f){ return fams[f].some(function(w){ return essayTxt.indexOf(w) >= 0; }); });
+    if(ownHit) return '';
+    var otherHit = Object.keys(fams).some(function(f){
+      return mine.indexOf(f) < 0 && fams[f].some(function(w){ return essayTxt.indexOf(w) >= 0; });
+    });
+    return otherHit ? '疑似异题范文' : '';
+  }catch(e){ return ''; }
+};
+
 // 获取最终口语话题列表（管理员编辑 > 默认）
 function getSpeakingTopics(){
   // v86: 去重合并（代码为基 + 云端按 topic 覆盖同名/追加新增），防「云端完全覆盖」导致代码新增话题丢失
+  // oral-fix: 代码基底本身判重（首现保留）；云端内部重复合并到首现位置；坏 essay 不进展示结果
+  //           （云端原文不动，管理员页仍可见可改）；云端 essay 显式为空=管理员有意清空，不回退。
   const ed = window._contentEdits && window._contentEdits.speakingTopics;
   const cloud = (ed && ed.topics && ed.topics.length) ? ed.topics : null;
-  if(!cloud) return SPEAKING_TOPICS;
   const key = function(t){ return String((t && t.topic) || '').trim().toLowerCase(); };
   const out = [];
-  const seen = {};
-  SPEAKING_TOPICS.forEach(function(t){ var k = key(t); seen[k] = 1; out.push(t); });
-  cloud.forEach(function(t){
+  const pos = {};
+  const pushOne = function(t){
     var k = key(t);
-    if(!k || k === 'cf') return;                 // 跳过空键/垃圾数据
-    if(seen[k]){                                  // 同名：云端覆盖代码
-      for(var p=0;p<out.length;p++){ if(key(out[p]) === k){ out[p] = t; break; } }
-    } else {
-      seen[k] = 1; out.push(t);                   // 新增：追加
-    }
+    if(!k || k === 'cf') return;
+    if(pos[k] === undefined){ pos[k] = out.length; out.push(Object.assign({}, t)); return; }
+    var cur = out[pos[k]];
+    var curBad = window._speakEssayBad(cur), newBad = window._speakEssayBad(t);
+    var merged = Object.assign({}, t);
+    if(t.essay === undefined && cur.essay !== undefined) merged.essay = cur.essay;
+    else if(newBad && cur.essay && !curBad) merged.essay = cur.essay;   // 后来份是坏范文而首现份可用：保首现
+    else if(!String(merged.essay || '').trim() && cur.essay && !curBad && t.essay === undefined) merged.essay = cur.essay;
+    out[pos[k]] = merged;
+  };
+  SPEAKING_TOPICS.forEach(pushOne);
+  if(cloud) cloud.forEach(pushOne);
+  out.forEach(function(t){
+    var bad = window._speakEssayBad(t);
+    if(bad){ t._essayBad = bad; t.essay = ''; }
   });
   return out;
 }
@@ -15718,8 +15918,12 @@ function renderSpeakingTopicsAdmin(keep){
   if(!keep) _sadmTopics = (ed.topics && ed.topics.length) ? ed.topics.map(_topicClone) : SPEAKING_TOPICS.map(_topicClone);
   let h = '<div style="padding:6px 0"><h2>🔧 管理员编辑口语话题</h2><div class="sub" style="margin-bottom:10px">增删改口语话题（等级/分类/题目/中文/提示），保存后所有用户立即看到最新版。<b style="color:#4f46e5">口语话题题库本身不含范文</b>——「范文（可选）」留空则练习评分后只显示系统建议；手写或在「范文」框里保存后，练习评分完成时会展示你的范文。</div>';
   _sadmTopics.forEach(function(t, ti){
+    var _dup = _sadmTopics.some(function(x, xi){ return xi < ti && String((x && x.topic) || '').trim().toLowerCase() === String((t && t.topic) || '').trim().toLowerCase() && String((t && t.topic) || '').trim(); });
+    var _bad = (typeof window._speakEssayBad === 'function') ? window._speakEssayBad(t) : '';
     h += '<div class="card" style="margin:10px 0">';
     h += '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>话题 '+(ti+1)+'</b>'
+      + (_dup ? '<span style="color:#b91c1c;font-size:11px;font-weight:700">⚠️ 与前面话题重复</span>' : '')
+      + (_bad ? '<span style="color:#b91c1c;font-size:11px;font-weight:700">⚠️ 范文疑似错位（'+_bad+'），用户侧已隐藏</span>' : '')
       + '<select id="sadm_lvl_'+ti+'">'+['A1','A2','B1','B2'].map(function(l){return '<option '+(t.lvl===l?'selected':'')+'>'+l+'</option>';}).join('')+'</select>'
       + '<button class="btn sm dgr" onclick="delSpeakingTopic('+ti+')">🗑 删除</button></div>';
     h += '<div style="margin:4px 0;font-size:12px"><b>分类：</b><input id="sadm_cat_'+ti+'" value="'+esc(t.cat||'')+'" style="width:100%"></div>';
@@ -15787,6 +15991,8 @@ window._essayQuality = function(txt){
     var words = t.split(/[\s]+/).filter(function(w){ return /[a-záéíóúüñ]/i.test(w); });
     var cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
     if(cjk > 0) return { ok: false, words: words.length, reason: '含中文' };
+    var _badT = (typeof window._speakEssayBadText === 'function') ? window._speakEssayBadText(t) : '';
+    if(_badT) return { ok: false, words: words.length, reason: '范文含' + _badT };
     var esMarks = (t.match(/[áéíóúüñ¿¡]/gi) || []).length;
     // 西语常见虚词命中数（弱特征，避免纯英文蒙过）
     var fn = 0;
@@ -15822,6 +16028,14 @@ window._matchEssayForTopic = function(topic){
     var tArgue = ARGUE_RE.test(tTxt.toLowerCase());
     /* 各 Tarea 的范文典型词数区间（实测中位数：T1≈35 / T2≈131 / T3≈117 / T4≈92 / T5≈103） */
     var IDEAL = { 1: [30, 60], 2: [110, 165], 3: [80, 155], 4: [75, 110], 5: [80, 160] };
+    /* oral-fix: 题干实词词干共现门槛——原打分同组6+锁定3+词数区间2=11>=9，
+       关键词共现为0也能入选（阅读调查配音乐范文根源）。现要求候选题 title/q
+       与题干实词词干共现 >= min(2, 词干数) 且至少1，否则淘汰。 */
+    var _stems = String(topic.topic || '').toLowerCase().replace(/[^a-záéíóúüñ\s]/g, ' ').split(/\s+/)
+      .filter(function(w){ return w.length >= 5 && ['sobre','entre','durante','porque','también','tambien','describe','habla','discute','explica','cuenta','compara'].indexOf(w) < 0; })
+      .map(function(w){ return w.slice(0, 6); });
+    _stems = _stems.filter(function(w, i){ return _stems.indexOf(w) === i; });
+    var _needStems = Math.max(1, Math.min(2, _stems.length));
     var cands = [];
     [1,2,3,4,5].forEach(function(n){
       if(lock && n !== lock) return;
@@ -15832,6 +16046,8 @@ window._matchEssayForTopic = function(topic){
         if(!q) return;
         var txt = String(q.title || '') + ' ' + String(q.cat || q.topic || '') + ' ' + String(q.q || '');
         if(window._speakTopicGroupOf(txt) !== tGroup) return;      /* 硬门槛①：主题组必须相同 */
+        var _stemHits = _stems.filter(function(st){ return txt.toLowerCase().indexOf(st) >= 0; }).length;
+        if(_stems.length && _stemHits < _needStems) return;         /* 硬门槛⑤ oral-fix：题干词干共现 */
         var qa = window._essayQuality(q.model);
         if(!qa.ok) return;                                        /* 硬门槛③：西语质量 */
         var sc = 6;                                               /* 同组基础分 */
@@ -15842,7 +16058,7 @@ window._matchEssayForTopic = function(topic){
         /* 锁定 Tarea 后主题组仍须同组（已在上方硬门槛校验），关键词共现只作排序权重 */
         var band = IDEAL[n] || [60, 160];
         if(qa.words >= band[0] && qa.words <= band[1]) sc += 2;     /* 词数落在该 Tarea 典型区间 */
-        cands.push({ q: q, sc: sc, words: qa.words, tarea: n, group: tGroup, locked: !!lock, hits: hits, tArgue: tArgue });
+        cands.push({ q: q, sc: sc, words: qa.words, tarea: n, group: tGroup, locked: !!lock, hits: hits, stemHits: _stemHits, tArgue: tArgue });
       });
     });
     if(!cands.length) return null;
@@ -15897,32 +16113,25 @@ window._sadmBatchImportEssays = async function(){
 };
 window._sadmImportEssay = async function(ti){
   try{
+    /* oral-fix: 原实现用 getSpeakingTopics()[ti] 取题（ti 是管理员列表下标、两表不一致会取错题），
+       且池内只按 cat 子串+等级打分取最高，任意范文可入选（Hola Marta/占位符范文由此进云端）。
+       改为以管理员列表本题为准、复用批量高置信匹配；无匹配宁缺勿错配，拒绝导入。 */
     var cur = (_sadmTopics || [])[ti];
-    if(!cur) return;
-    var t = getSpeakingTopics()[ti] || cur;
-    var bank = (typeof getSieleOralBank === 'function') ? getSieleOralBank() : null;
-    if(!bank){ if(window.toast) toast('口语题库未加载','err'); return; }
-    var pool = [];
-    [1,2,3,4,5].forEach(function(n){ (bank[n] || []).forEach(function(q){ if(q && q.model && String(q.model).trim().length > 40) pool.push(q); }); });
-    if(!pool.length){ if(window.toast) toast('题库里没有可用范文','err'); return; }
-    var cat = String((t && (t.cat || t.topic)) || '');
-    var lvl = String((t && t.lvl) || '');
-    var scored = pool.map(function(q){
-      var sc = 0;
-      var qcat = String(q.cat || q.topic || '') + ' ' + String(q.title || '') + ' ' + String(q.esTitle || '');
-      if(cat && qcat && qcat.indexOf(cat) >= 0) sc += 5;
-      if(lvl && String(q.lvl || '') === lvl) sc += 3;
-      sc += (Number(q.sec || 0) ? 1 : 0);
-      return { q: q, sc: sc };
-    }).sort(function(a,b){ return b.sc - a.sc; });
-    var best = scored[0].q;
+    if(!cur){ if(window.toast) toast('话题不存在','err'); return; }
+    var hit = (typeof window._matchEssayForTopic === 'function') ? window._matchEssayForTopic(cur) : null;
+    if(!hit){
+      if(window.toast) toast('没有高置信度匹配的题库范文（宁缺勿错配），请人工填写','err');
+      return;
+    }
     var ta = document.getElementById('sadm_essay_' + ti);
     if(!ta){ if(window.toast) toast('编辑框未找到','err'); return; }
     if(ta.value.trim() && !(await _wbConfirm('该话题已有范文内容，确定用题库范文覆盖？（可先复制保存）'))) return;
-    ta.value = String(best.model).trim();
-    var src = best.title || best.esTitle || best.id || '';
+    var txt = String(hit.q.model || '').trim();
+    ta.value = txt;
+    if(_sadmTopics[ti]) _sadmTopics[ti].essay = txt;
+    var src = hit.q.title || hit.q.esTitle || hit.q.id || '';
     if(window.toast) toast('已引用题库范文：' + String(src).slice(0, 20) + '（请按本题改写后保存）','ok');
-  }catch(e){ if(window.toast) toast('引用失败：' + String(e).slice(0, 40), 'err'); }
+  }catch(e){ if(window.toast) toast('引用失败：' + String(e && e.message || e).slice(0, 40), 'err'); }
 };
 function genSpeakingEssay(ti){
   // v79: 模板范文已停用——generateModelEssay 为硬编码模板拼句（低质），预填后易被直接保存进云端
@@ -15946,6 +16155,20 @@ function saveSpeakingTopicsAdmin(){
     topics.push({lvl:lvl||_src.lvl||'B1', cat:cat||_src.cat||'', topic:topic||_src.topic||'', zh:zh||_src.zh||'', prep:prep||_src.prep||'', essay:essay||_src.essay||''});
     if(!topic){ alert('话题 '+(i+1)+' 题目不能为空'); return; }
   }
+  /* oral-fix: 保存前警告（重复/坏范文列序号，确认后照存——云端既有问题不锁死无关修改，
+     也不自动删除任何条目；清理走裁定后的数据修正备包） */
+  try{
+    var _seenT = {}, _issues = [];
+    topics.forEach(function(tp, idx){
+      var k = String(tp.topic || '').trim().toLowerCase();
+      if(k && _seenT[k] !== undefined) _issues.push('话题 ' + (idx + 1) + ' 与话题 ' + (_seenT[k] + 1) + ' 重复');
+      else if(k) _seenT[k] = idx;
+      var _b = (typeof window._speakEssayBad === 'function') ? window._speakEssayBad(tp) : '';
+      if(_b) _issues.push('话题 ' + (idx + 1) + ' 范文疑似错位（' + _b + '）');
+    });
+    if(_issues.length && typeof confirm === 'function' &&
+       !confirm('检测到以下问题（本次保存不会自动删除/修改它们）：\n' + _issues.slice(0, 12).join('\n') + '\n\n仍要保存吗？')) return;
+  }catch(e){}
   window._deleSyncContentEdits('speakingTopics', {topics: topics});
   window._contentEdits.speakingTopics = {topics: topics};
   toast('✅ 已保存并同步给所有用户','ok');
@@ -17029,7 +17252,7 @@ function scoreSpeaking(text){
     
     var _spEssay = '';
     try{
-      if(topic && topic.essay) _spEssay = String(topic.essay);
+      if(topic && topic.essay && !(typeof window._speakEssayBad === 'function' && window._speakEssayBad(topic))) _spEssay = String(topic.essay);
       else {
         var _gen = (typeof generateModelEssay === 'function') ? generateModelEssay(topic, text, kw) : null;
         if(_gen && _gen.full) _spEssay = String(_gen.full);
@@ -17056,12 +17279,15 @@ function scoreSpeaking(text){
 
   
   var essay = null;
-  if(topic && topic.essay && topic.essay.trim()){
+  var _essayBad = (topic && typeof window._speakEssayBad === 'function') ? window._speakEssayBad(topic) : '';
+  if(_essayBad){ try{ console.warn('[oral-fix] 范文被守卫拦截:', topic.topic, _essayBad); }catch(e){} }
+  if(topic && topic.essay && topic.essay.trim() && !_essayBad){
     essay = {full: topic.essay, level: topic.lvl||'B1', dimensions: {
       coherencia:'管理员提供范文', fluidez:'参考管理员范文练习', correccion:'注意语法和词汇用法', alcance:'积累范文中的高级表达'
     }};
   } else {
     essay = generateModelEssay(topic, text, kw);
+    if(essay && _essayBad && essay.dimensions) essay.dimensions.coherencia = '通用模板范文（本题范文待管理员修正）';
   }
   var essayEl = document.getElementById('speakModelEssay');
   if(essayEl && essay){
@@ -22623,8 +22849,23 @@ window._oralInlineSave = function(btn){
     if(ns === 'speakingTopics'){
       var ti2 = Number(ta.getAttribute('data-idx'));
       var field2 = ta.getAttribute('data-field');
-      var topics = getSpeakingTopics().map(function(t){ return Object.assign({},t); });
-      topics[ti2][field2] = ta.value;
+      var shown = getSpeakingTopics()[ti2];
+      if(!shown) throw new Error('话题不存在');
+      /* oral-fix: 原实现把展示合并列表整表写云——去重后会静默删掉云端重复条目及其 essay，
+         且把代码话题整表固化成云快照。改为只改云端同名条目（重复份同步改、条数不变）；
+         云端无此题时追加一份；无云端快照时以当前展示列表为初始快照（管理员显式编辑才建）。 */
+      var _key2 = function(x){ return String((x && x.topic) || '').trim().toLowerCase(); };
+      var _ed2 = window._contentEdits.speakingTopics || {};
+      var topics;
+      if(_ed2.topics && _ed2.topics.length){
+        topics = _ed2.topics.map(function(x){ return Object.assign({}, x); });
+        var _hit2 = 0;
+        topics.forEach(function(x){ if(_key2(x) === _key2(shown)){ x[field2] = ta.value; _hit2++; } });
+        if(!_hit2){ var _add2 = Object.assign({}, shown); delete _add2._essayBad; _add2[field2] = ta.value; topics.push(_add2); }
+      } else {
+        topics = getSpeakingTopics().map(function(x){ var c = Object.assign({}, x); delete c._essayBad; return c; });
+        if(topics[ti2]) topics[ti2][field2] = ta.value;
+      }
       window._deleSyncContentEdits('speakingTopics', {topics: topics});
       window._contentEdits.speakingTopics = {topics: topics};
     } else if(ns === 'writing'){
@@ -23459,7 +23700,8 @@ function writeDailyBilingualCache(data){
   // 日更阅读是学习档案：不按天数淘汰，只有用户主动清理浏览器数据才会删除。
   var clean=normalizeDailyCache(data),days=Object.keys(clean).sort().reverse(),kept={};
   days.forEach(function(day){kept[day]=clean[day];});
-  localStorage.setItem(READING_DAILY_CACHE_KEY,JSON.stringify(kept));
+  try{ localStorage.setItem(READING_DAILY_CACHE_KEY,JSON.stringify(kept)); }
+  catch(e){ try{ if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'daily-retry'); localStorage.setItem(READING_DAILY_CACHE_KEY,JSON.stringify(kept)); }catch(e2){} }
   ST.readingArticles=Object.keys(kept).reduce(function(all,day){return all.concat(kept[day].articles||[]);},[]);
   ST.readingLastUpdate=todayStr();save();
 }
@@ -32073,11 +32315,18 @@ window.addEventListener('DOMContentLoaded', () => {
     Object.keys(_savedSign).forEach(function(k){ var c=_savedSign[k]; if(c&&c.url&&c.expiresAt>_nowSign+RENEW_AHEAD)_cache[k]=c; });
   }catch(e){}
   function _persistSign(){
+    /* 双上限防顶满：最多400条且序列化≤300000字（原1500条无字节上限可达1-2MB且不在清理名单）；
+       按 expiresAt 降序保留，写失败减半重试（下限50条防递归），失败静默不影响播放 */
     try{
-      var keys=Object.keys(_cache).filter(function(k){return _cache[k].expiresAt>Date.now()+RENEW_AHEAD;});
-      if(keys.length>1500)keys=keys.slice(keys.length-1500); /* r161/v104.33 配合7天签名缓存300→1500，配额失败catch不影响播放 */
-      var out={}; keys.forEach(function(k){out[k]=_cache[k];});
-      localStorage.setItem(_SIGN_LS,JSON.stringify(out));
+      var maxN = (window._wbStorageGuard && window._wbStorageGuard.SIGN_MAX_ENTRIES) || 400;
+      var maxC = (window._wbStorageGuard && window._wbStorageGuard.SIGN_MAX_CHARS) || 300000;
+      var live = {};
+      Object.keys(_cache).forEach(function(k){ if(_cache[k].expiresAt > Date.now()+RENEW_AHEAD) live[k] = _cache[k]; });
+      while(true){
+        var out = window._wbStorageGuard ? window._wbStorageGuard.capSignObject(live, maxN, maxC) : live;
+        try{ localStorage.setItem(_SIGN_LS, JSON.stringify(out)); return; }
+        catch(e){ if(maxN <= 50) return; maxN = Math.max(50, Math.floor(maxN/2)); }
+      }
     }catch(e){}
   }
 
@@ -32622,7 +32871,7 @@ if(typeof ST==='undefined'||typeof NAV==='undefined'||typeof save!=='function')r
 
 var LSU='swa_users_v1',LSS='swa_session_v1',SYNC_FILE='siele-admin-sync.json';
 function lsg(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
-function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function lss(k,v){var s;try{s=JSON.stringify(v);}catch(e){return;}try{localStorage.setItem(k,s);}catch(e){try{if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'lss-retry');localStorage.setItem(k,s);}catch(e2){}}}
 var dataKey=function(u){return 'swa_data_v1_'+u;};
 var mirKey=function(u){return 'swa_wb_mirror_v1_'+u;};
 
@@ -34083,6 +34332,7 @@ function wbSnap(){
   try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
   var c=Object.assign({},ST);
   delete c.quizSession;delete c.quizIdx;delete c.quizScore;delete c.quizAnswered;delete c.quizQuestionState;
+  delete c.readingArticles; /* 与独立键重复、只写不读，不随云快照复制 */
   delete c.vocabMastery;delete c.flashMastery;
   /* v94.13: 主站仪表盘汇总标量上行（admin 看板对齐主站口径：单词数=VDATA 全词库规模） */
   try{
@@ -34253,21 +34503,43 @@ function doPush(){
   /* v98.4: 编辑时刻 ts 镜像到 ADB（serializeCloud 上行；不影响 dirty 判定；v98.4b 用水线 max 值） */
   try{ ADB.dashQuickTs=(typeof window._wbQuickTsFloor==='function')?window._wbQuickTsFloor():(typeof ST.dashQuickTs==='number'?ST.dashQuickTs:0); }catch(e){}
   // Sync quiz question completion to admin DB.questions
+  /* 题库映射修复：游标 qlogLen 在日志截断 slice(-100)/清镜像/换设备时会整表重放出重复条；
+     改指纹去重——新条目指纹含 ts（同题重答各记一条、重放同一条只记一次），
+     存量无 ts 条目按 q+date+对错 与既有镜像签名比对防重放。字段补齐 ex/lvl/type/opts/fb/src。 */
   var qlog = ST.quizAnsweredLog || [];
-  if(qlog.length > (MIR.qlogLen||0)){
+  if(qlog.length){
     if(!ADB.questions) ADB.questions = [];
-    for(var qi = (MIR.qlogLen||0); qi < qlog.length; qi++){
-      var qe = qlog[qi];
+    if(!Array.isArray(MIR.qlogSeen)) MIR.qlogSeen = [];
+    var _seen = {}, _legacySig = {};
+    MIR.qlogSeen.forEach(function(f){ _seen[f] = 1; });
+    ADB.questions.forEach(function(q){
+      if(q && q.dedupeKey) _seen[q.dedupeKey] = 1;
+      if(q && (q.source === 'wb-quiz' || q.src === 'wb-quiz'))
+        _legacySig[(q.q||'') + '|' + (q.date||'') + '|' + (q.correct ? 1 : 0)] = 1;
+    });
+    var _added = 0;
+    qlog.forEach(function(qe, qi){
+      var fp = qe.ts
+        ? 'k:' + (qe.key || qe.q || '') + '|' + qe.ts
+        : 'l:' + (qe.q||'') + '|' + (qe.date||'') + '|' + (qe.correct ? 1 : 0) + '|' + (qe.myAnswer == null ? '' : qe.myAnswer);
+      if(_seen[fp]) return;
+      if(!qe.ts && _legacySig[(qe.q||'') + '|' + (qe.date||'') + '|' + (qe.correct ? 1 : 0)]){ _seen[fp] = 1; MIR.qlogSeen.push(fp); return; }
+      _seen[fp] = 1; MIR.qlogSeen.push(fp);
       ADB.questions.push({
         id: 'wq'+now.toString(36)+(qi).toString(36)+Math.random().toString(36).slice(2,4),
-        q: qe.q || '', ans: qe.correctAns||0,
+        q: qe.q || '', ex: qe.ex || '', lvl: qe.lvl || '', type: qe.type || '',
+        opts: Array.isArray(qe.opts) ? qe.opts.slice() : [],
+        ans: (typeof qe.ans === 'number' ? qe.ans : (qe.correctAns || 0)),
+        fb: qe.fb || '', key: qe.key || '', dedupeKey: fp,
         done: true, correct: qe.correct||false,
         updatedAt: now, date: qe.date||todayStr2(),
-        source: 'wb-quiz', note: qe.correct?'自动同步：答对':'自动同步：答错'
+        src: 'wb-quiz', source: 'wb-quiz', note: qe.correct?'自动同步：答对':'自动同步：答错'
       });
-    }
+      _added++;
+    });
+    if(MIR.qlogSeen.length > 600) MIR.qlogSeen = MIR.qlogSeen.slice(-600);
     MIR.qlogLen = qlog.length;
-    dirty = true;
+    if(_added) dirty = true;
   }
   // Sync each completed error-review event exactly once. This remains correct after
   // toggling, redoing, changing order, or restoring data from cloud sync.
@@ -35775,7 +36047,7 @@ function activate(){
     // 2026-09-17: session 在但本地学习数据缺失 → 多为存储空间不足导致后台写入失败，给出明确自救指引
     try{
       var _pf=document.getElementById('wbLfP');
-      if(_pf){var _pe=_pf.querySelector('.err');if(_pe)_pe.textContent='本地学习数据缺失（多为浏览器存储空间不足所致）。请进入后台管理 →「🧹 存储空间」清理旧账号数据后重新登录。';}
+      if(_pf){var _pe=_pf.querySelector('.err');if(_pe)_pe.textContent='本地学习数据缺失（多为浏览器存储空间不足所致）。请到「我的 → 清理缓存 → 一键安全瘦身」清理后重新登录。';}
     }catch(e){}
     return;
   }
@@ -37954,7 +38226,7 @@ function _aiCommentSave(payload, r){
       keys.sort(function(a,b){ return (ST.aiComments[a].ts||0) - (ST.aiComments[b].ts||0); });
       keys.slice(0, keys.length - 30).forEach(function(k){ delete ST.aiComments[k]; });
     }
-    try{ localStorage.setItem('wb_ai_comments_v1', JSON.stringify(ST.aiComments)); }catch(e2){}
+    /* 不再双写 wb_ai_comments_v1 重复键（ST.aiComments 为正本随 save 落盘，旧键由存储守卫合并后回收） */
     if(typeof save === 'function') save();
   }catch(e){}
 }
@@ -39991,10 +40263,12 @@ window._wbStorageSlim = function(force){
     if(k==='siele_daily_bilingual_reading_v2'){
       try{ return !!localStorage.getItem('siele_daily_bilingual_reading_v3'); }catch(e){ return false; }
     }
+    /* 可再生缓存统一清单（签名/ce/manifest/acct 等）；签名与 aiComments 重复键由守卫 trim/合并处理，下方循环跳过 */
+    if(window._wbStorageGuard&&k!=='wb_media_sign_v1'&&k!=='wb_ai_comments_v1'&&window._wbStorageGuard.isReclaimable(k,1)) return true;
     return false;
   }
   var before = totalKB();
-  var pct = Math.min(100, Math.round(before/10240*100));
+  var pct = Math.min(100, Math.round(before/((window._wbStorageGuard&&window._wbStorageGuard.QUOTA_KB)||5120)*100)); /* 分母改5MB：原10240在5MB配额下瘦身永不触发 */
   var removed = [], freed = 0;
   if(force || pct > 70){
     var keys = [];
@@ -40017,6 +40291,7 @@ window._wbStorageSlim = function(force){
         });
       }
     }catch(e){}
+    try{ if(window._wbStorageGuard){ var _ge=window._wbStorageGuard.evict(1,'slim'); freed+=_ge.freedKB; removed=removed.concat(_ge.removed); } }catch(e){}
     ['dele_siele_wb_v3_bak','dele_siele_wb_v3_guest_bak'].forEach(function(k){
       try{
         var raw = localStorage.getItem(k); if(!raw) return;
@@ -40032,7 +40307,7 @@ window._wbStorageSlim = function(force){
   }
   var after = totalKB();
   var res = {beforeKB:before, afterKB:after, pctBefore:pct,
-             pctAfter:Math.min(100, Math.round(after/10240*100)),
+             pctAfter:Math.min(100, Math.round(after/((window._wbStorageGuard&&window._wbStorageGuard.QUOTA_KB)||5120)*100)),
              freedKB:Math.max(0, before-after), removed:removed};
   window._wbStorageSlimLast = res;
   return res;
@@ -40048,7 +40323,7 @@ window._wbStorageSlim = function(force){
         var warned=false;
         try{ warned=!!localStorage.getItem('swa_storage_warned_v1'); }catch(e){}
         if(!warned){
-          toast('本地存储已用 '+r.pctAfter+'%，旧账号数据已自动清理，请到后台「存储空间」查看','err');
+          toast('本地存储已用 '+r.pctAfter+'%，可再生缓存已自动清理，请到「我的 → 清理缓存」查看','err');
           try{ localStorage.setItem('swa_storage_warned_v1','1'); }catch(e){}
         }
       }
@@ -47267,11 +47542,10 @@ setInterval(function(){
    var items=[];var total=0;
    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);var v=localStorage.getItem(k)||'';var kb=Math.round((k.length+v.length)*2/1024);items.push({k:k,kb:kb});total+=kb;}
    items.sort(function(a,b){return b.kb-a.kb;});
-   var slimKeys=items.filter(function(it){var k=it.k;
-     return k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
-       ||k==='dele_siele_wb_v2'||k==='wb_acct_cache_v1'
-       ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3'));});
-   var slimKB=slimKeys.reduce(function(s,x){return s+x.kb;},0);
+    var slimKeys=items.filter(function(it){var k=it.k;
+      return (window._wbStorageGuard&&window._wbStorageGuard.isReclaimable(k,1))
+       ||(k==='dele_siele_wb_v2'&&localStorage.getItem('dele_siele_wb_v3'));});
+   var slimKB=window._wbStorageGuard?window._wbStorageGuard.reclaimableKB():slimKeys.reduce(function(s,x){return s+x.kb;},0);
    var fmt=window.__mpFmtBytes||function(b){return Math.round(b/1024)+' KB';};
    var body='<div class="mp-card"><p style="line-height:1.8;margin:0">本机存储共 <b>'+items.length+' 项 · 约 '+total+' KB</b>（含学习数据与登录状态）；页面缓存单独计算、只含可重新下载的页面文件。清理只动缓存，不删学习数据、登录状态与学习包。</p>'
      +'<p style="line-height:1.8;margin:8px 0 0">页面缓存：<b id="mpStorageCacheSize">计算中…</b> · 可安全瘦身：<b>约 '+slimKB+' KB</b></p></div>'
@@ -47303,13 +47577,11 @@ setInterval(function(){
    }
    if(el.dataset.act==='storage-slim'){
      e.stopPropagation();e.preventDefault();
-     var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-       if(k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
-         ||k==='dele_siele_wb_v2'||k==='wb_acct_cache_v1'
-         ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3')))keys.push(k);}
+      var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+        if(window._wbStorageGuard&&window._wbStorageGuard.isReclaimable(k,1))keys.push(k);}
      if(!keys.length){if(window.toast)toast('没有可安全瘦身的缓存','info');return;}
-     var ask2=(typeof window._wbConfirm==='function')?window._wbConfirm('安全瘦身将删除 '+keys.length+' 项可重新拉取的缓存，账号数据、主数据、登录状态不动。继续吗？'):Promise.resolve(confirm('安全瘦身？'));
-     ask2.then(function(ok){if(!ok)return;keys.forEach(function(k){try{localStorage.removeItem(k);}catch(err){}});
+     var ask2=(typeof window._wbConfirm==='function')?window._wbConfirm('安全瘦身将清理 '+keys.length+' 项可重新拉取的缓存（签名缓存只瘦身保留最近400条），账号数据、主数据、登录状态不动。继续吗？'):Promise.resolve(confirm('安全瘦身？'));
+     ask2.then(function(ok){if(!ok)return;try{if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'panel');}catch(err){}
        try{if(window.__wbAcctInvalidate)window.__wbAcctInvalidate();}catch(e2){}
        if(window.toast)toast('安全瘦身完成','ok');storagePanel();});
      return;
