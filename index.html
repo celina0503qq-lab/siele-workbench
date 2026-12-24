@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.21-20261224101000';
+window.swVer = 'v104.22-20261224101500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -47135,7 +47135,7 @@ setInterval(function(){
    items.sort(function(a,b){return b.kb-a.kb;});
    var slimKeys=items.filter(function(it){var k=it.k;
      return k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
-       ||k==='dele_siele_wb_v2'
+       ||k==='dele_siele_wb_v2'||k==='wb_acct_cache_v1'
        ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3'));});
    var slimKB=slimKeys.reduce(function(s,x){return s+x.kb;},0);
    var fmt=window.__mpFmtBytes||function(b){return Math.round(b/1024)+' KB';};
@@ -47162,7 +47162,8 @@ setInterval(function(){
      var ask=(typeof window._wbConfirm==='function')?window._wbConfirm('清理页面缓存？只清可重新下载的页面文件，不删学习数据、登录状态和学习包。'):Promise.resolve(confirm('清理页面缓存？'));
      ask.then(async function(ok){if(!ok)return;
        try{if(window.caches){var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k);}));}
-         if(window.toast)toast('页面缓存已清理，学习数据与登录状态保留','ok');storagePanel();
+         try{localStorage.removeItem('wb_acct_cache_v1');if(window.__wbAcctInvalidate)window.__wbAcctInvalidate();}catch(e2){}
+         if(window.toast)toast('页面缓存已清理，积分明细缓存已失效将重拉，学习数据与登录状态保留','ok');storagePanel();
        }catch(err){if(window.toast)toast('页面缓存清理失败，学习数据未动','err');}});
      return;
    }
@@ -47170,11 +47171,12 @@ setInterval(function(){
      e.stopPropagation();e.preventDefault();
      var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
        if(k==='swa_refine_bundle_cache_v2'||k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0
-         ||k==='dele_siele_wb_v2'
+         ||k==='dele_siele_wb_v2'||k==='wb_acct_cache_v1'
          ||(k==='siele_daily_bilingual_reading_v2'&&localStorage.getItem('siele_daily_bilingual_reading_v3')))keys.push(k);}
      if(!keys.length){if(window.toast)toast('没有可安全瘦身的缓存','info');return;}
      var ask2=(typeof window._wbConfirm==='function')?window._wbConfirm('安全瘦身将删除 '+keys.length+' 项可重新拉取的缓存，账号数据、主数据、登录状态不动。继续吗？'):Promise.resolve(confirm('安全瘦身？'));
      ask2.then(function(ok){if(!ok)return;keys.forEach(function(k){try{localStorage.removeItem(k);}catch(err){}});
+       try{if(window.__wbAcctInvalidate)window.__wbAcctInvalidate();}catch(e2){}
        if(window.toast)toast('安全瘦身完成','ok');storagePanel();});
      return;
    }
@@ -48331,7 +48333,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       tencentCalls:d?Number(d.tencentCalls||0):null,
       byEngine:d?(d.byEngine||[]):[],byDay:d?(d.byDay||[]):[],reconcile:d?(d.reconcile||null):null,detailCredits:d?(d.detailCredits!=null?Number(d.detailCredits):null):null,detailByEngine:d?(d.detailByEngine||null):null,detailRange:d?(d.detailRange||null):null,detailCostYuan:d?(d.detailCostYuan!=null?Number(d.detailCostYuan):null):null,detailDays:d?(d.detailDays||30):30,preSegment:d?(d.preSegment||null):null,segmentStartAt:d?(d.segmentStartAt||d.periodAnchorAt||null):null,todayAi:d?(d.todayAi||null):null,
       detailSec:d?Number(d.detailSec||0):null,detailCalls:d?Number(d.detailCalls||0):null,resetAt:resetAt||null,bonusExpiresAt:bonusExpiresAt||null,cycleResetText:cycleResetText,bonusExpiryText:bonusExpiryText,bonusLotsText:bonusLotsText,
-      loading:acctState.loading,error:acctState.error,server:!!d,
+      loading:acctState.loading,error:acctState.error,server:!!d,acctAt:acctState.at||0,
       queue:((d&&d.planQueue)||(s&&s.planQueue)||[]),
       memberUntil:memberUntilOf(s),
       planSource:(d&&d.planSource)||(s&&s.planSource)||'',
@@ -48347,9 +48349,10 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     var s=sess();
     if(!s||!s.sessionToken||typeof window._deleCloudCall!=='function')return;
     var uid=String(s.uid||'');
-    if(acctState.loading)return;
+    if(acctState.loading&&Date.now()-(acctState.loadingAt||0)<20000)return;
     if(!force&&acctState.data&&acctState.uid===uid&&Date.now()-acctState.at<300000)return;
-    acctState.loading=true;acctState.error='';
+    if(force&&acctState.data&&acctState.uid===uid&&acctState.at&&Date.now()-acctState.at<20000)return; /* 刚拉过20秒内不重复拉 */
+    acctState.loading=true;acctState.loadingAt=Date.now();acctState.error='';
     window._deleCloudCall('getMyAccount',{sessionToken:s.sessionToken}).then(function(r){
       acctState.loading=false;
       if(r&&r.ok){
@@ -48487,7 +48490,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       var asrCostTxt=function(x){var c=asrCostOf(x);return c==null?'':' · 真实成本(最高价) '+fmtYuan6(c)+(x.costYuan==null?'':'');};
       var head='<div class="ac-sec-title">积分明细</div><p class="ac-sec-sub">这是你自己的积分账本，语音测评与 AI 共用同一积分池；本周期已用 '
         +(sum.usedCredits==null?(sum.loading?'读取中…':'暂时读不到'):fmtCreditsVal(sum.usedCredits))
-        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。识别倍速：腾讯云 0.90x、火山流式 0.60x、火山录音 0.50x，短句更省，以实际扣分为准。含早期记录已按新口径重算；积分为虚拟积分，不可提现、不可转让。'+((s&&(s.role==='admin'||s.role==='owner'))?'（管理员完整扣法：腾讯每次扣12积分、单次≤60秒；火山每4秒2积分向上取整；谷歌0积分；旧账全部按新口径重算（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改、只改读时换算。AI 按真实成本扣分：每花费0.001元扣3积分，向上取整，单次最低扣3积分，语音与 AI 共用同一积分池；游客无积分池走次数与金额封顶。明细显示：AI 只显次数/真实价格/积分不套秒，语音显真实秒/积分，无引擎记录显旧账未分类。）':'')+'</p>';
+        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。'+(sum.loading?'正在拉取最新账本…':(sum.error?'最新账本拉取失败（'+esc(sum.error)+'），以下为本机缓存，点开本页会自动重试。':(sum.acctAt?'账本数据更新于 '+fmtFullDTTM(sum.acctAt)+'，点开本页自动拉最新。':'')))+'识别倍速：腾讯云 0.90x、火山流式 0.60x、火山录音 0.50x，短句更省，以实际扣分为准。含早期记录已按新口径重算；积分为虚拟积分，不可提现、不可转让。'+((s&&(s.role==='admin'||s.role==='owner'))?'（管理员完整扣法：腾讯每次扣12积分、单次≤60秒；火山每4秒2积分向上取整；谷歌0积分；旧账全部按新口径重算（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改、只改读时换算。AI 按真实成本扣分：每花费0.001元扣3积分，向上取整，单次最低扣3积分，语音与 AI 共用同一积分池；游客无积分池走次数与金额封顶。明细显示：AI 只显次数/真实价格/积分不套秒，语音显真实秒/积分，无引擎记录显旧账未分类。）':'')+'</p>';
       if(!sum.server)return head+'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">'
         +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
         +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本周期积分 '+fmtCreditsVal(sum.totalCredits)+' · 未用完不结转，加量池结转')+'</p>';
@@ -48685,7 +48688,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   }
   window.openMyAccount=function(sec,fromFetch){
     window.__acctSec=sec||'overview';
-    if(!fromFetch)fetchAccount(false);
+    if(!fromFetch)fetchAccount(true); /* v104.22 点开强制拉最新账本,不吃5分钟缓存(她10:08电脑明细滞后一天) */
     var s=sess();
     if(!s){guestAcctGate();return;}
     ensureStyle();
