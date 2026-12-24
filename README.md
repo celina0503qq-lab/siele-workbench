@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="assets/animo-icon.png" width="128" alt="Ánimo icon" />
-
 # 🌸 Ánimo · Academia de Español
 
 ### 学西语，有劲头。备考、练习、复盘，一站完成。
@@ -19,6 +17,7 @@
 
 [功能一览](#features) ·
 [学习体系](#learning) ·
+[云同步](#sync) ·
 [产品亮点](#highlights) ·
 [技术架构](#tech) ·
 [路线图](#roadmap)
@@ -76,6 +75,55 @@
 - 🔁 **错题闭环**：四科错题池自动归集，带作答时间；历史报告可重生成 AI 解析、多模型可切换、追问到底。
 - 📱 **跨设备接续**：云同步让手机、平板、电脑进度一致；模考草稿、历史报告、录音回听，换设备接着练。
 - 🗑️ **删除有墓碑**：删掉的记录不会在另一台设备「复活」，数据以你为准。
+
+
+<a id="sync"></a>
+
+## ☁️ 云同步 · 一次学习，多端接续
+
+手机上背的词、平板上写的作文、电脑上做的模考，回到任何一台设备都接着来——进度、草稿、错题、历史报告与录音回听保持一致，断网也能先学、联网后自动补齐。
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#f3efff','primaryBorderColor':'#7C6BD9','primaryTextColor':'#2b2440','lineColor':'#b7a8e8','fontSize':'14px'},'flowchart':{'curve':'basis'}}}%%
+flowchart LR
+    subgraph DEV["📱 你的设备"]
+        PH["手机<br/>碎片时间刷词"]
+        TB["平板<br/>模考与写作"]
+        PC["电脑<br/>复盘与精读"]
+    end
+    subgraph LOCAL["⚡ 本地优先"]
+        L1["即时保存<br/>不等网络"]
+        L2["离线队列<br/>联网自动补齐"]
+    end
+    subgraph CLOUD["☁️ 云端同步服务"]
+        C1["增量同步<br/>只传变化"]
+        C2["冲突合并<br/>多端不打架"]
+        C3["删除同步<br/>删了不复活"]
+    end
+    PH --> L1
+    TB --> L1
+    PC --> L1
+    L1 --> L2
+    L2 --> C1
+    C1 --> C2
+    C2 --> C3
+    C3 -. "接续到其它设备" .-> PH
+    C3 -. "接续到其它设备" .-> TB
+    C3 -. "接续到其它设备" .-> PC
+    classDef dev fill:#fdf0f6,stroke:#E86AA8,stroke-width:1.5px
+    classDef local fill:#f3efff,stroke:#7C6BD9,stroke-width:1.5px
+    classDef cloud fill:#eef7f1,stroke:#3FB68B,stroke-width:1.5px
+    class PH,TB,PC dev
+    class L1,L2 local
+    class C1,C2,C3 cloud
+```
+
+|  |  |
+|---|---|
+| ⚡ **本地优先** | 每一次作答先落本机，评分与翻页不等网络；断网照常学，联网自动补齐。 |
+| 🔀 **增量与合并** | 只同步发生变化的部分；两台设备同时学，进度自动合并、不互相覆盖。 |
+| 🗑️ **删除也同步** | 在一台设备删掉的记录，其它设备同步删除，不会悄悄回来。 |
+| 🎧 **录音跟着走** | 口语录音与历史报告跨设备回听，换设备也能复盘上一次的表现。 |
 
 <a id="highlights"></a>
 
