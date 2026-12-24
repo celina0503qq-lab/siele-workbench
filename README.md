@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/animo-icon.png" width="128" alt="Ánimo icon" />
+
 # 🌸 Ánimo · Academia de Español
 
 ### 学西语，有劲头。备考、练习、复盘，一站完成。
@@ -10,16 +12,16 @@
 
 [![Version](https://img.shields.io/badge/version-v104.35-7C6BD9?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
 [![Platform](https://img.shields.io/badge/platform-Web%20%2F%20PWA-5B8DEF?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
-[![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-3FB68B?style=for-the-badge)](#-学习体系)
+[![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-3FB68B?style=for-the-badge)](#learning)
 [![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-E8A13A?style=for-the-badge)](LICENSE)
 
 [![在线体验](https://img.shields.io/badge/%E2%96%B6_%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%C2%A1%C3%81nimo!-E86AA8?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
 
-[功能一览](#-功能一览) ·
-[学习体系](#-学习体系) ·
-[产品亮点](#-产品亮点) ·
-[技术架构](#-技术架构) ·
-[路线图](#-路线图)
+[功能一览](#features) ·
+[学习体系](#learning) ·
+[产品亮点](#highlights) ·
+[技术架构](#tech) ·
+[路线图](#roadmap)
 
 <br/>
 
@@ -40,6 +42,8 @@
 | 🌱 **为坚持而生** | 单词卡、每日造句、外刊精炼、学习计划，把「今天学一点」做成不用想的日常。 |
 | 🤖 **为反馈而生** | 本地引擎即时评分，AI 深度批改逐题讲解、改后范文、还能追问——错在哪里、怎么改、为什么这么改，一次讲清。 |
 | 🇪🇸 **为中文学习者而生** | 中西双语解析、中文开关一键切换；关掉中文，就是全西语沉浸考场。 |
+
+<a id="features"></a>
 
 ## 🧭 功能一览
 
@@ -63,6 +67,8 @@
 | 📕 **专四 / 专八** | 专项练习、专四词汇、错题本，国内考试同样照顾 |
 | 💬 **排行榜 / 学苑讨论** | 和同路人一起卷，问题有人答、进度有人比 |
 
+<a id="learning"></a>
+
 ## 🎯 学习体系
 
 - 🪜 **分级路径**：A1 → A2 → B1 → B2，词汇、语法、题库全部按级组织，不跳级、不迷路。
@@ -70,6 +76,8 @@
 - 🔁 **错题闭环**：四科错题池自动归集，带作答时间；历史报告可重生成 AI 解析、多模型可切换、追问到底。
 - 📱 **跨设备接续**：云同步让手机、平板、电脑进度一致；模考草稿、历史报告、录音回听，换设备接着练。
 - 🗑️ **删除有墓碑**：删掉的记录不会在另一台设备「复活」，数据以你为准。
+
+<a id="highlights"></a>
 
 ## ✨ 产品亮点
 
@@ -79,6 +87,8 @@
 | 🎤 **沉浸式语音学习** | 发音示范、跟读评分与录音回听，随时随地开口练。 |
 | ☁️ **稳定与接续** | 多模型路由与失败切换保障可用性，学习进度跨设备无缝同步。 |
 | 🔐 **数据属于你** | 错题、笔记与历史报告完整可查，学习轨迹一目了然。 |
+
+<a id="tech"></a>
 
 ## 🛠 技术架构
 
@@ -97,6 +107,8 @@
 - 🤖 **AI 层**：多模型路由（可选模型、失败切换），评分规则服务端注入，考生文本不落库。
 - 🗄️ **数据层**：云数据库＋云存储，内容包版本化分发，静态资源缓存与内容分发鉴权。
 - 🛡️ **运营后台**：用户管理、模型路由、内容审核与签名时效，全站可调、操作留痕。
+
+<a id="roadmap"></a>
 
 ## 🗺 路线图
 
