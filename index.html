@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.27-20261224133500';
+window.swVer = 'v104.29-20261224175000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -19545,7 +19545,7 @@ function _histWrapOpen(){var _hb=_histBoxSize();
 function _histWrapClose(){return '</div>'+_histGripsHtml()+'</div>';}
 function _sieleMockHistHtml(){
   try{
-    var H=(ST.sieleMockHistory||[]).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null||(h.steps&&h.steps.length)||h.byTarea);}).slice().reverse();
+    var H=(window._mockHistTombFilter?window._mockHistTombFilter('sieleMockHistory',ST.sieleMockHistory||[]):(ST.sieleMockHistory||[])).filter(function(h){return h&&(h.tag==='eio'||h.total250!=null||(h.steps&&h.steps.length)||h.byTarea);}).slice().reverse();
     var order=['1','2','3','4','5'];
     var col=function(v){ return v>=75?'#6E5A7E':(v>=55?'#A99BB5':'#A99BB5'); };
     var h=_histWrapOpen()+'<div class="t45ui" style="border:0;border-radius:0;padding:18px 2px 4px;margin:10px 0 0;background:transparent;font-family:inherit;color:#2B2118">'
@@ -31246,6 +31246,16 @@ window._mockHistTombFilter=function(key,arr){
   var t=(ST.mockHistDel&&ST.mockHistDel[key])||{};
   return (arr||[]).filter(function(h){return !(h&&t[h.created]);});
 };
+window._mergeMockDrafts=function(remote){ /* v104.29 草稿+全考状态下行合并(此前双路径都缺键,跨设备各续各的) */
+  try{
+    var rd=remote&&remote.sieleMockDrafts;
+    if(rd&&typeof rd==='object'){ ST.sieleMockDrafts=ST.sieleMockDrafts||{};
+      Object.keys(rd).forEach(function(m){ var r=rd[m],l=ST.sieleMockDrafts[m];
+        if(r&&(Number(r.ts)||0)>=(Number(l&&l.ts)||0))ST.sieleMockDrafts[m]=r; }); }
+    var rf=remote&&remote.sieleFullMock, lf=ST.sieleFullMock;
+    if(rf&&typeof rf==='object'&&(Number(rf.updatedAt||rf.created)||0)>=(Number(lf&&(lf.updatedAt||lf.created))||0))ST.sieleFullMock=rf.deleted?null:rf;
+  }catch(e){}
+};
 function _mergeMockHistory(remote){
   try{_mockHistTombMerge(remote);}catch(e){}
   try{ if(typeof window!=='undefined'&&window.__mergeModuleHistories)window.__mergeModuleHistories(remote); }catch(e){}
@@ -33925,7 +33935,7 @@ function hydrate(){
        只有真变了才置 changed（进而 renderMain）并推进 MIR.wbTs；仅时间戳变（cloudSync 每轮
        都把 ADB.wb.ts 打成当前时间）不再整页重画。合并动作与顺序一字未改。 */
     var _wbWL=['examDate','examType','targetLevel','examDateTs','examTypeTs','targetLevelTs','weeklyPlan','weeklyGoals','weeklyPlanTs','weeklyGoalsTs','flashPronunciation','globalAccent','vocabReviewCount','vocabDictation','flashReviewSession','recentlyStudiedWords','dictationLog','grammarDone','tasks','plannerStart','streak','lastStudy','totalStudy','shadowScores','refineShadowScores','sieleOralProgress','errors','readingProgress','errorFilter','dailyTasks','dictationErrorBank','sieleOralProgressTs'];
-    var _wbSigKeys=_wbWL.concat(['flashLevel','flashCurrentWord','flashIdx','flashIdxByLevel','flashAnchorByLevel','flashProgressByLevel','flashLastPositionTs','flashPraStats','flashPraIdxByLevel','flashPraIdxTs','flashPraResetAt','sieleOralScores','writingScores','speakScores','quizResults','quizResultsTs','pomodoro','wexamLast','sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory','zhuan4','vocabErrorBank','conjErrorBank','vocabErrorBankDel','conjErrorBankDel']);
+    var _wbSigKeys=_wbWL.concat(['flashLevel','flashCurrentWord','flashIdx','flashIdxByLevel','flashAnchorByLevel','flashProgressByLevel','flashLastPositionTs','flashPraStats','flashPraIdxByLevel','flashPraIdxTs','flashPraResetAt','sieleOralScores','writingScores','speakScores','quizResults','quizResultsTs','pomodoro','wexamLast','sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory','zhuan4','vocabErrorBank','conjErrorBank','vocabErrorBankDel','conjErrorBankDel','mockHistDel','sieleMockDrafts','sieleFullMock']);
     var _wbSig=function(){var o={};for(var _si=0;_si<_wbSigKeys.length;_si++)o[_wbSigKeys[_si]]=ST[_wbSigKeys[_si]];try{return JSON.stringify(o);}catch(e){return null;}};
     var _wbBefore=_wbSig();
     _wbWL.forEach(function(k){
@@ -33965,7 +33975,7 @@ function hydrate(){
     /* v94.8: 错题本精细合并（不在白名单，防整体覆盖；与 mergeWbSnapshot 同语义） */
     try{ if(typeof _mergeErrorBanks==='function') _mergeErrorBanks(rm); }catch(e){}
     /* v95.67 批次 B：模考回忆库下行合并（此前两条路径都缺这个键 ⇒ 手机永远看不到回忆库） */
-    try{ if(typeof _mergeMockHistory==='function') _mergeMockHistory(rm); }catch(e){ try{console.warn('[mock] hydrate 合并入口异常',e);}catch(_e){} }
+    try{ if(typeof _mergeMockHistory==='function') _mergeMockHistory(rm); }catch(e){} try{ if(window._mergeMockDrafts)window._mergeMockDrafts(rm); }catch(e){ try{console.warn('[mock] hydrate 合并入口异常',e);}catch(_e){} }
     /* v95.69 批次 D：中西对应练习游标跨设备合并 */
     try{ if(typeof _mergePraIdx==='function') _mergePraIdx(rm); }catch(e){ try{console.warn('[pra] hydrate 合并入口异常',e);}catch(_e){} }
     /* v95.71：写作上次考试结果跨设备合并 */
@@ -34503,7 +34513,7 @@ function mergeWbSnapshot(remote, wbTs){
   // v94.8 错题本双路径合并（词卡错题逐键并集 / 变位错题按键去重取新）
   try{ if(typeof _mergeErrorBanks==='function') _mergeErrorBanks(remote); }catch(e){}
   // v95.67 批次 B：模考回忆库合并（同上，双路径都要覆盖，否则跨设备看不到回忆库）
-  try{ if(typeof _mergeMockHistory==='function') _mergeMockHistory(remote); }catch(e){ try{console.warn('[mock] snapshot 合并入口异常',e);}catch(_e){} }
+  try{ if(typeof _mergeMockHistory==='function') _mergeMockHistory(remote); }catch(e){} try{ if(window._mergeMockDrafts)window._mergeMockDrafts(remote); }catch(e){ try{console.warn('[mock] snapshot 合并入口异常',e);}catch(_e){} }
   // v95.69 批次 D：中西对应练习游标跨设备合并（ts-LWW）
   try{ if(typeof _mergePraIdx==='function') _mergePraIdx(remote); }catch(e){ try{console.warn('[pra] snapshot 合并入口异常',e);}catch(_e){} }
   // v95.71：写作上次考试结果跨设备合并
@@ -38010,7 +38020,7 @@ window._mockReportScores = function(r){
   var expected = {1:4, 2:1, 3:2, 4:3, 5:1};
   var norm = detail.map(function(d){
     if(!String(d.text||'').trim()) return {tarea:Number(d.tarea), uso:0, cumplimiento:0};
-    var ls = window._mockLocalScore ? window._mockLocalScore(d) : d;
+    var ls = (d.uso!=null && d.cumplimiento!=null) ? d : (window._mockLocalScore ? window._mockLocalScore(d) : d); /* v104.29 横条与重评同源已存分,不再现打分漂移0.1 */
     var u = Number(ls.uso), c = Number(ls.cumplimiento);
     return {tarea:Number(d.tarea),
       uso:isFinite(u)?Math.max(0,Math.min(5,u)):0,
@@ -38023,7 +38033,7 @@ window._mockReportScores = function(r){
     u = Math.round(u*100)/100; c = Math.round(c*100)/100;
     return [u, c, Math.round(((u+c)/2)*10*10)/10];
   });
-  var total = Math.round(rows.reduce(function(a,x){ return a+x[2]; },0)*10)/10;
+  var total = window.__eioMockScore ? window.__eioMockScore(rows) : Math.round(rows.reduce(function(a,x){ return a+x[2]; },0)*10)/10; /* v104.29 与本地重评同一聚合公式 */
   var level;
   if(window.__eioMockLevel) level = window.__eioMockLevel(total).level;
   else { var cuts=[40,76,125,176,215], names=['未达A1','A1','A2','B1','B2','C1'];
@@ -38640,7 +38650,7 @@ window._mockPerQPayload = function(d){
   var _tw=window._mockTargetWords(d); var _model=window._mockModelInfo(d); var _struct=window._mockTareaStructure(d);
   var _mid=Math.round((_tw.lo+_tw.hi)/2);
   return {kind:'oral',scene:'siele-oral-comment',
-    task:'【硬性·先读】整合版必须'+_tw.lo+'-'+_tw.hi+'词（规定'+_tw.limit+'秒，瞄准约'+_mid+'词），写完逐词自数、段末标（整合版共Y词）；不足在考生稿基础上扩写、超出删减，未落区间=不合格。SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据题目、范围要求和完整转录，不参考本地分。第一行只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，两维独立判、不给等级。评分：T1-T3重语法准确（时态/性数/主谓/搭配），短句说对胜堆难词；T4-T5重连接词多样、复杂句式与组合时态，难词仅参考封顶约20%，堆难词无句式不得极高分，T5须双立场对比。本地引擎判形式硬错，你判语义、搭配、指代、逻辑与组织；高级形式出现不等于用对。RAE：a pesar de que/pese a que+直陈、para que+虚拟、aunque直陈=事实/虚拟=假设、por lo que表结果不等于porque表原因；o sea口语按B1衔接计、不计高级证据。反馈给可套用框架连接词与合并短句的升级句，不推荐更难的词。六个标题依次出现、独占一行、段间空行、禁Markdown/加粗/表格：【题目分析】2到4句只析题目问什么、任务类型、必覆盖要点、规定时长结构与易跑题处，不评作答。【对题判断】对照题目分析，结合时长与词数判是否说满、语速与完整度，参考分须体现。【逐句修改】按转录顺序逐句编号，每组四行：原句「…」/问题：…/修改方向：…/改后示例：「…」，组间空行、不漏句；正确句写无明显问题；识别不清标疑似识别误差并给最可能原意，不臆造。【整合版修改文章】以考生稿为底稿按结构重组：'+_struct+'学输入范文的结构句式不照抄内容，保留考生原意与已说事实，补理由展开、例子衔接与结论；不编造没说过的经历、人物、数字；重复空洞句合并。【字数统计】转录共'+words+'词（系统统计，不得改数）、整合版共Y词（与段末标注一致）、相差Z词并写明多或少，再判转录是否说满、整合版朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
+    task:'【硬性·先读】整合版必须'+_tw.lo+'-'+_tw.hi+'词（规定'+_tw.limit+'秒，瞄准约'+_mid+'词），写完逐词自数、段末标（整合版共Y词）；不足在考生稿基础上扩写、超出删减，未落区间=不合格。SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据题目、范围要求和完整转录，不参考本地分。第一行只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，两维独立判、不给等级。评分：T1-T3重语法准确（时态/性数/主谓/搭配），短句说对胜堆难词；T4-T5重连接词多样、复杂句式与组合时态，难词仅参考封顶约20%，堆难词无句式不得极高分，T5须双立场对比。本地引擎判形式硬错，你判语义、搭配、指代、逻辑与组织；高级形式出现不等于用对。RAE：a pesar de que/pese a que+直陈、para que+虚拟、aunque直陈=事实/虚拟=假设、por lo que表结果不等于porque表原因；o sea口语按B1衔接计、不计高级证据。反馈给可套用框架连接词与合并短句的升级句，不推荐更难的词。六个标题依次出现、独占一行、段间空行、禁Markdown/加粗/表格：【题目分析】2到4句只析题目问什么、任务类型、必覆盖要点、规定时长结构与易跑题处，不评作答。【对题判断】对照题目分析，结合时长与词数判是否说满、语速与完整度，参考分须体现。【逐句修改】按转录顺序逐句编号，每组四行：原句「…」/问题：…/修改方向：…/改后示例：「…」（中文翻译），组间空行、不漏句、每组改后示例必须附中文翻译；正确句写无明显问题；识别不清标疑似识别误差并给最可能原意，不臆造。【整合版修改文章】以考生稿为底稿按结构重组：'+_struct+'学输入范文的结构句式不照抄内容，保留考生原意与已说事实，补理由展开、例子衔接与结论；不编造没说过的经历、人物、数字；重复空洞句合并；整合版西语正文后另起一行附完整中文翻译（译文不计入整合版词数）。【字数统计】转录共'+words+'词（系统统计，不得改数）、整合版共Y词（与段末标注一致）、相差Z词并写明多或少，再判转录是否说满、整合版朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
     text:'【'+(d.label||('Tarea '+d.tarea))+'】\n题目：'+String(d.question||'').slice(0,800)
       +'\n范围要求：'+String(d.range||'')+'\n'+window._mockDurationInfo(d)
       +'\n【本题结构要求】'+_struct+'\n【整合版词数目标】规定'+_tw.limit+'秒，整合版须'+_tw.lo+'-'+_tw.hi+'词'+(_model?'\n【本题范文/高分结构（只学结构句式，不照抄内容）】\n'+_model:'\n【本题范文】题库未匹配到范文，按上述结构要求写') +(Number(d.tarea)===2 ? '\n'+window._mockT2Desc(d) : '')
@@ -55420,6 +55430,8 @@ window.__animoRecPlayer = function (blob, knownSeconds) {
     return all().then(function (rows) {
       var total = rows.reduce(function (a, r) { return a + (r.size || 0); }, 0);
       var drop = [];
+      /* v104.28 容量上限50MB/33条不变；超限先清最旧云端缓存副本（云端仍有），再清最旧本机原件 */
+      rows.sort(function(a,b){ var ca=a.source==='cloud'?0:1, cb=b.source==='cloud'?0:1; return ca-cb || (a.cachedAt||a.ts||0)-(b.cachedAt||b.ts||0); });
       while (rows.length && (total > MAX_BYTES || rows.length > MAX_ITEMS)) {
         var old = rows.shift();
         total -= old.size || 0;
@@ -55440,9 +55452,19 @@ window.__animoRecPlayer = function (blob, knownSeconds) {
       id: (rec.sessionId || 'session') + '-t' + tarea + '-' + sub,
       sessionId: rec.sessionId || 'session', slot: slot, tarea: tarea, sub: sub,
       blob: rec.blob, mime: (rec.blob && rec.blob.type) || rec.mime || 'audio/webm',
-      seconds: rec.seconds || 0, size: rec.blob ? rec.blob.size : 0, ts: rec.ts || Date.now()
+      seconds: rec.seconds || 0, size: rec.blob ? rec.blob.size : 0, ts: rec.ts || Date.now(),
+      cloudRecId: rec.cloudRecId || '', source: rec.source || 'local', cachedAt: rec.cachedAt || 0
     };
-    return tx('readwrite', function (store) { store.put(item); }).then(prune).then(function () { return item; });
+    /* v104.28 覆盖保存保留已有cloudRecId（防缓存副本被当未同步重传/原件标记丢失） */
+    return tx('readwrite', function (store, done) {
+      var req = store.get(item.id);
+      req.onsuccess = function () { var ex = req.result;
+        if (ex) { if (!item.cloudRecId && ex.cloudRecId) item.cloudRecId = ex.cloudRecId;
+          if (item.source === 'local' && ex.source === 'cloud' && !rec.source) item.source = ex.source;
+          if (!item.cachedAt && ex.cachedAt) item.cachedAt = ex.cachedAt; }
+        store.put(item); done(item); };
+      req.onerror = function () { store.put(item); done(item); };
+    }).then(prune).then(function () { return item; });
   }
   function list(sessionId) {
     return all().then(function (rows) {
@@ -55464,7 +55486,8 @@ window.__animoRecPlayer = function (blob, knownSeconds) {
       req.onerror = function () { done(false); };
     });
   }
-  root.OralRecordingStore = { save: save, list: list, get: get, remove: remove, usage: usage, prune: prune, markCloud: markCloud, SLOTS: SLOTS };
+  function getByRecId(recId){ if(!recId)return Promise.resolve(null); return all().then(function(rows){ return rows.filter(function(r){return r.cloudRecId===recId;})[0]||null; }); }
+  root.OralRecordingStore = { save: save, list: list, get: get, getByRecId: getByRecId, remove: remove, usage: usage, prune: prune, markCloud: markCloud, SLOTS: SLOTS, MAX_BYTES: MAX_BYTES, MAX_ITEMS: MAX_ITEMS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ===== v104.3 口语模考录音云同步（2026-12-23 她点选先录音云同步）=====
@@ -55509,7 +55532,7 @@ window.__animoRecPlayer = function (blob, knownSeconds) {
     var done = 0, failed = 0, stopped = false;
     return root.OralRecordingStore.list().then(function (items) {
       var queue = (items || []).filter(function (it) {
-        return it && it.blob && it.blob.size && !it.cloudRecId &&
+        return it && it.blob && it.blob.size && !it.cloudRecId && !isDeleted(it.sessionId,it.slot,it.cloudRecId) &&
           !(it.cloudFailAt && nowMs - it.cloudFailAt < 600000);
       }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
       var chain = Promise.resolve();
@@ -55532,47 +55555,72 @@ window.__animoRecPlayer = function (blob, knownSeconds) {
     }).catch(function () { return { done: done, failed: failed, error: true }; })
       .then(function (r) { running = false; return r; });
   }
-  /* 历史/报告回听：本机无录音时点开才拉签名（降耗），拉到 blob 复用自绘播放器 */
+  /* v104.28 历史/报告回听：本机IndexedDB有本体直接播（刷新不重拉）；
+     无才点开拉云，拉回存本体按sessionId+slot索引、cloudRecId记recId，签名失效(401/403)自动重签一次 */
+  var DEL_KEY='animo_oral_rec_del_v1';
+  function delTomb(){ try{return JSON.parse(localStorage.getItem(DEL_KEY)||'{}')||{};}catch(e){return {};} }
+  function isDeleted(sessionId,slot,recId){ var t=delTomb(); return !!(t[sessionId+':'+slot]||(recId&&t['rec:'+recId])); }
+  function markDeleted(sessionId,slot,recId){ try{var t=delTomb(); t[sessionId+':'+slot]=Date.now(); if(recId)t['rec:'+recId]=Date.now();
+    var ks=Object.keys(t); if(ks.length>500){ks.sort(function(a,b){return t[a]-t[b];}); ks.slice(0,ks.length-500).forEach(function(k){delete t[k];});}
+    localStorage.setItem(DEL_KEY,JSON.stringify(t));}catch(e){} }
+  function fetchSigned(params){
+    return call('oralRecSign', params).then(function(r){
+      if(!r||!r.ok||!r.url) throw new Error((r&&r.code)||'SIGN_FAIL');
+      return fetch(r.url).then(function(resp){
+        if(resp.status===401||resp.status===403){ /* 签名失效重签一次 */
+          return call('oralRecSign', params).then(function(r2){
+            if(!r2||!r2.ok||!r2.url) throw new Error((r2&&r2.code)||'SIGN_FAIL');
+            return fetch(r2.url).then(function(resp2){ if(!resp2.ok)throw new Error('GET_'+resp2.status);
+              return resp2.blob().then(function(b){return {blob:b,recId:r2.recId||params.recId||'',durationSec:r2.durationSec||0};}); });
+          });
+        }
+        if(!resp.ok) throw new Error('GET_'+resp.status);
+        return resp.blob().then(function(b){return {blob:b,recId:r.recId||params.recId||'',durationSec:r.durationSec||0};});
+      });
+    });
+  }
+  function cacheAndPlay(el,sessionId,slot,seconds,out){
+    var play=function(blob,sec){ el.innerHTML='<b>我的录音回听：</b>'; el.appendChild(root.__animoRecPlayer(blob,sec||seconds||0)); };
+    if(isDeleted(sessionId,slot,out.recId)){ el.textContent='本条录音已删除（转录与解析保留）'; return; }
+    if(root.OralRecordingStore&&out.blob&&out.blob.size){
+      root.OralRecordingStore.save({sessionId:sessionId,slot:slot,blob:out.blob,seconds:seconds||out.durationSec||0,
+        cloudRecId:out.recId||'',source:'cloud',cachedAt:Date.now()}).catch(function(){});
+    }
+    play(out.blob,out.durationSec);
+  }
   function mountCloudPlayer(el, sessionId, slot, seconds) {
     if (!el || !loggedIn()) return false;
+    if (isDeleted(sessionId,slot,'')) { el.textContent='本条录音已删除（转录与解析保留）'; return true; }
     el.innerHTML = '';
     var btn = document.createElement('button');
     btn.type = 'button'; btn.textContent = '☁️ 点开拉云端录音回听';
     btn.style.cssText = 'font:inherit;font-weight:800;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid rgba(90,70,140,.35);background:#fff';
     btn.onclick = function () {
       btn.disabled = true; btn.textContent = '拉取中…';
-      call('oralRecSign', { sessionId: sessionId, slot: slot }).then(function (r) {
-        if (!r || !r.ok || !r.url) throw new Error((r && r.code) || 'SIGN_FAIL');
-        return fetch(r.url).then(function (resp) { if (!resp.ok) throw new Error('GET_' + resp.status); return resp.blob(); })
-          .then(function (blob) {
-            el.innerHTML = '<b>我的录音回听（云端）：</b>';
-            el.appendChild(root.__animoRecPlayer(blob, seconds || r.durationSec || 0));
-          });
-      }).catch(function (e) {
-        /* v104.17 兜底：sessionId对不上时列云端录音按slot匹配最近一场再签 */
-        return call('oralRecList', {}).then(function (lr) {
-          var items=((lr&&lr.items)||[]).filter(function(x){return Number(x.slot)===Number(slot);});
+      /* 先查本机缓存（另一入口刚拉过/刷新后） */
+      var localP = root.OralRecordingStore ? root.OralRecordingStore.get(sessionId,slot).catch(function(){return null;}) : Promise.resolve(null);
+      localP.then(function(it){
+        if(it&&it.blob&&it.blob.size){ el.innerHTML='<b>我的录音回听：</b>'; el.appendChild(root.__animoRecPlayer(it.blob,it.seconds||seconds||0)); return null; }
+        return fetchSigned({sessionId:sessionId,slot:slot}).then(function(out){ cacheAndPlay(el,sessionId,slot,seconds,out); });
+      }).catch(function(e){
+        return call('oralRecList', {}).then(function(lr){
+          var items=((lr&&lr.items)||[]).filter(function(x){return Number(x.slot)===Number(slot)&&!isDeleted(sessionId,slot,x.recId);});
           if(!items.length) throw e;
           items.sort(function(a,b){return Math.abs((a.createdAt||0)-Date.now())-Math.abs((b.createdAt||0)-Date.now());});
-          return call('oralRecSign', { recId: items[0].recId });
-        }).then(function (r) {
-          if (!r || !r.ok || !r.url) throw new Error((r && r.code) || 'SIGN_FAIL');
-          return fetch(r.url).then(function (resp) { if (!resp.ok) throw new Error('GET_' + resp.status); return resp.blob(); });
-        }).then(function (blob) {
-          el.innerHTML = '<b>我的录音回听（云端）：</b>';
-          el.appendChild(root.__animoRecPlayer(blob, seconds || 0));
-        }).catch(function (e2) {
-          btn.disabled = false;
-          btn.textContent = '拉取失败（'+((e2&&e2.message)||'未知')+'），点此重试';
-        });
+          return fetchSigned({recId:items[0].recId});
+        }).then(function(out){ cacheAndPlay(el,sessionId,slot,seconds,out); })
+        .catch(function(e2){ btn.disabled=false; btn.textContent='拉取失败（'+((e2&&e2.message)||'未知')+'），点此重试'; });
       });
     };
     el.appendChild(btn);
     return true;
   }
   function deleteCloud(sessionId, slot) {
-    if (!loggedIn()) return Promise.resolve(null);
-    return call('oralRecDelete', { sessionId: sessionId, slot: slot }).catch(function () { return null; });
+    markDeleted(sessionId,slot,''); /* v104.28 删除墓碑：本机缓存清掉、云端旧录音不再拉回 */
+    var localP=root.OralRecordingStore?root.OralRecordingStore.get(sessionId,slot).then(function(it){
+      if(it){ if(it.cloudRecId)markDeleted(sessionId,slot,it.cloudRecId); return root.OralRecordingStore.remove(it.id); } }).catch(function(){}):Promise.resolve();
+    if (!loggedIn()) return localP.then(function(){return null;});
+    return localP.then(function(){ return call('oralRecDelete', { sessionId: sessionId, slot: slot }); }).catch(function () { return null; });
   }
   root.__oralRecSync = { scan: scanAndUpload, mountCloudPlayer: mountCloudPlayer, deleteCloud: deleteCloud, uploadOne: uploadOne };
   /* 登录后/回前台补传存量；60 秒本地巡检只查本机 IDB、无未同步零云调用 */
@@ -55768,7 +55816,7 @@ M.t4qs.forEach(function(q,i){D.push({tarea:4,sub:i+1,slot:7+i,label:'Tarea 4 · 
 D.push({tarea:5,sub:1,slot:10,label:'Tarea 5 · 立场论证',question:M.chosen[5]||'',range:'准备2分钟，论证3–4分钟：表明立场、理由、例子、回应反方、结论',attempt:lastAttempt(M.items[5].id+'#a')||lastAttempt(M.items[5].id+'#b')||lastAttempt(M.items[5].id),seconds:240,qid:M.items[5].id||'',draft:String((M.notes&&M.notes.t5)||'').slice(0,4000)});
 D.forEach(function(d){d.text=(d.attempt&&d.attempt.text)||'';d.rae=window._raeCheck?window._raeCheck(d.text):null;d.pauseStats=(M._pauseBySlot&&M._pauseBySlot[d.slot])||null;try{var r=(window.scoreOralLocalSegments||window.scoreOralLocal)({text:d.text,seconds:d.seconds,targetWords:Math.max(20,Math.round(d.seconds*1.6)),tarea:d.tarea,prompt:d.question+' '+d.range,rae:d.rae,pauseStats:d.pauseStats});d.dims=r.dims;d.tips=r.tips;d.words=r.words;d.segments=r.segments||[];d.uso=r.uso;d.cumplimiento=r.cumplimiento;d.score50=r.score50;}catch(e){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.tips=[];d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;}});
 return D;}
-function saveReportHistory(rep,D){try{if(typeof ST==='undefined')return;ST.sieleMockHistory=ST.sieleMockHistory||[];var entry={created:M.created,ts:Date.now(),tag:'eio',date:new Date().toLocaleDateString('zh-CN'),avg:Math.round(rep.total/250*100),total250:rep.total,level:rep.info.level,done:D.filter(function(d){return d.text;}).length,total:11,byTarea:{},rows:rep.rows,sessionId:'eio-'+M.created,draftNotes:{t2:String((M.notes&&M.notes.t2)||'').slice(0,4000),t5:String((M.notes&&M.notes.t5)||'').slice(0,4000)},detail:D.map(function(d){return{tarea:d.tarea,sub:d.sub,slot:d.slot,label:d.label,question:String(d.question).slice(0,800),range:d.range,text:String(d.text).slice(0,4000),dims:d.dims,tips:d.tips,words:d.words,segments:d.segments||[],aiComment:d.aiComment||'',aiUso:(d.aiUso==null?null:d.aiUso),aiCumplimiento:(d.aiCumplimiento==null?null:d.aiCumplimiento),aiScore50:(d.aiScore50==null?null:d.aiScore50),aiRefMissing:d.aiRefMissing||0,aiModel:d.aiModel||'',aiTs:Number(d.aiTs||0)||0,aiStale:d.aiStale||0,seconds:d.seconds||null,retranscribed:d.retranscribed||null,localRescored:d.localRescored||null,redoCounts:(window._mockRedoCounts?window._mockRedoCounts(d):(d.redoCounts||null)),qid:d.qid||'',photo:(d.photo!==undefined?d.photo:null),imgTitle:d.imgTitle||'',overview:d.overview||'',object:d.object||'',hintCn:d.hintCn||'',pauseStats:d.pauseStats||null,rae:d.rae||null,engine:d.engine||'v5.5',draft:String(d.draft||'').slice(0,4000),uso:d.uso,cumplimiento:d.cumplimiento,score50:d.score50};})};rep.rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});var ix=-1;ST.sieleMockHistory.forEach(function(h,i){if(h.created===M.created)ix=i;});if(ix>=0){var _old=ST.sieleMockHistory[ix];entry.aiTotalComment=_old.aiTotalComment||'';entry.aiTotalModel=_old.aiTotalModel||'';entry.aiTotalTs=_old.aiTotalTs||0;entry.aiTotalStale=_old.aiTotalStale||0;entry.aiTotalRedoCount=Number(_old.aiTotalRedoCount)||0;entry.batchLocalCount=Number(_old.batchLocalCount)||0;entry.batchApiCount=Number(_old.batchApiCount)||0;entry.detail.forEach(function(_d){var _od=(_old.detail||[]).filter(function(y){return y&&Number(y.slot)===Number(_d.slot);})[0];if(_od){if(!String(_d.draft||'').trim()&&String(_od.draft||'').trim())_d.draft=_od.draft;var _oc=_od.redoCounts||{},_nc=_d.redoCounts||{};_d.redoCounts={retranscribe:Math.max(Number(_oc.retranscribe)||0,Number(_nc.retranscribe)||0),api:Math.max(Number(_oc.api)||0,Number(_nc.api)||0),local:Math.max(Number(_oc.local)||0,Number(_nc.local)||0)};_d.apiCount=Math.max(Number(_od.apiCount)||0,Number(_d.apiCount)||0);if(typeof _aiDetailMergePair==='function')_aiDetailMergePair(_od,_d);}});try{if(window._redoFloorApplyEntry)window._redoFloorApplyEntry(entry,'eio');}catch(_e){}if(!String(entry.draftNotes.t2||'').trim()&&_old.draftNotes)entry.draftNotes.t2=_old.draftNotes.t2||'';if(!String(entry.draftNotes.t5||'').trim()&&_old.draftNotes)entry.draftNotes.t5=_old.draftNotes.t5||'';ST.sieleMockHistory[ix]=entry;}else ST.sieleMockHistory.push(entry);if(ST.sieleMockHistory.length>20)ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);if(typeof save==='function')save();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}}
+function saveReportHistory(rep,D){try{if(typeof ST==='undefined')return; if(ST.mockHistDel&&ST.mockHistDel.sieleMockHistory&&ST.mockHistDel.sieleMockHistory[M.created])return; /* v104.28 已删场次不重写回 */ST.sieleMockHistory=ST.sieleMockHistory||[];var entry={created:M.created,ts:Date.now(),tag:'eio',date:new Date().toLocaleDateString('zh-CN'),avg:Math.round(rep.total/250*100),total250:rep.total,level:rep.info.level,done:D.filter(function(d){return d.text;}).length,total:11,byTarea:{},rows:rep.rows,sessionId:'eio-'+M.created,draftNotes:{t2:String((M.notes&&M.notes.t2)||'').slice(0,4000),t5:String((M.notes&&M.notes.t5)||'').slice(0,4000)},detail:D.map(function(d){return{tarea:d.tarea,sub:d.sub,slot:d.slot,label:d.label,question:String(d.question).slice(0,800),range:d.range,text:String(d.text).slice(0,4000),dims:d.dims,tips:d.tips,words:d.words,segments:d.segments||[],aiComment:d.aiComment||'',aiUso:(d.aiUso==null?null:d.aiUso),aiCumplimiento:(d.aiCumplimiento==null?null:d.aiCumplimiento),aiScore50:(d.aiScore50==null?null:d.aiScore50),aiRefMissing:d.aiRefMissing||0,aiModel:d.aiModel||'',aiTs:Number(d.aiTs||0)||0,aiStale:d.aiStale||0,seconds:d.seconds||null,retranscribed:d.retranscribed||null,localRescored:d.localRescored||null,redoCounts:(window._mockRedoCounts?window._mockRedoCounts(d):(d.redoCounts||null)),qid:d.qid||'',photo:(d.photo!==undefined?d.photo:null),imgTitle:d.imgTitle||'',overview:d.overview||'',object:d.object||'',hintCn:d.hintCn||'',pauseStats:d.pauseStats||null,rae:d.rae||null,engine:d.engine||'v5.5',draft:String(d.draft||'').slice(0,4000),uso:d.uso,cumplimiento:d.cumplimiento,score50:d.score50};})};rep.rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});var ix=-1;ST.sieleMockHistory.forEach(function(h,i){if(h.created===M.created)ix=i;});if(ix>=0){var _old=ST.sieleMockHistory[ix];entry.aiTotalComment=_old.aiTotalComment||'';entry.aiTotalModel=_old.aiTotalModel||'';entry.aiTotalTs=_old.aiTotalTs||0;entry.aiTotalStale=_old.aiTotalStale||0;entry.aiTotalRedoCount=Number(_old.aiTotalRedoCount)||0;entry.batchLocalCount=Number(_old.batchLocalCount)||0;entry.batchApiCount=Number(_old.batchApiCount)||0;entry.detail.forEach(function(_d){var _od=(_old.detail||[]).filter(function(y){return y&&Number(y.slot)===Number(_d.slot);})[0];if(_od){if(!String(_d.draft||'').trim()&&String(_od.draft||'').trim())_d.draft=_od.draft;var _oc=_od.redoCounts||{},_nc=_d.redoCounts||{};_d.redoCounts={retranscribe:Math.max(Number(_oc.retranscribe)||0,Number(_nc.retranscribe)||0),api:Math.max(Number(_oc.api)||0,Number(_nc.api)||0),local:Math.max(Number(_oc.local)||0,Number(_nc.local)||0)};_d.apiCount=Math.max(Number(_od.apiCount)||0,Number(_d.apiCount)||0);if(typeof _aiDetailMergePair==='function')_aiDetailMergePair(_od,_d);}});try{if(window._redoFloorApplyEntry)window._redoFloorApplyEntry(entry,'eio');}catch(_e){}if(!String(entry.draftNotes.t2||'').trim()&&_old.draftNotes)entry.draftNotes.t2=_old.draftNotes.t2||'';if(!String(entry.draftNotes.t5||'').trim()&&_old.draftNotes)entry.draftNotes.t5=_old.draftNotes.t5||'';ST.sieleMockHistory[ix]=entry;}else ST.sieleMockHistory.push(entry);if(ST.sieleMockHistory.length>20)ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);if(typeof save==='function')save();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}}
 function detailHtml(D){var names={fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务完成'};
 return '<h3>逐题解析 · 录音回听 · 转录对照（11小题）</h3><p>T1四问 / T2一题 / <b>T3私人+公共共两题</b> / T4三问 / T5一题。录音存本机浏览器不上云；转录、T2/T5草稿与报告随模考历史云同步保存，刷新重进在历史报告逐题回看。</p>'+D.map(function(d){if(!String(d.text||'').trim()){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;d.tips=['未识别到文本：未识别/未作答，本题五维、Uso、Cumplimiento 与本题分均为 0，不扣积分。'];}d.words=isFinite(Number(d.words))?Number(d.words):0;var bars=(window._mockDimsHtml?window._mockDimsHtml(d):'');
 return '<article class="em-q" style="margin:12px 0"><h3>'+esc(d.label)+'</h3><p><b>题目：</b>'+esc(d.question||'（题目文本未保存）')+'</p><p><b>范围要求：</b>'+esc(d.range)+'</p><p><b>我的转录：</b>'+(d.text?esc(d.text):'（未识别到文本：未识别/未作答，不扣积分）')+'<span style="color:#96857A">'+window._mockWordsSuffix(d)+'</span></p><div data-audio-slot="'+d.slot+'"><span>录音回听加载中…</span></div>'+bars+'<p>'+window._mockPerQScoreHtml(d).split('<br>')[0].replace('本地引擎分','本地评分')+'（五维见上）</p><p><b>解析：</b>'+esc((d.tips||[]).join(' '))+'</p>'+'<p data-perq-slot="'+d.slot+'" style="white-space:pre-wrap;background:rgba(255,251,245,.9);padding:8px 10px">'+(d.aiComment?window._mockPerQScoreHtml(d,true)+'<br><b>AI 逐题评语：</b>'+window._mockPerQCommentHtml(d.aiComment):(d.aiStale?'<b>AI 逐题评语：</b>转录已更新，逐题 API 自动生成未成功，可补生成':'<b>AI 逐题评语：</b>交卷后逐题生成中…（本地分见上，API参考分生成后并排显示、不合并）'))+'</p>'+window._mockLocalRegenHtml(M.created,d)+window._mockPerQRegenHtml(M.created,d)+'</article>';}).join('');}
@@ -56040,6 +56088,7 @@ function reportHtml(mode){
   +'<p>我的答案：'+esc(d.my==null?'未答':d.options[d.my])+'<br>正解：'+esc(d.options[d.correct])+'</p>'
   +'<p>📍 定位原文：<mark>'+esc(d.loc)+'</mark></p>'
   +'<p>解析：'+esc(d.exp)+'</p>'
+  +'<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">展开本题完整原文（Tarea '+d.tarea+'）</summary><div style="white-space:pre-line;margin-top:6px">'+esc((tareaOf(d.tarea)||{}).stimulus||'')+'\n\n题干：'+esc(d.prompt)+'\n选项：'+(d.options||[]).map(function(o,j){return String.fromCharCode(97+j)+'. '+esc(o);}).join(' / ')+'</div></details>'
   +(proCan()?'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><select aria-label="逐题API模型" id="clPerQModel'+idx+'" data-ai-model-pick="1" onchange="window._aiModelPickSet&&window._aiModelPickSet(this.value)" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===(window._aiModelPickGet?window._aiModelPickGet():'')?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button class="mk-ghost" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="clPerQCount'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></div><div id="clPerQ'+idx+'"></div>':'')
   +'</div>';}).join('');
  return '<h2 style="margin-top:18px">'+(mode==='history'?'阅读模考历史报告':'交卷报告')+' · '+sc.correct+' / 38 · 估分 '+sc.scaled+' / 250 · '+esc(sc.level)+'</h2>'
@@ -56116,8 +56165,9 @@ function histHtml(){
    out+='<tr style="background:rgba(255,255,255,.55)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118;line-height:1.6"><b>'+(d.ok?'✓':'✗')+' Tarea '+d.tarea+' · 第 '+d.n+' 题（模考）</b><br><b>题目：</b>'+esc(d.prompt)
     +'<br><b>我的答案：</b>'+esc(d.my==null?'未答':(d.options||[])[d.my])+'<br><b>正解：</b>'+esc((d.options||[])[d.correct])
     +'<br><b>定位原文：</b><mark>'+esc(d.loc)+'</mark><br><b>解析：</b>'+esc(d.exp)
+    +'<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">展开本题完整原文（Tarea '+d.tarea+'）</summary><div style="white-space:pre-line;margin-top:6px">'+esc((tareaOf(d.tarea)||{}).stimulus||'')+'\n\n题干：'+esc(d.prompt)+'\n选项：'+(d.options||[]).map(function(o,j){return String.fromCharCode(97+j)+'. '+esc(o);}).join(' / ')+'</div></details>'
     +(window._s4DetailExtraHtml?window._s4DetailExtraHtml('cl',r,d,idx):'')
-    +(proCan()?'<br><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><select aria-label="逐题API模型" id="clPerQModel'+idx+'" data-ai-model-pick="1" onchange="window._aiModelPickSet&&window._aiModelPickSet(this.value)" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===(window._aiModelPickGet?window._aiModelPickGet():'')?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window.__clMockPerQ('+idx+',this)">补生成逐题 API 解析（可追问）</button><span id="clPerQCount'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></span><span id="clPerQ'+idx+'"></span>':'')
+    +(proCan()?'<br><span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><select aria-label="逐题API模型" id="clPerQHistModel'+r.created+'-'+idx+'" data-ai-model-pick="1" onchange="window._aiModelPickSet&&window._aiModelPickSet(this.value)" style="font-family:inherit;font-size:12px">'+((window._mockPerQModels?window._mockPerQModels():[['glm-official-flash','GLM-5.3 Flash（官方）']]).map(function(o){return '<option value="'+o[0]+'"'+(o[0]===(window._aiModelPickGet?window._aiModelPickGet():'')?' selected':'')+'>'+o[1]+'</option>';}).join(''))+'</select><button type="button" style="font-size:12px;font-family:inherit;color:#8A7A96;background:rgba(255,255,255,.55);border:0;border-radius:999px;padding:5px 12px;cursor:pointer" onclick="window.__clMockPerQHist('+r.created+','+idx+',this)">重新生成 API 解析（可追问）</button><span id="clPerQHistCount'+r.created+'-'+idx+'" style="font-size:11px;color:#96857A">已生成 API 解析 '+(Number(d.apiCount)||0)+' 次 · 随报告云同步</span></span><span id="clPerQHist'+r.created+'-'+idx+'"></span>':'')
     +'</td></tr>'; });
   var drafts=r.drafts||r.draftNotes||{};
   order.forEach(function(t){ if(drafts[t]) out+='<tr style="background:rgba(255,255,255,.35)"><td colspan="3" style="padding:6px 8px;font-size:11px;color:#2B2118;line-height:1.6"><b>📝 我的草稿 · Tarea '+t+'（随报告云同步）</b><br><span style="white-space:pre-line">'+esc(drafts[t])+'</span></td></tr>'; });
@@ -56161,7 +56211,23 @@ window.__clMockSalir=function(){
  document.getElementById('clSalirDrop').onclick=function(){d.remove();try{localStorage.removeItem('wb_cl_mock_v2');}catch(e){}window.__clMockClose();try{toast('已放弃本场，未保存、不进历史','ok');}catch(e){}};
 };
 window.__clMockClose=function(){clearInterval(timer);var el=document.getElementById('clMockPage');if(el)el.style.display='none';if(typeof renderMain==='function')renderMain();};
-window.__clMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.display='none';}
+window.__clMockPerQHist=function(created,idx,btn){ /* v104.29 历史单题:用历史场次detail,不用当前M.score(旧版点无反应根因) */
+ if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
+ var _h=((typeof ST!=='undefined'&&ST.sieleReadingMockHistory)||[]).filter(function(x){return Number(x.created)===Number(created);})[0];
+ var d=_h&&_h.detail&&_h.detail[idx];
+ var slot=document.getElementById('clPerQHist'+created+'-'+idx);
+ if(!d||!slot||typeof window._aiCommentMount!=='function'){try{toast('未找到本场本题记录，未调用 API','err');}catch(e){}return;}
+ if(btn){btn.disabled=true;btn.style.display='none';}
+ var T=tareaOf(d.tarea),_sel=document.getElementById('clPerQHistModel'+created+'-'+idx),_model=_sel?_sel.value:'';
+ window._aiCommentMount(slot,function(){return{kind:'reading',scene:'siele-reading-batch',level:_h.level||'',modelId:_model||undefined,
+  _onAiSuccess:function(r){try{d.aiComment=String((r&&r.comment)||d.aiComment||'').slice(0,14000);d.aiTs=Date.now();d.apiCount=Math.max(Number(d.apiCount)||0,(window._redoFloorGet?window._redoFloorGet('sieleReadingMockHistory:'+created+':'+idx+':apiCount'):0))+1;try{window._redoFloorSet('sieleReadingMockHistory:'+created+':'+idx+':apiCount',d.apiCount);}catch(_e){}d.apiModel=(r&&r.model)||_model;_h.ts=Date.now();var _c=document.getElementById('clPerQHistCount'+created+'-'+idx);if(_c)_c.textContent='已生成 API 解析 '+d.apiCount+' 次 · 随报告云同步';if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}},
+  task:'SIELE阅读错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段【定位】【为什么】【下次】，全文不超过180个汉字：定位句对应正解哪一点并指出同义替换、正解为何对而我的答案错在哪（点明错因类型）、下次一个定位动作。不要六段/逐句修改/整合版/字数统计/长篇讲解。追问时保留本题原文与上文上下文继续答。',
+  text:'完整原文：\n'+((T&&T.stimulus)||'')+'\n题干：'+d.prompt+'\n选项：'+(d.options||[]).map(function(o,j){return String.fromCharCode(97+j)+'. '+o;}).join(' / ')
+   +'\n我的答案：'+(d.my==null?'未答':(d.options||[])[d.my])+'\n正解：'+(d.options||[])[d.correct]
+   +'\n定位句：'+d.loc+'\n站内解析：'+d.exp+'\n只按三段简短定位解析输出，不超过180个汉字。'};});
+ var _b=slot.querySelector('.ai-cmt-btn');if(_b)_b.textContent='重新生成逐题 API 解析';
+};
+window.__clMockPerQ=function(idx,btn){if(!(M.score&&M.score.detail&&M.score.detail[idx])){try{toast('当前场次记录未就绪，请从历史报告重新生成','err');}catch(e){}return;}if(btn){btn.disabled=true;btn.style.display='none';}
  if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('clPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
@@ -56271,7 +56337,7 @@ function footHtml(nextLabel,prog){
  var zh=zhOn();
  var st=M.phase==='playing'?('📣 Reproduciendo… <span id="caPlayClock">'+fmt2(Date.now()-playStartAt)+'</span>')
   :M.phase==='done'?(M.autoNextAt&&M.page<6?'Audio terminado · '+(zh?'即将进入下一 Tarea（可点 Siguiente 提前进）':'Siguiente tarea en')+' <span id="caAutoNext">'+Math.max(0,Math.ceil((M.autoNextAt-Date.now())/1000))+'</span>s':'Audio terminado')
-  :M.page>=1&&M.page<=6?'Preparación…':'';
+  :M.page>=1&&M.page<=6?('Preparación… <span id="caPrepClock">'+Math.max(0,Math.ceil(((M.prepEndsAt||Date.now())-Date.now())/1000))+'</span>s · '+(zh?'倒计时结束自动播放':'')+'') :'';
  var pb=M.page>=1&&M.page<=6?('<button type="button" class="mk-next" style="margin-right:10px" '+(M.phase==='playing'||M.phase==='done'?'disabled':'onclick="window.__caMockPlayNow()"')+'>▶ '+(M.phase==='done'?'Audio terminado':M.phase==='playing'?'Reproduciendo':'Reproducir')+'</button>'):'';return pb+'<span class="ca-audiostatus" id="caAudioStatus">'+st+'</span>'
  +'<span>'+prog+'</span><div class="cl-progress"><i style="width:'+Math.round(Math.min(M.page,6)/6*100)+'%"></i></div>'
  +'<button class="mk-next" onclick="window.__caMockNext()">'+nextLabel+'</button>';}
@@ -56430,7 +56496,8 @@ function startFlow(t){
  clearFlow();
  if((M.plays[t]||0)>=2){M.phase='done';return;}
  M.phase='prep';saveLocal();
- var prepMs=M.resumePrepMs||tareaOf(t).prep*1000;M.resumePrepMs=0;
+ var prepMs=M.resumePrepMs||tareaOf(t).prep*1000;M.resumePrepMs=0;M.prepEndsAt=Date.now()+prepMs;
+ (function prepTick(){if(!M||M.page!==t||M.phase!=='prep')return;var el=document.getElementById('caPrepClock');if(el)el.textContent=Math.max(0,Math.ceil((M.prepEndsAt-Date.now())/1000));if(Date.now()<M.prepEndsAt)later(prepTick,250);})();
  later(function(){if(M.page===t&&M.phase==='prep')playPass(t,(M.plays[t]||0)+1);},prepMs);
 }
 window.__caMockSoundPlay=function(){
@@ -57643,7 +57710,7 @@ section:has(.hist-whole){min-width:0!important}
  var LV=['未达 A1','A1','A2','B1','B2','C1'];
  function st(){ try{return (typeof ST!=='undefined'&&ST)?ST:null;}catch(e){return null;} }
  function fm(){ var s=st(); return s?s.sieleFullMock:null; }
- function persist(){ try{if(typeof save==='function')save();}catch(e){} }
+ function persist(){ try{var f=fm(); if(f)f.updatedAt=Date.now();}catch(e){} try{if(typeof save==='function')save();}catch(e){} }
  function levelOf(m,score){ if(score==null||!isFinite(score))return '—'; var n=0; m.lines.forEach(function(x){if(score>=x)n++;}); return LV[n]; }
  function scoreOf(m,h){ if(!h)return null; var v=(m.id==='eio')?(h.total250!=null?h.total250:h.scaled):h.scaled; v=Number(v); return isFinite(v)?Math.round(v):null; }
  function latestNew(m,since){ var s=st(); if(!s)return null; var arr=s[m.hist]||[];
@@ -57674,7 +57741,7 @@ section:has(.hist-whole){min-width:0!important}
  window.__fullMockResume=function(){ var f=fm(); if(f&&f.on)showTransition(); };
  window.__fullMockQuit=function(){
    if(!confirm('退出全考联动？已完成模块的报告保留在各科历史中。'))return;
-   var s=st(); if(s)s.sieleFullMock=null; persist(); hideOverlay(); injectEntry();
+   var s=st(); if(s)s.sieleFullMock={on:false,deleted:1,created:Date.now(),updatedAt:Date.now()}; persist(); hideOverlay(); injectEntry();
    try{toast('已退出全考联动');}catch(e){}
  };
  window.__fullMockNext=function(){
@@ -57795,7 +57862,7 @@ section:has(.hist-whole){min-width:0!important}
          var arr=src[hk]; if(!Array.isArray(arr))return;
          S[hk]=Array.isArray(S[hk])?S[hk]:[];
          var seen={}; S[hk].forEach(function(h){if(h&&h.created)seen[h.created]=1;});
-         arr.forEach(function(h){ if(h&&h.created&&!seen[h.created]){S[hk].push(h);added++;} });
+         arr.forEach(function(h){ var _t=(S.mockHistDel&&S.mockHistDel[hk])||{}; if(h&&h.created&&!seen[h.created]&&!_t[h.created]){S[hk].push(h);added++;} }); /* v104.28 存量恢复查墓碑，已删0分场不复活 */
        });
        if(src.vocabMastery){S.vocabMastery=S.vocabMastery||{};Object.keys(src.vocabMastery).forEach(function(w){S.vocabMastery[w]=Math.max(S.vocabMastery[w]||0,src.vocabMastery[w]||0);});}
      }
@@ -57810,17 +57877,20 @@ section:has(.hist-whole){min-width:0!important}
    var prev=S.sieleMockDrafts[mod];
    if(prev&&prev.raw===raw)return;
    S.sieleMockDrafts[mod]={raw:raw,ts:Date.now()};
+   try{localStorage.setItem('wb_mock_draft_ts_'+mod,String(S.sieleMockDrafts[mod].ts));}catch(_e){}
    persist();
  }
  function restoreDrafts(){
    var S=st(); if(!S||!S.sieleMockDrafts)return;
    Object.keys(DRAFT_KEYS).forEach(function(mod){
-     var d=S.sieleMockDrafts[mod]; if(!d||!d.raw)return;
+     var d=S.sieleMockDrafts[mod]; if(!d)return;
      try{
        var cur=localStorage.getItem(DRAFT_KEYS[mod]);
-       if(cur!==d.raw){ /* 云端有草稿且本机不同：以云端为准回落，续考入口即显 */
-         localStorage.setItem(DRAFT_KEYS[mod],d.raw);
-       }
+       var _lts=Number(localStorage.getItem('wb_mock_draft_ts_'+mod)||0);
+      if((Number(d.ts)||0)>_lts&&cur!==d.raw){ /* v104.29 ts仲裁:云端更新才回落,旧草稿不盖新进度 */
+        if(d.deleted||!d.raw)localStorage.removeItem(DRAFT_KEYS[mod]);else localStorage.setItem(DRAFT_KEYS[mod],d.raw);
+        try{localStorage.setItem('wb_mock_draft_ts_'+mod,String(Number(d.ts)||Date.now()));}catch(_e){}
+      }
      }catch(e){}
    });
  }
@@ -57830,9 +57900,13 @@ section:has(.hist-whole){min-width:0!important}
      try{ Object.keys(DRAFT_KEYS).forEach(function(m){ if(DRAFT_KEYS[m]===k)mirror(m,String(v)); }); }catch(e){}
    };
  }catch(e){}
+ try{ var _rm=localStorage.removeItem.bind(localStorage);
+   localStorage.removeItem=function(k){ _rm(k);
+     try{ Object.keys(DRAFT_KEYS).forEach(function(m){ if(DRAFT_KEYS[m]===k){ var S=st(); if(S){S.sieleMockDrafts=S.sieleMockDrafts||{};S.sieleMockDrafts[m]={raw:'',deleted:1,ts:Date.now()};try{localStorage.setItem('wb_mock_draft_ts_'+m,String(S.sieleMockDrafts[m].ts));}catch(_e){}persist();} } }); }catch(e){}
+   }; }catch(e){}
  function boot(){ recover(); restoreDrafts();
    /* 本机已有草稿但ST无：补镜像上云 */
-   Object.keys(DRAFT_KEYS).forEach(function(m){ try{var r=localStorage.getItem(DRAFT_KEYS[m]); if(r)mirror(m,r);}catch(e){} });
+   Object.keys(DRAFT_KEYS).forEach(function(m){ try{var r=localStorage.getItem(DRAFT_KEYS[m]); var _S=st(),_d=_S&&_S.sieleMockDrafts&&_S.sieleMockDrafts[m]; if(r&&(!_d||(Number(localStorage.getItem('wb_mock_draft_ts_'+m)||0)>=(Number(_d.ts)||0))))mirror(m,r);}catch(e){} });
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(boot,1500);});
  else setTimeout(boot,1500);
