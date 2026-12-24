@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.22-20261224101500';
+window.swVer = 'v104.23-20261224102000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7647,7 +7647,7 @@ function renderNav(){
   if(!(_cs&&_cs.username) && !window.__guestActive){ nav.innerHTML = ''; var _tu0=document.getElementById('topUser'); if(_tu0){ _tu0.innerHTML=''; delete _tu0.dataset.done; } return; }
   const navOnId = (typeof currentPage === 'string' && /^dele/.test(currentPage)) ? 'dele' : currentPage;
   let isAdmin = false;
-  try { var _raw = localStorage.getItem('swa_cloud_session_v1'); var _ses = _raw ? JSON.parse(_raw) : null; isAdmin = !!(_ses && (_ses.role === 'admin' || _ses.role === 'owner')); } catch(e) {}
+  try { var _raw = localStorage.getItem('swa_cloud_session_v1'); var _ses = _raw ? JSON.parse(_raw) : null; isAdmin = !window.__guestActive && !!(_ses && (_ses.role === 'admin' || _ses.role === 'owner')); } catch(e) {} /* v104.23 */
   try{ if(typeof window._wbFlagsFetch==='function') window._wbFlagsFetch(false); }catch(e){}
   // 顶部右侧用户区（含云同步状态点；一次性填充）
   try{
@@ -7655,8 +7655,8 @@ function renderNav(){
     if(_tu && !_tu.dataset.done){
       _tu.dataset.done = '1';
       var _sd = '';
-      try{ var _sc = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sc&&(_sc.sessionToken||_sc.username)) _sd = '<span class="sync-dot" style="background:#15803D" title="云同步已开启"></span>'; else _sd = '<span class="sync-dot" style="background:#CBD5E1" title="云同步未开启（登录后开启）"></span>'; }catch(e){ _sd=''; }
-      _tu.innerHTML = _sd + '<span>'+String((_cs&&_cs.username)||'游客').slice(0,12)+'</span>';
+      try{ var _sc = window.__guestActive?null:JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sc&&(_sc.sessionToken||_sc.username)) _sd = '<span class="sync-dot" style="background:#15803D" title="云同步已开启"></span>'; else _sd = '<span class="sync-dot" style="background:#CBD5E1" title="云同步未开启（登录后开启）"></span>'; }catch(e){ _sd=''; } /* v104.23 */
+      _tu.innerHTML = _sd + '<span>'+String((!window.__guestActive&&_cs&&_cs.username)||'游客').slice(0,12)+'</span>'; /* v104.23 */
     }
   }catch(e){}
   let h = ''; /* 顶栏小房子已取消：点红色 Ñ 回 Ánimo首页（横竖同口径） */
@@ -7829,6 +7829,7 @@ window.__wbLastScrollAt = 0;
 window.addEventListener('scroll', function(){ window.__wbLastScrollAt = Date.now(); }, {passive:true});
 window.addEventListener('wheel', function(){ window.__wbLastScrollAt = Date.now(); window.__wbScrollRestoreCancelAt = Date.now(); }, {passive:true});
 window.__wbRoleLabel=function(s){
+  if(window.__guestActive)return '游客模式'; /* v104.23 游客态残留会话不冒充身份(她10:12游客显lili临时管理员) */
   if(!s||!s.username)return '游客';
   if(s.role==='owner')return '站长';
   if(s.role==='admin'){
@@ -27579,6 +27580,7 @@ window._deleAdminCancelEdit = function(btn){
 // 渲染管理员编辑按钮标签 (仅管理员可见)
 // 双重管理员检测: ①直接读session ②调用isMainAdmin（用户名后门已删 2026-09-30 v49）
 window._deleIsAdmin = function(){
+  if(window.__guestActive) return false; /* v104.23 */
   var isAdmin = false;
   try {
     var _raw = localStorage.getItem('swa_cloud_session_v1');
@@ -40310,7 +40312,7 @@ exam:  [['reading','📰','外刊阅读'],['siele','🎯','SIELE专项'],['dele'
 var PAGE_SEC = {dash:'main',flash:'main',vocab:'main',pron:'main',pronLesson:'main',grammar:'learn',shadow:'learn',refine:'learn',quiz:'prac',frases:'prac',writing:'prac',speaking:'prac',zhuan4:'exam',planner:'learn',errors:'prac',reading:'exam',siele:'exam',dele:'exam',me:'me'};
 var TAB_GO = {main:'dash', prac:'quiz', learn:'grammar', exam:'siele'};
 function secOf(p){ if(PAGE_SEC[p]) return PAGE_SEC[p]; if(/^dele/.test(p)) return 'exam'; return 'main'; }
-function sess(){ try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; } }
+function sess(){ if(window.__guestActive) return null; try{ return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){ return null; } } /* v104.23 */
 function isAdmin(){ var s = sess(); return !!(s && (s.role==='admin' || s.role==='owner')); }
 function itemLocked(id){
 var need = id==='refine'?'refinePack':id==='siele'?'sieleSpecial':id==='writing'?'writingEnabled':id==='speaking'?'oralEnabled':id==='dele'?'deleSpecial':null;
@@ -46370,7 +46372,7 @@ setInterval(function(){
 };
  var ENHANCE=(cfg) => {
   const st=document.createElement('style'); st.textContent=cfg.css+cfg.colorCss; document.head.appendChild(st);
-  const sess=(()=>{try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null')}catch(e){return null}})();
+  const sess=window.__guestActive?null:(()=>{try{return JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null')}catch(e){return null}})(); /* v104.23 游客隔离 */
   const role=!sess?'guest':((sess.role==='owner'||sess.role==='admin')?'admin':'user');
   const mp=document.querySelector('.mp'); if(!mp) return {error:'no mp'};
   // 头像/身份真值
@@ -46908,7 +46910,7 @@ setInterval(function(){
  function open(){
    close();
    var btn=document.getElementById('mpTopBtn'); if(!btn)return;
-   var s=sess(), isAdmin=!!(s&&(s.role==='admin'||s.role==='owner')), isUser=!!(s&&s.username);
+   var s=window.__guestActive?null:sess(), isAdmin=!!(s&&(s.role==='admin'||s.role==='owner')), isUser=!!(s&&s.username); /* v104.23 */
    var learned=0,mastered=0;
    try{learned=Object.keys(ST.vocabMastery||{}).length;
      mastered=Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;}).length;}catch(e){}
@@ -49816,6 +49818,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   var INK = '#63313F';
 
   function sess() {
+    if (window.__guestActive) return null; /* v104.23 游客头像不取残留账号 */
     try { return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }
     catch (e) { return null; }
   }
@@ -50282,6 +50285,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   var prevOverflow = '';
 
   function sess() {
+    if (window.__guestActive) return null; /* v104.23 游客头像不取残留账号 */
     try { return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }
     catch (e) { return null; }
   }
@@ -51816,6 +51820,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     if (typeof window.toast === 'function') { try { window.toast(msg, type || 'ok'); return; } catch (e) {} }
   }
   function sess() {
+    if (window.__guestActive) return null; /* v104.23 游客头像不取残留账号 */
     try { return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); }
     catch (e) { return null; }
   }
