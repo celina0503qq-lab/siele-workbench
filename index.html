@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.19-20261224035000';
+window.swVer = 'v104.20-20261224094500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -37083,6 +37083,12 @@ window.addEventListener('message', function(e){
 });
 window._aiCall = function(action, params, timeoutMs){
   params = params || {};
+  /* v104.20 scene 统计标签：只作后台子菜单/小时聚合，不参与权限计费；后端白名单校验 */
+  try{
+    if((action === 'ask' || action === 'analyze' || action === 'comment') && !params.scene){
+      params = Object.assign({}, params, { scene: action === 'analyze' ? 'analyze-sentence' : (action === 'ask' ? 'ask-panel' : 'unknown') });
+    }
+  }catch(e){}
   /* v103.193 自选模型统一注入：资格用户选了具体模型且本次未显式指定时带 modelId */
   try{
     if((action === 'ask' || action === 'analyze' || action === 'comment') && !params.modelId && aiModelPickCan()){
@@ -37427,7 +37433,7 @@ window.__rfHwAiAgain = function(btn){
   var panel = box._aiPanel;
   var list = box._aiTurns || [];
   box.innerHTML = aiTurnsHtml(list) + '<div class="ai-loading">AI 讲解中…</div>';
-  var params = { context:panel.context, question:AI_WORD_QUESTION, history:[] };
+  var params = { context:panel.context, question:AI_WORD_QUESTION, history:[], scene:'vocab-explain' };
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     aiQuotaSaveResult(r);
@@ -37948,7 +37954,7 @@ window._mockAiPayload = function(detail, meta){
       + '\n逐题API评语：' + (d.aiComment ? String(d.aiComment).slice(0,1500) : '未生成');
   }).join('\n\n');
   var _t2d = D.filter(function(d){ return Number(d && d.tarea)===2; })[0];
-  return { kind:'oral', task:head, level:(meta && meta.level) || '', _mockCreated:(meta&&meta.created)||null, _isMockTotal:true, text:head + '\n\n' + body,
+  return {scene:'siele-mock-total', kind:'oral', task:head, level:(meta && meta.level) || '', _mockCreated:(meta&&meta.created)||null, _isMockTotal:true, text:head + '\n\n' + body,
            transcript:transcript, transcriptChars:transcript.replace(/\s+/g,'').length,
            _t2photo:(_t2d && typeof window._mockT2Info==='function' ? window._mockT2Info(_t2d).photo : undefined) };
 };
@@ -38627,7 +38633,7 @@ window._mockPerQPayload = function(d){
   var words=(window._mockWords?window._mockWords(d):(text?text.split(/\s+/).filter(Boolean).length:0));
   var _tw=window._mockTargetWords(d); var _model=window._mockModelInfo(d); var _struct=window._mockTareaStructure(d);
   var _mid=Math.round((_tw.lo+_tw.hi)/2);
-  return {kind:'oral',
+  return {kind:'oral',scene:'siele-oral-comment',
     task:'【硬性·先读】整合版必须'+_tw.lo+'-'+_tw.hi+'词（规定'+_tw.limit+'秒，瞄准约'+_mid+'词），写完逐词自数、段末标（整合版共Y词）；不足在考生稿基础上扩写、超出删减，未落区间=不合格。SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据题目、范围要求和完整转录，不参考本地分。第一行只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，两维独立判、不给等级。评分：T1-T3重语法准确（时态/性数/主谓/搭配），短句说对胜堆难词；T4-T5重连接词多样、复杂句式与组合时态，难词仅参考封顶约20%，堆难词无句式不得极高分，T5须双立场对比。本地引擎判形式硬错，你判语义、搭配、指代、逻辑与组织；高级形式出现不等于用对。RAE：a pesar de que/pese a que+直陈、para que+虚拟、aunque直陈=事实/虚拟=假设、por lo que表结果不等于porque表原因；o sea口语按B1衔接计、不计高级证据。反馈给可套用框架连接词与合并短句的升级句，不推荐更难的词。六个标题依次出现、独占一行、段间空行、禁Markdown/加粗/表格：【题目分析】2到4句只析题目问什么、任务类型、必覆盖要点、规定时长结构与易跑题处，不评作答。【对题判断】对照题目分析，结合时长与词数判是否说满、语速与完整度，参考分须体现。【逐句修改】按转录顺序逐句编号，每组四行：原句「…」/问题：…/修改方向：…/改后示例：「…」，组间空行、不漏句；正确句写无明显问题；识别不清标疑似识别误差并给最可能原意，不臆造。【整合版修改文章】以考生稿为底稿按结构重组：'+_struct+'学输入范文的结构句式不照抄内容，保留考生原意与已说事实，补理由展开、例子衔接与结论；不编造没说过的经历、人物、数字；重复空洞句合并。【字数统计】转录共'+words+'词（系统统计，不得改数）、整合版共Y词（与段末标注一致）、相差Z词并写明多或少，再判转录是否说满、整合版朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
     text:'【'+(d.label||('Tarea '+d.tarea))+'】\n题目：'+String(d.question||'').slice(0,800)
       +'\n范围要求：'+String(d.range||'')+'\n'+window._mockDurationInfo(d)
@@ -39208,13 +39214,13 @@ window._s4ApiPayload=function(mod,r,d){
   var six='输出固定六段、标题独占一行、段间空一行、禁 Markdown：【题目分析】【对题判断】【逐句修改】（每组四行：原句/问题/修改方向/改后示例，组间空行）【整合版修改文章】【字数统计】【下次提醒】。';
   if(mod==='eie'){
     var target=d.target||(d.tarea===1?[100,150]:[250,300]);
-    return {kind:'writing',level:r.level||'',
+    return {kind:'writing',scene:'siele-writing-comment',level:r.level||'',
       task:'SIELE写作模考 Tarea '+d.tarea+' 逐题精批：'+(d.title||'')+'，本地五维 '+JSON.stringify(d.parts||{})+'，本地分 '+d.score+'/100。结合本题要求与范文结构，在考生稿子基础上逐句修改，前后顺序与连接词可调整，保留原意不编造经历。整合版必须落在 '+target[0]+'-'+target[1]+' 词区间、瞄准中段约 '+Math.round((target[0]+target[1])/2)+' 词，不在区间不合格须扩写/删减达标，段末标注实际词数。'+six,
       text:String(d.text||'（未作答）')};
   }
   var myTxt=mod==='cl'?(d.my==null?'未答':(d.options||[])[d.my]):(d.my==null?'未答':d.my);
   var okTxt=mod==='cl'?(d.options||[])[d.correct]:d.correct;
-  return {kind:'reading',level:r.level||'',
+  return {kind:'reading',scene:(mod==='cl'?'siele-reading-batch':'siele-listening-batch'),level:r.level||'',
     task:'SIELE'+(mod==='cl'?'阅读':'听力')+'错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段、标题独占一行、禁 Markdown、全文不超过180个汉字：【定位】引用定位句关键短语并指出它对应正解哪一点（一句）；【为什么】正解为何对、我的答案错在哪（一到两句）；【下次】一个可执行定位动作（一句）。不要六段，不要逐句修改，不要整合版文章，不要字数统计，不要复述全文，不要长篇讲解。',
     text:'题干：'+d.prompt+'\n选项：'+(d.options||[]).join(' / ')+'\n我的答案：'+myTxt+'\n正解：'+okTxt+'\n定位句：'+d.loc+'\n站内解析：'+d.exp};
 };
@@ -57668,14 +57674,14 @@ section:has(.hist-whole){min-width:0!important}
    return ORDER.map(function(m,i){
      var r=f.results[m.id]; var cur=(i===f.step&&f.phase!=='done');
      var label=r?('✓ '+(r.score==null?'已交卷':r.score+' / 250 · '+r.level)):(cur?'进行中':'待考');
-     return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid '+(cur?'#c4b5fd':'#eee6f7')+';border-radius:10px;background:'+(cur?'#faf8ff':'#fff')+'"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#8a7a9e">'+m.mins+'</small></span><span style="color:'+(r?'#16a34a':'#7c3aed')+';font-weight:700">'+label+'</span></div>';
+     return '<div style="display:flex;justify-content:space-between;gap:10px;padding:13px 16px;border:0;border-radius:16px;background:'+(cur?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)')+'"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#96857A">'+m.mins+'</small></span><span style="color:'+(r?'#5B8A72':'#8A7A96')+';font-weight:700">'+label+'</span></div>';
    }).join('');
  }
  function overlay(html){
    hideOverlay();
    var d=document.createElement('div'); d.id='fullMockOverlay';
-   d.setAttribute('style','position:fixed;inset:0;z-index:100001;background:linear-gradient(160deg,#F7F2FF,#FFF7ED);overflow:auto;padding:18px 14px');
-   d.innerHTML='<div style="max-width:680px;margin:24px auto;background:#fff;border:1px solid #E9E2F7;border-radius:20px;padding:22px;box-shadow:0 8px 30px rgba(90,60,140,.10);font-family:inherit;color:#2B2118">'+html+'</div>';
+   d.setAttribute('style','position:fixed;inset:0;z-index:100001;background:linear-gradient(160deg,#FFFEFC,#FFFCFE 52%,#FEFCFF);overflow:auto;padding:18px 14px');
+   d.innerHTML='<div style="max-width:680px;margin:24px auto;background:linear-gradient(150deg,#FEFCFE 0%,#F8F4FA 55%,#F3EEF7 100%);border:0;border-radius:26px;padding:24px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(216,199,228,.30),0 8px 22px rgba(140,120,160,.08);font-family:inherit;color:#2B2118">'+html+'</div>';
    document.body.appendChild(d);
  }
  function hideOverlay(){ var d=document.getElementById('fullMockOverlay'); if(d)d.remove(); }
@@ -57688,26 +57694,26 @@ section:has(.hist-whole){min-width:0!important}
    var sub=(f.phase==='ready')
      ?('按官方顺序连做四科：CL 阅读 → CA 听力 → EIE 写作 → EIO 口语。每科交卷后自动回到这里，简约过渡进入下一科；中途可退出，已交卷报告保留在各科历史。')
      :('上一科已交卷并存入该科历史报告。休息一下，准备好再进入下一科。');
-   overlay('<div style="font-size:12px;letter-spacing:.12em;color:#8a7a9e">ÁNIMO · SIELE GLOBAL</div>'
-     +'<h2 style="margin:6px 0 4px;font-size:22px">'+head+'</h2><p style="color:#6b5b7e;line-height:1.7;margin:6px 0 14px">'+sub+'</p>'
+   overlay('<div style="font-size:12px;letter-spacing:2.5px;font-weight:800;color:#A99BB5">ÁNIMO · SIELE GLOBAL</div>'
+     +'<h2 style="margin:6px 0 4px;font-size:22px">'+head+'</h2><p style="color:#7A6A5E;line-height:1.7;margin:6px 0 14px">'+sub+'</p>'
      +'<div style="display:grid;gap:8px;margin-bottom:16px">'+stepsHtml(f)+'</div>'
-     +'<div style="text-align:center;padding:14px;border-radius:12px;background:#faf8ff;border:1px solid #e9e2f7;margin-bottom:16px"><div style="font-size:12px;color:#8a7a9e">下一科 · 第 '+(f.step+1)+' / 4 科</div><div style="font-size:20px;font-weight:800;margin:4px 0">'+m.code+' '+m.name+'</div><div style="color:#6b5b7e;font-size:13px">'+m.es+' · '+m.mins+'</div></div>'
-     +'<button onclick="window.__fullMockNext()" style="width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(90deg,#8B5CF6,#7C3AED);color:#fff;font-weight:800;font-size:15px;cursor:pointer">进入 '+m.code+' '+m.name+' ›</button>'
-     +'<div style="display:flex;gap:10px;margin-top:10px"><button onclick="window.__fullMockHide()" style="flex:1;padding:10px;border:1px solid #ddd0f2;border-radius:10px;background:#fff;cursor:pointer">先看本页 / 报告</button>'
-     +'<button onclick="window.__fullMockQuit()" style="flex:1;padding:10px;border:1px solid #f0d7d7;border-radius:10px;background:#fff;color:#b91c1c;cursor:pointer">退出全考</button></div>');
+     +'<div style="text-align:center;padding:18px 14px;border-radius:22px;background:rgba(255,255,255,.55);border:0;margin-bottom:16px"><div style="font-size:12px;color:#96857A">下一科 · 第 '+(f.step+1)+' / 4 科</div><div style="font-size:20px;font-weight:800;margin:4px 0">'+m.code+' '+m.name+'</div><div style="color:#96857A;font-size:13px">'+m.es+' · '+m.mins+'</div></div>'
+     +'<button onclick="window.__fullMockNext()" style="width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(150deg,#B7A6C9,#8A7A96);color:#fff;font-weight:800;font-size:15px;cursor:pointer">进入 '+m.code+' '+m.name+' ›</button>'
+     +'<div style="display:flex;gap:10px;margin-top:10px"><button onclick="window.__fullMockHide()" style="flex:1;padding:10px;border:0;border-radius:999px;background:rgba(255,255,255,.55);color:#8A7A96;cursor:pointer">先看本页 / 报告</button>'
+     +'<button onclick="window.__fullMockQuit()" style="flex:1;padding:10px;border:0;border-radius:999px;background:rgba(255,255,255,.55);color:#B08A8A;cursor:pointer">退出全考</button></div>');
  }
  function showSummary(){
    var f=fm(); if(!f)return;
    var rows=ORDER.map(function(m){ var r=f.results[m.id]||{}; var sc=(r.score==null?null:r.score);
-     return '<div style="padding:12px;border:1px solid #eee6f7;border-radius:12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#8a7a9e">'+m.es+'</small></span><span style="font-weight:800;color:#7c3aed">'+(sc==null?'—':sc+' / 250')+' · '+(r.level||'—')+'</span></div>'+barHtml(m,sc)+'<div style="font-size:11px;color:#8a7a9e">等级线 A1 '+m.lines[0]+' · A2 '+m.lines[1]+' · B1 '+m.lines[2]+' · B2 '+m.lines[3]+' · C1 '+m.lines[4]+'（满分 250）</div></div>'; }).join('');
+     return '<div style="padding:12px;border:0;border-radius:20px;background:rgba(255,255,255,.55);margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#96857A">'+m.es+'</small></span><span style="font-weight:800;color:#8A7A96">'+(sc==null?'—':sc+' / 250')+' · '+(r.level||'—')+'</span></div>'+barHtml(m,sc)+'<div style="font-size:11px;color:#96857A">等级线 A1 '+m.lines[0]+' · A2 '+m.lines[1]+' · B1 '+m.lines[2]+' · B2 '+m.lines[3]+' · C1 '+m.lines[4]+'（满分 250）</div></div>'; }).join('');
    var scores=ORDER.map(function(m){return f.results[m.id]?f.results[m.id].score:null;}).filter(function(x){return x!=null;});
    var avg=scores.length?Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length):null;
-   overlay('<div style="font-size:12px;letter-spacing:.12em;color:#8a7a9e">ÁNIMO · SIELE GLOBAL</div>'
+   overlay('<div style="font-size:12px;letter-spacing:2.5px;font-weight:800;color:#A99BB5">ÁNIMO · SIELE GLOBAL</div>'
      +'<h2 style="margin:6px 0 4px;font-size:22px">全考总报告</h2>'
-     +'<p style="color:#6b5b7e;line-height:1.7;margin:6px 0 14px">四科按官方顺序完成'+(avg!=null?('，四科均分 <b>'+avg+' / 250</b>'):'')+'。各科逐题解析与重评在对应模块历史报告中，分数以各科最新本地引擎重评为准。</p>'
+     +'<p style="color:#7A6A5E;line-height:1.7;margin:6px 0 14px">四科按官方顺序完成'+(avg!=null?('，四科均分 <b>'+avg+' / 250</b>'):'')+'。各科逐题解析与重评在对应模块历史报告中，分数以各科最新本地引擎重评为准。</p>'
      +rows
-     +'<button onclick="window.__fullMockHide()" style="width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(90deg,#8B5CF6,#7C3AED);color:#fff;font-weight:800;font-size:15px;cursor:pointer">完成，返回</button>'
-     +'<button onclick="window.__fullMockQuit()" style="width:100%;padding:10px;margin-top:10px;border:1px solid #ddd0f2;border-radius:10px;background:#fff;cursor:pointer">清除本次全考进度</button>');
+     +'<button onclick="window.__fullMockHide()" style="width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(150deg,#B7A6C9,#8A7A96);color:#fff;font-weight:800;font-size:15px;cursor:pointer">完成，返回</button>'
+     +'<button onclick="window.__fullMockQuit()" style="width:100%;padding:10px;margin-top:10px;border:0;border-radius:999px;background:rgba(255,255,255,.55);color:#8A7A96;cursor:pointer">清除本次全考进度</button>');
  }
  function checkDone(){
    var f=fm(); if(!f||!f.on||f.phase!=='doing')return;
