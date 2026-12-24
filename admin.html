@@ -1529,9 +1529,9 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 
   <div class="card" id="bundleSyncCard" style="margin-top:13px">
     <h3><span class="ic">🪣</span>CDN 备桶（数据包同步到云桶）</h3>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">把数据库现行 15 个数据包（语法 / 词汇 / 题库 / 专项 oral_t1–t5）同步到云桶 <b>bundles/</b>（登录版）与 <b>bundles/guest/</b>（游客剥字段版，专项剥范文 model），前端清单拿到签名 URL 后走 CDN 直下、不再经云函数内联整包。以后在后台改包保存时会自动同步，这里是全量手动补齐 / 修复用。管理员与站长都可点，操作留痕进安全审计。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:8px;line-height:1.6">把数据库现行 21 个清单数据包（语法 / 词汇 / 题库 / 专项 oral_t1–t5 / 阅读 / 每日 / 外刊索引等，MANIFEST 清单口径）同步到云桶 <b>bundles/</b>（登录版）与 <b>bundles/guest/</b>（游客剥字段版，专项剥范文 model），前端清单拿到签名 URL 后走 CDN 直下、不再经云函数内联整包。以后在后台改包保存时会自动同步，这里是全量手动补齐 / 修复用。管理员与站长都可点，操作留痕进安全审计。</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" type="button" id="bundleSyncBtn" onclick="bundleSyncRun()">🪣 一键备桶（15 包全量）</button>
+      <button class="btn" type="button" id="bundleSyncBtn" onclick="bundleSyncRun()">🪣 一键备桶（21 清单包全量）</button>
       <button class="btn ol" type="button" id="bundleManifestBtn" onclick="bundleManifestCheck()">核清单 URL</button>
       <button class="btn ol" type="button" id="bundleExportBtn" onclick="bundleExportRun()">⬇ 导出 content_bundles 全键（备份）</button>
     </div>
@@ -4788,7 +4788,13 @@ async function renderGuestPage(){
   try{
     const ses=cloudSession();
     if(!ses||!ses.sessionToken){if(tbl)tbl.innerHTML='<tbody><tr><td>登录状态已过期，请重新登录。</td></tr></tbody>';return;}
-    const r=await callSieleAuth({action:'getGuestStats',sessionToken:ses.sessionToken,days:14});
+    let r;
+    try{ r=await callSieleAuth({action:'getGuestStats',sessionToken:ses.sessionToken,days:14}); }
+    catch(e1){ /* v104.24 SDK/网络瞬断重试一次,仍失败显真实码不吞 */
+      await new Promise(function(res){setTimeout(res,1200);});
+      try{ r=await callSieleAuth({action:'getGuestStats',sessionToken:ses.sessionToken,days:14}); }
+      catch(e2){ if(tbl)tbl.innerHTML='<tbody><tr><td>读取失败（'+esc((e2&&e2.code)||(e2&&e2.message)||'NETWORK')+'），请检查网络后点刷新重试。</td></tr></tbody>'; return; }
+    }
     if(!r.ok){if(tbl)tbl.innerHTML='<tbody><tr><td>读取失败：'+esc(cloudAuthMessage(r.code))+'</td></tr></tbody>';return;}
     const days=r.days||[];
     const t=days[0]||{counts:{},visitors:0,bundleDownloads:0,bundleIps:0};
@@ -8584,9 +8590,18 @@ async function aiUserClear(){
 }
 
 /* ---------- 语义色（站长口径：纸面底不变、色彩只落数据与标识；无左侧竖线） ---------- */
-var AIU_MODEL_COLORS = ['#D2542C', '#2E7D6B', '#494D9C', '#9E3A54', '#8F5E0C', '#1E7263', '#7C5CBF', '#0E7C86'];
+var AIU_MODEL_COLORS = ['#D2542C', '#2E7D6B', '#494D9C', '#9E3A54', '#8F5E0C', '#1E7263', '#7C5CBF', '#0E7C86', '#B03A6B', '#3E7C3A', '#8A5A2B', '#2B6CB0'];
+/* v104.24 模型定色:豆包/DeepSeek标准点哈希撞色,常用模型按名定色永不撞 */
+var AIU_MODEL_NAMED = [
+  [/doubao|豆包/i, '#E8710A'], [/deepseek/i, '#2B5CE6'], [/glm|智谱/i, '#7C3AED'],
+  [/qwen|通义/i, '#0E7C86'], [/kimi|moonshot/i, '#334155'], [/gpt|openai/i, '#0F766E'],
+  [/gemini/i, '#B03A6B'], [/claude/i, '#C05621'], [/hunyuan|混元/i, '#2563EB'],
+  [/ernie|文心/i, '#9333EA'], [/spark|星火/i, '#DC2626'], [/minimax/i, '#65A30D']
+];
 function aiuModelColor(id){
-  var h = 0, s = String(id || '');
+  var s = String(id || '');
+  for(var k = 0; k < AIU_MODEL_NAMED.length; k++) if(AIU_MODEL_NAMED[k][0].test(s)) return AIU_MODEL_NAMED[k][1];
+  var h = 0;
   for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
   return AIU_MODEL_COLORS[Math.abs(h) % AIU_MODEL_COLORS.length];
 }
@@ -9165,7 +9180,7 @@ async function bundleSyncRun(){
   /* 不走原生 confirm：iframe/自动化环境会把确认框自动取消，点了等于没点（2026-12-17 实测备桶点不动）。
      备桶是拿数据库现行包覆盖云桶同名文件、可重复执行、不动数据库源数据，误触后果只是多同步一遍，故直接执行；
      执行中按钮禁用防重复点，结果逐键渲染在下方。 */
-  btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '备桶中…（15 包逐个上传，勿关页面）';
+  btn.disabled = true; var oldTxt = btn.textContent; btn.textContent = '备桶中…（21 清单包逐个上传，勿关页面）';
   meta.textContent = '正在调用云函数 adminSyncBundlesToStorage…';
   try{
     var r = await callSieleAuth({ action:'adminSyncBundlesToStorage', sessionToken: aiuToken() });
