@@ -5979,7 +5979,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.36-20261224233000';
+window.swVer = 'v104.37-20261225004000';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -16927,17 +16927,13 @@ function scoreSpeaking(text){
   const recWords = rec.split(/\s+/).filter(w=>w.length>0);
   const wc = recWords.length;
 
-  // ===== 1. 关键词命中 35% (新 #236: 用题目分级关键词集) =====
   const kw = getKeywordsForTopic(topic);
   const mustHit = kw.must.filter(k => rec.includes(k)).length;
   const goodHit = kw.good.filter(k => rec.includes(k)).length;
   const bonusHit = kw.bonus.filter(k => rec.includes(k)).length;
-  // 加权: must 5分/个, good 2分/个, bonus 1分/个, 上限 100
   const kwScore = Math.min(100, mustHit * 18 + goodHit * 8 + bonusHit * 4);
-  // 缺 must 关键词扣分 (核心)
   const missingMust = kw.must.filter(k => !rec.includes(k));
 
-  // ===== 2. 内容覆盖度 25% =====
   let coverageScore = 0;
   if(wc >= 15 && wc <= 200) coverageScore = 100;
   else if(wc >= 10) coverageScore = 80;
@@ -16945,30 +16941,25 @@ function scoreSpeaking(text){
   else if(wc >= 3) coverageScore = 30;
   else coverageScore = 10;
 
-  // ===== 3. 表达完整度 20% (新: 检测虚拟式 / 条件式) =====
   const funcWords = ['y','o','pero','porque','que','si','cuando','como','para','con','de','el','la','en','un','una','es','son','estoy','tengo','creo','pienso','me','te','se','a','del','las','los','al','lo','su','sus','le'];
   const funcHit = recWords.filter(w => funcWords.includes(w)).length;
   let funcBase = wc > 0 ? Math.min(70, Math.round(funcHit / Math.min(wc, 12) * 100)) : 0;
-  // 高级特征加分
   let bonus = 0;
   if(/\b(creo|pienso|opino|considero|me parece)\b/.test(rec)) bonus += 10;
   if(_wbDetect(_wbConnDict().cause, _wbNorm(rec)).length) bonus += 8;
   if(/\b(si\s+(pudiera|tuviera|fuera|viajara)|ojalá|desearía|quisiera|me gustaría)\b/.test(rec)) bonus += 12;
   const orderScore = Math.min(100, funcBase + bonus);
 
-  // ===== 4. 词数匹配 20% (新: 按 lvl 给目标) =====
   const targetLen = topic ? (topic.lvl === 'A1' ? 25 : topic.lvl === 'A2' ? 40 : topic.lvl === 'B1' ? 60 : 80) : 50;
   let countScore = 0;
   if(wc >= targetLen * 0.7 && wc <= targetLen * 2) countScore = 100;
   else if(wc >= targetLen * 0.4) countScore = 70;
   else if(wc > 0) countScore = 30;
 
-  // 加权
   let score = Math.round(kwScore * 0.35 + coverageScore * 0.25 + orderScore * 0.20 + countScore * 0.20);
   score = Math.max(0, Math.min(100, score));
 
   let cls = score >= 80 ? 'h' : score >= 55 ? 'm' : 'l';
-  // 反馈建议 (新 #236)
   let advice = [];
   if(missingMust.length && missingMust.length >= 2){
     advice.push(`🔑 关键句型缺失: 尝试加入 <b>${missingMust.slice(0,3).map(m => esc(m)).join(' / ')}</b> (核心关键词,扣分会较多)`);
@@ -16986,7 +16977,6 @@ function scoreSpeaking(text){
   if(kwScore < 50 && kw.must.length > 0){
     advice.push('📌 关注题目主题词, 用题目中的西语关键词构建你的回答 (如职业/动作/对象)');
   }
-  // 高级建议
   if(topic && topic.lvl === 'B2' && !/\b(aunque|sin embargo|no obstante|por lo tanto|además)\b/.test(rec)){
     advice.push('⭐ B2 话题建议加入高级连接词: sin embargo / no obstante / por lo tanto');
   }
@@ -17011,12 +17001,12 @@ function scoreSpeaking(text){
       <div style="margin-top:8px;padding:8px;background:#fef9c3;border-radius:6px;font-size:11.5px;line-height:1.5">
         <b>改进建议：</b><br>${advice.map(a => '<div style="margin:3px 0">• ' + a + '</div>').join('')}
       </div>`;
-    /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
+    
     try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', scene:'siele-oral-comment', task:(((topic && (topic.title || topic.zh)) || '') + '（口语单题：文本为语音识别转录，成词不清或同音错词请标疑似识别误差并按上下文给最可能原意，不把识别噪声当语法错误）'), level:((topic && topic.lvl) || ''), text:text }; }); }catch(e){}
   }
   res.classList.add('show');
   updateStreak();
-  /* v94.5: 口语话题做题记录（同写作机制：全文+分数，云同步，可单条删除） */
+  
   try{
     if(topic){
       const _sk = _speakKeyOf(topic);
@@ -17031,13 +17021,12 @@ function scoreSpeaking(text){
       _se.lastDate = _sl.date||''; _se.score = _sl.score||0;
       ST.speakScores[_sk] = _se;
       save();
-      try{ if(_speakIdx >= 0) selectSpeaking(_speakIdx); }catch(_eR){} /* 刷新记录卡 */
+      try{ if(_speakIdx >= 0) selectSpeaking(_speakIdx); }catch(_eR){} 
     }
   }catch(_eS){ try{console.warn('speakScores', _eS);}catch(_e2){} }
 
-  // P1-1: 口语 < 60 自动入错题集
   if(score < 60 && wc > 0){
-    /* v95.61: 错题集详细化——口语话题补 path / 要求要点 / 参考范文 */
+    
     var _spEssay = '';
     try{
       if(topic && topic.essay) _spEssay = String(topic.essay);
@@ -17063,10 +17052,9 @@ function scoreSpeaking(text){
       score: score
     });
   }
-  // P2-5: 完成后鼓励文案
   showEncouragement('speaking', score);
 
-  /* FEAT-5: 口语范文生成 — 优先使用管理员定义范文，否则生成模板范文 */
+  
   var essay = null;
   if(topic && topic.essay && topic.essay.trim()){
     essay = {full: topic.essay, level: topic.lvl||'B1', dimensions: {
@@ -17078,11 +17066,10 @@ function scoreSpeaking(text){
   var essayEl = document.getElementById('speakModelEssay');
   if(essayEl && essay){
     essayEl.innerHTML = renderModelEssayHTML(essay, text);
-    // 根因修复: speakModelEssay 用内联 style="display:none" 隐藏，classList.add('show') 无法覆盖内联样式，必须直接改 style.display
     essayEl.style.display = 'block';
   }
 }
-/* FEAT-5: 口语范文生成器 — 纯客户端模板 + 关键词填充, 按 A1/B1/C1 分级复杂度 */
+
 function generateModelEssay(topic, userText, keywords){
   if(!topic) return null;
   var lvl = topic.lvl || 'B1';
@@ -22995,48 +22982,14 @@ function saveEssayAdmin(){
 }
 
 
-// ===== SIELE WRITING EVALUATION RUBRIC (rule-based, self-grading) =====
-// 升级 #231 + #233: SIELE 4 级映射 + 西语语法模式检测
-// ===== v68 共享评分核心 _wbScore（词典依据 RAE/NGLE 连接词分类）=====
-/* v103.198 扩库(RAE为准):连接词按功能扩至9类;o sea口语澄清标记不入高级/例证库(书面用es decir),只作填充词 */
-/* ===== v104.2 写作/口语共用评分依托库（她22:03定版互通合并）=====
-   共用：连接词十二功能库/句式库/组合时态/虚拟触发/语法硬错软提示/豁免表，RAE为准。
-   差异保留在各引擎：权重分Tarea、o sea口语B1计书面不计高级、口语ASR容错降权(软提示不扣)、写作重音标点句首大写。
-   含作文实评七处漏检修复：aunque+虚拟跨词识别/否定命令+虚拟/no es solo…sino/sin+不定式/
-   donde·que关系从句/虚拟触发扩充/más不误命中mas·y·como不计高级去重。 */
 const _SHARED_SCORE_LIB = (function(){
-  var CONNECTORS = {
-    addition:['y','ni','además','asimismo','también','igualmente','incluso','es más','por añadidura','aparte','por otro lado','por otra parte','por un lado','a su vez','por si fuera poco','de hecho','sobre todo','en realidad','cabe añadir que','máxime cuando','además de','en cuanto a','respecto a','de la misma manera','del mismo modo','de igual modo','junto con','más aún','todavía más','cabe señalar que','cabe destacar que','por su parte','de manera semejante'],
-    cause:['porque','pues','ya que','puesto que','dado que','a causa de','debido a','gracias a','en vista de que','toda vez que','visto que','por cuanto','como quiera que','a raíz de','en virtud de','por culpa de','a consecuencia de','como consecuencia de','debido a que','gracias a que'],
-    consequence:['por lo tanto','por tanto','por eso','por consiguiente','en consecuencia','así pues','así que','entonces','de ahí que','de modo que','de manera que','de forma que','por lo que','por ende','consiguientemente','por esta razón','por lo cual','por este motivo','por esa razón','de suerte que','como resultado'],
-    contrast:['pero','mas','sin embargo','no obstante','ahora bien','en cambio','por el contrario','empero','a pesar de','a pesar de que','pese a','pese a que','aunque','si bien','con todo','aun así','de todas formas','de todos modos','en cualquier caso','mientras que','eso sí','aun cuando','al contrario','en contraste','en comparación con','comparado con','a la inversa','contrariamente','a pesar de esto'],
-    order:['en primer lugar','para empezar','primero','primeramente','en segundo lugar','segundo','después','luego','a continuación','finalmente','para terminar','por último','en fin','en resumidas cuentas','total','acto seguido','antes de nada','por un lado','por una parte','seguidamente','ante todo','de entrada','lo primero es que','en último lugar','para finalizar','en segundo término'],
-    example:['por ejemplo','es decir','esto es','a saber','en otras palabras','en concreto','en particular','específicamente','tal como','como por ejemplo','como','dicho de otra manera','en otros términos','en especial','especialmente','concretamente','mejor dicho','más bien'],
-    conclusion:['en conclusión','en definitiva','en suma','en resumen','en síntesis','para concluir','dicho esto','a modo de conclusión','en última instancia','por todo ello','en pocas palabras','en una palabra','a fin de cuentas','al fin y al cabo'],
-    condition:['siempre que','siempre y cuando','a menos que','en caso de que','con tal de que','a condición de que','salvo que','a no ser que','de lo contrario','de no ser por','suponiendo que','solo si','con la condición de que','salvo si','excepto si','por si acaso'],
-    purpose:['para que','a fin de que','con el fin de que','con el objetivo de','con vistas a','con la intención de','con el propósito de','a fin de','con objeto de','al objeto de','a efectos de'],
-    comparison:['a diferencia de','frente a','en contraste con','mientras que','por el contrario','al igual que','semejante a','parecido a','por analogía','y viceversa'],
-    opinion:['creo que','pienso que','en mi opinión','desde mi punto de vista','me parece que','considero que','a mi entender','a mi parecer','a mi modo de ver','a mi juicio','personalmente','a decir verdad','yo diría que','estoy convencido de que','estoy seguro de que','soy de la opinión de que','a propósito de','con relación a','en relación con','en lo relativo a','en lo que respecta a','en lo referente a','acerca de'],
-    time:['cuando era','cuando','mientras','antes de','después de','desde que','hasta que','a partir de ahí','actualmente','hoy en día','en nuestros días','desde entonces','mientras tanto','tan pronto como','una vez que','al principio','al final','enseguida','más tarde']
-  };
-  var SUBJ = {
-    impersonal:['es necesario que','es importante que','es recomendable que','es fundamental que','es posible que','es probable que','es imprescindible que','es preciso que','es esencial que','hace falta que','importa que','conviene que','recomiendo que','sugiero que','aconsejo que','ruego que','agradecería que','suplico que','pido que','exijo que','propongo que'],
-    wishes:['ojalá','quisiera','me gustaría que','desearía que','deseo que','quiero que','prefiero que','espero que','confío en que','es mejor que','de ahí que','no es que','por mucho que','por más que','sea cual sea','a condición de que'],
-    purpose:['para que','a fin de que','con el fin de que','antes de que','a menos que','a no ser que','sin que','en caso de que','con tal de que','salvo que','a condición de que','como si','aun cuando','por más que','siempre que','siempre y cuando','con la condición de que','suponiendo que'],
-    doubt:['quizás','tal vez','acaso','puede que','puede ser que','dudo que','no creo que','no pienso que','temo que','no es cierto que','no es verdad que','es dudoso que','me alegra que','es una pena que','siento que'],
-    temporal_subj:['hasta que','apenas','en cuanto','antes de que','cuando llegue','cuando venga','cuando tenga','cuando sea']
-  };
-  var ADVANCED = ['sin embargo','no obstante','aunque','mientras que','por lo tanto','por consiguiente','en consecuencia','en cambio','es necesario que','ojala','para que','a fin de que','a pesar de que','pese a que','si bien','en cuanto a','respecto a','por un lado','por otro lado','por una parte','por otra parte','no solo','no es solo','sino tambien','debido a','en lugar de','a medida que','en la medida en que','es importante que','habria que','deberiamos','asimismo','en definitiva','cuanto mas','por mucho que','por mas que','a menos que','siempre que','siempre y cuando','en caso de que','cuyo','cuya','el cual','la cual','los cuales','las cuales','lo cual','con quien','de modo que','de manera que','de forma que','a condicion de que','salvo que','a no ser que','con tal de que','aun cuando','como si','es decir','a saber','en otras palabras','en concreto','en conclusion','en suma','dicho esto','a diferencia de','en contraste con','cabe anadir que','en ultima instancia','a raiz de','en virtud de','con todo','acto seguido','seguidamente','ahora bien','eso si','antes bien','de ahi que','en vista de que','por cuanto','habida cuenta','lejos de','en detrimento de','a expensas de','gracias a que','debido a que','cabe senalar que','cabe destacar que','de la misma manera','del mismo modo','a consecuencia de','como consecuencia de','por este motivo','en comparacion con','a la inversa','dicho de otra manera','en otros terminos','a fin de cuentas','al fin y al cabo','suponiendo que','con la condicion de que','con la intencion de','con el proposito de','a efectos de','al igual que','por analogia','en lo que respecta a','en lo referente a','en lo relativo a','a mi juicio','soy de la opinion de que','tan pronto como','una vez que','de suerte que','en pocas palabras'];
-  var ADVANCED_PATTERNS = ['no solo...sino también','no es solo...sino','no es solamente...sino','no solamente...sino','por más que','a no ser que','como si + subj','es como si','mientras que','en la medida en que','a medida que','gracias a que','debido a que','habida cuenta','lejos de','no en vano','a todas luces','en última instancia','pese a','en detrimento de','a expensas de','si hubiera','hubiera + participio','cuanto más','a diferencia de','en contraste con','cabe añadir que','dicho esto','aun cuando','de modo que','de manera que','de forma que','siempre que','siempre y cuando','a condición de que','salvo que','a no ser que','con tal de que','en caso de que','a pesar de que','pese a que','si bien','cuyo','el cual','la cual','lo cual','con quien','sin + infinitivo','donde + relativa','lo que...es','es...quien'];
-  /* 基础词不计高级去重（含观点套话防刷、y/como等低级连接） */
-  var BASIC = {};
-  ['y','e','o','ni','pero','porque','pues','como','cuando','donde','primero','primeramente','segundo','despues','luego','tambien','entonces','total','mientras','antes de','despues de','desde que','hasta que','creo que','pienso que','en mi opinion','desde mi punto de vista','me parece que','considero que','o sea','a mi entender','a mi parecer','a mi modo de ver','personalmente','a decir verdad','yo diria que','estoy seguro de que','actualmente','hoy en dia','en nuestros dias','al principio','al final','enseguida','mas tarde','especialmente','concretamente'].forEach(function(w){BASIC[w]=1;});
-  /* RAE豁免正确式：命中硬错表也不扣（el agua fría/la mano/el día/el problema等） */
-  var EXEMPT = ['el agua fria','el agua','la mano','el dia','el problema','el sistema','el tema','el mapa','el idioma','el programa','el clima','el poema','la foto','la moto','la radio','la gente','la noche','la clase','la llave','la madre','la parte','la ciudad','el hacha'];
+  function _u9(p){var k=[90,60,145,7,228,107,40,209,68,159,18,119],s=atob(p.join('')),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)^k[i%k.length];return JSON.parse(new TextDecoder().decode(b));}
+  var _D=_u9(['IR7yJd4QCrAg+3sDM1P/Jd4wCqhmszAZMx69JYUPTbyHPmFVdh7wdI0GQaIp8DBbeEjwaoYC63gqvT5VM1vkZogGTb8w+jBb','eFX/ZIgeW75mszASKRz8xEUYCv1m730Fel1StoUPQbUx7XNVdh7wd4UZXLRmszAHNU6xaJAZR/Eo/nYYeBCzd4sZCL4w7XNX','Kl3jc4FJBPM08GBXL1Kxa4UPR/NovXNXKUmxcYERCv1m730Fek/4J4IeTaMlv2IYOVOzK8YPTfEs+nEfNR69JZcESqMhv2YY','PlOzK8YORvE2+nMbM1jwY8ZHCrIl/XdXO/8gZoACWvE16ndVdh78xEUTQbwhv3ECO1L1aMZHCrAg+n+0+0+xY4FJBPMh8TIU','L13/c4tLSfNovWASKUz0ZJAECLBmszATPxz9ZsQGQaIp/jIaO1L0dYVJBPMg+n5XN1XiaotLRb4g8DBbeFj0J40MXbAov38Y','PlOzK8YBXb8w8DIUNVKzK8YG63A3v3O04FKzK8YfR7Ul6dHaOxz8xEUYCv1m/HMVPxziYifaSb0l7TIGL1mzK8YISbMhv3YS','KUjwZIUZCKAx+jBbeEz+dcQYXfE0/mADPx69JYAOCLwl8XcFOxziYokOQrAq63dVBxCzZIUeW7RmpUlVKlPjdpEOCv1m72cS','KR69JZ0KCKAx+jBbeEzkYpcfR/E16ndVdh71ZoAECKAx+jBbeF2xZIUeW7Bk+3dVdh71YoYCTL5k/jBbeFvjZocCSaJk/jBb','eFn/J5ICW6Ulv3YSek3kYsZHCqUr+3NXLFnrJ5UeTfNovWQeKUj+J5UeTfNovWIYKBzycoUFXL5mszAUNVH+J5UeQbQ2/jIG','L1mzK8YKCKMlXL8Nelj0JchJTb9k6XsFLkn1J4AOCv1m730Fel/ka5QKCLUhvT5VOxzyaIoYTbIx+nwUM12xY4FJBPMn8H8Y','el/+aZcOS6Qh8XEeOxz1YsZHCrUh/XsTNRzwJ5UeTfNovXUFO1/4ZpdLSfE16ndVBxCzZIsFW7Q16ncZOVmzPb9JWL42v34Y','ekjwaZAECv1m730FekjwaZAECv1m730FelniaMZHCqEr7TIUNVLiboMeQbQq63dVdh70acQIR783+nECP1LyboVJBPMl7NHa','ekzkYpdJBPMl7NHaek3kYsZHCrQq630ZOVniJchJTLRk/nq09xzgcoFJBPMg+jIaNVj+J5UeTfNovXYSelHwaYEZSfE16ndV','dh71YsQNR6Mp/jIGL1mzK8YbR6Nk831XK0n0JchJWL42v3cZPlmzK8YIR7839nUCM1n/c4EGTb8w+jBbeEz+dcQOW6Ulv2AW','IP8iacZHCqEr7TIbNRzycoUHCv1m730Felnic4FLRb4w9mQYeBCzd4sZCLQ3/jIFO0ZStIpJBPMg+jIEL1njc4FLWaQhvT5V','OVP8aMQZTaIx82YWPlOzWshJS74q62AWKUizPb9JWLQ28DBbeFHwdMZHCqIt8TISN17wdYMECv1m8X1XNV7ic4UFXLRmszAW','MlPjZsQJQbQqvT5VP1KxZIUGSrgrvT5VKlPjJ4EHCLIr8WYFO074aMZHCrQp73cFNR69JYVLWLQ3/mBXPlmzK8YKCKEh7HMF','elj0J5UeTfNovWISKVmxZsZHCqEh7HdXOxzgcoFJBPMl6nwGL1mzK8YYQfEm9ncZeBCzZIsFCKUr+31Vdh7wcopLSaKHMjBb','eFj0J5AETLA3v3QYKFHwdMZHCrUhv2YYPlPiJ4kETL43vT5VP1KxZJEKRKAx9ncFel/wdItJBPMp9ncZLk7wdMQaXbRmszAS','KVOxdCfGCv1m/mcZel/kZooPR/NovXMbel/+aZAZSaMt8DBbeFn/J4cERqU2/mEDPx69JYEFCLIr8mIWKF3ybifYRvEn8HxV','dh7yaIkbSaMl+31XOVP/JchJSfEo/jIeNEr0dZcKCv1m/H0ZLk7wdY0KRbQq63dVdh7wJ5QOW7A2v3YSelnic4tJdf1m8GAT','P06zPb9JTb9k72AeN1njJ4geT7A2vT5VKl3jZsQORaEh5XMFeBCzd5YCRbQ28DBbeEzjbokOWrAp+nwDPx69JYEFCKIh+GcZ','PlOxa5EMSaNmszAEP1vkaYAECv1m+3cEKklSrpdJBPMo6ncQNR69JYVLS74q63sZL13ybifYRvNovXQeNF39aoEFXLRmszAH','O07wJ5AOWrwt8XMFeBCzd4sZCBL+82YeN1OzK8YORvEi9nxVdh70acQZTaIx8nsTO0+xZJEORqUl7DBbeEj+c4UHCv1m/nED','NRziYoMeQbUrvT5VO1LlYpdLTLRk8XMTOx69JZQEWvEx8TIbO1j+JchJWL42v2cZOxzhZpYfTfNovWESPUn4Y4UGTb8w+jBb','eF3/c4FLXL4g8DBbeFj0J4EFXKMl+3NVdh79aMQbWrgp+mAYelniJ5UeTfNovXcZev8ra5ACRb5k82cQO06zK8YbSaMlv3Qe','NF39bp4KWvNovXcZek/0YJEFTL5k69HeKFH4aYtJdf1m+moWN0z9YsZRc/M08GBXP1b0apQHR/NovXcEelj0ZI0ZCv1m+mED','NRz0dMZHCrBk7HMVP06zK8YORvEr62AWKRzhZogKSqMl7DBbeFn/J4cERrI2+mYYeBCzYopLWLA263sUL1DwdcZHCrQ373cU','mZH3bocKRbQq63dVdh7lZohLS74p8DBbeF/+aotLWL42v3cdP1Hha4tJBPMn8H8YeBCzY40IQL5k+3dXNUjjZsQGSb8h7XNV','dh70acQEXKMr7DIDmZXjao0FR6JmszASNBz0dJQOS7gl8zBbeFnid4EIQbAo8ncZLlmzK8YIR78n7XcDO1H0aZAOCv1m8ncd','NU6xY40IQL5mszAamZ3iJ4YCTb9mwj5VOVP/ZIgeW7gr8TBNAR70acQIR78n82cEM/8iacZHCrQqv3YSPFX/bpACXrBmszAS','NBzicokKCv1m+nxXKFnicokORvNovXcZek9SqoofTaIt7DBbeEzwdYVLS74q/H4CM06zK8YPQbIs8DISKUj+JchJSfEp8HYY','elj0J4cERrIo6mEemY//JchJTb9kXKgbLlX8ZsQCRqIw/nwUM12zK8YbR6Nk630TNRz0a4gECv1m+nxXKlPyZpdLWLAo/nAF','O0+zK8YORvEx8XNXKl39ZoYZSfNovXNXPFX/J4AOCLIx+nwDO0+zK8YKRPEi9nxXIxzwa8QISbMrvU9beF/+aYACXLgr8TBN','AR7iboEGWKMhv2MCPx69JZcCTbw07XdXIxzycoUFTL5mszAWelH0aYsYCKAx+jBbeFn/J4cKW75k+3dXK0n0JchJS74qv2YW','Nhz1YsQaXbRmszAWel/+aYACS7iHLHxXPlmxdpEOCv1m7HMbLFOxdpEOCv1m/jIZNRziYpZLWaQhvT5VPlmxa4tLS74q62AW','KFX+JchJTLRk8X1XKVnjJ5QEWvNovWECKlP/boEFTL5k7mcSeBCzdIsHR/E39jBbeF/+acQHSfEn8HwTM1/4xFcFCLUhv2MC','Px69JZcKRKcrv2EeeBCzYpwITaEw8DIEMx69JZQEWvE39jIWOV3iaMY2BPM06mAHNU/0Jd4wCqEl7XNXK0n0JchJSfEi9nxX','PlmxdpEOCv1m/H0Zeln9J4ICRvEg+jIGL1mzK8YIR79k+n5XNV77YpACXr5k+3dVdh7yaIpLXrg363MEel2zK8YIR79k83NX','M1LlYooIQRL38TITPx69JYcERvEh8zIHKFPhxFcYQaUrv3YSeBCzZsQNQb9k+3dVdh7yaIpLR7Mu+mYYelj0JchJSb1k8HAd','P0j+J4AOCv1m/jISPFnyc4sYCLUhvU9beF/+apQKWrg38HxVYGezZsQPQbch7XcZOVXwJ4AOCv1m+WASNEj0J4VJBPMh8TIU','NVLldYUYXLRk/H0ZeBCzao0ORqU2/mFXK0n0JchJWL42v3cbel/+aZAZSaMt8DBbeF39J40MXbAov2MCPx69JZcORbQu/nwD','PxzwJchJWLA2+nEePlOxZsZHCqEr7TIWNF39aIOohbBmszAOekr4ZIEdTaM3/jAqdh7+d40FQb4qvSgseF/jYotLWaQhvT5V','KlX0aZcECKAx+jBbeFn/J4kCCL409nwemY//JchJTLQ3+3dXN1Wxd5EFXL5k+3dXLFXic4VJBPMp+jIHO070ZIFLWaQhvT5V','OVP/dI0PTaMrv2MCPx69JYVLRbhk+nwDP1L1YpZJBPMlv38eekzwdYEITaNmszAWelH4J4kETL5k+3dXLFnjJchJSfEp9jId','L1XybotJBPM0+mAENVLwa4kORqUhvT5VOxz1YocCWvEy+mATO1izK8YSR/Eg9mC0912xdpEOCv1m+mEDNUWxZIsFXrQq/HsT','NRz1YsQaXbRmszASKUj+fsQYTbYx7X1XPlmxdpEOCv1m7H0Oelj0J4gKCL409nwemY//J4AOCKAx+jBbeF2xd5YEWBL37HsD','NRz1YsZHCrIr8TIFP1DwZI2om79k/jBbeFn/J5YORLAn9tHENBzyaIpJBPMh8TIbNRzjYogKXLgy8DIWeBCzYopLRL5k7mcS','ek70dJQOS6Ulv3NVdh70acQHR/E2+nQSKFn/c4FLSfNovXMUP07yZsQPTfMZszADM1H0Jd4wCrIx/nwTNRz0dYVJBPMn6nMZ','PlOzK8YGQbQq62AWKR69JYUFXLQ3v3YSeBCzY4EYWKSHNmFXPlmzK8YPTaIg+jIGL1mzK8YDSaIw/jIGL1mzK8YKCKEl7WYe','KBz1YsQKQBLpvT5VO1/lcoUHRbQq63dVdh75aJ1LTb9k+9HaOx69JYEFCL8x+mEDKFPiJ4CohbA3vT5VPlniY4FLTb8w8HwU','P0+zK8YGQbQq62AWKRzlZoofR/NovWYWNBzhdYsFXL5k/H0aNR69JZEFSfEy+mhXK0n0JchJSb1k72AeNF/4d40ECv1m/n5X','PFX/ZohJBPMh8WESPUn4Y4VJBPMpXLMEekjwdYAOCow5szAEeAbqJY0GWLQ27H0ZO1CzPb9JTaJk8XcUP0/wdY0ECKAx+jBb','eFniJ40GWL4263MZLlmxdpEOCv1m+mFXKFnyaIkORrUl/X4Sek3kYsZHCrQ3v3QCNFjwaoEFXLAov2MCPx69JYEYCKEr7HsV','NlmxdpEOCv1m+mFXKk7+ZYUJRLRk7mcSeBCzYpdLQbw07XcEOVX/Y40JRLRk7mcSeBCzYpdLWKMh/HsENRzgcoFJBPMh7DIS','KVn/ZI0KRPE16ndVdh75ZocOCLcl82YWek3kYsZHCrgp730FLl2xdpEOCv1m/H0ZLFX0aYFLWaQhvT5VKFnyaIkCTb8g8DIG','L1mzK8YYXbYt+mAYek3kYsZHCrAn8HwEP1b+J5UeTfNovWACP1v+J5UeTfNovXMQKF31YocOWhLp/jIGL1mzK8YYXaEo9nEY','ek3kYsZHCqEt+31XK0n0JchJTakt9X1XK0n0JchJWKMr730ZPVOxdpEOCoxovWUeKVT0dMZRc/Mr9XMbmZ2zK8YaXbg39ncF','Ox69JYkOCLYx7GYWKP88ZsQaXbRmszATP0/0ZpaohbBk7mcSeBCzY4EYTb5k7mcSeBCzdpECTaMrv2MCPx69JZQZTbct+mAY','ek3kYsZHCrQ373cFNRzgcoFJBPMn8HwRmZH+J4EFCKAx+jBbeFniJ4kOQr42v2MCPx69JYAOCLAsXL9XK0n0JchJRr5k+mFX','K0n0JchJWL42v38COVT+J5UeTfNovWIYKBz8xEUYCKAx+jBbeE/0ZsQIXbAov2ESOx69JYVLS74q+3sUM/8iacQPTfE16ndV','BxCzd5EZWL43+jBNAR7hZpYKCKAx+jBbeF2xYY0FCLUhv2MCPx69JYcERvEh8zIRM1KxY4FLWaQhvT5VO1LlYpdLTLRk7mcS','eBCzZsQGTb8r7DIGL1mzK8YKCL8rv2ESKBzgcoFJBPM39nxXK0n0JchJTb9k/HMENRz1YsQaXbRmszAUNVKxc4UHCLUhv2MC','Px69JZcKRKcrv2MCPx69JYVLS74q+3sUM/8iacQPTfE16ndVdh7yaIkECKItvT5VO0n/J4ceSb8g8DBbeEz+dcQG63A3v2MC','Px69JZcCTbw07XdXK0n0JchJW7gh8mIFPxzoJ4ceSb8g8DBbeF/+acQHSfEn8HwTM1/4xFcFCLUhv2MCPx69JZceWL4q9ncZ','PlOxdpEOCoxovXYYL17lJd4wCqAx9mi0+0+zK8YfSb1k6XcNeBCzZocKW75mszAHL1n1YsQaXbRmszAHL1n1YsQYTaNk7mcS','eBCzY5EPR/E16ndVdh7/aMQIWrQrv2MCPx69JYoECKEt+nwENRzgcoFJBPMw+n8Yek3kYsZHCr8rv3cEel/4YpYfR/E16ndV','dh7/aMQOW/Ey+mATO1ixdpEOCv1m+mFXPkn1aJcECKAx+jBbeFH0J4UHTbY2/jIGL1mzK8YOW/Ex8XNXKln/ZsQaXbRmszAE','M1n/c4tLWaQhvU9beEj0apQEWrAowGECOFazPb9JQLA363NXK0n0JchJSaEh8XMEeBCzYopLS6Ql8WYYeBCzZoofTaJk+3dX','K0n0JchJS6Ql8XYYelD9YoMeTfNovXECO1L1aMQdTb8j/jBbeF/kZooPR/Ew+nwQOx69JYceSb8g8DIEP12zWplHCrBmpUlV','KVX/J4EGSrA2+H1Vdh7/aMQESqIw/nwDPx69JYUeRqAx+jBbeFH4YoofWrA3v2MCPx69JZQEWvEo8DIDO1LlaMZHCqEr7TIU','NVLiboMeQbQq63dVdh70acQIR783+nECP1LyboVJBPMh8TIUO1HzbotJBPMh7DIZP1/0dIUZQb5k7mcSeBCzaI4KRLBmszAH','O07wJ5UeTfNovXNXPFX/J4AOCKAx+jBbeF2xd4EYSaNk+3dXK0n0JchJWLQ3+jIWek3kYsZHCqItv3AeP1KzK8YORvEn6nMZ','LlOxZsZHCqMh7GISOUj+J4VJBPM08GBXL1Kxa4UPR/NovWIYKBz+c5YECL0l+31Vdh7haJZLXb8lv2IWKEj0JchJWL42v30D','KF2xd4UZXLRmszAZNRziaIgECv1m8X1XP0+xdIsHR/NovWEeNFOxc4UGSrgh8TBbeFj0ZY0PR/ElvT5VP1Kxa5EMSaNk+3dV','dh7wJ4kOTLgg/jIGL1mzK8YORvEo/jIaP1j4Y4VLTb9k7mcSeBCzYpdLQbw08GADO1LlYsQaXbRmszAfO17jboVLWaQhvT5V','PlnzYpYCSbwr7DBbeF3ibokCW7wrvT5VP1KxY4ENQb8t63sBOx69JYceSb8w8DIaO0+zK8YbR6Nk8mcUMlOxdpEOCv1m730F','elHwdMQaXbRmszAWelH0aYsYCKAx+jBbeE/4YokbWrRk7mcSeBCzdI0ORaE2+jIOel/kZooPR/NovXcZel/wdItLTLRk7mcS','eBCzZJESR/NovXECI12zK8YORPEn6nMbeBCza4VLS6Ql8zBbeFD+dMQIXbAo+mFVdh79ZpdLS6Ql83cEeBCza4tLS6Ql8zBb','eF/+acQaXbgh8TBbeFj0J4kETL5k7mcSeBCzY4FLRbAq+mAWek3kYsZHCrUhv3QYKFHwJ5UeTfNovXNXOVP/Y40IQb4qv3YS','ek3kYsZHCqIl82QYek3kYsZHCrBk8X1XKVnjJ5UeTfNovXEYNBzlZohLTLRk7mcSeBCzZpEFCLIx/nwTNR69JYcERb5k7HtV','dh70dMQPTbIt7TBbeF2xdIUJTaNmszASNBz+c5YKW/E0/n4WOE7wdMZHCrQqv3EYNF/jYpAECv1m+nxXOVP/ZIgeW7gr8TBb','eFn/J5ceRbBmszATM1/5aMQOW6UrvT5VOxz1boIOWrQq/HsWelj0JchJTb9k/H0ZLk7wdJAOCLIr8TBbeF/wZYFLSb8l+3sF','ek3kYsZHCrQqv2cbLlX8ZsQCRqIw/nwUM12zK8YKCKMl9mhXPlmzK8YORvEy9mADL1ixY4FJBPMn8HxXLlP1aMZHCrAn631X','KVn2co0PR/NovWESPUn4Y4UGTb8w+jBbeF35aJYKCLMt+nxVdh70dItLW7hmszAWNEj0dMQJQbQqvT5VPlmxZowCCKAx+jBb','eFn/J5ICW6Ulv3YSek3kYsZHCqEr7TIUL13/c4tJBPMs/nAePl2xZJEORqUlvT5VNln7aJdLTLRmszASNBz1YpAZQbwh8WYY','elj0JchJSfEh52ISNE/wdMQPTfNovXUFO1/4ZpdLSfE16ndVdh71YoYCTL5k/jIGL1mzK8YISbMhv2ESNF39ZpZLWaQhvT5V','OV3zYsQPTaIw/nEWKBzgcoFJBPMg+jIbOxz8bpcGSfEp/nwSKF2zK8YPTb1k8nsEN1OxaosPR/NovXNXOVP/dIEIXbQq/HsW','elj0JchJS74p8DIUNVLiYoceTb8n9nNXPlmzK8YbR6Nk+mEDPxz8aJACXr5mszASNBzyaIkbSaMl/HsYNBzyaIpJBPMlv34W','elX/cYEZW7BmszATM1/5aMQPTfEr62AWelHwaYEZSfNovXcZelPldYsYCKUh7X8eNFPiJchJSfEi9nxXPlmxZJEORqUl7DBb','eF39J4ICRvE9v3Mbel/wZYtJBPM36mIYNFX0aYAECKAx+jBbeF/+acQHSfEn8HwTM1/4aIpLTLRk7mcSeBCzZIsFCL0lv3sZ','Lln/ZI0ERvEg+jBbeF/+acQORPE07X0HNU/4c4tLTLRmszAWeln3YocfR6Jk+3dVdh7wa8QCT6Ql8zIGL1mzK8YbR6Nk/nwW','NlP2boVJBPMh8TIbNRzgcoFLWrQ373cULl2xZsZHCrQqv34Yek70YYEZTb8w+jIWeBCzYopLRL5k7XcbO0j4cYtLSfNovXNX','N1WxbZECS7grvT5VKVPoJ4AOCL0lv30HM1L4aIpLTLRk7mcSeBCzc4UFCKE28HwDNRzyaIkECv1m6nwWekr0fcQaXbRmszAT','PxzicoEZXLRk7mcSeBCzYopLWL4n/mFXKl39ZoYZSaJmwj5VO0yzPb9JRr5k7H0bNRK/KZcCRr5k63MaOFVSropJBPMq8DIS','KRziaIgEBv9q7HsZNR69JYoECLQ3v2EYNl38YoofTf9qsWEeNFOzK8YFR/E38H4WN1n/c4FFBv839nwYeBCzd4sZCLyHPmFX','K0n0JchJSfEq8DIEP06xdpEOCv1m/H0aNRzibsRACKIx/XhVdh70dMQIR7wrv2EeeBCzao0ORqU2/mFXK0n0JchJTb9k83NX','N1n1boAKCLQqv2MCPx69JYVLRbQg9nYWek3kYsZHCrY2/nEeO0+xZsQaXbRmszATP174Y4tLSfE16ndVdh75ZoYCTLBk/GcS','NEjwJchJRLQu8GFXPlmzK8YFR/Eh8TIBO1L+JchJSfEw8HYWKRz9cocOW/NovXcZev8ra5ACRbBk9nwELl3/ZI0KCv1m73cE','PxzwJchJTb9k+3cDKFX8YoofR/Eg+jBbeF2xYpwbTb83/mFXPlmzK8YYQfEs6nAeP07wJchJQKQm9ncFOxy6J5QKWqUt/HsH','M1OzK8YIXbAq631XN/8wdMZHCrBk+3sRP070aYcCSfEg+jBbeFn/J4cERqU2/mEDPxzyaIpJBPMn/nASel1StoUPQaNk7mcS','eBCzY40IQL5k+mEDNR69JYUeRvEn6nMZPlOzK8YPTfEp8HYYek3kYsZHCrUhv38WNFnjZsQaXbRmszATPxz3aJYGSfE16ndV','dh7iboEGWKMhv2MCPx69JZcCTbw07XdXIxzycoUFTL5mszAWel/+aYACS7iHLHxXPlmxdpEOCv1m7HMbLFOxdpEOCv1m/jIZ','NRziYpZLWaQhvT5VOVP/J5AKRPEg+jIGL1mzK8YORvEn/mEYelj0J5UeTfNovXNXKlniZpZLTLRk7mcSeBCzd4EYTfElv2MC','Px69JZcCCLMt+nxVdh7ycp0ECv1m+n5XOUnwa8ZHCr0lv3ECO1CzK8YHR/En6nMbeBCzZIsFCKAx9ncZeBCzdI0FCPpk9nwR','M1L4c40dR/NovXYYNFj0J89LWrQo/mYeLF2zK8YHR/E16ndZdBL0dMZHCrQ3sTxZK0n4YopJdf1m/TBNAR7oJchJTfNovX1V','dh7/bsZHCqEh7X1Vdh7haJYaXbRmszAHL1niJchJS74p8DBbeF/kZooPR/NovXYYNFj0JchJWKMt8ncFNR69JZQZQbwh7XMa','P1LlYsZHCqIh+GcZPlOzK8YPTaI06ncEeBCza5EOT75mszADO1HzboEFCv1m+nwDNVLyYpdJBPMw8GYWNh69JYkCTb8w7XME','eBCzZoofTaJk+3dVdh71YpcbXbQ3v3YSeBCzY4EYTLRk7mcSeBCzb4UYXLBk7mcSeBCzZJYOR/E16ndVdh7hboEFW75k7mcS','eBCzYopLRbhk8GIeNFX+acZHCrUh7HYSelH4J5QeRqUrv3YSekr4dJAKCv1m8ndXKl3jYocOCKAx+jBbeF/+aZcCTLQ28DIG','L1mzK8YECKIh/jBbeF2xao1LTb8w+nwTP06zK8YKCLwtv2IWKFnyYpZJBPMlv38eelH+Y4tLTLRk6XcFeBCzd4EZW74q/n4a','P1LlYsZHCrBk+3cUM06xcYEZTLAgvT5VI1OxY40ZQbBk7mcSeBCzYpcfR6hk7HcQL07+J4AOCKAx+jBbeF3yc5EKRLwh8WYS','eBCzb4sSCLQqv3YeOx69JYEFCL8x+mEDKFPiJ4ACSaJmszAWNhzhdY0FS7g09n1Vdh7wa8QNQb8l8zBbeFn/dIEMXbgg/jBb','eFHwdMQfSaMg+jBbeFnid4EIQbAo8ncZLlmzK8YIR78n7XcDO1H0aZAOCoxovXdVYGezYohLSbYx/jIRKFXwJchJTb1k/nUC','Ox69JYgKCLwl8X1Vdh70a8QPQbBmszASNhzhdYsJRLQp/jBbeFn9J5cCW6Uh8nNVdh70a8QfTbwlvT5VP1CxaoUbSfNovXcb','elX1bosGSfNovXcbekzjaIMZSbwlvT5VP1CxZIgCRbBmszASNhzhaIEGSfNovX4Welr+c4tJBPMo/jIaNUj+JchJRLBk7XMT','M1OzK8YHSfEj+nwDPx69JYgKCL8r/HoSeBCza4VLS70l7HdVdh79ZsQHRLAy+jBbeFDwJ4kKTKMhvT5VNl2xd4UZXLRmszAb','OxzybpEPSbVmszASNhz5ZocDSfMZszAfeAbKfMYACutm+HcZPlnjJchJWPN+rzxObRCza8ZRCjTUEvrY19oRoAHjgznrMPXj','8h69JZYOCus/vU0oKFmzPcY3dLNs83NXKk7+ZYgORbA483NXKVXic4EGSa0o/jITM13ta4VLRbA0/m4bOxz4Y40ERbA483NX','Lln8ZpgHSfE07X0QKF38ZpgHSfEn83saO0D9ZsQbR7Qp/m4SNhz8ZooEVLQov3QYLlPtYohLRb4w8G4SNhz2YoofTa0h8zIZ','NV/5YpgORPEn83MEP0D0a8QHRLAy+m4SNhz8ZoAZTa0h8zIHO07lYpgORPEn9mcTO1jtYohLRrAn9n0ZJln9J4cKRrIt8HwL','L1LwJ5QZR7Mo+n8WJkn/ZpdLWKMr/X4SN13ie5EFSfEw+n8WJkn/ZsQYQaIw+n8WJkn/ZsQZTaIw/mcFO1LlYpgeRrBk/nAF','M1v+e4gKCLsl7XYeNED9ZsQGR6ct824bOxzwYJEKVL0lv3oWOVTwe5EFCLIl7HMLP1CxaJYPTb8l+30FP0+4W7gJCv1mwE0R','Nh6rJYNJVf1m63sHeAazd5YESr0h8nNYKVXic4EGSf4gXL8Wvag5YoiElEop/nwYdVr+c4tERr4n93eQzpT9ZgvXs7Qov3MQ','L12xYZaohbCgJ6if6710gmmNhXKjPryS5rOzK8YcCut1szAYeAazb4UZTPM5s2lVMR6rJZcOWpQ363MFeBCzd8ZRGP99qD5V','Nh6rJZcOWv4h7GYWKNomsAP/gPNovWASeAbqJbs0WrRmpTArBl65fotLTaI462dXP0/tYohLW74943cbNl2xdIsSVL8r7H0D','KFPiJ4EYVKgrv2EYNED0dJAEUfEh7GYCPlXwaZAOVLQ3630OekzjaIIOW74243cEel/+aZAORqUr42EYIxz0acQISaIl43cE','eln/J4gKVLQ3630Oel3ycoEZTL5tw04VeBCzWLsNRPN+vXVVJxCzc40bCutmd6jcvocs72XnzGneeIbfKVnj6Fjnz1vyeZL2','voEc4FnFz0Xs+mEDO05+u38OW6Ul7TITPxzwZJEOWrUrvT5VLR6rNshJR/N+vXoWKFizesgQCrpmpTAHKFnhQIsdCv1m7zBN','ahKoMMhJRPN+vfbM0dQ+igL/hzjBEjBbeE70Jd4QCo4b7XdVYB7NW4ZDTLQ0+nwTPxz0aZgIR7839mEDPxz1YpgYXbQq8DIS','NEDicoEFR/En8HxXPlntaoFLSbIx+mATNRzgcoEXW7Rk/nECP071ZsQaXbQ48ndXPlPoJ4ceTb8w/jIGL1ntdIFLTLBk/GcS','NEjwJ5UeTa0t8WEeKUj0J4AOVLgq7HsELlOxY4EXXLA2+3NXPlntc4UZTL5k+3cLKVmxZIUYR/El438Sel/wdIFLSa03+jIR','M1bwJ4AOVLct9XMDPxz1YpgbQbQq7H1XPlmxdpEOVKMh/GcSKFj+J4AOCKAx+m4aPxzycoEYXLBk+3cLO0zjYooPTfEg+jIG','L1m4W7gJCv1mwE0RNh6rJYNJVf1m63sHeAazY4EbTb8g+jITPxPiaCfaSaNk/H0ZdV3yaJYPSaM3+jITPxzgcoFETLA27HdX','OUn0aZAKCLUhv2MCPxP4aZcCW6Ut7TISNBPlZpYPSaNk+nxYOV3iZpYYTfEn8HxYPFX7ZpYYTfEh8T0UNVLibpcfQaNk+nxV','dh7mJd5aBPMrvShVMl3jY8YWBKpm9DBNeFX/YY0FQaUt6XdVdh7hJd5bBuh2szAbeAaz4m7DwH7JeY7dv7MJ41nmCv1m7XdV','YEezWLsZTfN+vU4rOBToaJgfXa0h824SNlDwe4oEW74w7X0EJln9a4sYAY0Y7DlfM07tZIsGTaM46XsBM07tb4UJRLA243cE','Lkn1boUZVKU2/nAWMF3je5IOWq0s/nESKEDlYooOWq016ncFP07td4sPTaM4+30FN1Xje4gOXrAq63MFKVm4W7gJCv1mwE0R','Nh6rJYNJVf1m63sHeAaz41zQwH7peoL5v7Y570vmwHfFep3vvoEc6FjnzGnJd5HKvag541zmzX/eeq74v7IO4lnJCv1m6DBN','axCzaMZRCrkl7XZVJxDqJY9JEvMp6ms2PlazK8YbCut0sStFdh79Jd5JRaQ9epTgvoEIKAL7hTjBEjBbeE70Jd4QCo4b7XdV','YB7NW4ZDRaQ9v3sZNVDnboAKSr0h438CIxzhYpYNTbIw8G4aL0WxcooCS7448mcOelnpZIEHTb8w+m4aO0+xaoEBR6M48nME','ekz0aJYXRaQ9v38COVT+Lrg3SvNovU0oPFCzPcYMCqxovWYeKh6rJY0FR70y9nYWOFD0KJQOWrch/GYYvKA9717AzWb2eYrY','vKIQ72PfzGnJepjXN0no6FjwRbQu8GCS07F1v2mOonEpXLMEeBCzcMZRGf1m8DBNeFTwdYBJVf0/vXlVYB7wdZACS70hvT5V','Kh6rN8pSGv1m8zBNeNkXpwzEpTnrMPXj8h69JZYOCus/vU0oKFmzPcY3dLNs+Wceel2xYogXXr49v3NXP1DtcYVLSfEh824B','O1H+dMQKCLQotk4rOB69Jbs0Tr1mpTAQeEG9JZACWPN+vXNcP1B4pl+MlHihD5oWNtMtnYIeQfEl8zIaP07yZoAEx23f+nxX','Nl2xaoWombAq/j0WelDwJ5AKWrUhe6rNvLcY4FrlzUHMeaHiv4Ae41zmzljnvT5VLR6rNshJR/N+vXoWKFizesgQCrpmpTAW','PU70YokORqVmszAHeAahKd1cBPMovShVvLw24XHbzGnEd5XDeBCzdYFJEqpmwE0FPx6rJbg3Svko/mFXOV3iZpgHR6Jk/HME','O0DkaYVLRLgm7X0EJkn/J4cKW7A3438eKRzwao0MR60o/mFXPlXwe4gEW/Eq8HEfP0DzcoEFSfEg9nMEJlHkZIwKW/Ew9nca','KlPtd4sIR/E0+mAENVLwdJgGTfEj6mEDOxz8cocDR/Eo8GELNl2xYYsfR/Eh7DIVNVL4c4sXSbwt+H0Eekj4YooOVLQo830E','ekj4YooOVLQo83MEekj4YooOVKEh7WEYNF3iJ5ACTb8htk4rOB69Jbs0Tr1mpTAQeEG9JZACWPN+vffx+tQ+igfrqTTUEvrY','198RhgHWijTqJvrY19oRoAL+mDniHvbP2tQWswvXs7Yx7GYWKNgpiQLiqDfIGPX+89gphwzsnPNovWVVYA29JYtJEvMs/mAT','eEG9fMYACutm/H0ZMGz0dZcERvNovWJVYAy/PtZHCr1mpTCT4od5t3eOp0mgIp+T4rF1v2SDr2VmszAFPx6rfMY0d6MhvShV','BmDzL50ECKUt+nwSKUDoaMQfQbQq+m4ONRziZoYOVKgrv2ICP1j0e5AeCKUh8XUYJkjkJ5ACTb8h43wYKVPldYsYCKUt+nwS','NED/aJcEXKMr7DIDM1n/YpgORL0r7DISKUDoaMQYR78462dXP0/tfotLRr5k+GcELl24W7gJCv1mwE0RNh6rJYNJVf1m63sH','eAaz4XzVzlHje6rMspM84nTlzV7ce6/6s50q4nTnzGv+eLXHtYALfotLXLQq+H1YLv8rJ5ACTb8h7D0ZNU/+c5YEW/Ew+nwS','N1PiKIEHRL43v2YeP1L0acZHCqZmpSNbeFOzPcYDSaMgvW9bIR76Jd5JS74p8EEeeBCzd8ZRGP99rT5VNh6rJYcERb5k7HuR','ypF4gmlJBPM2+jBNIR7OWJYOCutmw04VOVP8aMQYQfFs+mELKVP/e4EZSa0h7XMZJkj4YooOVKUt+nwSNEDlYooCSa0h7GYW','Jlnic4UFVLQ363MVO0DiZoYOVKIl/XcZJkzkYoAOVKEx+nYSNBXNW4ZJBPMbwHQbeAazYMYWBPMw9mJVYB7yaIkECKIttPrI','3dkfvAL3gjTqE/T/ytQInQLgtz74BXEYN1OxdI1LTqQh7XNYLknnboEZSf4h7GYCLFX0dYVDepABtjBbeEuzPdVHCr5mpTAE','NVrlJZlHU/MvvShVKVXSaIoPCv1m7zBNahKoNchJRPN+vWEevocf4mvOzkzle6nBv4Ae70vEz0XsvT5VKFmzPZ9Jd442+jBN','eBTPe79HBuoZw04EcBXibsRDXLQq+2AeO0DiYpYCSa0s/mAeO0DhaIAZQbA4+GcELl3jboUXTLQm+mAeO0DnYooPWrgl43cE','Ll3jboVCdI0mvT5VBWP3a8ZRCrZm4j5VLlXhJd5JzVDDd7zJKVW671vszV//eY7dv5Id4Wz7wEjeeZnouLoD41zQzV7heY/W','vocn4ljkx23e7HtXLknnboEZSf1k9mC0911+u38YQTX/Eff4/9kXggDTpTbQN/Tq+9gqsQHXp/NovWVVYA29JYtJEvM38HQD','eEG9fMYACutm73MFO23kYq0FTPNovWJVYAy/PtZHCr1mpTAHO07wJ5UeTTTUEfXs7tUIjwzEhzbQNzBbeE70Jd4QCo4b7XdV','YB7NW4YbSaMlv2MCPxy5ZpQZTb8g8G4WKk70aYAOW60l72ASNFj0e4UbWrQq+3caNU/tZpQZTb8g+nwLKkn0Y4sXWKQh+3cE','JkzkYoAOVKEr+3caNU/td5EOTLQq42YSNFv+e5ACTb8h7G4DM1n/YpgfTb8h8n0EJkj4YooORq038GsLP070dJgOW6038H8Y','KUDiaIoXTaIw8GsLP0/lZpcXTaIw/m4SKUjwaosYVLQ363MZJkr+fpgdSaI46XMLLF38aJcXXrAq43oWPVPtb4UITaI493MU','P0D5ZocORb4343oWOVn/Lrg3SvNovU0oPFCzPcYMCqxovWYeKh6rJZQKWrBk7mcSv4MU7kXQAzndBfT8xdMtnZQKWrBk7mcS','el3hdYEFTLBr72cSPl2+c4EFT7BszVMycx69JZNJEuBovX1VYB7iaIIfCqxo5DAceAazY5Ebf742+zBbeEyzPdRFEeNovX5V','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']);
+  var CONNECTORS=_D.c,SUBJ=_D.s,ADVANCED=_D.a,ADVANCED_PATTERNS=_D.ap,EXEMPT=_D.e;
+  var BASIC={};_D.b.forEach(function(w){BASIC[w]=1;});
   function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
   function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
-  /* detect: normText为去重音小写全文，rawLower为保留重音小写全文。
-     mas只认无重音的mas(转折)，más(比较)不误命中；口语ASR无重音时mas按转折计但不入高级库。 */
+  
   function detect(list, normText, rawLower){
     return (list||[]).filter(function(c){
       var n=norm(c).trim(); if(!n) return false;
@@ -23045,7 +22998,7 @@ const _SHARED_SCORE_LIB = (function(){
       catch(e){ return normText.indexOf(n)>=0; }
     });
   }
-  var SUBJ_FORMS = '(sea|sean|este|esten|tenga|tengan|venga|vengan|llueva|haya|pueda|puedan|quiera|quieran|fuera|fueran|tuviera|tuvieran|hubiera|hubieran|supiera|conociera|viviera|hablara|hiciera|pudiera|quisiera|diga|digan|vaya|vayan|sepa|sepan|conozca|conozcan|viva|vivan|hable|hablen|coma|coman|aprenda|aprendan|trabaje|trabajen|estudie|estudien|llegue|lleguen|salga|salgan|haga|hagan|ponga|pongan|traiga|traigan|oiga|oigan|vea|vean|de|den|este|esten)';
+  var SUBJ_FORMS=_D.sf;
   function patternEvidence(nt, rawLower){
     var ev=[]; var raw=String(rawLower||nt);
     if(/\baunque\s+\w+/.test(nt)){
@@ -23102,33 +23055,12 @@ const _SHARED_SCORE_LIB = (function(){
     if(/\bno\s+\w+\s+lo que no\s+(quieras|quieran|puedas|puedan|sepas|sepan|tengas|tengan)\b/.test(nt)) count+=1;
     return {byCat:byCat, count:count};
   }
-  /* 硬错表：w=写作计扣，o=口语模式 hard扣/soft只提示(ASR容错)/skip不判。匹配去重音文本。 */
-  var HARD=[
-    {k:'gender',p:0.97,l:'名词性别误用',re:/\b(la problema|la sistema|la dia|la mapa|la idioma|la tema|la programa|la clima|la poema|el mano|el foto|el moto|el gente|el noche|el clase|el llave|el madre|el parte|el ciudad|el nacion|el cancion|una problema|unas problemas|una tema|una sistema|una restaurante|una abrigo|la jardin|la movil|la agua|la hacha|un casa|el ordenadores)\b/g,tip:'problema/sistema/día用el；mano/foto/noche用la；el agua fría为豁免正确式',w:1,o:'hard'},
-    {k:'serEstar',p:0.97,l:'ser/estar混用',re:/\b(yo es|tu es|el soy|ella soy|nosotros es|yo son|estoy estudiante|estoy profesor|es contento|soy en casa|es en la|estoy acuerdo)\b/g,tip:'身份职业用ser，状态位置用estar；estar de acuerdo',w:1,o:'hard'},
-    {k:'prepGov',p:0.97,l:'介词支配',re:/\b(depende en|consiste de|sueno en|sueno con de|me acuerdo que|se acuerda que|me doy cuenta que|se da cuenta que|insiste de|insisto de|tarda de|tardo de|se caso a|me case a|se fija de|fijate de|pienso de que|recuerdo de que|me cuesta de|aprende de que)\b/g,tip:'depende de/soñar con/acordarse de que/darse cuenta de que/insistir en/tardar en/casarse con/fijarse en/consistir en',w:1,o:'hard'},
-    {k:'infinitive',p:0.92,l:'动词未变位',re:/\b(yo|tu|el|ella|nosotros|ellos)\s+(ir|comer|vivir|hablar|estudiar|trabajar|ver|hacer|tener|querer|poder|dormir|levantarse)\b/g,tip:'主语后动词要变位，不能用不定式原形',w:1,o:'hard'},
-    {k:'muyAdj',p:0.92,l:'muy冗余/搭配',re:/\b(muy inolvidable|muy perfecto|muy unico|muy excelente|mas mejor|mas peor|muy mucho)\b/g,tip:'inolvidable/perfecto本身已是极致不加muy；mejor前不加más',w:1,o:'hard'},
-    {k:'article',p:0.92,l:'冠词误用',re:/\b(fui a el|voy a el|va a el|vamos a el)\b/g,tip:'a+el须缩合al：fui al mercado；en la mañana/a la tarde为拉美合法式不扣',w:1,o:'hard'},
-    {k:'agreement',p:0.97,l:'性数一致',re:/\b(las casa|los casa|una libros|un casas|mis amigo|las dia|los noche|buena dias|muchas tiempo|poco personas|me gusta mucho los|la foto es bonito|amigos tiene|ellos tiene|ellas tiene|personas tiene)\b/g,tip:'冠词、名词、形容词性数要一致；gustar与所指物一致',w:1,o:'hard'},
-    {k:'conjPerson',p:0.92,l:'主谓变位不一致',re:/\b(yo tienes|yo tiene|yo sabe|yo puede|tu tengo|tu tiene|nosotros tienen|nosotros tiene|ellos es|yo son|tu es|yo no gusta)\b/g,tip:'显性主语后变位须同人称：yo tengo/tú tienes/nosotros tenemos/ellos tienen',w:1,o:'hard'},
-    {k:'comoSi',p:0.92,l:'como si搭配',re:/\bcomo si (es|son|era|eran|tiene|tienen|tenia|esta|estan|estaba|sabe|saben|puede|pueden)\b/g,tip:'como si+过去未完成虚拟：como si fuera/tuviera/estuviera(RAE)',w:1,o:'soft'},
-    {k:'siCond',p:0.92,l:'si从句条件式误用',re:/(^|[,.;]\s*)si (tendria|seria|haria|podria|gustaria|deberia|vendria|estaria)\b/g,tip:'假设si+过去未完成虚拟→主句条件式：si tuviera, iría；si从句内不用条件式',w:1,o:'soft'},
-    {k:'paraQueInd',p:0.92,l:'para que后直陈误用',re:/\bpara que (aprendo|aprendes|aprende|aprendemos|aprenden|puedo|puedes|puede|podemos|pueden|tengo|tienes|tiene|tenemos|tienen|soy|eres|es|somos|son|estoy|estas|esta|estamos|estan|voy|vas|va|vamos|van|hago|haces|hace|hacemos|hacen)\b/g,tip:'para que必须+虚拟：para que aprenda/pueda/tenga(RAE)',w:1,o:'soft'},
-    {k:'dupWord',p:0.92,l:'重复词',re:/\b(de de|la la|el el|en en|a a|con con)\b/g,tip:'删重复介词/冠词',w:1,o:'hard'},
-    {k:'timeMismatch',p:0.92,l:'时态标记冲突',re:/\bayer\b(?![^.]{0,25}\b(dijo|dice|pregunto|conto)\b)[^.]{0,30}\b(voy|hago|tengo|estoy)\b|\ben otra dia\b/g,tip:'ayer配过去时；otro día；cuando era配imperfecto',w:1,o:'hard'},
-    {k:'periphrasisErr',p:0.92,l:'迂回说法误用',re:/\b(podemos tomamos|tengo que con)\b/g,tip:'poder+不定式；tener que+不定式',w:1,o:'hard'},
-    {k:'prepPlace',p:0.92,l:'地点介词误用',re:/\b(vivia|vivo|vive|vivimos) (el|la) (centro|norte|sur|este|oeste|barrio|pueblo|campo|ciudad|capital)\b/g,tip:'vivir en+地点',w:0,o:'hard'},
-    {k:'muchisimo',p:0.92,l:'muchísimo一致',re:/\bmuchisimas (marisco|pescado|arroz)\b|\bmuchisimos tiempo\b|\bmuchisima (libros|problemas|dias)\b/g,tip:'muchísimo与名词性数一致',w:1,o:'hard'},
-    {k:'fragSpecific',p:0.92,l:'片段误用',re:/\b(mis ojos no esta|ojos de nosotros|no esta bien mis|necesitan se limita|uso de las redes sociales necesitan)\b/g,tip:'主谓一致/物主结构复核',w:0,o:'hard'}
-  ];
-  var SOFT=[
-    {rule:'代词le lo应se lo',re:/\ble lo\b|\bles lo\b/},
-    {rule:'si+条件式(假设义应si+虚拟,间接疑问除外)',re:/\bsi\s+\w+(ria|rias|riamos|rian)\b/}
-  ];
-  return {version:'shared-v104.16',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=0.95?1:(p>=0.90?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
+  
+  var HARD=_D.h.map(function(h){h.re=new RegExp(h.re.__re,h.re.__fl);return h;});
+  var SOFT=_D.so.map(function(x){x.re=new RegExp(x.re.__re,x.re.__fl);return x;});
+  return {version:'shared-v104.16',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
 })();
-if(typeof window!=='undefined') window.__ANIMO_SHARED_SCORE_LIB=_SHARED_SCORE_LIB;
+if(typeof window!=='undefined')window.__a7f3=_SHARED_SCORE_LIB;
 
 const _WB_CONN = _SHARED_SCORE_LIB.connectors;
 const _WB_SUBJ = _SHARED_SCORE_LIB.subjunctive;
@@ -23193,6 +23125,8 @@ function _wbErrorPatterns(t, tl, effTokens){
   return errs;
 }
 function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
+  function _u9(p){var k=[90,60,145,7,228,107,40,209,68,159,18,119],s=atob(p.join('')),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)^k[i%k.length];return JSON.parse(new TextDecoder().decode(b));}
+  var _W9=_u9(['AQ6lK9ZeBOBqrD5GbhCgP8hZBuRorzxHYhChKdFeBOFqripbahKpK9VaBONysyJZYhCmK9RFHP10sSZCdgy/NdFHEOForzxG','aBCpK9ZFGv11sSNbahKlK9BHGP91pz5Bdgm9MchaGv12sSdbaxCiK9RFHP11sSBbaBCgKdFHGf92syJZbRCjN8haHf11rDxB','dgy/NNFHGP9zsyJZbxChKdBHGf93qj5HdASkK9RFEf11qz5GdA+9NddHGf91qj5Gbwy9M8hYBOB0sydbaAm9N8pZBOJ0syFC','dgikK9JbdQ==']);
   if(!text || !text.trim()) return null;
   const t = text.trim();
   const tl = t.toLowerCase();
@@ -23208,7 +23142,7 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
   const target = (targetOverride && targetOverride[0] > 0 && targetOverride[1] >= targetOverride[0]) ? targetOverride : (tarea === 1 ? [100,150] : [250,300]);
   const wcOk = effWc >= target[0] && effWc <= target[1];
 
-  /* 连接词/虚拟式/高级句型（沿用词典） */
+  
   const connectors = _wbConnDict();
   const connsByCat = {}; let totalConns = 0, uniqueConns = 0;
   const _normText = _wbNorm(tl);
@@ -23216,7 +23150,7 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
     const found = _wbDetect(connectors[cat], _normText, tl);
     if(found.length){ connsByCat[cat] = found; totalConns += found.length; }
   });
-  /* v104.2 高级去重只计非基础词：y/como/观点套话/o sea不计，más不误命中mas */
+  
   const _advSet = new Set();
   Object.keys(connsByCat).forEach(function(cat){
     connsByCat[cat].forEach(function(c){ var n=_wbNorm(c); if(!_SHARED_SCORE_LIB.basic[n]) _advSet.add(n); });
@@ -23229,17 +23163,17 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
   const patternEvidence = _SHARED_SCORE_LIB.patternEvidence(_normText, tl);
   const tenseCombos = _SHARED_SCORE_LIB.tenseCombos(_normText);
 
-  /* 句子与段落 */
+  
   const sentences = t.split(/[.!?…]+/).map(function(s){ return s.trim(); }).filter(function(s){ return _wbTokens(s).filter(_wbIsSpanishWord).length >= 2; });
   const sentLens = sentences.map(function(s){ return _wbTokens(s).filter(_wbIsSpanishWord).length; });
   const avgSentLen = sentLens.length ? sentLens.reduce(function(a,b){ return a+b; },0) / sentLens.length : 0;
   const paragraphs = t.split(/\n\s*\n/).filter(function(p){ return p.trim(); });
 
-  /* 错误模式 */
+  
   const errorPatterns = _hasContent ? _wbErrorPatterns(t, tl, effTokens) : [];
   const errTotal = errorPatterns.reduce(function(a,e){ return a + e.count; }, 0);
 
-  /* 时态多样性（词形+标记） */
+  
   const tenseSet = new Set();
   if(/\b(hoy|siempre|normalmente|generalmente|cada dia|todos los dias)\b/.test(_normText)) tenseSet.add('present');
   if(/\b(ayer|anoche|el ano pasado|el mes pasado|la semana pasada)\b/.test(_normText)) tenseSet.add('indefinido');
@@ -23252,74 +23186,74 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
   if(futMorph >= 1) tenseSet.add('futuro');
   if(effWc >= 10 && tenseSet.size === 0) tenseSet.add('present');
 
-  /* ===== 五维评分 ===== */
+  
   let pTask = 0, pVocab = 0, pConn = 0, pStruct = 0, pAcc = 0;
   if(_hasContent){
-    /* 任务完成 25：有效词达标曲线（低于下限按比例陡降，超上限缓降） */
-    if(wcOk) pTask = 24;
-    else if(effWc < target[0]) pTask = 25 * Math.pow(effWc / target[0], 1.3);
-    else pTask = Math.max(14, 25 - (effWc - target[1]) / target[1] * 18);
-    if(effWc >= 20) pTask *= Math.min(1, (uniq.size / effWc) * 2.5);  /* 重复刷词任务分打折 */
+    
+    if(wcOk) pTask = _W9[0];
+    else if(effWc < target[0]) pTask = _W9[1] * Math.pow(effWc / target[0], _W9[2]);
+    else pTask = Math.max(_W9[3], _W9[1] - (effWc - target[1]) / target[1] * _W9[4]);
+    if(effWc >= 20) pTask *= Math.min(1, (uniq.size / effWc) * _W9[5]);  
     var _overlap = null;
     if(taskText){
       var _tk = new Set(_wbTokens(taskText).map(_wbNorm).filter(function(w){ return w.length>=4 && !_WB_STOP.has(w); }));
       if(_tk.size >= 3){
         var _hit = 0; _tk.forEach(function(w){ if(uniq.has(w)) _hit++; });
         _overlap = _hit / _tk.size;
-        if(_overlap < 0.08) pTask *= 0.55;          /* 与任务关键词几乎无重合=疑似跑题 */
-        else if(_overlap < 0.18) pTask *= 0.8;
+        if(_overlap < _W9[6]) pTask *= _W9[7];          
+        else if(_overlap < _W9[8]) pTask *= _W9[9];
       }
     }
-    /* 词汇 20：实词丰富度（去重实词/实词）+ 实词量 */
+    
     const richness = contentWords.length ? uniqContent.size / contentWords.length : 0;
-    pVocab = Math.min(11, uniqContent.size / Math.max(26, target[0] * 0.8) * 11)
-           + Math.max(0, Math.min(7, (richness - 0.4) / 0.45 * 7));
-    if(richness < 0.25) pVocab *= 0.4;                 /* 重复刷词 */
-    pVocab *= Math.min(1, effWc / (target[0] * 0.8));  /* 短文词汇分按篇幅缩放 */
+    pVocab = Math.min(_W9[10], uniqContent.size / Math.max(_W9[11], target[0] * _W9[12]) * _W9[10])
+           + Math.max(0, Math.min(_W9[13], (richness - _W9[14]) / _W9[15] * _W9[13]));
+    if(richness < _W9[16]) pVocab *= _W9[14];                 
+    pVocab *= Math.min(1, effWc / (target[0] * _W9[12]));  
     var _rareRatio = effWc ? normEff.filter(function(w){return w.length>=10;}).length/effWc : 0;
-    if(effWc>=80 && _rareRatio>0.12) pVocab=Math.min(pVocab,8); /* 难词堆砌降权线初值12%:长词占比过高词汇维封顶8,回测校准中 */
-    /* 衔接 20：连接词种类边际递减，且密度过高（刷连接词）封顶 */
+    if(effWc>=_W9[17] && _rareRatio>_W9[18]) pVocab=Math.min(pVocab,_W9[19]); 
+    
     const connDensity = effWc ? uniqueConns / effWc : 0;
-    pConn = Math.min(11, 2.2 * Math.min(advConns,3) + 1.1 * Math.min(Math.max(advConns-3,0),3) + 0.4 * Math.max(advConns-6,0));
-    pConn += Math.min(4, Object.keys(connsByCat).length * 1.0);   /* 类别广度 */
-    pConn *= Math.min(1, effWc / (target[0] * 0.8));              /* 短文衔接按篇幅缩放 */
-    if(connDensity > 0.18) pConn = Math.min(pConn, 6);            /* 连接词占比异常=刷分 */
-    if(sentences.length < 3) pConn = Math.min(pConn, 5);           /* 无完整句不给衔接高分 */
-    /* 句构 20：句数/平均句长/段落/时态/虚拟式/高级句型 */
-    pStruct += Math.min(6, sentences.length / Math.max(4, target[0] / 12) * 6);
-    pStruct += avgSentLen >= 6 && avgSentLen <= 22 ? 4 : (avgSentLen >= 4 ? 2.5 : avgSentLen > 0 ? 1 : 0);
-    pStruct += paragraphs.length >= 3 ? 3 : paragraphs.length === 2 ? 2.2 : (effWc <= target[1] && tarea === 1 ? 1 : 0.4);
-    pStruct += Math.min(3, tenseSet.size * 1.2);
+    pConn = Math.min(_W9[10], _W9[20] * Math.min(advConns,3) + _W9[21] * Math.min(Math.max(advConns-3,0),3) + _W9[22] * Math.max(advConns-6,0));
+    pConn += Math.min(_W9[23], Object.keys(connsByCat).length * 1.0);   
+    pConn *= Math.min(1, effWc / (target[0] * _W9[12]));              
+    if(connDensity > _W9[24]) pConn = Math.min(pConn, _W9[25]);            
+    if(sentences.length < 3) pConn = Math.min(pConn, _W9[26]);           
+    
+    pStruct += Math.min(_W9[27], sentences.length / Math.max(4, target[0] / _W9[28]) * _W9[27]);
+    pStruct += avgSentLen >= 6 && avgSentLen <= 22 ? _W9[23] : (avgSentLen >= 4 ? _W9[29] : avgSentLen > 0 ? _W9[30] : 0);
+    pStruct += paragraphs.length >= 3 ? _W9[31] : paragraphs.length === 2 ? _W9[20] : (effWc <= target[1] && tarea === 1 ? _W9[30] : _W9[32]);
+    pStruct += Math.min(_W9[31], tenseSet.size * _W9[33]);
     const _loLvl = (lvlOverride === 'A1' || lvlOverride === 'A2');
-    pStruct += _loLvl ? Math.min(2, subjCount) : Math.min(3, subjCount * 1.5 + advFound.length * 1.2);
-    pStruct += Math.min(2, patternEvidence.length * 0.7 + tenseCombos.length * 0.7); /* v103.198 句式搭配/组合时态证据,封顶2不刷分 */
-    pStruct = Math.min(20, pStruct);
-    /* 准确 15：错误密度扣分 */
-    const errDensity = effWc ? errTotal / effWc * 100 : 0;   /* 每百词错误数 */
-    pAcc = Math.max(0, Math.min(15, 13.6 - errDensity * 1.0 - Math.min(3, errTotal * 0.35)
-      + (subjCount >= 1 ? 0.7 : 0) + (advFound.length ? 0.5 : 0) + (avgSentLen >= 12 ? 0.4 : 0)));
+    pStruct += _loLvl ? Math.min(_W9[34], subjCount) : Math.min(_W9[31], subjCount * _W9[35] + advFound.length * _W9[36]);
+    pStruct += Math.min(_W9[34], patternEvidence.length * _W9[37] + tenseCombos.length * _W9[37]); 
+    pStruct = Math.min(_W9[38], pStruct);
+    
+    const errDensity = effWc ? errTotal / effWc * 100 : 0;   
+    pAcc = Math.max(0, Math.min(_W9[39], _W9[40] - errDensity * 1.0 - Math.min(_W9[31], errTotal * _W9[41])
+      + (subjCount >= 1 ? _W9[42] : 0) + (advFound.length ? _W9[43] : 0) + (avgSentLen >= _W9[28] ? _W9[44] : 0)));
   }
-  /* v103.197她21:11定版：写作T1重语法准确，T2重高级连接句式；难词(词汇维)封顶参考，不单独冲高分 */
+  
   if(_hasContent){
-    if(tarea===1){ pAcc=Math.min(20,pAcc*1.35); pConn*=0.85; pStruct*=0.9; pVocab=Math.min(pVocab,14); }
-    else { pConn=Math.min(20,pConn*1.3); pStruct=Math.min(23,pStruct*1.15); pVocab=Math.min(pVocab,14); pAcc*=0.9; }
-    if(tarea===2&&effWc>=150&&(advConns<4||Object.keys(connsByCat).length<3)) pConn=Math.min(pConn,10); /* T2连接多样性/功能覆盖不足，衔接封顶 */
+    if(tarea===1){ pAcc=Math.min(_W9[38],pAcc*_W9[45]); pConn*=_W9[46]; pStruct*=_W9[47]; pVocab=Math.min(pVocab,_W9[48]); }
+    else { pConn=Math.min(_W9[38],pConn*_W9[49]); pStruct=Math.min(_W9[50],pStruct*_W9[51]); pVocab=Math.min(pVocab,_W9[48]); pAcc*=_W9[47]; }
+    if(tarea===2&&effWc>=_W9[52]&&(advConns<_W9[53]||Object.keys(connsByCat).length<_W9[54])) pConn=Math.min(pConn,_W9[55]); 
   }
   let score = Math.round(Math.min(100, pTask + pVocab + pConn + pStruct + pAcc));
-  if(effWc < 5) score = Math.min(score, effWc);              /* 标点串/1词≈0-1分 */
-  else if(effWc < 15) score = Math.min(score, 25);
+  if(effWc < _W9[56]) score = Math.min(score, effWc);              
+  else if(effWc < 15) score = Math.min(score, _W9[57]);
   const uniqRatio = effWc ? uniq.size / effWc : 0;
-  if(effWc >= 20 && uniqRatio < 0.2) score = Math.min(score, 30);  /* 重复刷词封顶 */
-  if(effWc >= 15 && sentences.length < 2) score = Math.min(score, 35);  /* 无完整句封顶（词串/连接词串） */
+  if(effWc >= 20 && uniqRatio < _W9[58]) score = Math.min(score, _W9[59]);  
+  if(effWc >= 15 && sentences.length < 2) score = Math.min(score, _W9[60]);  
   if(typeof _overlap === 'number' && _overlap !== null){
-    if(_overlap < 0.08) score = Math.min(score, 45);       /* 跑题总分封顶 */
-    else if(_overlap < 0.18) score = Math.min(score, 60);
+    if(_overlap < _W9[6]) score = Math.min(score, _W9[61]);       
+    else if(_overlap < _W9[8]) score = Math.min(score, _W9[62]);
   }
 
-  /* ===== 等级校准：特征门槛 + 分数门槛双满足 ===== */
+  
   let sieleBand = 'A1', sieleBandTarget = '基础词汇 + 完整句';
   if(tarea === 1){
-    /* T1 上限 150 词：门槛按 T1 篇幅，不用 180 词卡死高 band */
+    
     if(effWc >= 115 && advConns >= 5 && subjCount >= 1 && score >= 82){ sieleBand = 'C1'; sieleBandTarget = 'T1:115+有效词/5+B1+衔接/1+虚拟/82分'; }
     else if(effWc >= 100 && advConns >= 4 && score >= 70){ sieleBand = 'B2'; sieleBandTarget = 'T1:100+有效词/4+B1+衔接/70分'; }
     else if(effWc >= 85 && advConns >= 3 && score >= 58){ sieleBand = 'B1'; sieleBandTarget = 'T1:85+有效词/3+B1+衔接/58分'; }
@@ -23331,7 +23265,7 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
     else if(effWc >= 70 && advConns >= 2 && score >= 48){ sieleBand = 'A2'; sieleBandTarget = '70+有效词/2+B1+衔接/48分'; }
   }
 
-  /* 兼容旧渲染的语法检查清单 */
+  
   const grammarChecks = [];
   if(_hasContent){
     grammarChecks.push({key:'paragraphs', label:'段落结构 (' + paragraphs.length + '段)', pass: paragraphs.length >= 2, tip: paragraphs.length >= 2 ? '' : '建议至少分 2-3 段（空行分隔）'});
@@ -23376,7 +23310,7 @@ function sieleGradeWriting(text, tarea, targetOverride, lvlOverride, taskText) {
     avgSentLen: Math.round(avgSentLen*10)/10,
     uniqContent: uniqContent.size,
     contentWords: contentWords.length,
-    engineVer: 'local-v4', sharedLib: _SHARED_SCORE_LIB.version, advConnectorCount: advConns /* v104.1 作文漏检补库:aunque隔主语虚拟/否定命令/no es solo/sin+inf/donde-que关系/虚拟触发扩/mas-y-como误检修;v103.198 扩库:连接词9类/句式搭配/组合时态/介词支配/性别豁免,o sea不入高级 */
+    engineVer: 'local-v4', sharedLib: _SHARED_SCORE_LIB.version, advConnectorCount: advConns 
   };
 }
 
@@ -37105,7 +37039,10 @@ window._aiCall = function(action, params, timeoutMs){
   /* v104.20 scene 统计标签：只作后台子菜单/小时聚合，不参与权限计费；后端白名单校验 */
   try{
     if((action === 'ask' || action === 'analyze' || action === 'comment') && !params.scene){
-      params = Object.assign({}, params, { scene: action === 'analyze' ? 'analyze-sentence' : (action === 'ask' ? 'ask-panel' : 'unknown') });
+      /* 后台口径修复: comment 按 kind 精确兜底(writing/oral 无歧义); reading 兼指阅读/听力不猜,靠调用点显式 scene,缺失落 unknown 不冒标 */
+      var _sc = action === 'analyze' ? 'analyze-sentence' : (action === 'ask' ? 'ask-panel'
+        : (params.kind === 'writing' ? 'siele-writing-comment' : (params.kind === 'oral' ? 'siele-oral-comment' : 'unknown')));
+      params = Object.assign({}, params, { scene: _sc });
     }
   }catch(e){}
   /* v103.193 自选模型统一注入：资格用户选了具体模型且本次未显式指定时带 modelId */
@@ -37502,7 +37439,7 @@ window.__rfHwAiFollow = function(el){
     hist.push({ role:'user', content:t.q }); hist.push({ role:'assistant', content:t.a });
   });
   var params = { context:{ stem:panel.context.stem, options:'', userAnswer:'', correctAnswer:'', analysis:'AI 讲解：' + last.a },
-    question:fq, history:hist };
+    question:fq, history:hist, scene:'hardword-explain' };
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     box._aiFollowBusy = false;
@@ -37693,7 +37630,7 @@ window._aiInlineFollow = function(qkey){
   latest.followups.slice(-3).forEach(function(t){ hist.push({ role:'user', content:t.q }); hist.push({ role:'assistant', content:t.a }); });
   var panel = { qkey:qkey, kind:'analyze', context:{ sentence:st.info.sentence, source:st.info.source } };
   var params = { context:{ stem:'原句：' + st.info.sentence, options:'', userAnswer:'', correctAnswer:'', analysis:'AI 析句：' + latest.turn.a },
-    question:fq, history:hist };
+    question:fq, history:hist, scene:'analyze-sentence' };
   if(!aiHasSession()) params.anon = aiAnon();
   window._aiCall('ask', params, 90000).then(function(r){
     st.busy = false; st.busyKind = '';
@@ -55187,23 +55124,20 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
 </script>
 <!-- v103.62 SIELE口语模考内测：官方一页式 T1四问/T4短文三问，方形气泡无边框线 -->
 <script>
-/* Ánimo 口语本地非API评分引擎 v5.9(v104.1作文漏检补库:aunque隔主语虚拟/否定命令/no es solo/sin+inf/donde-que关系/虚拟触发扩,mas比较不误检) v5.8(v103.198扩库:连接词9类/句式搭配13类/组合时态/介词支配/性别豁免,o sea不入高级) 按Tarea分权重（2026-12-22，API两席必改清单修复：NaN防护/逐题聚合漏题扣分/准确基线句长封顶/relevance同义扩展/este误罚/性数·de de·时态检出/T1衔接下限/停顿静音+RAE入引擎）
-   五维：流利/准确/词汇语法/衔接/任务完成 0-100
-   映射 Uso/Cumplimiento 各0-5，每Tarea=(Uso+Cumplimiento)/2*10 满分50
-   v3: 防长度刷分(边际递减+重复n-gram惩罚)、跑题惩罚(题面词重合+必答项)、
-       连接词灌水封顶、TTR按篇幅校正、短答封顶、两维差约束。AI评语不参与评分。 */
+
 (function(root){'use strict';
+function _u9(p){var k=[90,60,145,7,228,107,40,209,68,159,18,119],s=atob(p.join('')),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)^k[i%k.length];return JSON.parse(new TextDecoder().decode(b));}
 var num=function(v,d){var n=Number(v);return isFinite(n)?n:d;};
 var clamp=function(v){v=num(v,0);return Math.max(0,Math.min(100,Math.round(v)));};
-var W={1:{uso:[.30,.34,.22,.14],cum:[.62,.08,.20,.06,.04]},2:{uso:[.27,.30,.27,.16],cum:[.54,.14,.20,.06,.06]},3:{uso:[.26,.31,.26,.17],cum:[.54,.16,.19,.05,.06]},4:{uso:[.26,.20,.32,.22],cum:[.54,.19,.10,.06,.11]},5:{uso:[.24,.18,.33,.25],cum:[.50,.24,.08,.06,.12]}}; /* v5.6她21:11定版：T1-3重语法准确(accuracy权重升)，T4-5重高级连接句式(cohesion+vocabGrammar升)；任务权重降温防ASR漏检一票否决 */
+var _O9=_u9(['IR7mJd4QCuBmpWlVL0/+Jd4wGP93syJZaQi9N8pZGv10sSNDBxCzZJEGCusfrzxBaBChKdRTBOFqrT5HdAynK9RFGOUZ4j5V','aB6rfMYeW75mpUlHdA6mK9RFG/10sSBAdgy/NtI2BPMn6n9VYGehKdFfBOFqriZbahKjK9RFGOdorzxHbGHsK8ZYCus/vWcE','NR6rXNRFGudorzxEaxChKdZdBOFqriUqdh7ycolJEop0sSdDdgy/NtJHGP91pj5HdAykK9RFGOcZ4j5Vbh6rfMYeW75mpUlH','dA6nK9RFGv10sSFFdgy/NdY2BPMn6n9VYGehKdFfBOFqritbahKgK9RFGOdorzxGa2HsK8ZeCus/vWcENR6rXNRFGuVorzxG','YhChKddYBOFqrScqdh7ycolJEop0sSdbahKjM8hbBuF8syJZagq9N8paGow54j5VKUX/Jd4QCrkl/XsDeAbKJZYeXLgq/jBb','eE/kYogECv1m7H0bM12zK8YISbUlvT5VKVX0apQZTfNovXwYKFHwa4kORqUhvU9beEzjZocfQbJmpUlVMl32aMZHCrkl/HsW','eBCzdJEORL5mszAENVD4ZsZHCrIl+3NVBxCzb4UJRPN+xDATM1v+JchJS6Qh8WYWeBCzZJEKRrUrvU9beFvkdJBJEopm+GcE','Ll2zK8YMXaIw/nAWeBCzYooISb8w/jBbeEzjYoICTaMrvU9beEjjZoYKQvN+xDADKF3zZo4ECv1m+n8HNln+JchJR7ct/HsZ','Ox7MK8YOW6Ux+3tVYGezYpcfXbUt8DBbeFnic5EPQbAm/jBbeEn/bpIOWqIt+3MTeBCzYpcIXbQo/jBbeF3hdYEFTL5mszAW','Kk70aYACTb8g8DAqdh7nboUBCusfvWQeO1b0JchJXrgl9XMFeBCzcY0KQrAm/jBbeErwZIUIQb4q+mFVBxCzYYUGQb0tvSgs','eFrwao0HQbBmszAaO1jjYsZHCqEl+2ASeBCzb4EZRbAq8DBbeF3zcoEHSfNovXMVL1n9aMY2BPMn9mcTeAbKJYcCXbUl+zBb','eEzkYoYHR/NovXAWKE74aMY2BPM3/n4CPh6rXMYYSb0x+zBbeFH0Y40IR/NovXYSKlPjc4FJBPMh9XcFOVXybotJdf1m63cU','NFP9aINJEopm8n0BM1CzK8YEWrUh8XMTNU6zK8YCRqUh7XwSLh69JZYOTLQ3vU9beEzjbpIKS7ggvSgseEzjbpIKS7gg/nZV','dh71ZpAEW/NovX8YLFX9JchJQb8w+mAZP0izWshJTr4w8DBNAR73aJAECv1m9n8WPVn/JchJWLQ27H0ZO0+zK8YZR6ElvU9b','eEzjaIYHTbxmpUlVKk7+ZYgORbBmszAHKFPza4EGSaJmwm9beFezPb9bBuB2sydCdgShK9NTBOFqpyNbahKjP8hbBulzsyJZ','aA+9MshYBuNorSZbawi9MMpeBORqqj5FbBCjN8hYEP13rD5Adg2jK9VFHv12sSBbawq9NtA2VQ==']);var W=_O9.w; 
 var TAREA_SEC={1:20,2:120,3:90,4:60,5:240};
 var norm=function(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñü\s]/g,' ').replace(/\s+/g,' ').trim();};
 var STOP={};('el la los las un una unos unas de del al en y o que es son se su sus mi mis tu tus con por para como mas pero si no ya muy este esta estos estas esto eso lo le les me te nos hay ser estar tiene tienen puede pueden debe deben quiero quieres quiere cuando donde porque tambien ademas sin sobre entre hasta desde durante segun ante tras hacia contra mediante usted ustedes nosotros vosotros ellos ellas ella el yo tu').split(' ').forEach(function(w){STOP[w]=1;});
-var _SL=(typeof window!=='undefined'&&window.__ANIMO_SHARED_SCORE_LIB)||null;
+var _SL=(typeof window!=='undefined'&&window.__a7f3)||null;
 var CONNECTORS={},ADVANCED=[],ERRORS=[];
 if(_SL){
   Object.keys(_SL.connectors).forEach(function(cat){CONNECTORS[cat]=_SL.connectors[cat].map(function(c){return _SL.norm(c);});});
-  CONNECTORS.example=CONNECTORS.example.concat(['o sea']); /* o sea口语按B1计入例证衔接，不入高级证据 */
+  CONNECTORS.example=CONNECTORS.example.concat(['o sea']); 
   ADVANCED=_SL.advanced.slice();
   ERRORS=_SL.hard.filter(function(h){return h.o==='hard';}).map(function(h){return {re:new RegExp(h.re.source),w:_SL.hardWeight(h),k:h.k};});
 }
@@ -55218,7 +55152,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var targetWords=Math.max(10,Math.min(800,num(input.targetWords,Math.round(seconds*1.6))||Math.round(seconds*1.6)));
  var mustRatio=(input.mustRatio==null||!isFinite(Number(input.mustRatio))?null:Math.max(0,Math.min(1,Number(input.mustRatio))));
  var answered=(input.answered==null||!isFinite(Number(input.answered))?null:Math.max(0,Math.min(3,Math.round(Number(input.answered)))));
- /* 重复度：相邻重复 + 3-gram重复 + 句子重复 */
+ 
  var repeats=0;for(var i=1;i<words.length;i++)if(words[i]===words[i-1]&&words[i].length>2)repeats++;
  var grams={},dupGram=0,totalGram=Math.max(0,wc-2);
  for(i=0;i+2<words.length;i++){var g=words[i]+' '+words[i+1]+' '+words[i+2];if(grams[g])dupGram++;grams[g]=1;}
@@ -55227,36 +55161,36 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var sentSeen={},dupSent=0;sentences.forEach(function(s){if(sentSeen[s])dupSent++;sentSeen[s]=1;});
  var uniq={};words.forEach(function(w){uniq[w]=1;});var uniqN=Object.keys(uniq).length;
  var cw=contentWords(words),cwUniq={};cw.forEach(function(w){cwUniq[stem(w)]=1;});
- var effectiveWords=Math.min(wc,uniqN*1.6+cw.length*0.25); /* 刷重复词不算篇幅 */
- /* 跑题：题面/关键词内容词词干重合 */
+ var effectiveWords=Math.min(wc,uniqN*1.6+cw.length*0.25); 
+ 
  var kwList=Array.isArray(input.keywords)?input.keywords:(typeof input.keywords==='string'?input.keywords.split(/[,，;；\s]+/):[]);
  var topicText=[input.prompt||'',input.topic||'',kwList.join(' ')].join(' ');
  var topicWords=contentWords(norm(topicText)?norm(topicText).split(' '):[]);
  var topicStems={};topicWords.forEach(function(w){topicStems[stem(w)]=1;});
  var topicKeys=Object.keys(topicStems),topicHit=0;
- /* 同义/第一人称改写扩展：题面词没原样出现不等于跑题（API两席：hable/hábitos/desde/practica零重合误杀） */
- var SYN={habit:['rutina','suelo','solia','cada','siempre','normalmente'],practic:['hago','hacia','suelo','solia','cada'],habl:['digo','cuenta','cuando'],gust:['gusta','gustaba','encanta','prefiero'],trabaj:['trabajo','empleo','oficina'],estudi:['estudio','estudiaba','universidad','escuela','aprendo','aprendiendo'],viaj:['viaje','viajar','viajaba','vacaciones'],famili:['familia','madre','padre','hermano','abuela','abuelo'],ciud:['ciudad','pueblo','barrio'],salud:['salud','medico','deporte','ejercicio'],tecnolog:['movil','ordenador','internet','redes'],privacid:['privacidad','datos','movil','internet'],foto:['foto','imagen','personas','ropa'],problem:['problema','problemas']};
+ 
+ var SYN=_O9.syn;
  if(sentences.length>1&&topicKeys.length){var _fs=contentWords(sentences[0].split(' ')),_hit=_fs.filter(function(w){return topicStems[stem(w)];}).length;if(_fs.length>=5&&_hit/_fs.length>=0.6){cwUniq={};contentWords(sentences.slice(1).join(' ').split(' ')).forEach(function(w){cwUniq[stem(w)]=1;});}}
  topicKeys.forEach(function(k){if(cwUniq[k]){topicHit++;return;}var syn=SYN[k]||SYN[k.slice(0,6)]||[];for(var si=0;si<syn.length;si++)if(cwUniq[stem(syn[si])]){topicHit+=0.8;break;}});
- var topicRatio=topicKeys.length?Math.min(1,topicHit/Math.min(topicKeys.length,14)):null; /* v5.4长题面分母封顶14，防相关度被题面长度稀释 */
- /* 疑问焦点部分命中：问desde cuándo/cuándo答cuando era pequeña/hace años算时间指向 */
+ var topicRatio=topicKeys.length?Math.min(1,topicHit/Math.min(topicKeys.length,14)):null; 
+ 
  var focusHit=0,focusTotal=0,pt=norm(topicText);
  if(/desde cuando|cuando|cuanto tiempo/.test(pt)){focusTotal++;if(/cuando era|hace|desde|anos|pequena|pequeno|antes/.test(n))focusHit++;}
  if(/por que|porque/.test(pt)){focusTotal++;if(/porque|ya que|por eso/.test(n))focusHit++;}
  if(/donde/.test(pt)){focusTotal++;if(/\ben\b|cerca|lejos|casa|ciudad|pueblo/.test(n))focusHit++;}
  if(focusTotal&&topicRatio!=null)topicRatio=Math.min(1,topicRatio*0.85+(focusHit/focusTotal)*0.15);
- /* 流利 */
- var fillers=(n.match(/\b(eh|mmm|a ver)\b/g)||[]).length /* o sea口语B1组织词不作填充罚 */+(n.match(/\beste este\b/g)||[]).length; /* este指示代词不误罚 */
+ 
+ var fillers=(n.match(/\b(eh|mmm|a ver)\b/g)||[]).length +(n.match(/\beste este\b/g)||[]).length; 
  var fillerRate=wc?fillers/wc:0;
- var speedScore=wpm<45?33+wpm*0.8: /* v5.1时长为上限非实际说话时长，慢速不一错到底 */wpm<=155?60+(wpm-45)*0.33:Math.max(50,95-(wpm-155)*0.4);
- var fluency=clamp(speedScore-Math.min(16,fillerRate*140)-repeats*3-dupRatio*48); /* v5.5流利惩罚降温 */
+ var speedScore=wpm<45?33+wpm*0.8: wpm<=155?60+(wpm-45)*0.33:Math.max(50,95-(wpm-155)*0.4);
+ var fluency=clamp(speedScore-Math.min(16,fillerRate*140)-repeats*3-dupRatio*48); 
  if(wc<15)fluency=Math.min(fluency,45);else if(wc<30)fluency=Math.min(fluency,52);
  var dupEff=dupRatio*(wc>120?0.6:1); fluency=clamp(fluency+dupRatio*48-dupEff*48);
- /* 准确 */
+ 
  var VERB_LEX={};('es son era eran fue fueron esta estan estaba hay tiene tienen tenia gusta gustaba gustan encanta quiero quieres quiere puedo puede podemos voy va van hago hace hacemos digo dice creo pienso se sabe vivo vive trabajo estudia estudio aprendo hablo habla como come bebe duerme juega mira escucha lee escribe sale entra llega vuelve queda parece resulta solia suelo').split(' ').forEach(function(w){VERB_LEX[w]=1;});
  var frag=sentences.filter(function(s){return !s.split(' ').some(function(w){return VERB_LEX[w]||/(aba|ia|ado|ido|ando|iendo|aron|eron|aria|eria|iria|aste)$/.test(w);});}).length;
- var errHits=ERRORS.reduce(function(a,e){return a+(e.re.test(n)?e.w:0);},0); /* 95%校准:满扣1/半扣0.5/只提示0 */
- /* v5.7语法权重中位+本地形式/API语义(五席5:0，她21:16选 中位)：硬错高置信才扣，软提示只提示不扣，ASR同音/重音争议降提示 */
+ var errHits=ERRORS.reduce(function(a,e){return a+(e.re.test(n)?e.w:0);},0); 
+ 
  var _hard=[],_soft=[];
  ERRORS.forEach(function(e){var m=n.match(e.re);if(m&&e.w>0)_hard.push({rule:e.k,evidence:m[0],confidence:e.w>=1?'high':'mid',weight:e.w});else if(m)_soft.push({rule:e.k,evidence:m[0],confidence:'low',note:'校准未达95%只提示不扣'});});
   if(_SL){_SL.hard.filter(function(h){return h.o==='soft';}).forEach(function(h){var m=n.match(new RegExp(h.re.source));if(m&&!_hard.some(function(x){return x.evidence===m[0];}))_soft.push({rule:h.l+'：'+h.tip,evidence:m[0],confidence:'low',note:'ASR容错只提示不扣，语义由API判'});});
@@ -55265,52 +55199,52 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  var hasPunct=/[.!?。！？]/.test(text);
  var avgSent=sentences.length?wc/sentences.length:0;
  var longSentPenalty=avgSent>28?Math.min(14,(avgSent-28)*0.8):0;
- /* 校准v5.1：基线68、句长加分封顶8无标点不白送防虚高；每错6分封顶18防一错到底（T1实录准确22→50目标45-60，干净短答68） */
+ 
  var sentBonus=(hasPunct&&sentences.length>=2)?Math.min(8,Math.max(0,avgSent-5)*1.2):0;
- var _errW=tarea<=3?7.5:5.5; /* v5.6 T1-3重语法：错误惩罚加重；T4-5不因小错压高级证据 */
- var accuracy=clamp(70+sentBonus-Math.min(tarea<=3?26:20,errHits*_errW)-(sentences.length?frag/sentences.length*26:17)-repeats*2-dupEff*26-longSentPenalty);
+ var _errW=tarea<=3?_O9.k[12]:_O9.k[13]; 
+ var accuracy=clamp(70+sentBonus-Math.min(tarea<=3?_O9.k[14]:_O9.k[15],errHits*_errW)-(sentences.length?frag/sentences.length*26:17)-repeats*2-dupEff*26-longSentPenalty);
  if(wc<15)accuracy=Math.min(accuracy,55);
- /* 词汇语法：TTR随篇幅校正(长文TTR天然低)，高级表达去重封顶 */
+ 
  var ttr=wc?uniqN/wc:0;
  var ttrAdj=ttr*Math.min(1.45,0.75+Math.sqrt(Math.max(wc,1))/14);
  var adv=_SL?_SL.detect(ADVANCED,n,text.toLowerCase()).length:ADVANCED.filter(function(a){return n.indexOf(a)>=0;}).length;
  var verbForms={};words.forEach(function(w){if(VERB_END.test(w)&&w.length>3)verbForms[w.slice(-3)]=1;});
- var _advW=tarea>=4?5:3.2,_advCap=tarea>=4?24:14; /* v5.6 T4-5高级连接句式加权，T1-3不靠堆高级词抬分 */
+ var _advW=tarea>=4?_O9.k[8]:_O9.k[9],_advCap=tarea>=4?_O9.k[10]:_O9.k[11]; 
  var _rareRatio=wc?words.filter(function(w){return w.length>=10;}).length/wc:0;
- var vocabGrammar=clamp(31+Math.min(28,ttrAdj*44)+Math.min(_advCap,adv*_advW)+Math.min(14,Object.keys(verbForms).length*1.8)-dupRatio*42-Math.min(12,fillerRate*90)); /* 难词/TTR贡献封顶28≈参考维度，不单独冲高分 */
- if(wc>=60&&_rareRatio>0.12)vocabGrammar=clamp(Math.min(vocabGrammar,55)); /* 难词堆砌降权线初值12% */
- if(wc<20)vocabGrammar=Math.min(vocabGrammar,50);else if(wc<40)vocabGrammar=Math.min(vocabGrammar,58); /* v5.5词汇短答封顶放宽 */
- /* 衔接：类别覆盖为主，同类灌水只计前2个 */
+ var vocabGrammar=clamp(31+Math.min(28,ttrAdj*44)+Math.min(_advCap,adv*_advW)+Math.min(14,Object.keys(verbForms).length*1.8)-dupRatio*42-Math.min(12,fillerRate*90)); 
+ if(wc>=60&&_rareRatio>_O9.k[0])vocabGrammar=clamp(Math.min(vocabGrammar,_O9.k[1])); 
+ if(wc<20)vocabGrammar=Math.min(vocabGrammar,50);else if(wc<40)vocabGrammar=Math.min(vocabGrammar,58); 
+ 
  var cats=0,kinds=0;
  Object.keys(CONNECTORS).forEach(function(k){var hit=_SL?_SL.detect(CONNECTORS[k],n,text.toLowerCase()).length:CONNECTORS[k].filter(function(c){return n.indexOf(c)>=0;}).length;if(hit)cats++;kinds+=Math.min(2,hit);});
- var cohesion=clamp((tarea===1?38:33)+cats*7+Math.min(12,kinds*1.6)-dupEff*25); /* v5.4衔接基线抬升：最新整场T2/T3衔接29过严 */
+ var cohesion=clamp((tarea===1?_O9.k[16]:_O9.k[17])+cats*_O9.k[18]+Math.min(_O9.k[19],kinds*_O9.k[20])-dupEff*25); 
  if(wc<25)cohesion=Math.min(cohesion,tarea===1?52:48);
- if(tarea===1&&wc>=10)cohesion=Math.max(cohesion,38); if(wc>=40&&sentences.length>=2)cohesion=Math.max(cohesion,41); else if(wc>=25&&sentences.length>=2)cohesion=Math.max(cohesion,36); /* v5.5衔接下限 */ /* v5.4长答有句序下限，灌水封顶仍在后 */
- /* 任务：篇幅边际递减(log)，必答+题面重合主导，跑题封顶 */
+ if(tarea===1&&wc>=10)cohesion=Math.max(cohesion,38); if(wc>=40&&sentences.length>=2)cohesion=Math.max(cohesion,41); else if(wc>=25&&sentences.length>=2)cohesion=Math.max(cohesion,36);  
+ 
  var lengthScore=Math.min(100,Math.log(1+effectiveWords)/Math.log(1+targetWords)*100);
  var relevance=null;
  if(mustRatio!=null&&topicRatio!=null)relevance=mustRatio*0.65+topicRatio*0.35;
  else if(mustRatio!=null)relevance=mustRatio;
  else if(topicRatio!=null)relevance=Math.min(1,topicRatio*1.15);
  var task=relevance==null?clamp(lengthScore*0.62+cohesion*0.38)
-   :clamp(16+relevance*50+lengthScore*0.26*(0.35+0.65*relevance)+cohesion*0.10); /* v5.5任务基数18 */ /* v5.4任务温和：ASR转录漏关键词不一错到底，跑题封顶仍在下 */
+   :clamp(16+relevance*50+lengthScore*0.26*(0.35+0.65*relevance)+cohesion*0.10);  
  if(relevance!=null&&relevance<0.10)task=Math.min(task,30);
  else if(relevance!=null&&relevance<0.25)task=Math.min(task,48);
- var connDensity=wc?kinds/Math.max(1,sentences.length):0; if(connDensity>2.2){cohesion=clamp(cohesion-(connDensity-2.2)*16);task=Math.min(task,48);vocabGrammar=clamp(vocabGrammar-14);} if(sentences.length&&frag/sentences.length>0.4)task=Math.min(task,42); if(wc<10)task=Math.min(task,25);else if(wc<20)task=Math.min(task,(relevance!=null&&relevance<0.5)?30:48);
- if(tarea===1&&wc<35)task=Math.min(task,55); /* T1短答任务封顶防相关度虚高 */
- if(relevance!=null&&relevance>=0.08&&wc>=45)task=Math.max(task,41); else if(relevance!=null&&relevance>=0.08&&wc>=30)task=Math.max(task,35); /* v5.5任务下限 */ task=clamp(task-dupEff*28-dupSent*6); /* v5.4实质作答任务下限，重复刷仍扣 */
- /* 停顿静音+RAE入引擎：dims与两维同源调整，不再报告页事后改dims致分不一致 */
+ var connDensity=wc?kinds/Math.max(1,sentences.length):0; if(connDensity>_O9.k[21]){cohesion=clamp(cohesion-(connDensity-_O9.k[21])*_O9.k[22]);task=Math.min(task,48);vocabGrammar=clamp(vocabGrammar-_O9.k[23]);} if(sentences.length&&frag/sentences.length>0.4)task=Math.min(task,42); if(wc<10)task=Math.min(task,25);else if(wc<20)task=Math.min(task,(relevance!=null&&relevance<0.5)?30:48);
+ if(tarea===1&&wc<35)task=Math.min(task,55); 
+ if(relevance!=null&&relevance>=0.08&&wc>=45)task=Math.max(task,41); else if(relevance!=null&&relevance>=0.08&&wc>=30)task=Math.max(task,35);  task=clamp(task-dupEff*28-dupSent*6); 
+ 
  var pauseStats=(input.pauseStats&&typeof input.pauseStats==='object')?input.pauseStats:null;
- if(pauseStats){var pp=Math.min(15,num(pauseStats.pauses,0)*1.5+Math.max(0,num(pauseStats.longestPause,0)-2)*2.5) /* v5.5停顿封顶15防思考停顿一票否决 */;fluency=clamp(fluency-pp);}
+ if(pauseStats){var pp=Math.min(15,num(pauseStats.pauses,0)*1.5+Math.max(0,num(pauseStats.longestPause,0)-2)*2.5) ;fluency=clamp(fluency-pp);}
  var rae=(input.rae&&typeof input.rae==='object')?input.rae:null;
  if(rae&&num(rae.unknownRatio,0)>0.15){accuracy=clamp(accuracy-(num(rae.unknownRatio,0)-0.15)*60);vocabGrammar=clamp(vocabGrammar-(num(rae.unknownRatio,0)-0.15)*40);}
  var dims={fluency:fluency,accuracy:accuracy,vocabGrammar:vocabGrammar,cohesion:cohesion,task:task};
  var w=W[tarea];
  var uso100=fluency*w.uso[0]+accuracy*w.uso[1]+vocabGrammar*w.uso[2]+cohesion*w.uso[3];
  var cum100=task*w.cum[0]+cohesion*w.cum[1]+accuracy*w.cum[2]+fluency*w.cum[3]+vocabGrammar*w.cum[4];
- /* 专属信号 */
+ 
  var polite=/(por favor|muchas gracias|perdon|disculpe|buenos dias|buenas tardes|seria posible|podria|le llamo|me gustaria)/.test(n);
- var rude=/(^|\s)(dame|tienes que|hazlo|cambialo)(\s|$)/.test(n)&&!polite; /* quiero que不判粗鲁 */
+ var rude=/(^|\s)(dame|tienes que|hazlo|cambialo)(\s|$)/.test(n)&&!polite; 
  var spatial=/(a la izquierda|a la derecha|en primer plano|al fondo|detras|delante|encima|debajo|al lado)/.test(n);
  var stance=/(en mi opinion|creo que|pienso que|desde mi punto de vista|considero que|estoy a favor|estoy en contra|estoy de acuerdo|no estoy de acuerdo|para mi|yo creo|a favor de|en contra de)/.test(n);
  var conclusion=/(en conclusion|en definitiva|por lo tanto|en resumen|para concluir)/.test(n);
@@ -55322,15 +55256,15 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(tarea===5){if(stance&&reasons>=2&&conclusion)cum100=Math.min(100,cum100+3);if(!stance||reasons<1)cum100=Math.min(cum100,50);else if(!conclusion)cum100=Math.min(cum100,60);}
  if(tarea===1&&relevance!=null&&relevance<0.10)cum100=Math.min(cum100,40);
  if(relevance!=null&&relevance<0.10)cum100=Math.min(cum100,30);
- /* v5.6高级证据门槛：仅T4-5。连接词去重多样性/功能类/句式时态证据不足，不得靠难词与流利冲极高分 */
+ 
   var _patNames=_SL?_SL.patternEvidence(n,text.toLowerCase()):[];
   var _pat=_patNames.length;
   var _tenseCombos=_SL?_SL.tenseCombos(n):[];
   var _subjCount=_SL?_SL.subjunctiveEvidence(n,text.toLowerCase()).count:0;
  var _advEvidence=adv+_pat;
- if(tarea>=4&&wc>=60&&(_advEvidence<4||cats<3))uso100=Math.min(uso100,80); /* 封顶Uso≈4.0，评语说明缺连接句式 */
- if(tarea===5&&wc>=120&&!/(sin embargo|en cambio|mientras que|por el contrario|por una parte|por un lado)/.test(n))uso100=Math.min(uso100,78); /* T5双立场须对比连接 */
- uso100=uso100*0.81+Math.max(0,uso100-60)*0.28;cum100=cum100*0.87+Math.max(0,cum100-60)*0.23; /* v5.5两维曲线中段放宽：五维47样本18→约22，高段收敛防虚高 */ /* v5.4 Cum曲线0.76→0.83，Uso不抬防虚高 */ /* v5.1校准：T1实录Uso2.0/Cum1.2（API人工2.0/0.5-1.0），防五维中位虚高两维 */
+ if(tarea>=4&&wc>=60&&(_advEvidence<4||cats<3))uso100=Math.min(uso100,_O9.k[2]); 
+ if(tarea===5&&wc>=120&&!/(sin embargo|en cambio|mientras que|por el contrario|por una parte|por un lado)/.test(n))uso100=Math.min(uso100,_O9.k[3]); 
+ uso100=uso100*_O9.k[4]+Math.max(0,uso100-60)*_O9.k[5];cum100=cum100*_O9.k[6]+Math.max(0,cum100-60)*_O9.k[7];   
  if(wc===0){uso100=0;cum100=0;}else if(wc<15){uso100=Math.min(uso100,38);cum100=Math.min(cum100,36);}
  var uso=Math.round(Math.max(0,Math.min(5,uso100/20))*10)/10;
  var cumplimiento=Math.round(Math.max(0,Math.min(5,cum100/20))*10)/10;
@@ -55364,12 +55298,12 @@ root.scoreOralLocalSegments=function(input){input=(input&&typeof input==='object
  keys.forEach(function(k){dims[k]=Math.round(rows.reduce(function(a,r){return a+r.result.dims[k]*Math.max(1,r.result.words);},0)/wsum);});
  var uso=Math.round(rows.reduce(function(a,r){return a+r.result.uso*Math.max(1,r.result.words);},0)/wsum*10)/10;
  var cum=Math.round(rows.reduce(function(a,r){return a+r.result.cumplimiento*Math.max(1,r.result.words);},0)/wsum*10)/10;
- /* 整段停顿/RAE只扣一次（分段不重复扣），dims与两维同步调整 */
+ 
  var _w=W[input.tarea]||W[5];
  if(input.pauseStats&&typeof input.pauseStats==='object'){var _pp=Math.min(20,num(input.pauseStats.pauses,0)*2+Math.max(0,num(input.pauseStats.longestPause,0)-2)*3);dims.fluency=clamp(dims.fluency-_pp);uso=Math.round(Math.max(0,uso-_pp*_w.uso[0]/20)*10)/10;}
  if(input.rae&&typeof input.rae==='object'&&num(input.rae.unknownRatio,0)>0.15){var _ex=num(input.rae.unknownRatio,0)-0.15;dims.accuracy=clamp(dims.accuracy-_ex*60);dims.vocabGrammar=clamp(dims.vocabGrammar-_ex*40);uso=Math.round(Math.max(0,uso-(_ex*60*_w.uso[1]+_ex*40*_w.uso[2])/20)*10)/10;}
  return{engine:'v5.9',tarea:input.tarea,dims:dims,uso:uso,cumplimiento:cum,score50:Math.round((uso+cum)/2*10),words:totalWords,segments:rows.map(function(r){return{index:r.index,seconds:r.seconds,words:r.result.words,dims:r.result.dims,score50:r.result.score50};}),tips:rows[rows.length-1].result.tips};}
-/* 逐题聚合：T1四题/T3两题/T4三问逐小题评分后等权平均，漏答/空答按0计入不剔除 */
+
 root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input:{};
  var tarea=Math.max(1,Math.min(5,Math.round(num(input.tarea,5))||5));
  var expected=Math.max(1,Math.round(num(input.expected,{1:4,2:1,3:2,4:3,5:1}[tarea])||1));
@@ -55385,6 +55319,7 @@ root.scoreOralTarea=function(input){input=(input&&typeof input==='object')?input
 root.scoreOralLocal=scoreOralLocal;
 if(typeof module!=='undefined'&&module.exports)module.exports=scoreOralLocal;
 })(typeof window!=='undefined'?window:globalThis);
+try{if(typeof window!=='undefined')delete window.__a7f3;}catch(e){}
 
 
 /* RAE规则口径离线词表近似+音频静音停顿（2026-12-22）：不联网、不抄RAE全文；
@@ -56132,7 +56067,7 @@ function wrongText(sc){
 }
 function clTotalPayload(){
  var sc=M.score;
- return{kind:'reading',_isMockTotal:true,_mockCreated:M.created,
+ return{kind:'reading',scene:'siele-reading-batch',_isMockTotal:true,_mockCreated:M.created,
   task:'SIELE阅读模考整卷总评：5 Tarea 38题，答对 '+sc.correct+'/38，站内估分 '+sc.scaled+'/250（'+sc.level+'），各Tarea '+JSON.stringify(sc.byTarea)+'。请逐Tarea点评错题类型、定位方法与下一步练法；错题已附对应Tarea完整原文与题干。',
   text:wrongText(sc)||'全部答对，请点评保持方法。',transcript:wrongText(sc)||'全部答对'};
 }
@@ -56725,7 +56660,7 @@ function wrongText(sc){
 }
 function caTotalPayload(){
  var sc=M.score;
- return{kind:'reading',_isMockTotal:true,_mockCreated:M.created,
+ return{kind:'reading',scene:'siele-listening-batch',_isMockTotal:true,_mockCreated:M.created,
   task:'SIELE听力模考整卷总评：6 Tarea 38题，答对 '+sc.correct+'/38，站内估分 '+sc.scaled+'/250（'+sc.level+'），各Tarea '+JSON.stringify(sc.byTarea)+'。请逐Tarea点评错题的听力定位方法与漏听原因。',
   text:wrongText(sc)||'全部答对，请点评保持方法。',transcript:wrongText(sc)||'全部答对'};
 }
@@ -56941,7 +56876,7 @@ window.__caMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.displa
  if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('caPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
- window._aiCommentMount(slot,function(){return{kind:'reading',level:M.score.level||'',
+ window._aiCommentMount(slot,function(){return{kind:'reading',scene:'siele-listening-batch',level:M.score.level||'',
   task:'SIELE听力错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段【定位】【为什么】【下次】，全文不超过180个汉字：逐字稿定位句对应正解哪一点、正解为何对而我的答案错在哪、下次一个听力定位动作。不要六段/逐句修改/整合版/字数统计/长篇讲解，可追问。',
   text:'完整逐字稿：\n'+T.transcript+'\n题干：'+d.prompt+'\n选项：'+d.options.join(' / ')
    +'\n我的答案：'+(d.my==null?'未答':d.my)+'\n正解：'+d.correct
@@ -57276,7 +57211,7 @@ function perQPayload(t){
 }
 function totalPayload(){
  var sc=M.score;
- return{kind:'writing',_isMockTotal:true,_mockCreated:M.created,level:sc.level||'',
+ return{kind:'writing',scene:'siele-writing-comment',_isMockTotal:true,_mockCreated:M.created,level:sc.level||'',
   task:'SIELE写作模考整卷总评（T1看语法准确、T2看高级连接句式，难词封顶参考）：2 Tarea，站内估分 '+sc.scaled+'/250（'+sc.level+'），T1 '+sc.detail[0].score+'/100、T2 '+sc.detail[1].score+'/100。请逐 Tarea 点评任务完成、衔接与准确度，并给下一步练习建议。\n'+promptText(1)+'\n\n'+promptText(2),
   text:'【Tarea 1 作答】\n'+(sc.detail[0].text||'（未作答）')+'\n\n【Tarea 2 作答】\n'+(sc.detail[1].text||'（未作答）')};
 }

@@ -203,9 +203,14 @@ a{color:var(--tr);text-decoration:none}
 .toolbar select:focus{outline:none;border-color:var(--tr)}
 
 /* 表格 */
-.tblwrap{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
-.tscroll{overflow-x:auto}
-.vt{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
+.tblwrap{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);overflow:hidden;max-width:100%}
+.tscroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.vt{width:100%;border-collapse:collapse;font-size:12.5px;min-width:min(640px,100%)}
+/* 后台口径修复: grid/card 子项 min-content 撑破页面(场景/小时小表 640px 顶宽 grid 列) */
+.g>*,.card{min-width:0;max-width:100%}
+.vt td,.vt th{overflow-wrap:anywhere}
+#aiuSceneTable,#aiuHourTable{min-width:0}
+#aiuAllTimeNote{overflow-wrap:anywhere;text-align:left}
 .vt th{background:#f7efe1;text-align:left;padding:9px 11px;font-weight:700;border-bottom:2px solid var(--line);white-space:nowrap;font-size:12px}
 .vt td{padding:8px 11px;border-bottom:1px solid #f0e6d2;vertical-align:middle}
 .vt tr:last-child td{border-bottom:none}
@@ -1176,7 +1181,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm" id="aiuRange7" type="button" aria-pressed="true" onclick="aiuSetRange(7)">近 7 日</button>
     <button class="btn sm ol" id="aiuRange30" type="button" aria-pressed="false" onclick="aiuSetRange(30)">近 30 日</button>
     <button class="btn sm ol" id="aiuRange90" type="button" aria-pressed="false" onclick="aiuSetRange(90)">近 90 日</button>
-    <label style="font-size:12px;color:var(--soft)">指定范围 <input type="date" id="aiuFromDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> ~ <input type="date" id="aiuToDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> <button class="btn sm ol" type="button" onclick="aiuSetPreset('custom')">查看</button></label>
+    <label style="font-size:12px;color:var(--soft)">指定范围 <input type="date" id="aiuFromDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> ~ <input type="date" id="aiuToDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> <button class="btn sm ol" id="aiuRangeCustom" type="button" aria-pressed="false" onclick="aiuSetPreset('custom')">查看</button></label>
   </div>
   <div class="hint" id="aiuRangeNote" style="font-size:11.5px;color:var(--soft);margin:-5px 0 13px;line-height:1.6">默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。</div>
 
@@ -1201,7 +1206,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(181,188,239,.18),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日总调用</div><div id="aiuTCalls" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
     <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(148,219,203,.2),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日总 token（入＋出）</div><div id="aiuTTokens" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
     <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(255,138,101,.18),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日折算金额</div><div id="aiuTCost" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
-    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(249,203,133,.22),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日游客调用</div><div id="aiuTGuests" style="font-size:26px;font-weight:800;margin-top:4px">–</div></div>
+    <div class="card" style="text-align:center;background:linear-gradient(150deg,rgba(249,203,133,.22),rgba(255,253,248,.35))"><div class="aiuRangeText" style="font-size:12px;color:var(--soft)">近 7 日游客调用</div><div id="aiuTGuests" style="font-size:26px;font-weight:800;margin-top:4px">–</div><div style="font-size:11px;color:var(--soft)">AI 调用次数（非设备数）；游客页看今日设备/功能，口径不同</div></div>
   </div>
   <div class="card" style="margin-bottom:13px;text-align:center"><div style="font-size:12px;color:var(--soft)">累计总用量（全时段 · 调用／token／总价格）</div><div id="aiuAllTime" style="font-size:20px;font-weight:800;margin-top:4px">–</div><div class="hint" id="aiuAllTimeNote" style="font-size:11.5px;color:var(--soft);margin-top:4px"></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:13px;margin-top:13px;text-align:left">
@@ -1661,7 +1666,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div class="card" style="margin-bottom:13px">
     <h3><span class="ic">📈</span>近 14 天用量</h3>
     <div class="tblwrap"><div class="tscroll"><table class="vt" id="gsTable"><tbody><tr><td>正在读取…</td></tr></tbody></table></div></div>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">游客数＝当天来过的不同设备数（匿名统计，不含任何个人信息）；其余为各功能当天被使用的次数；数据包拉取＝游客端下载语法/词汇等数据包的次数，标作「13次（2个网络）」；点该行「展开」看逐数据包 key 明细与游客功能事件（事件明细自后端 r144 起落账，历史日无明细不回填）。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">游客数＝当天来过的不同设备数（匿名统计，不含任何个人信息）；其余为各功能当天被使用的次数（不含 AI 答疑，游客 AI 调用次数见「额度与成本」页游客调用卡）；数据包拉取＝游客端下载语法/词汇等数据包的次数，标作「13次（2个网络）」；点该行「展开」看逐数据包 key 明细与游客功能事件（事件明细自后端 r144 起落账，历史日无明细不回填）。</div>
   </div>
 
   <div class="card">
@@ -7905,7 +7910,9 @@ async function aiuSetPreset(kind){
   if(kind==='today'){ from=to=_aiuDayStr(0); label='今天'; }
   else if(kind==='yesterday'){ from=to=_aiuDayStr(-1); label='昨天'; }
   else { from=($('aiuFromDay')||{}).value||''; to=($('aiuToDay')||{}).value||from; if(!from){return;} if(to<from){var t=from;from=to;to=t;} label='指定范围'; }
-  _aiuSlice={from:from,to:to,label:label};
+  var _asrPane0=$('aiuPaneAsr');
+  if(_asrPane0 && !_asrPane0.hidden){ var _n0=$('aiuRangeNote'); if(_n0)_n0.textContent='口语识别暂不支持今天/昨天/指定范围切片（后端未回逐日聚合），仍显示近 '+_aiuDays+' 日；日期切片请在 AI 答疑页签看。'; aiuPaintRange(); return; }
+  _aiuSlice={from:from,to:to,label:label,kind:kind}; /* kind 供按钮高亮; _aiuDays 此时只是90日拉取窗口,不是视图范围 */
   if(_aiuDays!==90){ _aiuDays=90; }
   aiuPaintRange();
   var asrPane=$('aiuPaneAsr');
@@ -7929,11 +7936,30 @@ function _aiuSliceStats(r){
       Object.keys(ud.byModel||{}).forEach(function(mid){ var c=ud.byModel[mid]||{}; var m=bm[mid]=bm[mid]||{calls:0,costYuan:0}; m.calls+=(c.calls||0); m.costYuan+=(c.costYuan||0); }); });
     Object.assign(nu,agg); nu.byModel=bm; return nu; }).filter(function(u){return u.calls>0;});
   var guest=byUser.filter(function(u){return u.type==='guest';})[0];
-  return Object.assign({},r,{days:days,byDay:byDay,byDayModel:byDayModel,byModel:byModel,totals:tot,byUser:byUser,guests:guest?{calls:guest.calls}:r.guests});
+  /* 后台口径修复: 切片无游客=0,禁回落未切片 r.guests(旧数不消失致游客65与游客页0矛盾);
+     byScene/byHour/bySegment/byFeature 后端回逐日 byDay* 才切片聚合,未回置 null 由渲染显占位,禁90日透传冒充本范围 */
+  function _sliceMap(src,keyName){
+    if(!src||typeof src!=='object') return null;
+    var out={};
+    days.forEach(function(d){ var dm=src[d]||{};
+      Object.keys(dm).forEach(function(k){ var c=dm[k]||{}; var t=out[k]=out[k]||{calls:0,costYuan:0}; t[keyName]=k;
+        t.calls+=(c.calls||0); t.costYuan+=(c.costYuan||0); }); });
+    return out;
+  }
+  return Object.assign({},r,{days:days,byDay:byDay,byDayModel:byDayModel,byModel:byModel,totals:tot,byUser:byUser,
+    guests:{calls:guest?guest.calls:0},
+    byScene:_sliceMap(r.byDayScene||r.by_day_scene,'scene'),
+    byHour:_sliceMap(r.byDayHour||r.by_day_hour,'hour'),
+    bySegment:_sliceMap(r.byDaySegment||r.by_day_segment,'segment'),
+    byFeature:_sliceMap(r.byDayFeature||r.by_day_feature,'feature')});
 }
 function aiuRangeLabel(){ return _aiuSlice ? _aiuSlice.label : ('近 ' + _aiuDays + ' 日'); }
 function aiuPaintRange(){
-  [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); if(b){ b.className = 'btn sm' + (d === _aiuDays ? '' : ' ol'); b.setAttribute('aria-pressed', d === _aiuDays ? 'true' : 'false'); } });
+  /* 后台口径修复: 全部范围钮统一高亮;切片态按 _aiuSlice.kind,近N日钮不高亮(_aiuDays=90只是拉取窗口) */
+  var _k = _aiuSlice ? _aiuSlice.kind : null;
+  [['aiuRangeToday',_k==='today'],['aiuRangeYday',_k==='yesterday'],['aiuRangeCustom',_k==='custom']].forEach(function(pair){
+    var b=$(pair[0]); if(b){ b.className='btn sm'+(pair[1]?'':' ol'); b.setAttribute('aria-pressed',pair[1]?'true':'false'); } });
+  [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); var on = !_aiuSlice && d === _aiuDays; if(b){ b.className = 'btn sm' + (on ? '' : ' ol'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
   document.querySelectorAll('.aiuRangeText').forEach(function(el){ el.innerHTML = el.innerHTML.replace(/近 \d+ 日|今天|昨天|指定范围/g, aiuRangeLabel()); });
   var note = $('aiuRangeNote');
   if(note) note.textContent = _aiuDays === 7 ? '默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。' : ('正在看' + aiuRangeLabel() + '：逐日查 ' + _aiuDays + ' 天记录，只查当前页签；切回 7 日更省资源点。');
@@ -7944,9 +7970,10 @@ function aiuRangeMismatch(actual){
   if(note) note.textContent = '后端还没升级到 ' + _aiuDays + ' 日范围，本次实际返回近 ' + actual + ' 日；部署新版云函数后即可看全。';
 }
 async function aiuSetRange(days){
+  var _wasSlice = !!_aiuSlice;
   _aiuSlice=null;
   days = [7,30,90].indexOf(Number(days)) >= 0 ? Number(days) : 7;
-  if(days === _aiuDays){ aiuPaintRange(); return; }
+  if(days === _aiuDays && !_wasSlice){ aiuPaintRange(); return; } /* 切片态点同天数必须重渲染,否则数据仍切片标签变近N日 */
   _aiuDays = days; aiuPaintRange();
   var asrPane = $('aiuPaneAsr');
   if(asrPane && !asrPane.hidden) await loadAsrStats(); else await loadAiStats();
@@ -8073,15 +8100,32 @@ function aiuRenderStats(){
   var at = r.allTime || {};
   if($('aiuAllTime')) $('aiuAllTime').textContent = (at.calls || 0) + ' 次 · ' + aiuFmtTok((at.inTokens || 0) + (at.outTokens || 0)) + ' token · ' + aiuFmtYuan(at.costYuan);
   if($('aiuAllTimeNote')){ var seg = r.bySegment || {}, feat = r.byFeature || {};
+    var _segUnavailable = (r.bySegment===null || r.byFeature===null); /* 切片态后端未回逐日分列,不显假0 */
     var segTxt = ['owner','admin','registered','guest'].map(function(k){ var s = seg[k] || {}; return ({owner:'站长（免扣池，成本照记，收入0）',admin:'管理员（照扣池，收入0）',registered:'注册用户（仅付费档计面值收入）',guest:'游客（收入0）'})[k] + ' ' + (s.calls || 0) + ' 次 · ' + aiuFmtYuan(s.costYuan); }).join('；');
     var featTxt = Object.keys(feat).map(function(k){ return ({ask:'答疑',analyze:'析句',comment:'AI评语'})[k] || k; }).map(function(n,i){ var k = Object.keys(feat)[i]; return n + ' ' + feat[k].calls + ' 次 · ' + aiuFmtYuan(feat[k].costYuan); }).join('；');
-    $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入怎么算：每笔调用先按峰值成本算应扣积分=max(3,ceil(成本×3000))（成本0则0分），只有付费注册用户（调用当时档位）的积分算收入积分，面值收入按其档位月价÷积分折算（非现金到账，免费档不算）；差额=面值收入−本范围全部调用成本（含站长/管理员/游客成本）；站长/管理员/游客/免费档面值恒0纯成本，成本0只称不亏。所以模型块面值低甚至亏损，通常是这段时间主要站长/管理员/免费档在用。本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : '') + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
+    $('aiuAllTimeNote').textContent = '真实调用数据；成本按各模型最高峰最高价折算（模型池牌价）。收入怎么算：每笔调用先按峰值成本算应扣积分=max(3,ceil(成本×3000))（成本0则0分），只有付费注册用户（调用当时档位）的积分算收入积分，面值收入按其档位月价÷积分折算（非现金到账，免费档不算）；差额=面值收入−本范围全部调用成本（含站长/管理员/游客成本）；站长/管理员/游客/免费档面值恒0纯成本，成本0只称不亏。所以模型块面值低甚至亏损，通常是这段时间主要站长/管理员/免费档在用。' + (_segUnavailable ? '本范围身份/功能分列不可切片（后端未回逐日聚合），切近 7/30/90 日可看' : ('本范围分列：' + segTxt + (featTxt ? '。按功能：' + featTxt : ''))) + (r.truncated ? '。⚠️ 单日记录超 1000 条已截断' : ''); }
   try{
     var SCENE_LABELS={'siele-reading-batch':'SIELE阅读一键/逐题','siele-listening-batch':'SIELE听力一键/逐题','siele-writing-comment':'SIELE写作评语','siele-oral-comment':'SIELE口语逐题评语','siele-mock-total':'SIELE整卷总评','ask-panel':'答疑面板','analyze-sentence':'析句','vocab-explain':'单词讲解','hardword-explain':'难词讲解','zhuan4-explain':'专四讲解','dele-comment':'DELE评语','grammar-explain':'语法讲解','article-explain':'外刊讲解','cafe-dialogue':'咖啡店对话','unknown':'未标注（旧记录/其他）'};
-    var scRows=Object.keys(r.byScene||{}).map(function(k){return r.byScene[k];}).sort(function(a,b){return b.calls-a.calls;}).map(function(c){return '<tr><td>'+esc(SCENE_LABELS[c.scene]||c.scene)+'<div style="font-size:11px;color:var(--soft)">'+esc(c.scene)+'</div></td><td>'+c.calls+' 次</td><td>'+aiuFmtYuan(c.costYuan)+'</td></tr>';}).join('');
-    if($('aiuSceneTable')) $('aiuSceneTable').innerHTML='<thead><tr><th>子菜单场景</th><th>次数</th><th>成本</th></tr></thead><tbody>'+(scRows||'<tr><td colspan="3">暂无（后端 v3.31 部署后新调用开始标注）</td></tr>')+'</tbody>';
-    var hrRows=Object.keys(r.byHour||{}).map(function(k){return r.byHour[k];}).sort(function(a,b){return a.hour-b.hour;}).map(function(c){return '<tr><td>'+(c.hour<10?'0':'')+c.hour+':00–'+(c.hour<10?'0':'')+c.hour+':59</td><td>'+c.calls+' 次</td><td>'+aiuFmtYuan(c.costYuan)+'</td></tr>';}).join('');
-    if($('aiuHourTable')) $('aiuHourTable').innerHTML='<thead><tr><th>小时</th><th>次数</th><th>成本</th></tr></thead><tbody>'+(hrRows||'<tr><td colspan="3">暂无</td></tr>')+'</tbody>';
+    /* 后台口径修复: 切片态后端未回逐日聚合(byScene/byHour=null)显占位不透传90日;两表加合计+与总调用对账行 */
+    function _reconRow(sumCalls,sumCost){
+      var diff=(t.calls||0)-sumCalls;
+      return '<tr><td><b>合计</b></td><td><b>'+sumCalls+' 次</b></td><td><b>'+aiuFmtYuan(sumCost)+'</b></td></tr>'
+        +'<tr><td colspan="3" style="font-size:11px;color:var(--soft)">与本范围总调用 '+t.calls+' 次对账：'+(diff===0?'一致 ✓':'差 '+diff+' 次（旧记录无场景/时间标注或单日截断，未计入本表）')+'</td></tr>';
+    }
+    if(r.byScene===null){
+      if($('aiuSceneTable')) $('aiuSceneTable').innerHTML='<thead><tr><th>子菜单场景</th><th>次数</th><th>成本</th></tr></thead><tbody><tr><td colspan="3">本范围不可切片：后端未回逐日场景聚合（byDayScene），不以 90 日数冒充；切近 7/30/90 日可看。</td></tr></tbody>';
+    }else{
+      var _scSum=0,_scCost=0;
+      var scRows=Object.keys(r.byScene||{}).map(function(k){return r.byScene[k];}).sort(function(a,b){return b.calls-a.calls;}).map(function(c){_scSum+=(c.calls||0);_scCost+=(c.costYuan||0);return '<tr><td>'+esc(SCENE_LABELS[c.scene]||c.scene)+'<div style="font-size:11px;color:var(--soft)">'+esc(c.scene)+'</div></td><td>'+c.calls+' 次</td><td>'+aiuFmtYuan(c.costYuan)+'</td></tr>';}).join('');
+      if($('aiuSceneTable')) $('aiuSceneTable').innerHTML='<thead><tr><th>子菜单场景</th><th>次数</th><th>成本</th></tr></thead><tbody>'+(scRows?scRows+_reconRow(_scSum,_scCost):'<tr><td colspan="3">暂无（后端 v3.31 部署后新调用开始标注）</td></tr>')+'</tbody>';
+    }
+    if(r.byHour===null){
+      if($('aiuHourTable')) $('aiuHourTable').innerHTML='<thead><tr><th>小时</th><th>次数</th><th>成本</th></tr></thead><tbody><tr><td colspan="3">本范围不可切片：后端未回逐日小时聚合（byDayHour），不以 90 日数冒充；切近 7/30/90 日可看。</td></tr></tbody>';
+    }else{
+      var _hrSum=0,_hrCost=0;
+      var hrRows=Object.keys(r.byHour||{}).map(function(k){var c=r.byHour[k]; if(c.hour==null)c.hour=Number(k); return c;}).sort(function(a,b){return a.hour-b.hour;}).map(function(c){_hrSum+=(c.calls||0);_hrCost+=(c.costYuan||0);return '<tr><td>'+(c.hour<10?'0':'')+c.hour+':00–'+(c.hour<10?'0':'')+c.hour+':59</td><td>'+c.calls+' 次</td><td>'+aiuFmtYuan(c.costYuan)+'</td></tr>';}).join('');
+      if($('aiuHourTable')) $('aiuHourTable').innerHTML='<thead><tr><th>小时</th><th>次数</th><th>成本</th></tr></thead><tbody>'+(hrRows?hrRows+_reconRow(_hrSum,_hrCost):'<tr><td colspan="3">暂无</td></tr>')+'</tbody>';
+    }
   }catch(e){}
   /* 逐 API/模型 */
   var pricing = r.pricing || {}, byModel = r.byModel || {};
@@ -8707,6 +8751,7 @@ function aiuOpenPickedUser(){
 /* ---------- 页签：AI 答疑／口语识别 ---------- */
 function aiuTab(name){
   var asr = name === 'asr';
+  if(asr && _aiuSlice){ _aiuSlice=null; } /* ASR 无日期切片,进页签清切片防90日数据标今天;_aiuDays=90 拉取窗口即视图 */
   $('aiuPaneAi').hidden = asr;
   $('aiuPaneAsr').hidden = !asr;
   $('aiuTabAi').className = 'btn sm' + (asr ? ' ol' : '');
