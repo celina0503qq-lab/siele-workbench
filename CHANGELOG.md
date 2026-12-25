@@ -2,6 +2,10 @@
 
 > 格式参考 [Keep a Changelog](https://keepachangelog.com/)；日期为 2026 年。所有版本号以页脚与 `swVer`（Service Worker 缓存版本）为准。
 
+## [v104.80] – 2026-12-26
+
+- 顶栏 logo 与 192 图标换裁剪版新头像，顶栏两处品牌标与 favicon/PWA 192 全换。
+
 ## [v104.79] – 2026-12-26
 
 - 网站大图标换新：512 与 apple-touch 换裁剪版新头像（去外层粉边），maskable 另出安全区版；小尺寸 favicon 与 192 保留现行高对比版。
