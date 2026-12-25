@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.57-20261225160656',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.58-20261225161010',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.57-20261225160656';
+window.swVer = 'v104.58-20261225161010';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7192,7 +7192,7 @@ function _stSerialize(){
 }
 function save(){
   var json;
-  try{ json = _stSerialize(); }catch(e){ return; }
+  try{ json = _stSerialize(); }catch(e){ try{ window._wbSaveFailed=true; window._wbSaveFailTs=Date.now(); }catch(e2){} return false; } /* v104.58 dot第3批：序列化失败也置失败标志并返回 false */
   /* 写前预检：主档序列化已超 3.5MB 时先淘汰可再生缓存（60 秒节流，不新增轮询） */
   try{
     if(json.length > 1750000 && window._wbStorageGuard && (!save._preTs || Date.now()-save._preTs > 60000)){
@@ -7220,9 +7220,9 @@ function save(){
     if(!save._cnt) save._cnt = 0;
     save._cnt++;
     /* 备份独立 try：备份写满不误报主保存失败、不阻断云同步通知 */
-    if(save._cnt % 10 === 0){ try{ localStorage.setItem(_stBakKey(), json); }catch(e){} }
+    if(save._cnt % 10 === 0){ try{ localStorage.setItem(_stBakKey(), json); window._wbBackupFailed=false; }catch(e){ window._wbBackupFailed=true; } } /* v104.58 周期备份失败记标志，不误报主保存 */
     try{ document.dispatchEvent(new Event('wb-saved')); }catch(e2){}
-    return;
+    return true;
   }
   try{
     window._wbSaveFailed = true; window._wbSaveFailTs = Date.now();
@@ -7231,9 +7231,10 @@ function save(){
       if(typeof toast==='function') toast('⚠️ 学习记录本地保存失败（浏览器存储空间已满），请到「我的 → 清理缓存 → 一键安全瘦身」清理后重试','err');
     }
   }catch(e2){}
+  return false;
 }
 // 紧急备份：在关键操作后强制写备份（v98.62：与 save() 同走 _stSerialize 剔除，备份不再把 quizSession 全量塞进备份键）
-function saveBackup(){ try{ localStorage.setItem(_stBakKey(), _stSerialize()); }catch(e){} }
+function saveBackup(){ try{ localStorage.setItem(_stBakKey(), _stSerialize()); window._wbBackupFailed=false; return true; }catch(e){ window._wbBackupFailed=true; return false; } } /* v104.58 dot第3批：备份失败可观测，不再空 catch */
 /* 游客桶读入：只认游客键/游客备份键，绝不回退账号键（与 load() 的账号语义分开） */
 function _loadGuestState(){
   var s=null;
@@ -7244,21 +7245,40 @@ function _loadGuestState(){
   st.quizSession=[]; st.quizQuestionState={};
   return st;
 }
+/* v104.58 dot第3批 N-10：切换前保存失败不阻断切换（隐私优先，退出后绝不继续露账号态），
+   未落盘 ST 序列化暂存 window._stPendingUnsaved[桶] 并 toast 警告；重入该桶时先尝试
+   落盘，成功删暂存，失败仍以暂存为内存 ST 继续保留、绝不被旧盘面覆盖丢失。 */
+window._stPendingUnsaved=window._stPendingUnsaved||{};
+function _stPendingStash(bucket){
+  try{ window._stPendingUnsaved[bucket]=_stSerialize(); }
+  catch(e){ try{ window._stPendingUnsaved[bucket]=JSON.stringify(ST); }catch(e2){} }
+  try{ if(typeof toast==='function')toast('⚠️ 切换身份前本地保存失败，未保存记录已暂存本页内存，回到该身份时会重试保存；请尽快清理浏览器存储空间','err'); }catch(e){}
+}
+function _stPendingRestore(bucket,key,fallbackFn){
+  var p=window._stPendingUnsaved&&window._stPendingUnsaved[bucket];
+  if(!p)return fallbackFn();
+  try{ localStorage.setItem(key,p); delete window._stPendingUnsaved[bucket]; }
+  catch(e){ try{ if(typeof toast==='function')toast('⚠️ 暂存记录仍未能写入本机存储，已继续保留在内存中，请清理空间后任意操作触发保存','err'); }catch(e2){} }
+  try{ var o=JSON.parse(p); if(o&&typeof o==='object'){ var st=Object.assign(getDefaultState(),o); st.quizSession=[]; st.quizQuestionState={}; return st; } }catch(e){}
+  return fallbackFn();
+}
 /* 进游客：先把账号 ST 落回账号桶，再把内存 ST 换成游客桶（同步完成，30s/beforeunload 的 save 只会写当前桶） */
 window._stEnterGuestBucket=function(){
   if(_stBucket==='guest') return;
-  try{ save(); saveBackup(); }catch(e){}
+  var _ok=false; try{ _ok=(save()===true); saveBackup(); }catch(e){ _ok=false; }
+  if(!_ok)_stPendingStash('account');
   _stBucket='guest';
-  ST=_loadGuestState();
+  ST=_stPendingRestore('guest',GUEST_STORE_KEY,_loadGuestState);
   try{ _migrateWordKeysInState(ST); }catch(e){}
   try{ save(); }catch(e){}
 };
 /* 出游客/去登录：游客 ST 落回游客桶，内存 ST 换回账号桶（其后 activate 的守卫/hydrate/doPush 只见账号态） */
 window._stExitGuestBucket=function(){
   if(_stBucket!=='guest') return;
-  try{ save(); saveBackup(); }catch(e){}
+  var _ok=false; try{ _ok=(save()===true); saveBackup(); }catch(e){ _ok=false; }
+  if(!_ok)_stPendingStash('guest');
   _stBucket='account';
-  ST=load();
+  ST=_stPendingRestore('account',STORE_KEY,load);
   try{ if(_migrateWordKeysInState(ST)) save(); }catch(e){}
 };
 window._stIsGuestBucket=function(){ return _stBucket==='guest'; };
@@ -23890,7 +23910,7 @@ const _SHARED_SCORE_LIB = (function(){
   
   var HARD=_D.h.map(function(h){h.re=new RegExp(h.re.__re,h.re.__fl);return h;});
   var SOFT=_D.so.map(function(x){x.re=new RegExp(x.re.__re,x.re.__fl);return x;});
-  return {version:'shared-v104.16',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
+  return {version:'shared-v104.48',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
 })();
 if(typeof window!=='undefined')window.__a7f3=_SHARED_SCORE_LIB;
 
@@ -35920,6 +35940,16 @@ function _wbDeltaPayload(payload,baseSigs){
 window.__wbDeltaPayload=_wbDeltaPayload;window.__wbKeySigs=_wbKeySigs;
 window.__animoCloudPayloadSig=_cloudPayloadSig;
 async function cloudSync(silent){
+  /* v104.58 dot第3批：入口捕获 AU/ADB/identityEpoch，任一 await 后身份变化即中止，
+     防旧账号拉取结果合并进新账号、旧载荷以新令牌上行；中止必复位 syncing。 */
+  var _csAU=AU,_csADB=ADB,_csEpoch=(window.__wbIdentityEpoch||0);
+  var _csStale=function(){ return AU!==_csAU||ADB!==_csADB||(window.__wbIdentityEpoch||0)!==_csEpoch; };
+  var _csAbort=function(){
+    try{ clearTimeout(window.__cloudSyncWatchdogT); }catch(e){}
+    syncing=false;_syncRunDefer=false;
+    if(window.__wbSyncQueued){window.__wbSyncQueued=false;setTimeout(function(){cloudSync(true);},300);}
+    return {ok:false,code:'IDENTITY_CHANGED'};
+  };
   var _csDefer=_syncPollMark;_syncPollMark=false;
   if(window.__wbSyncEnabled&&!window.__wbSyncEnabled()){
     try{ window._wbSyncReady=true; }catch(e){}
@@ -35935,7 +35965,7 @@ async function cloudSync(silent){
   // 登录人存在但缺 sessionToken ⇒ 这是"登录态不完整"，不是"未配置"
   // （旧版文案谎称"未配置云同步"，会把人引向完全无关的 Gist 面板）
   if(!token){ try{ window._wbSyncReady=true; }catch(e){} setChip(AU?'notoken':'local'); return; }
-  if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist();}
+  if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist(); if(_csStale())return _csAbort();}
   syncing=true;_syncRunDefer=_csDefer;setChip('ing');
   var _sigAtStart='';try{_sigAtStart=SIG;}catch(e){}
   var _wdGen=(window.__cloudSyncGen=(window.__cloudSyncGen||0)+1);
@@ -35950,6 +35980,7 @@ async function cloudSync(silent){
       try{ if(!_knownRev)_knownRev=Number(localStorage.getItem('wb_sync_rev_'+AU)||0); }catch(e){}
       var _forcePull=!!window.__wbForcePull||!window.__wbCloudPulledOnce;window.__wbForcePull=false;if(_forcePull)_knownRev=0;var _skipPull=!_forcePull&&!_csDefer&&_knownRev>0&&(Date.now()-(window.__wbLastPullAt||0)<30000); /* v104.14 本会话首次同步强制全量拉取合并后才许push，防本地被换空后unchanged轻查把空快照推上云毁云端副本（生词本0/阅读历史丢） */
       var pull=_skipPull?{ok:true,unchanged:true}:await window._deleCloudCall('pull',{knownRevision:_knownRev}); /* v102.98 降耗：30s内刚拉过的数据变化轮跳过pull，冲突走合并重试 */
+      if(_csStale())return _csAbort(); /* v104.58 身份已变：旧账号快照绝不合并进新身份 */
       if(!pull||pull.ok===false)throw new Error(cloudSyncErrMsg(pull&&pull.code));
       var _unchanged=!!(pull&&pull.unchanged);
       var remote=_unchanged?null:pull.snapshot;
@@ -35967,12 +35998,16 @@ async function cloudSync(silent){
       var _sigRemote=_unchanged?(window.__wbSyncSig||null):((remote&&remote.payload)?_cloudPayloadSig(remote.payload):null);
       var _skipPush=!!(_sigLocal&&_sigRemote&&_sigLocal===_sigRemote);
       var _deltaInfo=(!_skipPush&&revision>0&&window.__wbSyncKeySigs)?_wbDeltaPayload(_payload,window.__wbSyncKeySigs):null;
+      if(_csStale())return _csAbort(); /* v104.58 上行前再核：旧载荷不得以新身份令牌发出 */
       var push=_skipPush?{ok:true,skipped:true}:(_deltaInfo&&_deltaInfo.changed===0?{ok:true,skipped:true}:await window._deleCloudCall('push',_deltaInfo&&_deltaInfo.delta?{revision:revision,payload:_deltaInfo.delta,delta:true}:{revision:revision,payload:_payload}));
+      if(_csStale())return _csAbort();
       if(push&&push.ok===false&&push.code==='REVISION_CONFLICT'&&push.snapshot&&push.snapshot.payload){
         mergeData(ADB,push.snapshot.payload);
         if(push.snapshot.payload.wb&&push.snapshot.payload.wb.data)mergeWbSnapshot(push.snapshot.payload.wb.data, push.snapshot.payload.wb.ts);
         ADB.wb={ts:Date.now(),data:wbSnap()};
+        if(_csStale())return _csAbort();
         var retry=await window._deleCloudCall('push',{revision:Number(push.snapshot.revision||0),payload:serializeCloud(ADB)});
+        if(_csStale())return _csAbort();
         if(!retry||retry.ok===false)throw new Error(cloudSyncErrMsg(retry&&retry.code));
         if(retry.revision)revision=Number(retry.revision);
       }else if(!push||push.ok===false){
@@ -36006,7 +36041,7 @@ async function cloudSync(silent){
       }catch(e){}
       if(window.__wbSyncQueued){window.__wbSyncQueued=false;setTimeout(function(){cloudSync(true);},300);}
       return;
-    }catch(e){lastErr=e;if(a<3)await new Promise(function(r){setTimeout(r,a*1500);});}
+    }catch(e){lastErr=e;if(a<3){await new Promise(function(r){setTimeout(r,a*1500);});if(_csStale())return _csAbort();}}
   }
   /* v98.65 P1-3：同步最终失败也结束加载态，仪表盘改显本地数据，不无限停在「加载中」 */
   try{ if(!window._wbSyncReady){ window._wbSyncReady=true; if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); if(typeof currentPage!=='undefined'&&currentPage==='me'&&document.querySelector('.mp')&&typeof window.__mpOpen==='function') window.__mpOpen(); } }catch(e){}
@@ -36056,10 +36091,12 @@ try{ setTimeout(function(){ if(!window._wbSyncReady){ window._wbSyncReady=true; 
 /* ---------- 挂钩 save() ---------- */
 var _save0=save;
 save=function(){
-  _save0();
-  if(!AU)return;
+  var _ok=_save0();
+  if(_ok===false)return false; /* v104.58 dot第3批：保存失败不排云推送，防把未落盘状态当已同步 */
+  if(!AU)return _ok;
   clearTimeout(pushT);
   pushT=setTimeout(doPush,2000); /* v102.98 降耗：防抖300ms→2s，连答合并一轮同步；切后台/关页仍即时冲刷 */
+  return _ok;
 };
 
 /* ---------- 导航：站内后台管理面板 ---------- */
@@ -36852,10 +36889,11 @@ window._deleStOwnerGuard=function(){
     var _bakOk=false;
     try{
       if(localStorage.getItem(_bakKey)) _bakKey=_bakKey+'_'+Date.now();
-      localStorage.setItem(_bakKey, JSON.stringify(ST)); _bakOk=true;
+      localStorage.setItem(_bakKey, _stSerialize()); _bakOk=true; /* v104.58 dot第3批：隔离备份与主档同序列化（剔 quizSession 等），防备份键被巨型会话撑爆写失败 */
     }catch(e){}
     if(!_bakOk){ try{console.warn('[账号隔离] 备份写入失败，禁止重建ST保数据');}catch(e){} return false; } /* v104.14 备份没落盘不许隔离重建 */
-    try{ ST=getDefaultState(); localStorage.setItem(STORE_KEY, JSON.stringify(ST)); }catch(e){} /* v104.14 不覆写STORE_BACKUP_KEY，留恢复路 */
+    try{ var _defSt=getDefaultState(); localStorage.setItem(STORE_KEY, JSON.stringify(_defSt)); ST=_defSt; }
+    catch(e){ try{ if(typeof toast==='function')toast('⚠️ 本机存储写入失败，账号隔离未完成、原记录保留未动，请清理浏览器存储空间后重新登录','err'); }catch(e2){} return false; } /* v104.58 重建写失败：不改 owner、不清 MIR、ST 不动；v104.14 不覆写STORE_BACKUP_KEY，留恢复路 */
     // 2026-09-26 补：重建 ST 时必须一并清掉旧账号的 MIR 镜像时间戳。
     // 否则新账号 hydrate() 会被旧 MIR 卡住（"云端那条不比 MIR 新"），数据永远补不进来。
     try{ localStorage.removeItem(mirKey(AU)); }catch(e){}
@@ -37816,14 +37854,36 @@ function importDataPrompt_(){
         else _impToast('❌ 导入失败：'+(err&&err.message||err),'err');
         return;
       }
+      var _impSnap=null;
       try{
-        if(!data||typeof data!=='object'||(!data.vocabMastery&&!data.quizResults)){_impToast('❌ 这不是有效的 Ánimo 备份文件，里面没有学习记录，请重新选择','err');return;}
+        if(!data||typeof data!=='object'||Array.isArray(data)||(!data.vocabMastery&&!data.quizResults)){_impToast('❌ 这不是有效的 Ánimo 备份文件，里面没有学习记录，请重新选择','err');return;}
+        /* v104.58 dot第3批：合并前快照（失败回滚原数据）+ 类型守卫（错型字段整键跳过，
+           不让坏备份把 ST 字段写成错型）；旧备份缺新键天然跳过、兼容导入 */
+        try{ _impSnap=JSON.stringify(ST); }catch(e){}
+        var _impObjKeys=['vocabMastery','flashMastery','grammarDone','shadowScores','refineShadowScores','sieleOralScores','sieleOralProgress','vocabErrorBank','quizHistory','flashIdxByLevel','flashProgressByLevel','writingScores','speakScores','writingScoresDel','speakScoresDel','sieleOralScoresDel','sieleOralScoresTomb','vocabErrorBankDel','conjErrorBankDel','errorDeleted','mockHistDel','sieleFullMock'];
+        _impObjKeys.forEach(function(k){ if(data[k]!=null&&(typeof data[k]!=='object'||Array.isArray(data[k])))delete data[k]; });
+        var _impArrKeys=['quizResults','quizResultsTs','tasks','errors','dictationErrorBank','conjErrorBank','sieleMockHistory','checkIns','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'];
+        _impArrKeys.forEach(function(k){ if(data[k]!=null&&!Array.isArray(data[k]))delete data[k]; });
+        if(data.sieleOralScoresWipeAt!=null&&typeof data.sieleOralScoresWipeAt!=='number')delete data.sieleOralScoresWipeAt;
+        if(data.streak!=null&&typeof data.streak!=='number')delete data.streak;
+        if(data.totalStudy!=null&&typeof data.totalStudy!=='number')delete data.totalStudy;
+        /* 墓碑先行（审计顺序）：先并全部删除标记再合并内容，备份内已删条目不复活。
+           各 merge 函数与云同步下行同源、幂等，后文原有调用保留不冲突。 */
+        try{ if(typeof _sieleMergeScoreTomb==='function')_sieleMergeScoreTomb(data); }catch(e){}
+        try{ if(typeof _writingMergeScoreTomb==='function')_writingMergeScoreTomb(data); }catch(e){}
+        try{ if(typeof _speakMergeScoreTomb==='function')_speakMergeScoreTomb(data); }catch(e){}
+        try{ if(typeof _errTombMerge==='function'){ _errTombMerge(data,'vocabErrorBankDel'); _errTombMerge(data,'conjErrorBankDel'); } }catch(e){}
+        try{ if(typeof mergeErrorTombstones==='function')mergeErrorTombstones(data); }catch(e){}
+        try{ if(typeof _mockHistTombMerge==='function')_mockHistTombMerge(data); }catch(e){}
         var merged=0;
         if(data.vocabMastery){Object.keys(data.vocabMastery).forEach(function(es){var m=data.vocabMastery[es]||0;if(m>(ST.vocabMastery[es]||0)){ST.vocabMastery[es]=m;ST.flashMastery[es]=m;merged++;}});}
         _mergeGrammarDone(data);
         if(data.quizResults || data.quizResultsTs){var _qmB=window._qrMergePairs(ST.quizResults,ST.quizResultsTs,data.quizResults,data.quizResultsTs);if(_qmB.p.length>(ST.quizResults||[]).length)merged++;ST.quizResults=_qmB.p;ST.quizResultsTs=_qmB.t;} /* v44: 并集合并 */
         if(data.tasks&&data.tasks.length>(ST.tasks||[]).length)ST.tasks=data.tasks;
-        if(data.errors&&data.errors.length>(ST.errors||[]).length)ST.errors=data.errors;
+        if(Array.isArray(data.errors)&&data.errors.length){
+          if(typeof mergeErrorsFromRemote==='function')mergeErrorsFromRemote(data); /* v104.58 并集+墓碑剔除，已删错题不复活、本机错题不被整表覆盖 */
+          else if(data.errors.length>(ST.errors||[]).length)ST.errors=data.errors;
+        }
         if(data.streak>ST.streak)ST.streak=data.streak;
         if(data.totalStudy>ST.totalStudy)ST.totalStudy=data.totalStudy;
         if(data.shadowScores)Object.keys(data.shadowScores).forEach(function(k){if(!ST.shadowScores[k]||(data.shadowScores[k].score||0)>(ST.shadowScores[k].score||0))ST.shadowScores[k]=data.shadowScores[k];});
@@ -37872,13 +37932,43 @@ function importDataPrompt_(){
           });
           ST.quizDoneTotal=Object.keys(ST.quizHistory).length;
         }
-        if(Array.isArray(data.sieleMockHistory) && data.sieleMockHistory.length){
-          ST.sieleMockHistory=ST.sieleMockHistory||[];
-          var mexist={};
-          ST.sieleMockHistory.forEach(function(m){ if(m) mexist[m.created]=true; });
-          data.sieleMockHistory.forEach(function(m){ if(m && !mexist[m.created]){ ST.sieleMockHistory.push(m); mexist[m.created]=true; } });
-          ST.sieleMockHistory.sort(function(a,b){return (a.created||0)-(b.created||0);});
-          if(ST.sieleMockHistory.length>20) ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);
+        /* v104.58 dot第3批：四科模考历史并集（墓碑已先行合并）。优先走云同步同源
+           _mergeMockHistory（同场取 detail 更全者+三科 __mergeModuleHistories），
+           缺席时本地按 created 并集兜底；三科统一墓碑过滤+新→旧上限 50。 */
+        var _impHistKeys=['sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'];
+        if(typeof _mergeMockHistory==='function'&&(Array.isArray(data.sieleMockHistory)||_impHistKeys.some(function(k){return Array.isArray(data[k]);}))){
+          _mergeMockHistory(data);
+        }else{
+          ['sieleMockHistory'].concat(_impHistKeys).forEach(function(k){
+            if(!Array.isArray(data[k])||!data[k].length)return;
+            ST[k]=Array.isArray(ST[k])?ST[k]:[];
+            var _seen={}; ST[k].forEach(function(m){ if(m&&m.created)_seen[m.created]=true; });
+            data[k].forEach(function(m){ if(m&&m.created&&!_seen[m.created]){ ST[k].push(m); _seen[m.created]=true; } });
+          });
+          if(Array.isArray(ST.sieleMockHistory)){
+            if(window._mockHistTombFilter)ST.sieleMockHistory=window._mockHistTombFilter('sieleMockHistory',ST.sieleMockHistory);
+            ST.sieleMockHistory.sort(function(a,b){return (Number(a.created)||0)-(Number(b.created)||0);});
+            if(ST.sieleMockHistory.length>50)ST.sieleMockHistory=ST.sieleMockHistory.slice(-50);
+          }
+        }
+        _impHistKeys.forEach(function(k){
+          if(!Array.isArray(ST[k]))return;
+          if(window._mockHistTombFilter)ST[k]=window._mockHistTombFilter(k,ST[k]);
+          ST[k].sort(function(a,b){return (Number(b.created)||0)-(Number(a.created)||0);});
+          if(ST[k].length>50)ST[k]=ST[k].slice(0,50);
+        });
+        /* 全考状态 LWW：形状校验过才比 updatedAt/created，deleted 转 null（与云合并同口径） */
+        if(data.sieleFullMock&&typeof data.sieleFullMock==='object'&&!Array.isArray(data.sieleFullMock)){
+          var _fm=data.sieleFullMock;
+          var _fmOk=!!(_fm.deleted||(typeof _fm.on==='boolean'&&typeof _fm.step==='number'&&_fm.step>=0&&_fm.step<=3
+            &&['ready','doing','transition','done'].indexOf(_fm.phase)>=0
+            &&_fm.results&&typeof _fm.results==='object'&&!Array.isArray(_fm.results)))
+            &&!!(Number(_fm.updatedAt||_fm.created)||0);
+          if(_fmOk){
+            var _fmTs=Number(_fm.updatedAt||_fm.created)||0;
+            var _lfTs=Number(ST.sieleFullMock&&(ST.sieleFullMock.updatedAt||ST.sieleFullMock.created))||0;
+            if(_fmTs>=_lfTs)ST.sieleFullMock=_fm.deleted?null:_fm;
+          }
         }
         // 合并每级背诵索引（per-level 断点续背）
         if(data.flashIdxByLevel && typeof data.flashIdxByLevel==='object'){
@@ -37931,10 +38021,28 @@ function importDataPrompt_(){
             });
           });
         }
-        save();saveBackup();
-        _impToast('✅ 导入完成，已合并 '+merged+' 个词的掌握度','ok');
+        /* v104.58 dot第3批：成功判据以 save() 落盘结果为准，保存失败绝不弹✅——
+           回滚合并前快照并尝试把原数据写回，备份失败则单独提示（主数据已保存）。 */
+        var _impSaveOk=false;
+        try{ _impSaveOk=(save()===true); }catch(e){ _impSaveOk=false; }
+        if(!_impSaveOk){
+          if(_impSnap){ try{ ST=JSON.parse(_impSnap); }catch(e){} }
+          try{ save(); }catch(e){}
+          _impToast('❌ 导入未完成：本机保存失败（浏览器存储空间可能已满），原数据已保留，请清理后重新导入','err');
+          if(typeof renderMain==='function')renderMain();
+          return;
+        }
+        var _impBakOk=false;
+        try{ _impBakOk=(saveBackup()===true); }catch(e){ _impBakOk=false; }
+        if(_impBakOk)_impToast('✅ 导入完成，已合并 '+merged+' 个词的掌握度','ok');
+        else{ appendSyncLog('⚠️ 导入已保存，但本机备份写入失败','err');
+          _impToast('✅ 导入完成，已合并 '+merged+' 个词的掌握度（⚠️ 本机备份写入失败，主数据已保存）','ok'); }
         if(typeof renderMain==='function')renderMain();
-      }catch(err){_impToast('❌ 导入失败：'+(err&&err.message||err),'err');}
+      }catch(err){
+        if(_impSnap){ try{ ST=JSON.parse(_impSnap); }catch(e){} try{ save(); }catch(e){} }
+        _impToast('❌ 导入失败：'+(err&&err.message||err)+'（原数据已恢复，未导入）','err');
+        if(typeof renderMain==='function')renderMain();
+      }
     };
     reader.readAsText(file);
   };
@@ -54657,7 +54765,18 @@ function buildBackupPayload(st){
     totalStudy:st.totalStudy, examDate:st.examDate, examType:st.examType,
     targetLevel:st.targetLevel, writingScores:st.writingScores, speakScores:st.speakScores,
     vocabErrorBank:st.vocabErrorBank, conjErrorBank:st.conjErrorBank,
-    quizHistory:st.quizHistory||{}, sieleMockHistory:st.sieleMockHistory||[] };
+    quizHistory:st.quizHistory||{}, sieleMockHistory:st.sieleMockHistory||[],
+    /* v104.58 dot第3批 R-02/N-08：删除墓碑+三科模考历史+全考状态补入白名单（13键），
+       旧备份缺键导入侧跳过、旧前端忽略未知字段；默认值保证新备份形状稳定 */
+    writingScoresDel:st.writingScoresDel||{}, speakScoresDel:st.speakScoresDel||{},
+    sieleOralScoresDel:st.sieleOralScoresDel||{}, sieleOralScoresTomb:st.sieleOralScoresTomb||{},
+    sieleOralScoresWipeAt:st.sieleOralScoresWipeAt||0,
+    vocabErrorBankDel:st.vocabErrorBankDel||{}, conjErrorBankDel:st.conjErrorBankDel||{},
+    errorDeleted:st.errorDeleted||{}, mockHistDel:st.mockHistDel||{},
+    sieleReadingMockHistory:st.sieleReadingMockHistory||[],
+    sieleListeningMockHistory:st.sieleListeningMockHistory||[],
+    sieleWritingMockHistory:st.sieleWritingMockHistory||[],
+    sieleFullMock:st.sieleFullMock||null };
 }
 
 /* ---- 口令弹窗（DOM） ---- */
@@ -59217,7 +59336,13 @@ section:has(.hist-whole){min-width:0!important}
    return null; }
  function startModule(m){
    var f=fm(); if(!f)return;
-   f.moduleStartedAt=Date.now(); f.phase='doing'; persist();
+   if(!f.attemptId)f.attemptId='fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10); /* v104.58 dot第3批 N-12：整轮 attemptId（存量进行中全考在此补发） */
+   f.moduleStartedAt=Date.now(); f.phase='doing';
+   /* baseline 快照：开考前该科历史 created 集合，交卷归属只认 baseline 外新场次，
+      旧成绩/并发单科成绩不再靠时间窗误认；results 已占用 created 亦排除。 */
+   var _bs=st(); f.baselineHist=m.hist;
+   f.baseline=((_bs&&_bs[m.hist])||[]).map(function(h){return Number(h&&h.created)||0;}).filter(Boolean);
+   persist();
    hideOverlay();
    try{
      if(m.id==='cl'&&window.__clMockStart)window.__clMockStart();
@@ -59232,7 +59357,7 @@ section:has(.hist-whole){min-width:0!important}
    if(f&&f.on&&f.phase!=='done'){
      if(!confirm('已有进行中的全考联动（第 '+(f.step+1)+' / 4 科 '+ORDER[f.step].code+' '+ORDER[f.step].name+'）。确定放弃并重新开始全考吗？')){ showTransition(); return; }
    }
-   s.sieleFullMock={on:true,step:0,phase:'ready',created:Date.now(),results:{},moduleStartedAt:0};
+   s.sieleFullMock={on:true,step:0,phase:'ready',created:Date.now(),results:{},moduleStartedAt:0,attemptId:'fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),baseline:null,baselineHist:null}; /* v104.58 attemptId 绑定整轮 */
    persist(); showTransition();
  };
  window.__fullMockResume=function(){ var f=fm(); if(f&&f.on)showTransition(); };
@@ -59299,10 +59424,27 @@ section:has(.hist-whole){min-width:0!important}
  function checkDone(){
    var f=fm(); if(!f||!f.on||f.phase!=='doing')return;
    var m=ORDER[f.step]; if(!m)return;
-   var h=latestNew(m,f.moduleStartedAt||f.created);
+   var _used={}; Object.keys(f.results||{}).forEach(function(k){ var r=f.results[k]; if(r&&r.created)_used[Number(r.created)]=1; });
+   var h=null;
+   if(Array.isArray(f.baseline)&&f.baselineHist===m.hist){
+     var _base={}; f.baseline.forEach(function(c){ _base[Number(c)]=1; });
+     var _s2=st(), _cand=((_s2&&_s2[m.hist])||[]).filter(function(x){
+       return x&&x.created&&!_base[Number(x.created)]&&!_used[Number(x.created)]
+         &&(m.id!=='eio'||x.tag==='eio'||x.total250!=null); });
+     _cand.sort(function(a,b){return (Number(a.created)||0)-(Number(b.created)||0);});
+     h=_cand[0]||null; /* baseline 外最早新场次即本轮本模块交卷 */
+   }else{
+     /* 存量无 baseline（旧版进行中全考/导入旧状态）：时间窗兜底保留一个观察期，
+        仍排除 results 已占用场次防串科复用 */
+     var _s3=st(), _since=f.moduleStartedAt||f.created, _arr=(_s3&&_s3[m.hist])||[];
+     for(var _i=0;_i<_arr.length;_i++){ var _h=_arr[_i]; if(!_h||_used[Number(_h.created)])continue;
+       if(m.id==='eio'&&!(_h.tag==='eio'||_h.total250!=null))continue;
+       if(Number(_h.created||0)>=_since-60000){ h=_h; break; } }
+   }
    if(!h)return;
    var sc=scoreOf(m,h);
-   f.results[m.id]={created:h.created,score:sc,level:levelOf(m,sc),doneAt:Date.now()};
+   f.results[m.id]={created:h.created,score:sc,level:levelOf(m,sc),doneAt:Date.now(),attemptId:f.attemptId||null};
+   f.baseline=null; f.baselineHist=null;
    if(f.step>=3){ f.phase='done'; }
    else { f.step+=1; f.phase='transition'; }
    persist(); injectEntry();
