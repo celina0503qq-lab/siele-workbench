@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.64-20261225192932',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.65-20261225200632',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.64-20261225192932';
+window.swVer = 'v104.65-20261225200632';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -29264,37 +29264,49 @@ window._wbApplyRoleResp = function(resp){
         if(!cur || !cur.sessionToken) return;
         var _dirty = cur.role !== resp.role;
         cur.role = resp.role;
+        /* v104.65 身份自愈：只写回包里真有的字段。旧桥接只带 role 时，
+           缺字段曾被写成空值清掉档位/任期，管理员被误判免费档无云同步。 */
         if(resp.plan && cur.plan !== resp.plan){cur.plan = resp.plan;_dirty = true;}
-        if(Number(cur.memberUntil||0) !== Number(resp.memberUntil||0)){cur.memberUntil = resp.memberUntil;cur.planExpiresAt = resp.memberUntil;_dirty = true;}
-        if(JSON.stringify(cur.planQueue||[]) !== JSON.stringify(resp.planQueue||[])){cur.planQueue = resp.planQueue||[];_dirty = true;}
-        if(Number(cur.roleExpiresAt||0) !== Number(resp.roleExpiresAt||0)){cur.roleExpiresAt = resp.roleExpiresAt||null;_dirty = true;}
+        if(resp.planLabel && cur.planLabel !== resp.planLabel){cur.planLabel = resp.planLabel;_dirty = true;}
+        if('planPermanent' in resp && !!cur.planPermanent !== !!resp.planPermanent){cur.planPermanent = !!resp.planPermanent;_dirty = true;}
+        if('memberUntil' in resp && Number(cur.memberUntil||0) !== Number(resp.memberUntil||0)){cur.memberUntil = resp.memberUntil;cur.planExpiresAt = resp.memberUntil;_dirty = true;}
+        if('planQueue' in resp && JSON.stringify(cur.planQueue||[]) !== JSON.stringify(resp.planQueue||[])){cur.planQueue = resp.planQueue||[];_dirty = true;}
+        if('roleExpiresAt' in resp && Number(cur.roleExpiresAt||0) !== Number(resp.roleExpiresAt||0)){cur.roleExpiresAt = resp.roleExpiresAt||null;_dirty = true;}
         if(!_dirty) return;
         try{ localStorage.setItem('swa_cloud_session_v1', JSON.stringify(cur)); }catch(e){ return; }
         if(typeof renderNav === 'function') renderNav();
       }catch(e){}
 };
 window._wbRoleRefresh = function(){
+  /* v104.65 返回 Promise 供手动同步门禁先核身份再判定；并发只发一发 */
+  if(window._wbRoleRefreshInFlight) return window._wbRoleRefreshInFlight;
   try{
     var ses = null; try{ ses = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
-    if(!ses || !ses.sessionToken) return;
-    if(typeof window._deleCloudCall !== 'function') return;
-    window._deleCloudCall('checkStatus', {}).then(function(resp){
+    if(!ses || !ses.sessionToken) return Promise.resolve(null);
+    if(typeof window._deleCloudCall !== 'function') return Promise.resolve(null);
+    window._wbRoleRefreshInFlight = window._deleCloudCall('checkStatus', {}).then(function(resp){
       try{
         if(!resp || !resp.ok || !resp.role) return;
         var cur = null; try{ cur = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
         if(!cur || !cur.sessionToken) return;
         var _dirty = cur.role !== resp.role;
         cur.role = resp.role;
+        /* v104.65 身份自愈：只写回包里真有的字段。旧桥接只带 role 时，
+           缺字段曾被写成空值清掉档位/任期，管理员被误判免费档无云同步。 */
         if(resp.plan && cur.plan !== resp.plan){cur.plan = resp.plan;_dirty = true;}
-        if(Number(cur.memberUntil||0) !== Number(resp.memberUntil||0)){cur.memberUntil = resp.memberUntil;cur.planExpiresAt = resp.memberUntil;_dirty = true;}
-        if(JSON.stringify(cur.planQueue||[]) !== JSON.stringify(resp.planQueue||[])){cur.planQueue = resp.planQueue||[];_dirty = true;}
-        if(Number(cur.roleExpiresAt||0) !== Number(resp.roleExpiresAt||0)){cur.roleExpiresAt = resp.roleExpiresAt||null;_dirty = true;}
+        if(resp.planLabel && cur.planLabel !== resp.planLabel){cur.planLabel = resp.planLabel;_dirty = true;}
+        if('planPermanent' in resp && !!cur.planPermanent !== !!resp.planPermanent){cur.planPermanent = !!resp.planPermanent;_dirty = true;}
+        if('memberUntil' in resp && Number(cur.memberUntil||0) !== Number(resp.memberUntil||0)){cur.memberUntil = resp.memberUntil;cur.planExpiresAt = resp.memberUntil;_dirty = true;}
+        if('planQueue' in resp && JSON.stringify(cur.planQueue||[]) !== JSON.stringify(resp.planQueue||[])){cur.planQueue = resp.planQueue||[];_dirty = true;}
+        if('roleExpiresAt' in resp && Number(cur.roleExpiresAt||0) !== Number(resp.roleExpiresAt||0)){cur.roleExpiresAt = resp.roleExpiresAt||null;_dirty = true;}
         if(!_dirty) return;
         try{ localStorage.setItem('swa_cloud_session_v1', JSON.stringify(cur)); }catch(e){ return; }
         if(typeof renderNav === 'function') renderNav();
       }catch(e){}
-    }).catch(function(){});
-  }catch(e){}
+      return resp;
+    }).catch(function(){ return null; }).then(function(r){ window._wbRoleRefreshInFlight = null; return r; });
+    return window._wbRoleRefreshInFlight;
+  }catch(e){ window._wbRoleRefreshInFlight = null; return Promise.resolve(null); }
 };
 window.addEventListener('load', function(){ setTimeout(function(){ try{ if(!window._wbPingOkAt) window._wbRoleRefresh(); }catch(e){} }, 20000); }); /* batch4: ping已自愈则不单独checkStatus, 20秒兜底 */
 
@@ -34900,7 +34912,7 @@ window.__wbSyncEnabled=function(){return !!(window.__wbSyncEntitled&&window.__wb
 window.__wbSyncToggle=function(){try{var u=(typeof AU!=='undefined'&&AU)?AU:'';var off=window.__wbSyncUserOff();if(off)localStorage.removeItem('wb_sync_user_off_'+u);else localStorage.setItem('wb_sync_user_off_'+u,'1');if(typeof toast==='function')toast(off?'云同步已开启':'云同步已关闭，只保存在本机','ok');if(off&&typeof cloudSync==='function')setTimeout(function(){cloudSync(true);},300);if(typeof renderMain==='function')renderMain();}catch(e){}};
 window.__wbManualSyncMinMs=60000;
 window.__wbManualSyncLastAt=0;
-window.__wbManualSync=function(src){
+window.__wbManualSync=function(src,_identityRetried){
   var alive=false;
   try{ alive=!!(window._deleGetSessionToken&&window._deleGetSessionToken()); }catch(e){}
   if(window._wbChipState==='notoken'||window._wbChipState==='nologin'||!alive){
@@ -34909,6 +34921,17 @@ window.__wbManualSync=function(src){
   }
   if(window.__wbSyncUserOff&&window.__wbSyncUserOff()){try{if(typeof toast==='function')toast('云同步已手动关闭，只保存在本机；到我的页云同步可开启','ok');}catch(e){}return {ok:false,reason:'useroff'};}
   if(window.__wbSyncEntitled&&!window.__wbSyncEntitled()){
+    /* v104.65 身份自愈：本机会话可能是升权前旧快照（管理员误判免费档）。
+       先强制向云端核一次身份再判定，核完仍免费才提示 Lite，不拿旧快照拦人。 */
+    if(!_identityRetried && typeof window._wbRoleRefresh==='function'){
+      try{ if(typeof toast==='function')toast('正在核对账号身份…','ok'); }catch(e){}
+      var _rp = window._wbRoleRefresh().then(function(){
+        if(window.__wbSyncEntitled && window.__wbSyncEntitled()) return window.__wbManualSync(src,true);
+        try{ if(typeof toast==='function')toast('云同步为 Lite 及以上会员功能，免费档数据保存在本机；开通后自动恢复同步，云端旧数据不会删','ok'); }catch(e){}
+        return {ok:false,reason:'plan'};
+      });
+      return {ok:false,reason:'identity-refresh',promise:_rp};
+    }
     try{ if(typeof toast==='function')toast('云同步为 Lite 及以上会员功能，免费档数据保存在本机；开通后自动恢复同步，云端旧数据不会删','ok'); }catch(e){}
     return {ok:false,reason:'plan'};
   }
@@ -36622,7 +36645,7 @@ function triggerCloudKickCheck(reason){
     try{ if(ev.data.ping && window.__animoApplyPing) window.__animoApplyPing(ev.data.ping); }catch(e){}
     try{ if(ev.data.ping && ev.data.ping.flags){ window._wbPingFlags=ev.data.ping.flags; window._wbPingFlagsAt=Date.now(); if(window._wbApplyFlags) window._wbApplyFlags(ev.data.ping.flags); } }catch(e){} /* batch5 */
     /* batch4降耗: ping回包已带role/plan, 直接自愈会话, 开页不再单独checkStatus */
-    try{ if(ev.data.role && window._wbApplyRoleResp) window._wbApplyRoleResp(ev.data); window._wbPingOkAt=Date.now(); }catch(e){}
+    try{ if(ev.data.role && window._wbApplyRoleResp){ window._wbApplyRoleResp(ev.data); window._wbPingOkAt=Date.now(); } }catch(e){} /* v104.65 无 role 的失败 ping 不算自愈，保留 20s checkStatus 兜底 */
     try{ if(ev.data.ping && window.__animoTabBroadcast) window.__animoTabBroadcast({type:'ping',ping:ev.data.ping}); }catch(e){}
     if(ev.data.code==='UNAUTHORIZED'){
       try{ window._wbHandleAuthExpired({}); }catch(e){}
@@ -42916,6 +42939,8 @@ function norm(s,stripAcc){
 }
 function verbVariants(q){
   var out=(q.accepted_answers||[]).slice();
+  /* v104.65 专四2019：已有人工采分表以采分表为准，不再斜杠展开自创形式（如 fuera sido） */
+  if(out.length){var a0=String(q.answer||'').trim();if(a0)out.push(a0);var seen0={},uniq0=[];out.forEach(function(v){var k=norm(v);if(k&&!seen0[k]){seen0[k]=1;uniq0.push(v);}});return uniq0;}
   var a=String(q.answer||'').trim();
   if(a)out.push(a); /* 官方答案原样（含括号/斜杠）填入也判对 */
   /* 括号展开：hubiera (hubiese) cometido → hubiera cometido / hubiese cometido */
