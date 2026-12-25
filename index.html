@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.66-20261225210034',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.67-20261225211206',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.66-20261225210034';
+window.swVer = 'v104.67-20261225211206';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8219,8 +8219,8 @@ window._sf2Foot=function(mode){
 const NAV = [
   {s:'主站', items:[
     {id:'dash', icon:icf('control-knobs'), label:'仪表盘'},
-    {id:'pron', icon:'🎙️', label:'发音训练'},
     {id:'flash', icon:icf('joker'), label:'单词卡片'},
+    {id:'pron', icon:'🎙️', label:'发音训练'},
   ]},
   {s:'学习', items:[
     {id:'vocab', icon:icf('books'), label:'词汇库'}, /* v101.86 #17 高亮归学习 */
@@ -34406,21 +34406,23 @@ window._wbLandingRefresh = function(){
     }
     if(_pill) _pill.innerHTML='🔥 连续学习 '+_streak+' 天 · 已学 '+_learned+' 词 · 目标 '+((_st&&_st.targetLevel)||'B2');
     /* nav → 学苑下拉 + 用户区 */
-    var _menu=[
-      ['主站','dash',[[icf('house'),'仪表盘','dash'],[icf('joker'),'单词卡片','flash'],['<span class="ln-emj">🎙️</span>','发音训练','pron'],[icf('books'),'词汇库','vocab']]],
-      ['学习','grammar',[[icf('calendar'),'学习计划','planner'],[icf('triangular-ruler'),'语法库','grammar'],[icf('microphone'),'跟读训练','shadow'],[icf('open-book'),'外刊精炼','refine']]],
-      ['练习','quiz',[[icf('pencil'),'题库测验','quiz'],[icf('writing-hand'),'写作练习','writing'],[icf('speaking-head'),'口语话题','speaking']]],
-      ['备考','errors',[[icf('police-car-light'),'错题集','errors'],[icf('bullseye'),'SIELE 专项','siele']]],
-      ['DELE','dele',[[icf('memo'),'DELE 专项','dele']]]
-    ];
+    /* v104.67 菜单统一：落地页直接读仪表盘 NAV 单一配置，同名同序，
+       不再另写一份（旧版漏词汇库/情景区/每日造句/错题集/专四且错题集错组）。
+       adminOnly 与仪表盘同口径过滤；act 条目走原动作。 */
+    var _isAdm=false; try{ var _ses2=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); _isAdm=!!(_ses2&&(_ses2.role==='admin'||_ses2.role==='owner')); }catch(e){}
+    var _menu=NAV.map(function(sec){
+      return [sec.s, sec.items[0].id, sec.items.filter(function(it){return !it.adminOnly||_isAdm;}).map(function(it){
+        return [it.icon, it.label, it.id, it.act||''];
+      })];
+    }).filter(function(g){return g[2].length;});
     var _brand=_ld.querySelector('.ln-brand');
     var _brandHtml=_brand?_brand.outerHTML:'<div class="ln-brand"><div class="ln-logo">Ñ</div><span class="ln-btxt"><b>Ánimo · Academia de Español</b><small>西班牙语学苑</small></span></div>';
     var _nh=_brandHtml+
       '<div class="ln-dd"><a class="mi" href="#dash">'+_menu[0][0]+' ▾</a><div class="ln-ddm">'+
-      _menu[0][2].map(function(it){return '<a onclick="_wbLandingEnter(\''+it[2]+'\')">'+it[0]+' '+it[1]+'</a>';}).join('')+'</div></div>';
+      _menu[0][2].map(function(it){return '<a onclick="'+(it[3]?('_wbLandingEnter(\'dash\');setTimeout(function(){'+it[3]+'},350)'):('_wbLandingEnter(\''+it[2]+'\')'))+'">'+it[0]+' '+it[1]+'</a>';}).join('')+'</div></div>';
     for(var _mi=1;_mi<_menu.length;_mi++){
       _nh+='<div class="ln-dd"><a class="mi" href="#dash">'+_menu[_mi][0]+' ▾</a><div class="ln-ddm">'+
-        _menu[_mi][2].map(function(it){return '<a onclick="_wbLandingEnter(\''+it[2]+'\')">'+it[0]+' '+it[1]+'</a>';}).join('')+'</div></div>';
+        _menu[_mi][2].map(function(it){return '<a onclick="'+(it[3]?('_wbLandingEnter(\'dash\');setTimeout(function(){'+it[3]+'},350)'):('_wbLandingEnter(\''+it[2]+'\')'))+'">'+it[0]+' '+it[1]+'</a>';}).join('')+'</div></div>';
     }
     _nh+='<span class="sp"></span><a class="btn grad" href="#dash" onclick="_wbLandingEnter(\'dash\');return false;" style="padding:8px 16px">进入学苑 →</a>'+
       '<button type="button" class="fbx-land-btn" title="意见与建议 · Tu opinión" aria-label="意见与建议">✉<span class="fbx-badge fbx-land-badge" style="display:none"></span></button>'+
