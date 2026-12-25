@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.67-20261225211206',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.68-20261225211842',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.67-20261225211206';
+window.swVer = 'v104.68-20261225211842';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -25261,7 +25261,7 @@ async function renderRefineBody(force){
     /* ---------- 功能片段构建器（标记与钩子与基线一致，只换外层呈现） ---------- */
     /* ---------- 段落构建（v98.44 流内交错：一句西语紧跟一句中文、逐句对位；仍按 5 句一组＋组间休息分隔；每句保留独立 .refine-para-es 元素与 #refp 钩子，通读高亮/跟读定位契约不变；🔊/🎤 改为每句紧跟其后（钮行保留 .rf2-pactions 类，高亮补偿与两处直接绑定钩子不变），编号与句序一一对位） ---------- */
     const buildParas = (a, lvKey) => {
-      const markHw = (html, v) => html.replace(new RegExp('\\b(' + String(v.w || '').replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b','gi'), '<mark class="rf2-hwmark" data-hww="' + esc(v.w || '') + '" data-hwm="' + esc(v.m || '') + '" title="' + esc(v.m || '') + '">$1</mark>');
+      const markHw = (html, v) => (window.__wbIsFuncWord && window.__wbIsFuncWord(String(v.w||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ]/g,''), v.pos)) ? html : html.replace(new RegExp('\\b(' + String(v.w || '').replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b','gi'), '<mark class="rf2-hwmark" data-hww="' + esc(v.w || '') + '" data-hwm="' + esc(v.m || '') + '" title="' + esc(v.m || '') + '">$1</mark>');
       const sents = (a.paragraphs||[]).map((p,i) => {
         let esHtml = esc(p.es);
         if (p.vocab && p.vocab.length) {
@@ -44026,11 +44026,36 @@ function z4EvidenceSpan(text,q){
   });
   return best;
 }
+/* v104.68 生词模式虚词不划：冠词/介词/连词/代词/限定词/疑问词/助动词形一律不作生词标记，
+   只划实词（名/动/形/副）。词表为归一化形（小写去重音）；pos 标介/连/代/冠/叹词的也拦。 */
+var WB_FUNC_WORDS={};
+('el la los las un una unos unas lo al del a ante bajo cabe con contra de desde durante en entre hacia hasta mediante para por segun sin sobre tras versus via '+
+ 'y e o u ni que pero mas sino aunque porque pues como cuando donde mientras si ya sea ora '+
+ 'yo tu el ella usted nosotros nosotras vosotros vosotras ellos ellas ustedes me te se nos os le les lo la los las '+
+ 'mi mis tu tus su sus nuestro nuestra nuestros nuestras vuestro vuestra vuestros vuestras mio mia tuyo tuya suyo suya '+
+ 'este esta estos estas esto ese esa esos esas eso aquel aquella aquellos aquellas aquello '+
+ 'quien quienes cual cuales cuanto cuanta cuantos cuantas que donde cuando como porque '+
+ 'alguien nadie algo nada alguno alguna algunos algunas ninguno ninguna ningun todo toda todos todas otro otra otros otras mismo misma cada cualquier cualquiera ambos ambas '+
+ 'soy eres es somos sois son era eras eramos eran fui fuiste fue fuimos fueron sea seas seamos sean siendo sido '+
+ 'estoy estas esta estamos estais estan estaba estabas estabamos estaban estuve estuviste estuvo estuvimos estuvieron este estes estemos esten estando estado '+
+ 'he has ha hemos habeis han habia habias habiamos habian hube hubiste hubo hubimos hubieron haya hayas hayamos hayan habiendo habido hay '+
+ 'voy vas va vamos vais van iba ibas ibamos iban fui fue fueron vaya vayas vayamos vayan yendo ido '+
+ 'muy mas menos tan tanto tanta tantos tantas poco poca pocos pocas mucho mucha muchos muchas bastante demasiado '+
+ 'tambien tampoco todavia aun ya asi '+
+ 'si no tal vez quizas quiza acaso ojala gracias hola'
+).split(' ').forEach(function(w){if(w)WB_FUNC_WORDS[w]=1;});
+function wbIsFuncWord(norm,pos){
+  if(WB_FUNC_WORDS[norm])return true;
+  var p=String(pos||'');
+  if(/介词|连词|代词|冠词|叹词|prep\.|conj\.|pron\.|art\.|interj/i.test(p))return true;
+  return false;
+}
+window.__wbIsFuncWord=wbIsFuncWord;
 function z4VocabMap(s){
   var map={};
   function add(w,ipa,pos,m,ex){
     w=String(w||'').trim();if(!w||/\s/.test(w))return;
-    var k=z4NormTok(w);if(k.length<4||map[k])return;
+    var k=z4NormTok(w);if(k.length<4||map[k]||wbIsFuncWord(k,pos))return;
     map[k]={w:w,ipa:ipa||'',pos:pos||'',m:m||'',ex:ex||''};
   }
   function addList(list){
