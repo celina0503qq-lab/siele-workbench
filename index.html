@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.65-20261225200632',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.66-20261225210034',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.65-20261225200632';
+window.swVer = 'v104.66-20261225210034';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -34899,6 +34899,11 @@ window.__wbSyncEntitled=function(){
     var rexp=Number(s.roleExpiresAt||u.roleExpiresAt||0);
     if(role==='owner'||role.indexOf('站长')>=0)return true;
     if((role==='admin'||role.indexOf('管理员')>=0)&&!(rexp&&rexp<=Date.now()))return true;
+    /* v104.66 排队生效：排队段 startsAt 已到且未到期即当前档，
+       本机快照 plan/memberUntil 还停在上一段时不得误判免费档。 */
+    var _segs=[].concat(s.planQueue||u.planQueue||[],s.planTimeline||u.planTimeline||[]);
+    for(var _i=0;_i<_segs.length;_i++){var _g=_segs[_i]||{};var _gp=String(_g.plan||'').toLowerCase().replace(/[\s_-]/g,'');if(_gp==='lite')_gp='entry';if(_gp==='pro+')_gp='proplus';
+      if(['entry','plus','pro','proplus'].indexOf(_gp)>=0&&Number(_g.startsAt||0)&&Number(_g.startsAt)<=Date.now()&&(!_g.endsAt||Number(_g.endsAt)>Date.now()))return true;}
     var k=String(s.plan||s.tier||s.membershipTier||s.memberTier||s.planLabel||u.plan||u.planLabel||'free').toLowerCase().replace(/[\s_-]/g,'');
     if(k==='lite')k='entry'; if(k==='pro+')k='proplus';
     if(['entry','plus','pro','proplus'].indexOf(k)<0)return false;
@@ -34925,8 +34930,14 @@ window.__wbManualSync=function(src,_identityRetried){
        先强制向云端核一次身份再判定，核完仍免费才提示 Lite，不拿旧快照拦人。 */
     if(!_identityRetried && typeof window._wbRoleRefresh==='function'){
       try{ if(typeof toast==='function')toast('正在核对账号身份…','ok'); }catch(e){}
-      var _rp = window._wbRoleRefresh().then(function(){
+      var _rp = window._wbRoleRefresh().then(function(_resp){
         if(window.__wbSyncEntitled && window.__wbSyncEntitled()) return window.__wbManualSync(src,true);
+        /* v104.66 令牌已撤销/过期不是免费档：明示重登，不拿 Lite 文案掩盖 */
+        if(_resp && (_resp.code==='SESSION_REVOKED'||_resp.code==='USER_DISABLED'||_resp.code==='UNAUTHORIZED')){
+          try{ if(typeof toast==='function')toast('登录状态已失效，本地学习数据已保留，请重新登录后再同步','ok'); }catch(e){}
+          try{ if(window._wbRelogin) window._wbRelogin(); }catch(e){}
+          return {ok:false,reason:'relogin'};
+        }
         try{ if(typeof toast==='function')toast('云同步为 Lite 及以上会员功能，免费档数据保存在本机；开通后自动恢复同步，云端旧数据不会删','ok'); }catch(e){}
         return {ok:false,reason:'plan'};
       });
@@ -49916,7 +49927,10 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   }
   function queueSuffix(q){
     if(!q||!q.length)return '';
-    return q.map(function(x,i){return ' · '+segText(x,q.length>1?i:null);}).join('');
+    /* v104.66 已到生效时刻的排队段是当前段，不再列为接下来 */
+    var fut=q.filter(function(x){return !(x&&Number(x.startsAt||0)&&Number(x.startsAt)<=Date.now()&&(!x.endsAt||Number(x.endsAt)>Date.now()));});
+    if(!fut.length)return '';
+    return fut.map(function(x,i){return ' · '+segText(x,fut.length>1?i:null);}).join('');
   }
   function timelineHtml(s,sum){
     var q=sum.queue||[];
@@ -49942,6 +49956,9 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     if(s&&s.role==='owner')return '永久有效';
     if(s&&s.planPermanent)return '永久有效'; /* v103.190 永久会员不显到期同步中（本周期重置日另行显示） */
     var until=memberUntilOf(s);
+    /* v104.66 排队段已生效：按该段显示当前会员至，不显已到期 */
+    var _curSeg=(queue||[]).filter(function(x){return x&&Number(x.startsAt||0)&&Number(x.startsAt)<=Date.now()&&(!x.endsAt||Number(x.endsAt)>Date.now());})[0];
+    if(_curSeg&&!isAdmin(s))return _curSeg.endsAt?('当前会员至'+fmtDTTM(Number(_curSeg.endsAt))):'永久有效';
     var hasNext=!!(queue&&queue.length);
     var fmt=hasNext?fmtDTTM:fmtDT;
     var memberPart=until?(until>Date.now()?((hasNext?'当前会员至':'会员至')+fmt(until)):'会员已到期'):'';
@@ -50036,7 +50053,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         try{
           var cur=sess();
           if(cur&&String(cur.uid||'')===uid){
-            cur.plan=r.plan;cur.memberUntil=r.memberUntil;cur.planExpiresAt=r.memberUntil;cur.planQueue=r.planQueue||[];cur.planSource=r.planSource||cur.planSource||'';cur.planPermanent=!!r.planPermanent;cur.roleExpiresAt=r.roleExpiresAt||null;cur.voiceQuotaSec=r.voiceQuotaSec;
+            if(r.role)cur.role=r.role;cur.plan=r.plan;cur.memberUntil=r.memberUntil;cur.planExpiresAt=r.memberUntil;cur.planQueue=r.planQueue||[];cur.planSource=r.planSource||cur.planSource||'';cur.planPermanent=!!r.planPermanent;cur.roleExpiresAt=r.roleExpiresAt||null;cur.voiceQuotaSec=r.voiceQuotaSec;
             cur.asrUsedSec=r.voiceUsedSec;cur.voiceBonusSec=r.voiceBonusSec;cur.voiceDetailSec=r.detailSec;
             localStorage.setItem('swa_cloud_session_v1',JSON.stringify(cur));
           }
