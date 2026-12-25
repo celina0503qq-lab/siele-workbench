@@ -7012,6 +7012,13 @@ async function renderAdminUsers(){
       if(result&&result.ok)window._adminUsersCache={at:Date.now(),users:result.users||(result.data&&result.data.users)||[]};
     }
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
+    /* v104.45 用户列表积分余额：实时拉 adminVoiceQuotaList（与额度页/账户页同源账本，不走60秒缓存、不轮询），按 uid/username 合并 */
+    var _quotaMap={},_quotaAt=0,_quotaErr='';
+    try{
+      var _qr=await callSieleAuth({action:'adminVoiceQuotaList',sessionToken:ses.sessionToken});
+      if(_qr&&_qr.ok){_quotaAt=Date.now();(_qr.users||[]).forEach(function(q){if(q.uid)_quotaMap['uid:'+q.uid]=q;if(q.username)_quotaMap['name:'+q.username]=q;});}
+      else _quotaErr=cloudAuthMessage(_qr&&_qr.code);
+    }catch(e){_quotaErr=e.message||String(e);}
     // 云函数返回 users 为顶层字段；同时兼容早期 {data:{users}} 响应格式。
     var users=result.users||(result.data&&result.data.users)||[];
     if(!users.length){
@@ -7035,7 +7042,8 @@ async function renderAdminUsers(){
       +(cloudIsOwnerSes(ses)
         ? '站长设会员分两种：「发放一段（叠加）」默认，往账户加一段、高档先走低档冻结排队，不移除现有权益；「覆盖纠错」仅站长，清掉现有全部段后重设，须填原因。另有「修复折算排队」按审计还原早前被折算掉的段。会员列逐段显示当前与接下来每段的档位、天数、预计起止与来源。'
         : '管理员只能「发放一段（叠加）」给学习者加 Lite／Plus：叠加排队、不移除现有权益，高档先走低档冻结等轮；Pro／Pro+ 与覆盖纠错只有站长能做。会员列逐段显示当前与接下来每段的档位、天数、预计起止与来源。')
-      +'</div>';
+      +'</div>'
+      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">积分余额为打开本页时实时拉取（语音与 AI 共用同一积分池）：剩余＝本周期档位积分剩余＋加量池剩余；抵扣先本周期、超出才扣加量包；加量包单独备注、单独到期不随本周期重置。'+(_quotaAt?('更新于 '+fmtDT(_quotaAt)+'，刷新页面看最新。'):('积分读取失败：'+esc(_quotaErr||'未知')+'，余额列暂显读取失败。'))+'</div>';
     // 用户表格（v102.60 降耗项3：分页渲染，每页 50 行，统计栏仍按全量）
     var _pageSize=50;
     var _pageCount=Math.max(1,Math.ceil(users.length/_pageSize));
@@ -7123,10 +7131,31 @@ async function renderAdminUsers(){
           return '<button class="btn xs '+(on?'t':'gh')+'" style="margin:1px 3px 1px 0" title="当前：'+src+'，点击改为'+nextLabel+'" onclick="adminCycleUserFlag(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+f.key+'\',\''+next+'\')">'+f.label+(on?' ✓':' —')+'<span style="font-size:9px;opacity:.75"> '+src+'</span></button>';
         }).join('');
       }
+      var _q=_quotaMap['uid:'+u.uid]||_quotaMap['name:'+u.username]||null;
+      var creditCell;
+      if(!_quotaAt){creditCell='<span style="color:var(--warn);font-size:11px">读取失败</span>';}
+      else if(!_q){creditCell='<span style="color:var(--soft);font-size:11px">暂无积分账</span>';}
+      else if(_q.voiceExempt||u.role==='owner'){creditCell='<b>不限额</b><div style="font-size:10px;color:var(--soft)">站长不扣池</div>';}
+      else{
+        var _bonus=_q.voiceBonusCredits!=null?Math.ceil(Number(_q.voiceBonusCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceBonusSec||0))/6);
+        var _remain=_q.voiceRemainCredits!=null?Math.ceil(Number(_q.voiceRemainCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceRemainSec||0))/6);
+        var _quota=_q.voiceQuotaCredits!=null?Math.ceil(Number(_q.voiceQuotaCredits)||0):Math.max(0,Math.ceil(Number(_q.voiceTotalCredits||0))-_bonus);
+        var _used=_q.voiceUsedCredits!=null?Math.ceil(Number(_q.voiceUsedCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceUsedSec||0))/6);
+        /* 抵扣顺序（账本实核）：先扣本周期档位积分，超出部分才扣加量池；
+           voiceBonusCredits 是加量池剩余余额（已扣/已过期已剪），本周期加量已扣=max(0,已用-本周期额度)。
+           剩余=本周期未用+加量剩余，避免已用超额度时与已扣加量重复扣减。 */
+        var _bonusUsed=Math.max(0,_used-_quota);
+        _remain=Math.max(0,_quota-_used)+_bonus;
+        creditCell='<b style="font-size:14px">'+_remain.toLocaleString()+' 积分</b>'
+          +'<div style="font-size:10px;color:var(--soft);line-height:1.5">本周期 '+_quota.toLocaleString()+' · 已用 '+_used.toLocaleString()+'<br>至 '+aqFmtFullDT(_q.resetAt||_q.periodEnd)+' 重置'
+          +((_bonus||_bonusUsed)?'<br><span style="color:var(--tr)">加量包剩余 '+_bonus.toLocaleString()+' 积分</span>'+(_bonusUsed?' · 本周期加量已扣 '+_bonusUsed.toLocaleString():' · 本周期加量未扣')+'<br>单独到期：'+esc(aqBonusExpiryTxt(_q)):'<br>加量包 0 积分')
+          +(u.role==='admin'?'<br>管理员照扣池':'')+'</div>';
+      }
       return '<tr>'
         +'<td data-l="用户名" style="font-weight:600">'+esc(u.username)+'</td>'
         +'<td data-l="角色">'+roleBadge+'</td>'
         +'<td data-l="会员">'+planBadge+'</td>'
+        +'<td data-l="积分余额" style="white-space:nowrap">'+creditCell+'</td>'
         +'<td data-l="状态">'+statusBadge+'</td>'
         +'<td data-l="功能授权" style="white-space:nowrap">'+userFlagsCell+'</td>'
         +'<td data-l="邀请码" style="font-size:11px;color:var(--soft)">'+esc(u.inviteCode||'—')+'</td>'
@@ -7142,6 +7171,7 @@ async function renderAdminUsers(){
       +'<th style="text-align:left;padding:10px 12px;min-width:92px">用户名</th>'
       +'<th style="text-align:left;padding:10px 12px;min-width:118px">角色</th>'
       +'<th style="text-align:left;padding:10px 12px;min-width:168px">会员</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:150px">积分余额（实时）</th>'
       +'<th style="text-align:left;padding:10px 12px">状态</th>'
       +'<th style="text-align:left;padding:10px 12px">功能授权</th>'
       +'<th style="text-align:left;padding:10px 12px">邀请码</th>'
