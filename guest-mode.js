@@ -886,13 +886,19 @@
       var card = document.querySelector('#wbLoginOverlay .wb-login-card');
       if (card && !card.querySelector('.guest-enter-btn')) {
         var wrap = document.createElement('div');
-        wrap.style.cssText = 'margin-top:14px;text-align:center';
-        wrap.appendChild(makeGuestBtn(true));
+        wrap.style.cssText = 'margin-top:10px;text-align:center';
+        var gb = makeGuestBtn(true);
+        gb.style.cssText += ';display:flex;width:100%;padding:12px;font-size:15px;border-radius:10px;box-sizing:border-box';
+        wrap.appendChild(gb);
         var tip = document.createElement('div');
         tip.style.cssText = 'font-size:11px;color:#94a3b8;margin-top:7px';
         tip.textContent = '不用注册，先进来看看 · 进度保存在本机';
         wrap.appendChild(tip);
-        card.appendChild(wrap);
+        var main = card.querySelector('.wb-login-main');
+        var loginBtn = card.querySelector('.btn-login');
+        if (main && loginBtn && loginBtn.parentNode) loginBtn.parentNode.insertBefore(wrap, loginBtn.nextSibling);
+        else if (main) main.appendChild(wrap);
+        else card.appendChild(wrap);
       }
     } catch (e) { try { console.warn('[guest] 入口注入', e); } catch (_e) {} }
   }
