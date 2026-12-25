@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.56-20261225160404',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.57-20261225160656',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.56-20261225160404';
+window.swVer = 'v104.57-20261225160656';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40336,7 +40336,12 @@ window._apiTotalHtml=function(kind,detail,localTotal,created){
       +(localTotal!=null?' <span style="color:#96857A">（本地总分 '+localTotal+' / 250 · 已有逐题 API 分汇总，并排参考，不合并、不改总分与等级'+(r.empty?'；未作答 '+r.empty+' 题按 0':'')+'）</span>':'')
       +'<br><span style="color:#7A6A5E;font-size:11px">'+per+'</span>';
   }else{
-    inner='<b>API 参考总分：暂无完整</b> <span style="color:#96857A">（已有 '+r.have+'/'+r.need+' 题逐题 API 分，缺 '+(r.need-r.have)+' 题；不自动补调，补生成后自动汇总，不合并、不改总分与等级）</span>';
+    var _fillN=(detail||[]).filter(function(d){return d&&String(d.text||'').replace(/\s+/g,'').length>=10&&!window._apiDetailHasScore(kind,d);}).length;
+    var _fillBtn=(created&&_fillN>0&&window._mockPerQCan&&window._mockPerQCan())
+      ?' <button type="button" style="font-size:12px;font-family:inherit;color:#fff;background:#6E5A7E;border:0;border-radius:999px;padding:5px 14px;cursor:pointer;vertical-align:middle" onclick="window._apiTotalFill(this,\''+kind+'\','+created+')">补生成缺失 '+_fillN+' 题</button>'
+        +' <span style="color:#96857A">只补缺失题、已有不重跑，每题按实际用量扣积分（失败不扣）</span>'
+      :'';
+    inner='<b>API 参考总分：暂无完整</b> <span style="color:#96857A">（已有 '+r.have+'/'+r.need+' 题逐题 API 分，缺 '+(r.need-r.have)+' 题；不自动补调，补生成后自动汇总，不合并、不改总分与等级）</span>'+_fillBtn;
   }
   return '<div '+(created?'data-api-total-'+kind+'="'+created+'" ':'')
     +'style="margin:6px 0;padding:8px 10px;border:1px solid rgba(183,166,201,.45);border-radius:12px;background:rgba(245,240,250,.7);font-size:12px;line-height:1.6">'+inner+'</div>';
@@ -40352,6 +40357,49 @@ window._apiTotalRefresh=function(kind,created){
       el.outerHTML=window._apiTotalHtml(kind,r.detail||[],local,created);
     });
   }catch(e){}
+};
+/* v104.57 暂无完整旁补生成：只补缺逐题API分且有作答的题，已有不重跑不重复扣；
+   口语无评语走历史补生成队列、有评语缺参考分只跑该题位，写作只跑缺失题位。 */
+window._apiDetailHasScore=function(kind,d){
+  if(!d)return false;
+  if(kind==='eie'){
+    var o=window._apiRefObj(d.aiComment);
+    var a=o?window._apiNum5(o.adecuacion):window._apiNum5(d.aiAdecuacion);
+    var b=o?window._apiNum5(o.coherencia):window._apiNum5(d.aiCoherencia);
+    var c=o?window._apiNum5(o.correccion):window._apiNum5(d.aiCorreccion);
+    return a!=null&&b!=null&&c!=null;
+  }
+  var u=window._apiNum5(d.aiUso),v=window._apiNum5(d.aiCumplimiento);
+  if(u==null||v==null){var o2=window._apiRefObj(d.aiComment);if(o2){u=window._apiNum5(o2.uso);v=window._apiNum5(o2.cumplimiento);}}
+  return u!=null&&v!=null;
+};
+window._apiTotalFill=function(btn,kind,created){
+  try{
+    if(!(window._mockPerQCan&&window._mockPerQCan())){
+      if(typeof toast==='function')toast('补生成对管理员 / Pro 及以上开放','err');
+      return;
+    }
+    var key=(kind==='eie'?'sieleWritingMockHistory':'sieleMockHistory');
+    var H=(typeof ST!=='undefined'&&ST[key])||[];
+    var entry=H.filter(function(h){return h&&Number(h.created)===Number(created);})[0];
+    if(!entry||!(entry.detail||[]).length)return;
+    var missing=[];
+    (entry.detail||[]).forEach(function(d,idx){
+      if(d&&String(d.text||'').replace(/\s+/g,'').length>=10&&!window._apiDetailHasScore(kind,d))
+        missing.push({d:d,idx:idx});
+    });
+    if(!missing.length){window._apiTotalRefresh(kind,created);return;}
+    if(btn){btn.disabled=true;btn.textContent='补生成中…';}
+    if(kind==='eie'){
+      window._s4BatchApi('eie',btn,created,missing.map(function(x){return x.idx;}));
+      return;
+    }
+    if(missing.some(function(x){return !!x.d.aiComment;})){
+      window._mockBatchApi(btn,created,missing.map(function(x){return x.d.slot;}));
+    }else{
+      window._mockHistPerQ(btn,created);
+    }
+  }catch(e){if(btn)btn.disabled=false;}
 };
 window._mockLevelBarHtml=function(score,cutsIn){
   var info=window._mockLevelInfo(score,cutsIn);
