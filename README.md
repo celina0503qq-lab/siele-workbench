@@ -12,17 +12,20 @@
 
 **SIELE · DELE · 西语专四 · A1 – B2**
 
-[![在线体验](https://img.shields.io/badge/%E2%96%B6_%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%C2%A1%C3%81nimo!-E86AA8?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
+[![在线体验](https://img.shields.io/badge/%E2%96%B6_%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%C2%A1%C3%81nimo!-C96A9B?style=flat-square&labelColor=3A3448)](https://celina0503qq-lab.github.io/siele-workbench/)
+[![Version](https://img.shields.io/badge/version-v104.44-8B7FC7?style=flat-square&labelColor=3A3448)](version.txt)
+[![Platform](https://img.shields.io/badge/platform-Web%20%2F%20PWA-7A9CC6?style=flat-square&labelColor=3A3448)](manifest.webmanifest)
+[![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-6FA287?style=flat-square&labelColor=3A3448)](#learning)
+[![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-C49A5C?style=flat-square&labelColor=3A3448)](LICENSE)
 
-[![Version](https://img.shields.io/badge/version-v104.44-7C6BD9?style=for-the-badge)](version.txt)
-[![Platform](https://img.shields.io/badge/platform-Web%20%2F%20PWA-5B8DEF?style=for-the-badge)](manifest.webmanifest)
-[![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-3FB68B?style=for-the-badge)](#learning)
-[![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-E8A13A?style=for-the-badge)](LICENSE)
-
-| 📚 分级词汇 | 📖 语法详解 | 📝 分级题目 | 🗣️ 口语题目 |
-|:---:|:---:|:---:|:---:|
-| **5,523 词** | **111 个** | **6,000 道** | **580 道** |
-| A1 – B2 | 详解＋联动练习 | 错题自动归集 | 分 Tarea 练习 |
+<table>
+  <tr>
+    <td align="center" width="25%"><sub>📚 分级词汇</sub><br><strong>5,523</strong> <sub>词</sub><br><sub>A1 – B2</sub></td>
+    <td align="center" width="25%"><sub>📖 语法详解</sub><br><strong>111</strong> <sub>个</sub><br><sub>详解＋练习</sub></td>
+    <td align="center" width="25%"><sub>📝 分级题目</sub><br><strong>6,000</strong> <sub>道</sub><br><sub>错题归集</sub></td>
+    <td align="center" width="25%"><sub>🗣️ 口语题目</sub><br><strong>580</strong> <sub>道</sub><br><sub>分 Tarea</sub></td>
+  </tr>
+</table>
 
 </div>
 
