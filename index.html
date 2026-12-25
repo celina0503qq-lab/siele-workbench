@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.72-20261225213809',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.73-20261225214200',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.72-20261225213809';
+window.swVer = 'v104.73-20261225214200';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -36113,6 +36113,10 @@ async function cloudSync(silent){
         } else if(_ldEl && _ldEl.style.display==='block' && typeof window._wbLandingRefresh==='function'){
           window._wbLandingRefresh();
         }
+        /* v104.73 同步合并后我的页统计行自动刷新(此前只首轮ready重渲,停在我的页同步完数字不动,看似没云同步);仅数字真变且不在子页时重渲,不打扰操作 */
+        try{ var _mpSig=[ST.streak||0,Object.values(ST.vocabMastery||{}).filter(function(v){return v>=1;}).length,ST.totalStudy||0,(ST.checkIns||[]).length].join('|');
+          if(document.querySelector('.mp')&&!document.querySelector('.mp-sub')&&window.__mpStatsSig&&_mpSig!==window.__mpStatsSig&&typeof window.__mpOpen==='function')window.__mpOpen();
+        }catch(e){}
       }catch(e){}
       syncing=false;_syncRunDefer=false;setChip('ok');_wbPendingChipMark();
       /* v102.31：同步期间又有新变化（SIG 已变）则保留待同步并补推一轮，否则清零 */
@@ -41616,7 +41620,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.72-20261225213809"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.73-20261225214200"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -48225,7 +48229,7 @@ setInterval(function(){
       <button class="go">GO ›</button></div>
     <div class="mp-card"><div class="mp-stats">
       <div><div class="n">12</div><div class="l">连续学习</div></div>
-      <div><div class="n">486</div><div class="l">累计词汇</div></div>
+      <div><div class="n">486</div><div class="l">已学单词</div></div>
       <div><div class="n">320</div><div class="l">学习分钟</div></div>
       <div><div class="n">28</div><div class="l">坚持天数</div></div></div>
       <div class="mp-week">上一周周报已生成 ›</div></div>
@@ -48260,7 +48264,7 @@ setInterval(function(){
   // 显加载态不显本机 0，触发一次同步，合并完成由 cloudSync 回调重渲本页）
   const _mpLoading=!!sess&&!window._wbSyncReady;
   if(_mpLoading&&typeof window.cloudSync==='function'){ try{ var _mpP=window.cloudSync(true); if(_mpP&&_mpP.catch)_mpP.catch(function(){}); }catch(e){} }
-  const stats=_mpLoading?['…','…','…','…']:[ST.streak,Object.keys(ST.vocabMastery||{}).length,ST.totalStudy,(ST.checkIns||[]).length];
+  const stats=_mpLoading?['…','…','…','…']:[ST.streak||0,Object.values(ST.vocabMastery||{}).filter(v=>v>=1).length,ST.totalStudy||0,(ST.checkIns||[]).length]; /* v104.73 已学口径与仪表盘一致(mastery>=1),旧数键数含0星虚高 */ try{window.__mpStatsSig=stats.join('|');}catch(e){}
   const dots=['#E7A8B8','#A8CDB8','#F0C49A','#C4B3E2'];
   mp.querySelectorAll('.mp-stats .n').forEach((e,i)=>{e.textContent=stats[i]; e.style.setProperty('--dot',dots[i]); e.style.color=['#B06A7E','#5F8A6D','#B07A4E','#7D6A96'][i];});
   // 八宫格淡彩渐变每格不同+重排+真实动作
@@ -48371,7 +48375,7 @@ setInterval(function(){
         +'<div class="row" data-act="refine"><span class="e" style="background:#F6E7EC;color:#A96A80">▤</span>去外刊精炼<span class="c">›</span></div></div>');}
       else if(act==='refine')go('refine');
       else if(act==='leaderboard'){if(typeof window.__lbOpen==='function')window.__lbOpen();}
-      else if(act==='medal'){const medals=[['连续学习7天',ST.streak>=7,ST.streak+'/7'],['累计词汇100词',Object.keys(ST.vocabMastery||{}).length>=100,Object.keys(ST.vocabMastery||{}).length+'/100'],['学习300分钟',ST.totalStudy>=300,ST.totalStudy+'/300'],['坚持28天',(ST.checkIns||[]).length>=28,(ST.checkIns||[]).length+'/28'],['连续学习30天',ST.streak>=30,ST.streak+'/30'],['累计词汇1000词',Object.keys(ST.vocabMastery||{}).length>=1000,Object.keys(ST.vocabMastery||{}).length+'/1000']];
+      else if(act==='medal'){const medals=[['连续学习7天',ST.streak>=7,ST.streak+'/7'],['已学单词100词',Object.values(ST.vocabMastery||{}).filter(v=>v>=1).length>=100,Object.values(ST.vocabMastery||{}).filter(v=>v>=1).length+'/100'],['学习300分钟',ST.totalStudy>=300,ST.totalStudy+'/300'],['坚持28天',(ST.checkIns||[]).length>=28,(ST.checkIns||[]).length+'/28'],['连续学习30天',ST.streak>=30,ST.streak+'/30'],['已学单词1000词',Object.values(ST.vocabMastery||{}).filter(v=>v>=1).length>=1000,Object.values(ST.vocabMastery||{}).filter(v=>v>=1).length+'/1000']];
         window.__mpPanel('勋章馆','<div class="mp-card"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;text-align:center">'
         +medals.map(m=>'<div><div style="width:58px;height:58px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;'+(m[1]?'background:linear-gradient(135deg,#F6C9A8,#F3A8B8);color:#fff;box-shadow:0 6px 16px rgba(214,150,168,.3)':'background:#F3ECE6;color:#C9B3AB')+'">★</div><div style="font-weight:700;font-size:13px;margin-top:7px">'+m[0]+'</div><div style="color:#A08B84;font-size:12px">'+(m[1]?'已解锁':m[2])+'</div></div>').join('')
         +'</div><p style="line-height:1.7;color:#A08B84;margin:16px 0 0">勋章按真实学习数据自动解锁，达成条件即可点亮。</p></div>'
@@ -48687,7 +48691,7 @@ setInterval(function(){
  function row(act,icon,label,val){return '<div class="row" data-act="'+act+'"><span class="e" style="background:#F6E8DE;color:#B06A4E">'+icon+'</span>'+label+(val?'<span class="v">'+esc(val)+'</span>':'')+'<span class="c">›</span></div>';}
  function bookList(){try{return Object.values((ST.zhuan4&&ST.zhuan4.book)||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});}catch(e){return[];}}
  function mastered(){try{return Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;});}catch(e){return[];}}
- function learned(){try{return Object.keys(ST.vocabMastery||{}).length;}catch(e){return 0;}}
+ function learned(){try{return Object.values(ST.vocabMastery||{}).filter(function(v){return v>=1;}).length;}catch(e){return 0;}} /* v104.73 与仪表盘已学同口径 */
 
  var handlers={
   book:function(){ if(typeof window.__z4GoBook==='function'){ if(typeof window.__mpCleanup==='function')window.__mpCleanup(); window.__z4GoBook(); }
@@ -48786,7 +48790,7 @@ setInterval(function(){
    var btn=document.getElementById('mpTopBtn'); if(!btn)return;
    var s=window.__guestActive?null:sess(), isAdmin=!!(s&&(s.role==='admin'||s.role==='owner')), isUser=!!(s&&s.username); /* v104.23 */
    var learned=0,mastered=0;
-   try{learned=Object.keys(ST.vocabMastery||{}).length;
+   try{learned=Object.values(ST.vocabMastery||{}).filter(function(v){return v>=1;}).length;
      mastered=Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;}).length;}catch(e){}
    var name=isUser?s.username:'游客', role=isUser?window.__wbRoleLabel(s):'游客模式';
    var cur=Math.round((parseFloat(localStorage.getItem('swa_font_scale'))||1)*100);
@@ -48981,7 +48985,7 @@ setInterval(function(){
      var k=ds(d),on=cis.indexOf(k)>=0;if(on)n++;days.push({k:k.slice(5),on:on});}return{n:n,days:days.reverse()};}
    var cur=count(0,7),prev=count(7,14);
    var learned=0,mastered=0,bk=0;
-   try{learned=Object.keys(ST.vocabMastery||{}).length;
+   try{learned=Object.values(ST.vocabMastery||{}).filter(function(v){return v>=1;}).length;
      mastered=Object.keys(ST.vocabMastery||{}).filter(function(k){return (ST.vocabMastery[k]||0)>=3;}).length;
      bk=Object.keys((ST.zhuan4&&ST.zhuan4.book)||{}).length;}catch(e){}
    var dots=prev.days.map(function(d){return '<div style="text-align:center"><div style="width:34px;height:34px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;'
