@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.71-20261225213030',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.72-20261225213809',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.71-20261225213030';
+window.swVer = 'v104.72-20261225213809';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -34378,6 +34378,11 @@ window._wbLandingRefresh = function(){
         if(_ch[0])_ch[0].textContent='🔥 连续 4 天'; if(_ch[1])_ch[1].textContent='🎯 目标 B2 · 78%'; }
       /* wm 水印恢复 */
       var _wm=_ld.querySelector('.wm2'); if(_wm) _wm.textContent='¡Hola!';
+      /* v104.72：未登录/游客清掉登录态问候行残留（旧版只恢复 nav/pill/h1/wm，
+         h1 前插入的 ¡Hola, 用户名! div 没删，退出或游客态串上个账号问候） */
+      try{ var _hiG=document.getElementById('lnHiName'); if(_hiG) _hiG.remove();
+        _ld.querySelectorAll('.hero-l div').forEach(function(el){ if(/^¡Hola,\s/.test(el.textContent||'')) el.remove(); });
+        if(_h1) _h1.removeAttribute('data-hi'); }catch(e){}
       /* v97.26：未登录恢复 FEATURES 原始卡区（注册使用营销态） */
       try{ var _g0=_ld.querySelector('#ln-feats .grid6'); if(_g0 && window._wbLandingFeatsOrig) _g0.innerHTML=window._wbLandingFeatsOrig; }catch(e){}
       return;
@@ -34396,10 +34401,12 @@ window._wbLandingRefresh = function(){
     var _gram=(_st&&_st.grammarDone)?Object.keys(_st.grammarDone).length:0;
     var _streak=(_st&&_st.streak)||0;
     var _pct=Math.round(_learned/5523*1000)/10;
-    /* 问候：h1 前插一行 ¡Hola */
-    if(_h1 && !_h1.getAttribute('data-hi')){
+    /* 问候：h1 前插一行 ¡Hola（v104.72 带 id，未登录可清、切号可更新） */
+    var _hiOld=document.getElementById('lnHiName');
+    if(_hiOld){ _hiOld.innerHTML='¡Hola, '+_user+'! 👋'; }
+    else if(_h1){
       _h1.setAttribute('data-hi','1');
-      var _hi=document.createElement('div');
+      var _hi=document.createElement('div'); _hi.id='lnHiName';
       _hi.style.cssText='font-size:15px;font-weight:800;color:#C2410C;margin-bottom:10px;letter-spacing:.3px';
       _hi.innerHTML='¡Hola, '+_user+'! 👋';
       _h1.parentNode.insertBefore(_hi,_h1);
@@ -41609,7 +41616,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.71-20261225213030"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.72-20261225213809"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
