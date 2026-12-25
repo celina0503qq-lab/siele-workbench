@@ -6124,7 +6124,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.50-20261225144327';
+window.swVer = 'v104.51-20261225145805';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -14937,7 +14937,7 @@ function saveWriting(_opts){
     </div>`;
     _v65RollNums(gradeEl);
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
-    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ var _tg=(g&&g.target)||(tareaType===1?[100,150]:[250,300]); return { kind:'writing', scene:'siele-writing-comment', task:(((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType))+'\n【写作双版·硬性】逐句修改后给【用户修改版】（保留原意与接近原文词数，段末标（用户修改版共X词））+【用户修改版中文翻译】，再给【达标版】（必须落在 '+_tg[0]+'-'+_tg[1]+' 词区间瞄准中段，段末标（达标版共Y词））+【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，译文不计词数。'), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ var _tg=(g&&g.target)||(tareaType===1?[100,150]:[250,300]); return { kind:'writing', scene:'siele-writing-comment', task:(((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType))+'\n第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。【写作双版·硬性】逐句修改后给【用户修改版】（保留原意与接近原文词数，段末标（用户修改版共X词））+【用户修改版中文翻译】，再给【达标版】（必须落在 '+_tg[0]+'-'+_tg[1]+' 词区间瞄准中段，段末标（达标版共Y词））+【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，译文不计词数。'), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
     // 自动滚动到批改区
     setTimeout(()=>gradeEl.scrollIntoView({behavior:'smooth',block:'center'}), 100);
   } else {
@@ -39473,6 +39473,11 @@ window._writingDualCheck=function(comment,target){
     ok:(lo==null||hi==null)?!!stdWords:(stdWords>=lo&&stdWords<=hi)};
 };
 window._mockPerQCommentHtml=function(raw){
+  var _refHtml=''; var _rm=String(raw||'').match(/API_REF_SCORE\s*\{[^}]*\}/);
+  if(_rm){ try{ var _ro=JSON.parse(_rm[0].replace(/^API_REF_SCORE\s*/,'')); var _ok=function(v){v=Number(v);return isFinite(v)&&v>=0&&v<=5;};
+    if(_ok(_ro.adecuacion)&&_ok(_ro.coherencia)&&_ok(_ro.correccion)){ var _r1=function(v){return Math.round(Number(v)*10)/10;};
+      _refHtml='<div style="margin:6px 0;padding:8px 10px;border:1px solid rgba(183,166,201,.45);border-radius:12px;background:rgba(245,240,250,.7)"><b>AI 参考分（非官方）：</b>任务完成 '+_r1(_ro.adecuacion)+' / 5 · 衔接组织 '+_r1(_ro.coherencia)+' / 5 · 语言准确 '+_r1(_ro.correccion)+' / 5<br><span style="color:#96857A;font-size:11px">与本地分并排参考，不合并、不改总分；两边差得大时以评语证据为准复核。</span></div>'; }
+  }catch(e){} raw=String(raw||'').replace(_rm[0],''); }
   var t=window._mockPerQNormalize(raw);
   var esc=(typeof aiEsc==='function')?aiEsc:function(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
   var parts=t.split(/\n\n(?=【(?:题目分析|对题判断|逐句修改|用户修改版|用户修改版中文翻译|达标版|达标版中文翻译|整合版修改文章|整合版中文翻译|字数统计|下次提醒)】)/);
@@ -39504,7 +39509,7 @@ window._mockPerQCommentHtml=function(raw){
         +'<div style="border:1px solid rgba(183,166,201,.45);border-radius:12px;padding:4px 12px;background:rgba(245,240,250,.7)">'+colB+'</div></div>';
     }else{out+=segHtml(segs[i]);i++;}
   }
-  return out;
+  return _refHtml+out;
 };
 window._mockPerQParseRef = function(raw){
   var text=String(raw||'');
@@ -39538,7 +39543,8 @@ window._mockPerQScoreHtml = function(d, apiOnly){
   var local='<b>本地引擎分：</b>Uso '+(d.uso==null?'—':d.uso)+' / 5 · Cumplimiento '+(d.cumplimiento==null?'—':d.cumplimiento)+' / 5 · 本题 '+(d.score50==null?'—':d.score50)+' / 50';
   if(d.aiUso==null||d.aiCumplimiento==null||!isFinite(Number(d.aiUso))||!isFinite(Number(d.aiCumplimiento))) return (apiOnly?'':local+'<br>')+'<b>API 参考分：</b>暂无（只显本地分，不合并、不改总分）';
   var a50=(d.aiScore50==null||!isFinite(Number(d.aiScore50)))?Math.round((Number(d.aiUso)+Number(d.aiCumplimiento))/2*10):Number(d.aiScore50);
-  return (apiOnly?'':local+'<br>')+'<b>API 参考分：</b>Uso '+d.aiUso+' / 5 · Cumplimiento '+d.aiCumplimiento+' / 5 · 本题 '+a50+' / 50（与本地分并排参考，不合并、不改总分）';
+  var _dv=(d.score50!=null&&Math.abs(Number(d.score50)-a50)>=20)?'<br><span style="color:#B45309">两边差得较大，看逐句评语证据复核，不自动改分。</span>':'';
+  return (apiOnly?'':local+'<br>')+'<b>API 参考分：</b>Uso '+d.aiUso+' / 5 · Cumplimiento '+d.aiCumplimiento+' / 5 · 本题 '+a50+' / 50（与本地分并排参考，不合并、不改总分）'+_dv;
 };
 window._mockPerQPaint = function(root, d, state){
   try{
@@ -40057,7 +40063,7 @@ window._s4ApiPayload=function(mod,r,d){
   if(mod==='eie'){
     var target=d.target||(d.tarea===1?[100,150]:[250,300]);
     return {kind:'writing',scene:'siele-writing-comment',level:r.level||'',
-      task:'SIELE写作模考 Tarea '+d.tarea+' 逐题精批：'+(d.title||'')+'，本地五维 '+JSON.stringify(d.parts||{})+'，本地分 '+d.score+'/100。结合本题要求与范文结构逐句修改。达标版必须落在 '+target[0]+'-'+target[1]+' 词区间、瞄准中段约 '+Math.round((target[0]+target[1])/2)+' 词，不在区间不合格须扩写/删减达标；用户修改版保留考生原意与接近原文的词数。两版段末各标注实际词数并各附中文翻译。'+six,
+      task:'SIELE写作模考 Tarea '+d.tarea+' 逐题精批：'+(d.title||'')+'，本地五维 '+JSON.stringify(d.parts||{})+'，本地分 '+d.score+'/100。第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。结合本题要求与范文结构逐句修改。达标版必须落在 '+target[0]+'-'+target[1]+' 词区间、瞄准中段约 '+Math.round((target[0]+target[1])/2)+' 词，不在区间不合格须扩写/删减达标；用户修改版保留考生原意与接近原文的词数。两版段末各标注实际词数并各附中文翻译。'+six,
       text:String(d.text||'（未作答）')};
   }
   var myTxt=mod==='cl'?(d.my==null?'未答':(d.options||[])[d.my]):(d.my==null?'未答':d.my);
@@ -58112,7 +58118,7 @@ function promptText(t){
 function perQPayload(t){
  var d=M.score.detail[t-1];
  return{kind:'writing',scene:'siele-writing-comment',level:M.score.level||'',
-  task:'SIELE写作模考 Tarea '+t+' 逐题精批（评分侧重：T1重语法准确与书信任务完成，T2重高级连接句式与论述组织，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准a pesar de que+直陈/para que+虚拟）：题目与要点见下，本地五维 '+JSON.stringify(d.parts)+'，本地分 '+d.score+'/100（'+d.band+'）。请逐句修改并给双版：【用户修改版】保留原意与接近原文词数、段末标（用户修改版共X词）并附【用户修改版中文翻译】；【达标版】必须落在 '+(d.target?d.target[0]+'-'+d.target[1]:'100-150')+' 词区间瞄准中段、段末标（达标版共Y词）并附【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，字数统计写原文/用户修改版/达标版三数与是否达标，译文不计词数。\n'+promptText(t),
+  task:'SIELE写作模考 Tarea '+t+' 逐题精批（评分侧重：T1重语法准确与书信任务完成，T2重高级连接句式与论述组织，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准a pesar de que+直陈/para que+虚拟）：题目与要点见下，本地五维 '+JSON.stringify(d.parts)+'，本地分 '+d.score+'/100（'+d.band+'）。第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。请逐句修改并给双版：【用户修改版】保留原意与接近原文词数、段末标（用户修改版共X词）并附【用户修改版中文翻译】；【达标版】必须落在 '+(d.target?d.target[0]+'-'+d.target[1]:'100-150')+' 词区间瞄准中段、段末标（达标版共Y词）并附【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，字数统计写原文/用户修改版/达标版三数与是否达标，译文不计词数。\n'+promptText(t),
   text:d.text||'（未作答）'};
 }
 function totalPayload(){
