@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animo西语学习之路 · 小程序本地预览</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#2e2440;
+background:linear-gradient(160deg,#fdf6f8 0%,#f6f1fb 55%,#eef4ff 100%);min-height:100vh;padding:28px 16px 40px}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:24px;text-align:center}
+.sub{text-align:center;color:#8a7f9e;font-size:13px;margin:8px 0 4px;line-height:1.7}
+.badge{display:inline-block;background:rgba(255,255,255,.75);border:1px solid #f0d9e8;color:#a34d7c;
+border-radius:999px;padding:3px 12px;font-size:12px;margin:2px}
+.layout{display:flex;gap:26px;justify-content:center;align-items:flex-start;margin-top:20px;flex-wrap:wrap}
+.nav{display:flex;flex-direction:column;gap:8px;min-width:150px}
+.nav button{border:1px solid rgba(167,139,250,.35);background:rgba(255,255,255,.65);backdrop-filter:blur(8px);
+border-radius:999px;padding:10px 18px;font-size:14px;color:#5b4a7a;cursor:pointer;text-align:left}
+.nav button.on{background:linear-gradient(135deg,#f0a6c0,#a78bfa);color:#fff;border-color:transparent;
+box-shadow:0 6px 18px rgba(167,139,250,.35)}
+.phone{width:375px;max-width:94vw;height:760px;background:#1c1626;border-radius:48px;padding:12px;
+box-shadow:0 24px 60px rgba(90,60,140,.30);flex:none}
+.screen{height:100%;border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+background:linear-gradient(180deg,#fdf6f8,#f6f1fb)}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:110px;height:24px;background:#1c1626;border-radius:999px;z-index:5}
+.statusbar{display:flex;justify-content:space-between;padding:12px 26px 2px;font-size:12px;color:#5b4a7a}
+.navbar{text-align:center;font-weight:600;font-size:15px;padding:8px 0 10px}
+.body{flex:1;overflow-y:auto;padding:4px 14px 96px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.page{display:none}.page.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.card{background:rgba(255,255,255,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);
+border-radius:22px;padding:18px;margin:12px 0;box-shadow:0 8px 26px rgba(124,92,191,.12)}
+.hero{background:linear-gradient(135deg,rgba(255,240,246,.95),rgba(240,233,255,.95))}
+.title{font-size:21px;font-weight:700}
+.muted{color:#8a7f9e;font-size:13px;margin-top:6px;line-height:1.6}
+.demo-tag{display:inline-block;background:#fff0f6;color:#c2547f;border-radius:999px;padding:2px 10px;font-size:11px;margin-top:8px}
+.btn{display:block;width:100%;border:none;border-radius:999px;padding:13px;font-size:15px;cursor:pointer;margin-top:12px}
+.btn-p{background:linear-gradient(135deg,#f0a6c0,#a78bfa);color:#fff;box-shadow:0 8px 20px rgba(240,166,192,.45)}
+.btn-g{background:#efe9fb;color:#7c5cbf}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.stat{background:rgba(255,255,255,.85);border-radius:22px;padding:18px 0;text-align:center;box-shadow:0 8px 26px rgba(124,92,191,.10)}
+.num{font-size:27px;font-weight:700;color:#7c5cbf}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{padding:6px 16px;border-radius:999px;background:#efe9fb;color:#7c5cbf;font-size:13px;cursor:pointer;border:none}
+.chip.on{background:#7c5cbf;color:#fff}
+.flash{text-align:center;padding:44px 18px;cursor:pointer}
+.word{font-size:38px;font-weight:700}
+.zh{font-size:20px;margin-top:16px}
+.search{width:100%;border:none;background:#f6f1fb;border-radius:999px;padding:12px 18px;margin-top:14px;font-size:14px;outline:none}
+.word2{font-size:18px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.switch{width:50px;height:29px;border-radius:999px;background:#ddd3f2;position:relative;cursor:pointer;flex:none;border:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.switch.on{background:#7c5cbf}.switch.on::after{left:24px}
+.bar{flex:1;background:#f6f1fb;border-radius:999px;height:10px;margin:0 10px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f0a6c0,#a78bfa)}
+.plan{font-size:17px;font-weight:700}
+.hot{color:#c2547f;font-size:12px}
+.ipt{width:100%;border:1px solid #e6dcf7;background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px;outline:none}
+.tabbar{position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-around;
+background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.95);
+border-radius:999px;padding:9px 6px;box-shadow:0 12px 32px rgba(124,92,191,.22);z-index:6}
+.tabbar button{border:none;background:none;font-size:12px;color:#8a7f9e;cursor:pointer;padding:6px 10px;border-radius:999px;line-height:1.5}
+.tabbar button .ic{display:block;font-size:18px}
+.tabbar button.on{color:#fff;background:linear-gradient(135deg,#f0a6c0,#a78bfa)}
+.foot{text-align:center;color:#8a7f9e;font-size:12px;margin-top:22px;line-height:1.8}
+@media(max-width:640px){.nav{flex-direction:row;flex-wrap:wrap;justify-content:center}.phone{height:720px}}
+</style></head><body>
+<div class="wrap">
+<h1>Animo西语学习之路 · 小程序预览</h1>
+<p class="sub">游客演示数据 · 可点切换页面 · 未部署、未上传微信</p>
+<p class="sub"><span class="badge">UI 来源基线：网站现行 v104.78</span><span class="badge">淡粉玻璃 ins 风</span><span class="badge">未登录页淡底色</span><span class="badge">胶囊底栏</span></p>
+<div class="layout">
+<nav class="nav" id="sidenav"></nav>
+<div class="phone"><div class="screen">
+<div class="notch"></div>
+<div class="statusbar"><span>00:33</span><span>5G ▂▄▆ 🔋</span></div>
+<div class="navbar" id="navbar">Animo西语学习之路</div>
+<div class="body" id="body"></div>
+<div class="tabbar" id="tabbar"></div>
+</div></div>
+</div>
+<p class="foot">预览说明：本页为本地预览构建，数据为游客演示样例（与真账号隔离）；登录后真数据待后端 bridge 部署。未洗题库零接入。</p>
+</div>
+<script>
+var DEMO={days:4,words:31,minutes:25,checkin:8,total:5523,grammar:111};
+var CARDS=[
+{word:"hola",pos:"interj.",zh:"你好",level:"A1",ex:"¡Hola! ¿Cómo estás?",exZh:"你好！你怎么样？"},
+{word:"gracias",pos:"interj.",zh:"谢谢",level:"A1",ex:"Muchas gracias por tu ayuda.",exZh:"非常感谢你的帮助。"},
+{word:"aprender",pos:"v.",zh:"学习；学会",level:"A1",ex:"Quiero aprender español.",exZh:"我想学西班牙语。"},
+{word:"camino",pos:"m.",zh:"道路；路途",level:"A2",ex:"El camino es largo, pero bonito.",exZh:"这条路很长，但很美。"},
+{word:"lograr",pos:"v.",zh:"实现；达成",level:"B1",ex:"Puedes lograr tu meta.",exZh:"你能实现你的目标。"}];
+var GRAMMAR=[
+{title:"ser 与 estar 的区别",level:"A1",sum:"ser 表本质与身份，estar 表状态与位置。",ex:"Soy estudiante. Estoy en casa.",exZh:"我是学生。我在家。"},
+{title:"现在时变位",level:"A1",sum:"规则动词按 -ar / -er / -ir 三组变位。",ex:"Yo hablo, tú hablas, él habla.",exZh:"我说，你说，他说。"},
+{title:"gustar 的用法",level:"A2",sum:"gustar 的主语是被喜欢的事物，人用间接宾语代词。",ex:"Me gusta el español.",exZh:"我喜欢西班牙语。"}];
+var FAVS=[
+{word:"camino",pos:"m.",zh:"道路；路途",level:"A2",star:2},
+{word:"lograr",pos:"v.",zh:"实现；达成",level:"B1",star:1},
+{word:"gracias",pos:"interj.",zh:"谢谢",level:"A1",star:3}];
+var PLANS=[
+{name:"Lite",price:"¥9.9/月",points:1200},{name:"Plus",price:"¥19.9/月",points:3600},
+{name:"Pro",price:"¥29.9/月",points:6000,hot:1},{name:"Pro+",price:"¥49.9/月",points:9600},
+{name:"加量包",price:"¥9.9",points:1800}];
+var WEEK=[["周一",8,10,1],["周二",5,6,1],["周三",0,0,0],["周四",7,9,1],["周五",5,6,1],["周六",0,0,0],["周日",0,0,0]];
+function esc(s){return s}
+var PAGES=[
+{id:"guest",name:"未登录页",tab:null,html:function(){return `
+<div class="card hero"><div class="title">Animo西语学习之路</div>
+<p class="muted">西班牙语词汇语法基础学习工具，含词汇、语法、阅读与练习题。</p>
+<span class="demo-tag">游客演示 · 登录后同步你的学习数据</span></div>
+<div class="grid"><div class="stat"><div class="num">${DEMO.words}</div><p class="muted">已学单词（演示）</p></div>
+<div class="stat"><div class="num">${DEMO.days}</div><p class="muted">学习天数（演示）</p></div></div>
+<div class="card"><button class="btn btn-p" onclick="go('dashboard')">登录绑定账号</button>
+<button class="btn btn-g" onclick="go('cards')">先看单词卡预览</button></div>
+<div class="card"><button class="btn btn-g" onclick="go('member')">查看会员与兑换码</button></div>`}},
+{id:"dashboard",name:"仪表盘",tab:"仪表盘",icon:"🏠",html:function(){return `
+<div class="card hero"><div class="title">¡Hola!</div>
+<span class="demo-tag">游客演示仪表盘 · 登录后显示你的真数据</span></div>
+<div class="grid">
+<div class="stat"><div class="num">${DEMO.days}</div><p class="muted">学习天数</p></div>
+<div class="stat"><div class="num">${DEMO.words}</div><p class="muted">已学单词</p></div>
+<div class="stat"><div class="num">${DEMO.minutes}</div><p class="muted">学习分钟</p></div>
+<div class="stat"><div class="num">${DEMO.checkin}</div><p class="muted">签到天数</p></div></div>
+<div class="card"><p class="muted">词汇库 ${DEMO.total} 词 · 语法库 ${DEMO.grammar} 条</p>
+<button class="btn btn-p" onclick="go('cards')">单词卡片</button>
+<button class="btn btn-g" onclick="go('vocab')">词汇库</button>
+<button class="btn btn-g" onclick="go('grammar')">语法库</button></div>`}},
+{id:"cards",name:"单词卡",tab:"单词卡",icon:"🃏",html:function(){return `
+<div class="card"><div class="title">单词卡片</div>
+<span class="demo-tag">游客预览 · 登录后按你的进度出卡</span>
+<div class="chips">${["A1","A2","B1","B2"].map(function(l,i){return '<button class="chip'+(i==0?' on':'')+'" onclick="chip(this)">'+l+'</button>'}).join("")}</div></div>
+<div class="card flash" onclick="flip()"><div class="word" id="cw"></div><p class="muted" id="cp"></p>
+<div id="cback" style="display:none"><div class="zh" id="cz"></div><p class="muted" id="ce"></p><p class="muted" id="cez"></p></div>
+<p class="muted" id="chint">点卡片看释义</p></div>
+<div class="card row"><button class="btn btn-g" style="width:auto;padding:10px 22px;margin:0" onclick="move(-1)">上一张</button>
+<span class="muted" id="cidx"></span>
+<button class="btn btn-p" style="width:auto;padding:10px 22px;margin:0" onclick="move(1)">下一张</button></div>`}},
+{id:"vocab",name:"词汇库",tab:"词汇",icon:"📚",html:function(){return `
+<div class="card"><div class="title">词汇库</div>
+<span class="demo-tag">游客预览样例 · 登录后查全部 5523 词</span>
+<div class="chips">${["全部","A1","A2","B1","B2"].map(function(l,i){return '<button class="chip'+(i==0?' on':'')+'" onclick="chip(this)">'+l+'</button>'}).join("")}</div>
+<input class="search" placeholder="搜索单词或释义" oninput="filterVocab(this.value)"></div>
+<div id="vlist">${CARDS.map(function(c){return '<div class="card vitem" data-k="'+c.word+c.zh+'"><div class="word2">'+c.word+' <span class="muted">'+c.pos+' · '+c.level+'</span></div><p>'+c.zh+'</p><p class="muted">'+c.ex+'</p><p class="muted">'+c.exZh+'</p></div>'}).join("")}</div>`}},
+{id:"grammar",name:"语法库",tab:"语法",icon:"🧩",html:function(){return `
+<div class="card"><div class="title">语法库</div>
+<span class="demo-tag">游客预览样例 · 登录后查全部 111 条</span>
+<input class="search" placeholder="搜索语法点"></div>
+${GRAMMAR.map(function(g,i){return '<div class="card" onclick="toggleG('+i+')"><div class="word2">'+g.title+' <span class="muted">'+g.level+'</span></div><div id="g'+i+'" style="'+(i==0?'':'display:none')+'"><p style="margin-top:8px">'+g.sum+'</p><p class="muted">'+g.ex+'</p><p class="muted">'+g.exZh+'</p></div><p class="muted" id="gh'+i+'">'+(i==0?'':'点开看讲解与例句')+'</p></div>'}).join("")}`}},
+{id:"settings",name:"学习设置",tab:null,html:function(){return `
+<div class="card hero"><div class="title">学习设置</div>
+<span class="demo-tag">游客演示设置 · 登录后同步，演示下不能保存</span></div>
+<div class="card">
+<div class="row"><span>中文释义开关</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+<p class="muted">关掉后界面不显示中文提示</p>
+<div class="row" style="margin-top:22px"><span>声音口音</span><span class="chip on">西班牙</span></div>
+<div class="row" style="margin-top:22px"><span>每日单词目标</span><span class="chip on">20 词</span></div>
+<div class="row" style="margin-top:22px"><span>复习提醒</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+<button class="btn btn-p" onclick="go('guest')">登录绑定账号同步设置</button></div>`}},
+{id:"favorites",name:"生词收藏",tab:null,html:function(){return `
+<div class="card hero"><div class="title">生词收藏</div>
+<span class="demo-tag">游客演示生词 · 登录后显示你的收藏</span>
+<input class="search" placeholder="搜索生词"></div>
+${FAVS.map(function(f){return '<div class="card"><div class="row"><span class="word2">'+f.word+'</span><span class="chip on">'+f.level+'</span></div><p class="muted">'+f.pos+' '+f.zh+' · 熟练度 '+f.star+' 星</p><button class="btn btn-g">取消收藏</button></div>'}).join("")}
+<button class="btn btn-p" onclick="go('guest')">登录绑定账号看我的生词</button>`}},
+{id:"achievements",name:"签到周报",tab:null,html:function(){return `
+<div class="card hero"><div class="title">签到 · 勋章 · 周报</div>
+<span class="demo-tag">游客演示数据 · 登录后显示你的真记录</span></div>
+<div class="card"><div class="word2">签到</div><p class="muted">累计 8 天 · 连续 3 天</p>
+<div class="chips">${WEEK.map(function(d){return '<span class="chip'+(d[3]?' on':'')+'">'+d[0]+(d[3]?' ✓':'')+'</span>'}).join("")}</div></div>
+<div class="card"><div class="word2">勋章</div>
+<p style="margin-top:12px">🏅 初次见面 <span class="muted">完成第一次学习</span></p>
+<p style="margin-top:10px">🏅 坚持一周 <span class="muted">累计签到 7 天</span></p>
+<p style="margin-top:10px">🔒 百词斩 <span class="muted">已学单词达到 100 · 未获得</span></p></div>
+<div class="card"><div class="word2">本周周报</div>
+<p class="muted">演示周 · 学习 4 天 · 31 词 · 25 分钟</p>
+${WEEK.map(function(d){return '<div class="row" style="margin-top:12px"><span style="width:38px">'+d[0]+'</span><span class="bar"><i style="width:'+(d[1]*100/8)+'%"></i></span><span class="muted">'+d[1]+' 分 · '+d[2]+' 词</span></div>'}).join("")}
+<button class="btn btn-p" onclick="go('guest')">登录绑定账号看我的周报</button></div>`}},
+{id:"mine",name:"我的",tab:null,html:function(){return `
+<div class="card hero"><div class="title">游客</div>
+<p class="muted">未登录 · 档位：免费（演示）· 积分：—</p>
+<span class="demo-tag">游客演示 · 登录后显示你的档位与积分</span>
+<button class="btn btn-p" onclick="go('guest')">登录绑定账号</button></div>
+<div class="grid">
+<div class="stat"><div class="num">${DEMO.days}</div><p class="muted">学习天数</p></div>
+<div class="stat"><div class="num">${DEMO.words}</div><p class="muted">已学单词</p></div>
+<div class="stat"><div class="num">${DEMO.minutes}</div><p class="muted">学习分钟</p></div>
+<div class="stat"><div class="num">${DEMO.checkin}</div><p class="muted">签到天数</p></div></div>
+<div class="card"><div class="title" style="font-size:18px">我的学习</div>
+<button class="btn btn-g" onclick="go('favorites')">生词收藏</button>
+<button class="btn btn-g" onclick="go('achievements')">签到 · 勋章 · 周报</button>
+<button class="btn btn-g" onclick="go('settings')">学习设置</button>
+<button class="btn btn-g" onclick="go('member')">会员与兑换码</button></div>`}},
+{id:"member",name:"会员页",tab:null,html:function(){return `
+<div class="card hero"><div class="title">会员</div>
+<span class="demo-tag">虚拟支付开通后可买 · 现可用兑换码激活</span></div>
+${PLANS.map(function(p){return '<div class="card"><div class="row"><span class="plan">'+p.name+(p.hot?' <span class="hot">· 推荐</span>':'')+'</span><span>'+p.price+'</span></div><p class="muted">积分 '+p.points+' · 网站与小程序共用</p><button class="btn btn-p">虚拟支付开通后可买</button></div>'}).join("")}
+<div class="card"><div class="plan">兑换码激活</div>
+<input class="ipt" placeholder="输入兑换码"><button class="btn btn-g">兑换</button></div>`}}
+];
+var cur="guest",ci=0,flipped=false;
+var body=document.getElementById("body"),nav=document.getElementById("sidenav"),tab=document.getElementById("tabbar");
+body.innerHTML=PAGES.map(function(p){return '<section class="page" id="pg-'+p.id+'">'+p.html()+'</section>'}).join("");
+nav.innerHTML=PAGES.map(function(p){return '<button data-id="'+p.id+'" onclick="go(\''+p.id+'\')">'+p.name+'</button>'}).join("");
+tab.innerHTML=PAGES.filter(function(p){return p.tab}).concat([{id:"mine",tab:"我的",icon:"👤"}])
+.map(function(p){return '<button data-id="'+p.id+'" onclick="go(\''+p.id+'\')"><span class="ic">'+p.icon+'</span>'+p.tab+'</button>'}).join("");
+function go(id){cur=id;
+document.querySelectorAll(".page").forEach(function(e){e.classList.toggle("on",e.id==="pg-"+id)});
+nav.querySelectorAll("button").forEach(function(e){e.classList.toggle("on",e.dataset.id===id)});
+tab.querySelectorAll("button").forEach(function(e){e.classList.toggle("on",e.dataset.id===id||(id!=="dashboard"&&id!=="cards"&&id!=="vocab"&&id!=="grammar"&&e.dataset.id==="mine"))});
+var p=PAGES.filter(function(x){return x.id===id})[0];
+document.getElementById("navbar").textContent=id==="guest"?"Animo西语学习之路":p.name;
+body.scrollTop=0;if(location.hash!=="#"+id)history.replaceState(null,"","#"+id)}
+function renderCard(){var c=CARDS[ci];
+document.getElementById("cw").textContent=c.word;
+document.getElementById("cp").textContent=c.pos+" · "+c.level;
+document.getElementById("cz").textContent=c.zh;
+document.getElementById("ce").textContent=c.ex;
+document.getElementById("cez").textContent=c.exZh;
+document.getElementById("cidx").textContent=(ci+1)+" / "+CARDS.length;
+document.getElementById("cback").style.display=flipped?"block":"none";
+document.getElementById("chint").style.display=flipped?"none":"block"}
+function flip(){flipped=!flipped;renderCard()}
+function move(d){ci=(ci+d+CARDS.length)%CARDS.length;flipped=false;renderCard()}
+function chip(el){el.parentNode.querySelectorAll(".chip").forEach(function(e){e.classList.remove("on")});el.classList.add("on")}
+function filterVocab(k){document.querySelectorAll(".vitem").forEach(function(e){e.style.display=e.dataset.k.indexOf(k)>=0?"":"none"})}
+function toggleG(i){var e=document.getElementById("g"+i),h=document.getElementById("gh"+i);
+var open=e.style.display!=="none";e.style.display=open?"none":"block";h.textContent=open?"点开看讲解与例句":""}
+renderCard();
+var h=location.hash.replace("#","");
+go(PAGES.some(function(p){return p.id===h})?h:"guest");
+</script></body></html>
