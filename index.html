@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.63-20261225182704',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.64-20261225192932',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.63-20261225182704';
+window.swVer = 'v104.64-20261225192932';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28865,10 +28865,23 @@ window._deleCloudCall = function(action, params){
         if(_code === 'UNAUTHORIZED' && window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')){
           try{ window._wbHandleAuthExpired({popup: action === 'getMediaUrls'}); }catch(e){}
         }
-        if((_code === 'SESSION_REVOKED' || _code === 'USER_DISABLED') && !window._wbKickedOnce){
-          window._wbKickedOnce = true;
-          try{ if(typeof handleCloudKick === 'function') handleCloudKick('您的登录状态已失效（密码已更改或会话被撤销），本地学习数据已保留，请重新登录。'); }catch(e){}
-          setTimeout(function(){ window._wbKickedOnce = false; }, 5000); // 5s 后恢复可触发（防连点弹窗风暴，又允许再次感知）
+        /* v104.64 会话修复：kick 熔断——同一失效只踢一次、同步停重试，
+           不再 5 秒后放行反复报 SESSION_REVOKED；重登录后首个带会话
+           成功回包清熔断并自动补同步。原因分类话术不透内部码。 */
+        if(resp && resp.ok && window.__wbKickFused && window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1')){
+          window.__wbKickFused = null;
+          try{ if(typeof cloudSync === 'function') setTimeout(function(){ cloudSync(true); }, 400); }catch(e){}
+        }
+        if((_code === 'SESSION_REVOKED' || _code === 'USER_DISABLED') && !window.__wbKickFused){
+          var _kr = String((resp && resp.reason) || (_code === 'USER_DISABLED' ? 'disabled' : 'revoked'));
+          var _ku = '';
+          try{ var _ks = window._wbReadStoredSession && window._wbReadStoredSession('swa_cloud_session_v1'); _ku = (_ks && _ks.username) || ''; }catch(e){}
+          window.__wbKickFused = {code: _code, reason: _kr, username: _ku, at: Date.now()};
+          var _km = _kr === 'password_changed' ? '您的密码已更改，登录状态已失效，本地学习数据已保留，请用新密码重新登录。'
+            : _kr === 'disabled' ? '您的账号已被管理员停用，本地学习数据已保留。如需恢复请联系管理员。'
+            : _kr === 'email_changed' ? '您的绑定邮箱已更改，登录状态已失效，本地学习数据已保留，请重新登录。'
+            : '您的登录状态已被撤销，本地学习数据已保留，请重新登录。';
+          try{ if(typeof handleCloudKick === 'function') handleCloudKick(_km); }catch(e){}
         }
       }catch(e){}
       resolve(resp);
@@ -35879,8 +35892,9 @@ function mergeWbSnapshot(remote, wbTs){
   }catch(_e){}
 }
 
-function cloudSyncErrMsg(code){
+function cloudSyncErrMsg(code,reason){
   if(code==='UNAUTHORIZED')return '登录已过期，请重新登录';
+  if(code==='SESSION_REVOKED')return reason==='password_changed'?'密码已更改，请重新登录':reason==='email_changed'?'绑定邮箱已更改，请重新登录':'登录状态已被撤销，请重新登录';
   if(code==='USER_DISABLED')return '账号已被停用';
   if(code==='PAYLOAD_TOO_LARGE')return '学习数据过大，超出单次同步上限';
   // 2026-09-26 起：不再把四种完全不同的故障压成同一句话（曾导致排查只能靠猜）
@@ -35972,6 +35986,9 @@ async function cloudSync(silent){
     return {ok:false,code:'IDENTITY_CHANGED'};
   };
   var _csDefer=_syncPollMark;_syncPollMark=false;
+  if(window.__wbKickFused && AU && window.__wbKickFused.username === AU){
+    return {ok:false,code:window.__wbKickFused.code||'SESSION_REVOKED',reason:window.__wbKickFused.reason||'revoked',fused:true}; /* v104.64 熔断中零云调用 */
+  }
   if(window.__wbSyncEnabled&&!window.__wbSyncEnabled()){
     try{ window._wbSyncReady=true; }catch(e){}
     try{ if(typeof _wbGateRelease==='function')_wbGateRelease(); }catch(e){}
@@ -36002,7 +36019,7 @@ async function cloudSync(silent){
       var _forcePull=!!window.__wbForcePull||!window.__wbCloudPulledOnce;window.__wbForcePull=false;if(_forcePull)_knownRev=0;var _skipPull=!_forcePull&&!_csDefer&&_knownRev>0&&(Date.now()-(window.__wbLastPullAt||0)<30000); /* v104.14 本会话首次同步强制全量拉取合并后才许push，防本地被换空后unchanged轻查把空快照推上云毁云端副本（生词本0/阅读历史丢） */
       var pull=_skipPull?{ok:true,unchanged:true}:await window._deleCloudCall('pull',{knownRevision:_knownRev}); /* v102.98 降耗：30s内刚拉过的数据变化轮跳过pull，冲突走合并重试 */
       if(_csStale())return _csAbort(); /* v104.58 身份已变：旧账号快照绝不合并进新身份 */
-      if(!pull||pull.ok===false)throw new Error(cloudSyncErrMsg(pull&&pull.code));
+      if(!pull||pull.ok===false){var _pe=new Error(cloudSyncErrMsg(pull&&pull.code,pull&&pull.reason));_pe.code=pull&&pull.code;_pe.reason=pull&&pull.reason;throw _pe;}
       var _unchanged=!!(pull&&pull.unchanged);
       var remote=_unchanged?null:pull.snapshot;
       if(remote&&remote.payload&&remote.payload.v===1){
@@ -36029,10 +36046,10 @@ async function cloudSync(silent){
         if(_csStale())return _csAbort();
         var retry=await window._deleCloudCall('push',{revision:Number(push.snapshot.revision||0),payload:serializeCloud(ADB)});
         if(_csStale())return _csAbort();
-        if(!retry||retry.ok===false)throw new Error(cloudSyncErrMsg(retry&&retry.code));
+        if(!retry||retry.ok===false){var _re2=new Error(cloudSyncErrMsg(retry&&retry.code,retry&&retry.reason));_re2.code=retry&&retry.code;_re2.reason=retry&&retry.reason;throw _re2;}
         if(retry.revision)revision=Number(retry.revision);
       }else if(!push||push.ok===false){
-        throw new Error(cloudSyncErrMsg(push&&push.code));
+        var _pue=new Error(cloudSyncErrMsg(push&&push.code,push&&push.reason));_pue.code=push&&push.code;_pue.reason=push&&push.reason;throw _pue;
       }
       /* v102.60：记住已同步 revision 与载荷签名，下轮监管轻查/跳推据此判断 */
       try{ var _newRev=(push&&push.revision)?Number(push.revision):revision;
@@ -36062,7 +36079,7 @@ async function cloudSync(silent){
       }catch(e){}
       if(window.__wbSyncQueued){window.__wbSyncQueued=false;setTimeout(function(){cloudSync(true);},300);}
       return;
-    }catch(e){lastErr=e;if(a<3){await new Promise(function(r){setTimeout(r,a*1500);});if(_csStale())return _csAbort();}}
+    }catch(e){lastErr=e;if(e&&(e.code==='SESSION_REVOKED'||e.code==='USER_DISABLED'||e.code==='UNAUTHORIZED'))break; /* v104.64 被踢不重试，kick 闭环接管 */ if(a<3){await new Promise(function(r){setTimeout(r,a*1500);});if(_csStale())return _csAbort();}}
   }
   /* v98.65 P1-3：同步最终失败也结束加载态，仪表盘改显本地数据，不无限停在「加载中」 */
   try{ if(!window._wbSyncReady){ window._wbSyncReady=true; if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); if(typeof currentPage!=='undefined'&&currentPage==='me'&&document.querySelector('.mp')&&typeof window.__mpOpen==='function') window.__mpOpen(); } }catch(e){}
@@ -36372,6 +36389,20 @@ function _wbResetTopUser(){
 }
 // 统一处理被云端踢出的清理动作（学习数据和同步配置完整保留）
 function handleCloudKick(message){
+  /* v104.64 kick 前快照本机进度（账号桶之外再留一份带主人/时间标记），
+     停同步定时与排队，游客桶只承接游客数据、绝不覆盖账号进度；
+     重登录后自动补同步（熔断清理由首个成功回包触发）。 */
+  try{
+    var _kickOwner = (typeof AU !== 'undefined' && AU) ? AU : '';
+    if(_kickOwner){
+      var _snap = '';
+      try{ _snap = (typeof _stSerialize === 'function') ? _stSerialize() : JSON.stringify(ST); }catch(e){}
+      if(_snap) localStorage.setItem('wb_kick_snapshot_v1_' + _kickOwner, JSON.stringify({owner:_kickOwner, ts:Date.now(), data:_snap}));
+      try{ if(typeof save === 'function') save(); }catch(e){}
+    }
+  }catch(e){}
+  try{ clearTimeout(cloudT); clearTimeout(pushT); }catch(e){}
+  try{ window.__wbSyncQueued = false; window.__wbSyncPending = false; }catch(e){}
   closeAdminPanel();
   _wbResetTopUser();
   try{localStorage.removeItem(LSS);}catch(e){}
@@ -36596,8 +36627,12 @@ function triggerCloudKickCheck(reason){
     if(ev.data.code==='UNAUTHORIZED'){
       try{ window._wbHandleAuthExpired({}); }catch(e){}
     }
-    if(ev.data.code==='USER_DISABLED'){
-      handleCloudKick('您的账号已被管理员停用，本地学习数据已保留。如需恢复请联系管理员。');
+    if(ev.data.code==='USER_DISABLED'||ev.data.code==='SESSION_REVOKED'){
+      if(!window.__wbKickFused){
+        var _pr=String(ev.data.reason||(ev.data.code==='USER_DISABLED'?'disabled':'revoked'));
+        window.__wbKickFused={code:ev.data.code,reason:_pr,username:(cloud&&cloud.username)||'',at:Date.now()};
+        handleCloudKick(_pr==='password_changed'?'您的密码已更改，登录状态已失效，本地学习数据已保留，请用新密码重新登录。':_pr==='disabled'?'您的账号已被管理员停用，本地学习数据已保留。如需恢复请联系管理员。':_pr==='email_changed'?'您的绑定邮箱已更改，登录状态已失效，本地学习数据已保留，请重新登录。':'您的登录状态已被撤销，本地学习数据已保留，请重新登录。');
+      }
     }
   };
   window.addEventListener('message',handler);
