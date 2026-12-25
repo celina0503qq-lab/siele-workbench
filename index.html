@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.76-20261225144851',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.77-20261225230211',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6471,7 +6471,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.76-20261225144851';
+window.swVer = 'v104.77-20261225230211';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41620,7 +41620,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.76-20261225144851"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.77-20261225230211"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -44562,7 +44562,7 @@ function z4TransApiResultHtml(key,st){
   if(st.loading)return '<p class="z4muted">API 参考分生成中…</p>';
   if(st.error)return '<p class="z4muted">API 未生成（'+esc(st.error)+'），本地分不受影响，这次没扣积分，可再点一次。</p>';
   var r=st.result;if(!r)return '';
-  var h='<div class="z4expl"><b>API 参考分：'+fmt(r.api_score)+' / 8</b> <span class="z4tag grey">只并排参考 · 不计总分</span>'
+  var h='<div class="z4expl"><b>API 参考分：'+fmt(r.api_score)+' / '+(r.maxScore||8)+'</b> <span class="z4tag grey">只并排参考 · 不计总分</span>'
     +(r.model?' <span class="z4muted">'+esc(r.model)+'</span>':'')
     +'<p>'+esc(r['评语']||'')+'</p>';
   if(r['逐采分点判定']&&r['逐采分点判定'].length){
@@ -44582,13 +44582,13 @@ function z4TransApiHtml(key,s,tr){
      +((typeof window._aiModelPickHtml==='function')?window._aiModelPickHtml():'');
   return '<div id="z4TransApi-'+key+'"><p>'+btn+'</p>'+z4TransApiResultHtml(key,st)+'</div>';
 }
-function z4TransApiParse(content,ids){
+function z4TransApiParse(content,ids,maxScore){ maxScore=Number(maxScore)||8;
   var t=String(content||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
   var a=t.indexOf('{'),b=t.lastIndexOf('}');
   if(a<0||b<=a)return null;
   var o;try{o=JSON.parse(t.slice(a,b+1));}catch(e){return null;}
   var sc=Number(o.api_score);
-  if(!isFinite(sc)||sc<0||sc>8)return null;
+  if(!isFinite(sc)||sc<0||sc>maxScore)return null;
   o.api_score=Math.round(sc*10)/10;
   var ds=o['逐采分点判定'];
   if(!Array.isArray(ds))return null;
@@ -44609,9 +44609,9 @@ window.__z4TransApi=function(key){
   var summary=rows.map(function(r){return r.id+' '+r.status+(r.pscore?'（'+r.pscore+'分）':'');}).join('\n');
   var hard=rows.filter(function(r){return r.wrong;}).map(function(r){return r.id+' 错译';}).join('、')||'无';
   var dir=key==='tr-es-zh'?'es_to_zh':'zh_to_es';
-  var text='【方向】'+dir+'（es_to_zh=西译汉 / zh_to_es=汉译西，满分8分）\n【年份套别】'+Z4_YEAR+' 专四\n\n【原文】\n'+s.src
+  var text='【方向】'+dir+'（es_to_zh=西译汉 / zh_to_es=汉译西，满分'+(Number(s.score)||8)+'分）\n【年份套别】'+Z4_YEAR+' 专四\n\n【原文】\n'+s.src
     +'\n\n【参考译文】\n'+s.ref+'\n\n【考生译文】\n'+my
-    +'\n\n【本地引擎结果】本地分 '+tr.auto.score+' / 8（计总分以本地为准，你只出参考分）\n采分点状态摘要（仅id与状态，无题库原文）：\n'+summary
+    +'\n\n【本地引擎结果】本地分 '+tr.auto.score+' / '+(Number(s.score)||8)+'（计总分以本地为准，你只出参考分）\n采分点状态摘要（仅id与状态，无题库原文）：\n'+summary
     +'\n硬错清单：'+hard+'\n软提示：无\n\n请按系统提示输出 JSON：api_score、评语、逐采分点判定（覆盖全部id）、改法（最多3条）。';
   SES.transApi=SES.transApi||{};SES.transApi[key]={loading:true};
   var box=document.getElementById('z4TransApi-'+key);if(box)box.innerHTML=z4TransApiHtml(key,s,tr);
@@ -44623,10 +44623,10 @@ window.__z4TransApi=function(key){
       var msg=(r&&r.code==='AI_COMMENT_LOGIN_REQUIRED')?'登录后可用':'生成失败';
       SES.transApi[key]={error:msg};
     }else{
-      var parsed=z4TransApiParse(r.comment,ids);
+      var parsed=z4TransApiParse(r.comment,ids,Number(s.score)||8);
       if(!parsed){SES.transApi[key]={error:'返回格式校验未过'};}
       else{
-        parsed.model=r.model||'';parsed.at=Date.now();
+        parsed.model=r.model||'';parsed.at=Date.now();parsed.maxScore=Number(s.score)||8;
         SES.transApi[key]={result:parsed};
         try{
           var zz=z4st(),list=SES.mode==='full'?((zz.papers[String(Z4_YEAR)]||{}).attempts||[]):((zz.modules[z4ModKey(SES.mod)]||{}).attempts||[]);
@@ -53025,9 +53025,10 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       '<div class="cm-grid">' +
       '<div class="cm-side">' +
       '<div class="cm-card cm-grpcard"><h2>官方群组 · Grupos</h2>' + grpHtml +
+      '<div data-cm-usergroups></div>' +
       '<button type="button" class="cm-ask" data-cm-act="ask">＋ 发起提问</button>' +
       '<button type="button" class="cm-create" data-cm-act="create">＋ 建新群</button>' +
-      '<div data-cm-createform style="display:none;margin-top:10px;text-align:left"><input class="cm-inp" data-cm-newgroup-name placeholder="新群名称（必填）" maxlength="30" style="margin-bottom:8px"><select class="cm-inp" data-cm-newgroup-mode style="margin-bottom:8px"><option value="open">任何人可加入</option><option value="approval">需群主同意</option><option value="invite">仅邀请</option></select><div class="cm-rowflex"><button type="button" class="cm-btn-main" data-cm-act="create-submit">创建新群</button><button type="button" class="cm-btn-ghost" data-cm-act="create-cancel">取消</button></div><p class="cm-dim">会员可建群；群名请勿冒充官方。</p></div>' +
+      '<div data-cm-createform style="display:none;margin-top:10px;text-align:left"><input class="cm-inp" data-cm-newgroup-name placeholder="新群名称（必填）" maxlength="30" style="margin-bottom:8px"><select class="cm-inp" data-cm-newgroup-mode style="margin-bottom:8px"><option value="open">任何人可加入</option><option value="approval">需群主同意</option></select><div class="cm-rowflex"><button type="button" class="cm-btn-main" data-cm-act="create-submit">创建新群</button><button type="button" class="cm-btn-ghost" data-cm-act="create-cancel">取消</button></div><p class="cm-dim">会员可建群；群名请勿冒充官方。</p></div>' +
       '<div class="cm-safe">' +
       '<p>免费账号可以加入官方群组提问；创建讨论为会员功能。</p>' +
       '<p>删帖保留：免费 7 天、入门 15 天、Plus 30 天、Pro 60 天、Pro+ 90 天，管理员在保留期内可恢复。</p>' +
@@ -53178,6 +53179,16 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   function render() {
     if (!layer) return;
     layer.dataset.view = state.view;
+    var _ug = layer.querySelector('[data-cm-usergroups]');
+    if (_ug) {
+      var _mine = (state.groups || []).filter(function (g) { return !g.official; });
+      _ug.innerHTML = _mine.length ? '<h2 style="margin-top:14px">同学群组 · Grupos de compañeros</h2>' + _mine.map(function (g) {
+        var k = g.slug || g.id;
+        return '<button type="button" class="cm-grp" data-cm-group="' + esc(k) + '" aria-pressed="false">' +
+          '<span class="cm-dot">' + esc(String(g.name || '群').slice(0, 1)) + '</span>' +
+          '<span style="flex:1;min-width:0"><b>' + esc(g.name || '') + '</b><span>' + esc(g.desc || (g.joinMode === 'approval' ? '需群主同意加入' : '任何人可加入')) + (g.memberStatus === 'active' ? ' · 已加入' : g.memberStatus === 'pending' ? ' · 待同意' : '') + '</span></span><span class="cm-gunread" data-cm-gunread="' + esc(k) + '"></span></button>';
+      }).join('') : '';
+    }
     layer.querySelectorAll('[data-cm-group]').forEach(function (b) {
       var on = b.getAttribute('data-cm-group') === state.group;
       b.classList.toggle('cm-on', on);
@@ -53280,7 +53291,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       if (!name) { notice('main', '先填新群名称。'); return; }
       var mode = layer.querySelector('[data-cm-newgroup-mode]').value || 'open';
       call('communityCreateGroup', { name: name, joinMode: mode }).then(function (r) {
-        if (r && r.ok) { toast('新群已创建'); var cf3 = layer.querySelector('[data-cm-createform]'); if (cf3) cf3.style.display = 'none'; load(true); }
+        if (r && r.ok) { toast('新群已创建'); var cf3 = layer.querySelector('[data-cm-createform]'); if (cf3) cf3.style.display = 'none'; if (r.groupId) { state.group = r.groupId; state.view = 'groups'; } load(true).then(function(){ render(); }); }
         else notice('main', errText(r && r.code));
       });
     } else if (act === 'search') {
