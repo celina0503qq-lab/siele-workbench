@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v104.40-20261225080437';
+const CACHE = 'siele-suite-v104.41-20261225083309';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v1';
@@ -25,11 +25,33 @@ self.addEventListener('install', e => {
   })());
 });
 
+/* v104.41 版本滞后修复：页面上报忙碌（考试/录音/音视频/输入）的 client id 集合，
+   SW 激活导航非可见标签时避开忙碌页，只排队不强刷。 */
+const _busyClients = new Set();
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k !== CACHE && k !== LONG_CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
+    /* 非可见标签自动导航到新版（带 ?v=新版本标记回原 hash 路由）；
+       可见标签只广播，页面弹常驻横幅由用户点，绝不打断学习。
+       忙碌上报页与考试/录音 hash 路由不导航，等页面自身排队逻辑。 */
+    try {
+      const ver = CACHE.replace(/^siele-suite-/, '');
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      await Promise.all(wins.map(async (c) => {
+        try { c.postMessage({ type: 'SW_ACTIVATED', ver: CACHE }); } catch (err) {}
+        try {
+          if (c.visibilityState !== 'hidden') return;
+          if (_busyClients.has(c.id)) return;
+          const u = new URL(c.url);
+          if (/#(quiz|exam|siele|speaking|shadow|pron|zhuan4|dele)/.test(u.hash || '')) return;
+          if (u.searchParams.get('v') === ver) return;
+          u.searchParams.set('v', ver);
+          await c.navigate(u.toString());
+        } catch (err) { /* 单个 client 导航失败不阻塞激活 */ }
+      }));
+    } catch (err) { /* 导航失败不阻塞激活，页面横幅/探针兜底 */ }
   })());
 });
 
@@ -40,6 +62,10 @@ self.addEventListener('message', e => {
   try {
     if (e.data && e.data.type === 'SW_VER' && e.ports && e.ports[0]) {
       e.ports[0].postMessage({ type: 'SW_VER_RESULT', ver: CACHE });
+    }
+    if (e.data && e.data.type === 'SW_BUSY' && e.source && e.source.id) {
+      if (e.data.busy) _busyClients.add(e.source.id);
+      else _busyClients.delete(e.source.id);
     }
   } catch (err) { /* 忽略 */ }
 });

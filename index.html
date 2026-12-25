@@ -6098,7 +6098,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.40-20261225080437';
+window.swVer = 'v104.41-20261225083309';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -32736,32 +32736,57 @@ function _swShowUpdateBanner(){
     (document.body||document.documentElement).appendChild(bar);
     document.getElementById('wbSwUpdNow').addEventListener('click', function(){ _swDoReload(); });
     document.getElementById('wbSwUpdLater').addEventListener('click', function(){
+      /* v104.41 横幅常驻不被吞：「稍后」只 snooze 5 分钟，待更新未刷则到点复现 */
+      window._swBannerSnoozeUntil = Date.now() + 5*60*1000;
       var b=document.getElementById('wbSwUpdBanner'); if(b) b.remove();
     });
   }catch(e){}
 }
-function _swReloadOrDefer(ver){
-  /* 刷新闪退修复（2026-12-15）：新版激活不再强制 reload 打断学习中页面。
-     只挂横幅提示；自动刷新仅发生在页面已隐藏、或 5 分钟无交互且无音视频/输入时。
-     同一版本同一会话只提示一次（沿 v98.40 防重）。 */
+function _swExamOrRecordPage(){
   try{
-    if(sessionStorage.getItem('swa_sw_reloaded_for')===String(ver))return;
-    sessionStorage.setItem('swa_sw_reloaded_for',String(ver));
-  }catch(_se){}
-  window._swPendingVer = ver;
-  if(window._swReloadPending) return;
+    var pg=(typeof currentPage!=='undefined')?String(currentPage||''):'';
+    return /^(quiz|exam|siele|speaking|shadow|pron|pronLesson|zhuan4|dele)/.test(pg);
+  }catch(e){ return false; }
+}
+window._swExamOrRecordPage = _swExamOrRecordPage;
+function _swReportBusy(){
+  /* v104.41 向 SW 上报忙碌（考试/录音/音视频/输入），SW 激活导航非可见标签时避开忙碌页 */
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.controller){
+      navigator.serviceWorker.controller.postMessage({type:'SW_BUSY', busy: !!(_swBusyNow() || _swExamOrRecordPage())});
+    }
+  }catch(e){}
+}
+window._swReportBusy = _swReportBusy;
+function _swReloadOrDefer(ver){
+  /* v104.41 版本滞后修复：ver 必须是新版本号（旧代码误传旧页面版本，
+     同会话只提示一次把后续发版全吞了）。去重只认同一新版已排队；
+     更新的版本到达要更新待刷版本并复现横幅。可见页横幅常驻，
+     「稍后」snooze 5 分钟到点复现；隐藏且非考试/录音/忙碌才自动刷。 */
+  ver = String(ver || '');
+  if(ver && ver === String(window.swVer || '')) return;
+  if(window._swReloadPending && window._swPendingVer === ver){
+    if(document.visibilityState !== 'hidden' && Date.now() >= (window._swBannerSnoozeUntil || 0)) _swShowUpdateBanner();
+    return;
+  }
+  window._swPendingVer = ver || window._swPendingVer;
   window._swReloadPending = true;
-  console.log('[sw] 新版本已激活，横幅提示、推迟刷新 ('+ver+')');
+  window._swBannerSnoozeUntil = 0;
+  console.log('[sw] 新版本已激活，横幅提示、推迟刷新 ('+window._swPendingVer+')');
   _swShowUpdateBanner();
+  _swReportBusy();
   if(window._swReloadTimer) clearInterval(window._swReloadTimer);
   window._swReloadTimer = setInterval(function(){
     if(!window._swReloadPending){ clearInterval(window._swReloadTimer); window._swReloadTimer=null; return; }
     var hidden = document.visibilityState === 'hidden';
-    /* 自刷新修复：可见页面不自动刷新（滚轮阅读/思考都会被误判空闲），
-       只留横幅由用户点；页面隐藏时才自动刷，回来已是新版且直达原页 */
-    if(hidden && !_swBusyNow()) _swDoReload();
+    if(hidden){
+      if(!_swBusyNow() && !_swExamOrRecordPage()) _swDoReload();
+      return; /* 考试/录音/忙碌只排队，等不忙或用户点横幅，绝不强刷 */
+    }
+    if(Date.now() >= (window._swBannerSnoozeUntil || 0)) _swShowUpdateBanner();
   }, 30000);
 }
+window._swReloadOrDefer = _swReloadOrDefer;
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){
     // SW 注册固定 URL + updateViaCache:'none'：旧标签页查新也拉最新 sw2.js，不吃旧版本号 URL 缓存
@@ -32774,7 +32799,19 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         if(!nw) return;
         nw.addEventListener('statechange', function(){
           if(nw.state === 'activated' && _hadSw){
-            _swReloadOrDefer(swVer); /* 视频播放中先让路，播完再刷（见上方让路门） */
+            /* v104.41 改传新版本号：向新 SW 问 CACHE 版本，问不到再探 version.txt，
+               绝不传旧页面 swVer（旧去重键会把后续发版提示全吞） */
+            var done=false;
+            var go=function(v){ if(done) return; done=true; _swReloadOrDefer(v || window.__verMismatch || ''); };
+            try{
+              var ch=new MessageChannel();
+              ch.port1.onmessage=function(ev){
+                var d=(ev&&ev.data)||{};
+                go(d.ver ? String(d.ver).replace(/^siele-suite-/,'') : '');
+              };
+              nw.postMessage({type:'SW_VER'},[ch.port2]);
+              setTimeout(function(){ go(''); }, 1500);
+            }catch(e){ go(''); }
           }
         });
       });
@@ -32786,6 +32823,32 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
       });
     }catch(e){}
   });
+  /* v104.41 SW 激活广播 + 控制权切换：可见页横幅、隐藏页排队自动刷（忙碌不强刷） */
+  try{
+    navigator.serviceWorker.addEventListener('message', function(ev){
+      var d=(ev&&ev.data)||{};
+      if(d.type==='SW_ACTIVATED' && d.ver){
+        var nv=String(d.ver).replace(/^siele-suite-/,'');
+        if(nv && nv!==String(window.swVer||'')) _swReloadOrDefer(nv);
+      }
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      try{
+        if(!navigator.serviceWorker.controller) return;
+        var ch=new MessageChannel();
+        ch.port1.onmessage=function(ev){
+          var d=(ev&&ev.data)||{};
+          if(d.type==='SW_VER_RESULT'&&d.ver){
+            var nv=String(d.ver).replace(/^siele-suite-/,'');
+            if(nv && nv!==String(window.swVer||'')) _swReloadOrDefer(nv);
+          }
+        };
+        navigator.serviceWorker.controller.postMessage({type:'SW_VER'},[ch.port2]);
+      }catch(e){}
+    });
+    document.addEventListener('visibilitychange', function(){ _swReportBusy(); });
+    window.addEventListener('pagehide', function(){ _swReportBusy(); });
+  }catch(e){}
 }
 </script>
 
@@ -32820,8 +32883,12 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
           var swOnly=String(d.ver).replace(/^siele-suite-/,'');
           var pv=pageVer();
           if(swOnly===pv)return;                              // 一致，正常
-          if(sessionStorage.getItem('dele_sw_banner_shown')==='1')return;  // 本次会话只提示一次
-          sessionStorage.setItem('dele_sw_banner_shown','1');
+          /* v104.41 横幅常驻不被吞：删「本会话只提示一次」，关掉只 snooze 5 分钟 */
+          try{
+            var _sn=Number(sessionStorage.getItem('dele_ver_banner_snooze_until')||0);
+            var _snv=sessionStorage.getItem('dele_ver_banner_snooze_ver')||'';
+            if(Date.now()<_sn&&_snv===String(swOnly))return;
+          }catch(_e){}
           if(document.getElementById('deleSwUpdBanner'))return;
           var bar=document.createElement('div');
           bar.id='deleSwUpdBanner';
@@ -32831,7 +32898,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
             '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
             'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload(\''+swOnly+'\');else location.reload()">立即刷新</button>'+
             '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
-            'onclick="var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
+            'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+5*60*1000));sessionStorage.setItem(\'dele_ver_banner_snooze_ver\',\''+swOnly+'\');}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
           (document.body||document.documentElement).appendChild(bar);
           console.log('[sw] 版本不一致：页面 '+pv+' / SW '+swOnly);
         }catch(e){}
@@ -32854,7 +32921,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         '<button type="button" style="margin-left:8px;cursor:pointer;border:1px solid #1d4ed8;background:#fff;color:#1d4ed8;'+
         'border-radius:6px;padding:2px 10px;font-size:13px" onclick="if(window._swDoReload)_swDoReload(\''+remote+'\');else location.reload()">立即刷新</button>'+
         '<button type="button" style="margin-left:6px;cursor:pointer;border:none;background:transparent;color:#64748b;font-size:15px" '+
-        'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+30*60*1000));sessionStorage.setItem(\'dele_ver_banner_snooze_ver\',\''+remote+'\');}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
+        'onclick="try{sessionStorage.setItem(\'dele_ver_banner_snooze_until\',String(Date.now()+5*60*1000));sessionStorage.setItem(\'dele_ver_banner_snooze_ver\',\''+remote+'\');}catch(e){}var b=document.getElementById(\'deleSwUpdBanner\');if(b)b.remove();">✕</button>';
       (document.body||document.documentElement).appendChild(bar);
     }catch(e){}
   }
@@ -32881,6 +32948,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
         window.__verMismatch=remote;
         console.log('[ver] 版本探针不一致：页面 '+pv+' / 已发布 '+remote);
         showVerBanner(pv,remote);
+        try{ if(typeof window._swReloadOrDefer==='function') window._swReloadOrDefer(remote); }catch(e){}
         try{
           if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){
             navigator.serviceWorker.getRegistrations().then(function(regs){
@@ -32927,6 +32995,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
     if(document.visibilityState==='visible')swPokeThrottled();
     else verAutoReloadIfHidden();
   });
+  /* v104.41 回前台/恢复页面探针：pageshow(含 bfcache 恢复)+focus 触发，
+     沿 5 分钟节流不加轮询、不烧云点（version.txt 静态文件） */
+  window.addEventListener('pageshow',function(){ swPokeThrottled(); });
+  window.addEventListener('focus',function(){ swPokeThrottled(); });
   setInterval(function(){
     if(document.visibilityState==='visible')swPokeThrottled();
   },300*1000);
@@ -35215,6 +35287,7 @@ async function cloudSync(silent){
         if(!window._wbSyncReady){
           window._wbSyncReady=true;
           if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain();
+          if(typeof currentPage!=='undefined'&&currentPage==='me'&&document.querySelector('.mp')&&typeof window.__mpOpen==='function') window.__mpOpen();
           if(typeof window._wbLandingRefresh==='function') window._wbLandingRefresh();
         } else if(_ldEl && _ldEl.style.display==='block' && typeof window._wbLandingRefresh==='function'){
           window._wbLandingRefresh();
@@ -35231,7 +35304,7 @@ async function cloudSync(silent){
     }catch(e){lastErr=e;if(a<3)await new Promise(function(r){setTimeout(r,a*1500);});}
   }
   /* v98.65 P1-3：同步最终失败也结束加载态，仪表盘改显本地数据，不无限停在「加载中」 */
-  try{ if(!window._wbSyncReady){ window._wbSyncReady=true; if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); } }catch(e){}
+  try{ if(!window._wbSyncReady){ window._wbSyncReady=true; if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); if(typeof currentPage!=='undefined'&&currentPage==='me'&&document.querySelector('.mp')&&typeof window.__mpOpen==='function') window.__mpOpen(); } }catch(e){}
   syncing=false;_syncRunDefer=false;try{SIG='';}catch(_sigE){}   if(!lastErr){ try{ window._wbSyncFailMsg=''; }catch(e){} } /* v31: 推送失败重置签名，下次变更会重推全部积压 */;setChip('err',lastErr&&lastErr.message);
   if(!silent)toast('云同步失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试3次，点右上角同步角标可重试）','err');
      window._wbSyncFailMsg='云端数据获取失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试 3 次）';
@@ -35273,7 +35346,7 @@ window.__mpSyncPanel=function(){
 };
 
 /* v98.65 P1-3：加载态兜底——首轮同步 8 秒未回则先按本地数据渲染，避免仪表盘永久停在加载态 */
-try{ setTimeout(function(){ if(!window._wbSyncReady){ window._wbSyncReady=true; try{ if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); }catch(e){} } }, 8000); }catch(e){}
+try{ setTimeout(function(){ if(!window._wbSyncReady){ window._wbSyncReady=true; try{ if(typeof currentPage!=='undefined'&&currentPage==='dash'&&typeof renderMain==='function') renderMain(); if(typeof currentPage!=='undefined'&&currentPage==='me'&&document.querySelector('.mp')&&typeof window.__mpOpen==='function') window.__mpOpen(); }catch(e){} } }, 8000); }catch(e){}
 
 /* ---------- 挂钩 save() ---------- */
 var _save0=save;
@@ -46870,8 +46943,11 @@ setInterval(function(){
   const todos=(ST.dailyTodos[new Date().toISOString().slice(0,10)]||[]);
   const left=todos.filter(t=>!t.done).length;
   mp.querySelector('.mp-banner .s').textContent='距 '+ST.examDate+' 首考还有 '+days+' 天 · 今日待办 '+left+' 项';
-  // 四格真数据
-  const stats=[ST.streak,Object.keys(ST.vocabMastery||{}).length,ST.totalStudy,(ST.checkIns||[]).length];
+  // 四格真数据（v104.41 启动先拉云合并再显示：已登录且首轮云同步未完成时
+  // 显加载态不显本机 0，触发一次同步，合并完成由 cloudSync 回调重渲本页）
+  const _mpLoading=!!sess&&!window._wbSyncReady;
+  if(_mpLoading&&typeof window.cloudSync==='function'){ try{ var _mpP=window.cloudSync(true); if(_mpP&&_mpP.catch)_mpP.catch(function(){}); }catch(e){} }
+  const stats=_mpLoading?['…','…','…','…']:[ST.streak,Object.keys(ST.vocabMastery||{}).length,ST.totalStudy,(ST.checkIns||[]).length];
   const dots=['#E7A8B8','#A8CDB8','#F0C49A','#C4B3E2'];
   mp.querySelectorAll('.mp-stats .n').forEach((e,i)=>{e.textContent=stats[i]; e.style.setProperty('--dot',dots[i]); e.style.color=['#B06A7E','#5F8A6D','#B07A4E','#7D6A96'][i];});
   // 八宫格淡彩渐变每格不同+重排+真实动作
@@ -51929,6 +52005,17 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
   /* ---------- 头像/状态云同步 ---------- */
   var lastPushed = { avatar: null, statusKey: null, statusPublic: null };
   function avatarKey(name) { return 'animo_avatar_v1_' + encodeURIComponent(String(name || '').toLowerCase()); }
+  /* v104.41 头像时间戳双向收敛：本机 meta 记头像更新时刻，云端 profile
+     带 avatarUpdatedAt 时按时刻比新旧；本机更新则不被旧云端覆盖并回推，
+     云端更新/无时刻则云端为准。旧后端不回时刻时行为与旧版一致。 */
+  function avatarMetaKey(name) { return 'animo_avatar_meta_v1_' + encodeURIComponent(String(name || '').toLowerCase()); }
+  function avatarLocalTs(name) {
+    try { var m = JSON.parse(localStorage.getItem(avatarMetaKey(name)) || 'null'); return Number(m && m.ts) || 0; } catch (e) { return 0; }
+  }
+  function avatarStampLocal(name, ts) {
+    try { localStorage.setItem(avatarMetaKey(name), JSON.stringify({ ts: Number(ts) || Date.now() })); } catch (e) {}
+  }
+  window.__animoAvatarTs = { local: avatarLocalTs, stamp: avatarStampLocal };
   function applyCloudProfile(profile) {
     if (!profile) return;
     var s = sess(); if (!s || !s.username) return;
@@ -51936,16 +52023,28 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       /* v103.188 云端真值整包落本机：空头像=默认头像、空状态=默认状态，
          必须清掉本机旧值，否则另一端改回默认后这边永远显旧头像/旧状态 */
       if (typeof profile.avatar === 'string') {
-        if (profile.avatar) {
-          if (localStorage.getItem(avatarKey(s.username)) !== profile.avatar)
-            localStorage.setItem(avatarKey(s.username), profile.avatar);
-        } else localStorage.removeItem(avatarKey(s.username));
+        var _cloudTs = Number(profile.avatarUpdatedAt || profile.avatarTs || 0) || 0;
+        var _localTs = avatarLocalTs(s.username);
+        var _localAvatar = localStorage.getItem(avatarKey(s.username)) || '';
+        if (_cloudTs && _localTs > _cloudTs && _localAvatar !== profile.avatar) {
+          /* 本机头像更新：不被旧云端覆盖，排队回推收敛 */
+          pendingAvatar = _localAvatar;
+          lastPushed.avatar = profile.avatar || '';
+          setTimeout(function () { try { doPushAvatar(_localAvatar); } catch (e) {} }, 300);
+        } else {
+          if (profile.avatar) {
+            if (_localAvatar !== profile.avatar)
+              localStorage.setItem(avatarKey(s.username), profile.avatar);
+          } else localStorage.removeItem(avatarKey(s.username));
+          if (_cloudTs) avatarStampLocal(s.username, Math.max(_cloudTs, _localTs));
+          lastPushed.avatar = profile.avatar || '';
+        }
       }
       if (profile.statusKey) localStorage.setItem('animo_status_v1', profile.statusKey);
       else if ('statusKey' in profile) localStorage.removeItem('animo_status_v1');
       localStorage.setItem('animo_status_public_v1', profile.statusPublic === false ? '0' : '1');
     } catch (e) {}
-    lastPushed.avatar = profile.avatar || '';
+    if (typeof profile.avatar !== 'string') lastPushed.avatar = profile.avatar || '';
     lastPushed.statusKey = profile.statusKey || null;
     lastPushed.statusPublic = profile.statusPublic !== false;
     if (window.__animoAvatar && window.__animoAvatar.refresh) {
@@ -52007,9 +52106,12 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     doPushAvatar(avatar);
   }
   function doPushAvatar(avatar) {
-    avatarCall('accountSetAvatar', 'communitySetAvatar', { avatarDataUrl: avatar }).then(function (r) {
+    var _s0 = sess(); var _ts = Date.now();
+    if (_s0 && _s0.username) avatarStampLocal(_s0.username, Math.max(_ts, avatarLocalTs(_s0.username)));
+    avatarCall('accountSetAvatar', 'communitySetAvatar', { avatarDataUrl: avatar, avatarUpdatedAt: _ts }).then(function (r) {
       if (r && r.ok) {
         lastPushed.avatar = avatar;
+        var _s1 = sess(); if (_s1 && _s1.username) avatarStampLocal(_s1.username, _ts);
         if (pendingAvatar === avatar) pendingAvatar = null;
         toast(avatar ? '头像已同步到云端，换设备也在' : '默认头像已同步到云端');
       } else {
@@ -52223,7 +52325,11 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     if (who !== seenUser) { seenUser = who; pullOkFor = ''; if (who) pullWithRetry(); }
   });
   document.addEventListener('animo-avatar-changed', function (e) {
-    try { pushAvatarNow((e.detail && e.detail.avatar) || ''); } catch (err) {}
+    try {
+      var _su = (sess() || {}).username || '';
+      if (_su) avatarStampLocal(_su, Date.now());
+      pushAvatarNow((e.detail && e.detail.avatar) || '');
+    } catch (err) {}
   });
   document.addEventListener('click', function (e) {
     try {
