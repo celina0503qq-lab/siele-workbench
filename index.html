@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.68-20261225211842',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.69-20261225212042',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.68-20261225211842';
+window.swVer = 'v104.69-20261225212042';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -43478,7 +43478,7 @@ function z4Records(){
     (p.attempts||[]).forEach(function(a){
       if(!a||!a.ts)return;
       var max=z4Num(cfg.totalMax)||100;
-      var r={kind:'full',year:y,label:y+' 整卷',ts:a.ts,got:z4Num(a.total),max:max,
+      var r={kind:'full',year:y,id:a.id||'',mod:'',label:y+' 整卷',ts:a.ts,got:z4Num(a.total),max:max,
         pct:pct(z4Num(a.total),max),answered:a.answered,totalQ:a.totalQ,wrong:a.wrong,secs:a.secs};
       rows.push(r);fulls.push(r);
     });
@@ -43499,7 +43499,7 @@ function z4Records(){
     at.forEach(function(a){
       var g=z4Num(a.autoMax)>0?z4Num(a.auto):z4Num(a.total);
       var mx=z4Num(a.autoMax)>0?z4Num(a.autoMax):(z4Num(cfg.selfMax)||g);
-      rows.push({kind:'module',year:year,label:year+' '+z4ModName(year,mod),ts:a.ts,got:g,max:mx,
+      rows.push({kind:'module',year:year,id:a.id||'',mod:mod,label:year+' '+z4ModName(year,mod),ts:a.ts,got:g,max:mx,
         pct:pct(g,mx),answered:a.answered,totalQ:a.totalQ,wrong:a.wrong,
         dict:z4Num(a.dictScore),self:z4Num(a.selfScore)});
     });
@@ -43617,14 +43617,16 @@ function z4RecordsHtml(rec){
   if(nM)parts.push('模块 '+nM+' 次');
   if(nT)parts.push('试看 '+nT+' 次');
   var list=rec.rows.slice(0,12).map(function(r){
-    return '<div class="z4paper"><b>'+esc(r.label)+'</b>'
+    var openable=(r.kind==='full'||r.kind==='module')&&r.id;
+    return '<div class="z4paper"'+(openable?' role="button" tabindex="0" title="点开看这次的成绩与解析" style="cursor:pointer" onclick="__z4OpenRecord(\''+r.kind+'\',\''+r.year+'\',\''+(r.mod||'')+'\',\''+r.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();__z4OpenRecord(\''+r.kind+'\',\''+r.year+'\',\''+(r.mod||'')+'\',\''+r.id+'\')}"':'')+'><b>'+esc(r.label)+'</b>'
       +'<span class="z4tag'+(r.pct>=60?' grn':'')+'">'+fmt(r.got)+' / '+fmt(r.max)+' 分 · '+r.pct+'%</span>'
       +(r.dict?'<span class="z4tag grey">含听写 '+fmt(r.dict)+'</span>':'')
       +(r.self?'<span class="z4tag grey">含翻译 '+fmt(r.self)+'</span>':'')
       +(r.answered!=null&&r.totalQ?'<span class="z4tag grey">完成 '+r.answered+'/'+r.totalQ+'</span>':'')
       +(r.wrong?'<span class="z4tag grey">错 '+r.wrong+'</span>':'')
       +'<span class="sp"></span><span class="z4muted">'
-      +new Date(r.ts).toLocaleDateString()+'</span></div>';
+      +new Date(r.ts).toLocaleDateString()+'</span>'
+      +(((r.kind==='full'||r.kind==='module')&&r.id)?'<span class="z4pick-act">查看解析 ›</span>':'')+'</div>';
   }).join('');
   return '<div class="z4card z4history"><h3><span class="z4ico">📈</span>成绩记录 '
     +'<span class="z4tag grey">'+parts.join(' · ')+'</span></h3>'
@@ -43767,6 +43769,33 @@ window.__z4Discard=function(mode,mod){
   z4save();if(typeof renderMain==='function')renderMain();
 };
 /* ---------- 作答会话 ---------- */
+/* v104.69 成绩记录点开回看：整卷/模块记录行可点，进已交卷视图看成绩与逐题解析。
+   新交卷 attempt 存 answers/self 可完整回看；旧记录未存作答，用存档分/secs 打开并明示。 */
+window.__z4OpenRecord=function(kind,year,mod,id){
+  var z=z4st(),att=null;
+  if(kind==='full'){var p=z.papers[String(year)]||{};att=(p.attempts||[]).filter(function(a){return a&&a.id===id;})[0];}
+  else{var mk=(String(year)==='2019'?mod:(year+':'+mod));var m=z.modules[mk]||{};att=(m.attempts||[]).filter(function(a){return a&&a.id===id;})[0];}
+  if(!att){if(typeof toast==='function')toast('这条记录没找到，可能已被清理','err');return;}
+  var y=Number(year);
+  if(Z4_YEAR!==y){window.__z4ManualYear=y;Z4_YEAR=y;DATA=null;DATA_STATE='idle';DATA_ERR='';audioUrl='';audioState='idle';audioSegId='';}
+  window.__z4EnsureData().then(function(ok){
+    if(!ok||!DATA){if(typeof toast==='function')toast(logged()?'题库加载失败，请重试':'登录后可看记录解析','err');return;}
+    var hasAns=!!(att.answers&&Object.keys(att.answers).length);
+    SES={mode:kind,mod:mod||'',sec:sesSecs0(kind,mod),answers:hasAns?JSON.parse(JSON.stringify(att.answers)):{},
+      self:att.self?JSON.parse(JSON.stringify(att.self)):{},marks:{},startedAt:att.ts||Date.now(),deadline:0,
+      submitted:true,result:null,parseOn:false,vocabOn:true,attemptId:id,review:true,reviewLegacy:!hasAns,reviewTs:att.ts};
+    SES.result=gradeAll();
+    if(!hasAns){var r=SES.result;
+      r.auto=z4Num(att.auto);r.autoMax=z4Num(att.autoMax)||r.autoMax;
+      r.dictScore=z4Num(att.dictScore);r.selfScore=z4Num(att.selfScore);
+      r.transFinal=z4Num(att.selfScore);r.total=z4Num(att.total);
+      if(att.secs)r.secs=att.secs;
+      r.answered=z4Num(att.answered);r.totalQ=z4Num(att.totalQ)||r.totalQ;r.wrong=z4Num(att.wrong);
+      r.blank=Math.max(0,r.totalQ-r.answered-r.wrong);
+    }
+    openFull();
+  });
+};
 window.__z4Start=function(mode,mod,secId){
   window.__z4EnsureData().then(function(ok){
     if(!ok||!DATA){if(typeof toast==='function')toast(logged()?'题库加载失败，请重试':(z4Expired()?'登录已过期，请重新登录':'登录后可做套卷'),'err');return;}
@@ -44450,7 +44479,7 @@ window.__z4SelfPt=function(key,i,on){
       var att=null;
       for(var i=list.length-1;i>=0;i--){if(SES.attemptId&&list[i].id===SES.attemptId){att=list[i];break;}}
       if(!att)att=list[list.length-1];
-      if(att){att.selfScore=SES.result.selfScore;att.total=SES.result.total;z4save();}
+      if(att){att.selfScore=SES.result.selfScore;att.total=SES.result.total;att.self=JSON.parse(JSON.stringify(SES.self||{}));att.answers=JSON.parse(JSON.stringify(SES.answers||{}));z4save();}
     }catch(e){}
   }
   saveDraftSoon();
@@ -44480,7 +44509,7 @@ function resultHeadHtml(){
     +(r.transMax?' · 翻译 '+fmt(r.transFinal)+' / '+fmt(r.transMax)+'（自动 '+fmt(r.transAuto)+'＋自评 '+fmt(r.transSelf)+' 取均值）':'')
     +' · 错 '+r.wrong+' 题'+(r.blank?' · 未答 '+r.blank+' 题':'')+' · 完成 '+r.answered+'/'+r.totalQ+' 题'
     +(r.accentN?' · 重音容错 '+r.accentN+' 题':'')
-    +(SES.trial?' · 试看成绩只存本机，登录后可做整卷并云同步':prev?' · 上次 '+(SES.mode==='full'?fmt(prevTotal)+' 分':fmt(prevTotal)+'/'+fmt(prev.autoMax))+'，本次 '+(curTotal>=prevTotal?'↑ +':'↓ ')+fmt(curTotal-prevTotal)+' · 已做 '+at.length+' 次':' · 首次完成，成绩已记录，可重做刷分');
+    +(SES.reviewLegacy?' · 这是旧记录，当时未保存作答，分数为存档分，逐题显示未答':SES.review?' · 历史记录回看':SES.trial?' · 试看成绩只存本机，登录后可做整卷并云同步':prev?' · 上次 '+(SES.mode==='full'?fmt(prevTotal)+' 分':fmt(prevTotal)+'/'+fmt(prev.autoMax))+'，本次 '+(curTotal>=prevTotal?'↑ +':'↓ ')+fmt(curTotal-prevTotal)+' · 已做 '+at.length+' 次':' · 首次完成，成绩已记录，可重做刷分');
   return '<div class="z4card" id="z4ScoreHead">'
     +'<div class="z4m-score"><span class="z4score">'+fmt(r.total)+'</span><span class="z4muted">/ '+fmt(r.autoMax+(r.dictMax||0)+(r.transMax||0))+' 分</span></div>'
     +'<div class="z4m-summary">'+summary+'</div>'
@@ -44615,14 +44644,14 @@ window.__z4Submit=function(auto){
     var paper=z.papers[String(Z4_YEAR)]=z.papers[String(Z4_YEAR)]||{attempts:[]};
     paper.attempts=paper.attempts||[];
     SES.attemptId='z4a'+now.toString(36);
-    paper.attempts.push({id:SES.attemptId,ts:now,mode:'full',auto:r.auto,autoMax:r.autoMax,selfScore:r.selfScore,dictScore:r.dictScore,transAuto:r.transAuto,transSelf:r.transSelf,total:r.total,secs:r.secs,answered:r.answered,totalQ:r.totalQ,wrong:r.wrong,durSec:Math.round((now-SES.startedAt)/1000)});
+    paper.attempts.push({id:SES.attemptId,ts:now,mode:'full',answers:JSON.parse(JSON.stringify(SES.answers||{})),self:JSON.parse(JSON.stringify(SES.self||{})),auto:r.auto,autoMax:r.autoMax,selfScore:r.selfScore,dictScore:r.dictScore,transAuto:r.transAuto,transSelf:r.transSelf,total:r.total,secs:r.secs,answered:r.answered,totalQ:r.totalQ,wrong:r.wrong,durSec:Math.round((now-SES.startedAt)/1000)});
     if(paper.attempts.length>30)paper.attempts=paper.attempts.slice(-30);
     delete paper.draft;
   }else{
     var mk2=z4ModKey(SES.mod);var m=z.modules[mk2]=z.modules[mk2]||{};
     m.attempts=m.attempts||[];
     SES.attemptId='z4m'+now.toString(36);
-    m.attempts.push({id:SES.attemptId,ts:now,mode:'module',mod:SES.mod,auto:r.auto,autoMax:r.autoMax,selfScore:r.selfScore,dictScore:r.dictScore,transAuto:r.transAuto,transSelf:r.transSelf,total:r.total,secs:r.secs,answered:r.answered,totalQ:r.totalQ,wrong:r.wrong,durSec:Math.round((now-SES.startedAt)/1000)});
+    m.attempts.push({id:SES.attemptId,ts:now,mode:'module',mod:SES.mod,answers:JSON.parse(JSON.stringify(SES.answers||{})),self:JSON.parse(JSON.stringify(SES.self||{})),auto:r.auto,autoMax:r.autoMax,selfScore:r.selfScore,dictScore:r.dictScore,transAuto:r.transAuto,transSelf:r.transSelf,total:r.total,secs:r.secs,answered:r.answered,totalQ:r.totalQ,wrong:r.wrong,durSec:Math.round((now-SES.startedAt)/1000)});
     if(m.attempts.length>30)m.attempts=m.attempts.slice(-30);
     if(!m.best||r.auto>(m.best.got||0))m.best={got:r.auto,max:r.autoMax,ts:now};
     delete m.draft;
