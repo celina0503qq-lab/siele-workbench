@@ -27,6 +27,195 @@
 })();
 </script>
 <script>
+/* v104.53 跨设备进度批次2：本地双写影子+合并函数，不开云写。
+   四科进行中进度每次落本机分桶键时，同步写一份白名单裁剪的影子结构
+   ST.sieleMockProgress（本机主档）与影子键；wbSnap 明确剔除该字段、
+   下行合并明确忽略该字段，故本版零新增云请求、零新增云点。
+   方舟风险并入：qidTs 以 attemptId:qid 为作用域、白名单防 notes 夹带；
+   同 ts 跨设备以 deviceId 字典序确定性 tie-break（同设备取本地）；
+   逻辑时钟单调递增防时钟回拨旧盖新；多标签页写前先读最新影子并逐题
+   合并再写（不整包覆盖）；未知 schemaVer/类型错误才拒绝、缺可选字段
+   不整包拒绝；背题/阅读不在本批命名空间内（批次3分命名空间）。 */
+(function(){
+ if(window.__mockProgressShadow)return; window.__mockProgressShadow=true;
+ var BASE2MOD={'wb_cl_mock_v2':'cl','wb_ca_mock_v1':'ca','wb_eie_mock_v1':'eie','wb_eio_mock_v1':'eio'};
+ var CAP=16384, SCHEMA=1;
+ function flagOn(){ try{return localStorage.getItem('wb_mock_progress_shadow_flag')!=='0';}catch(e){return true;} }
+ window.__mockProgressShadowOff=function(){try{localStorage.setItem('wb_mock_progress_shadow_flag','0');}catch(e){}};
+ window.__mockProgressShadowOn=function(){try{localStorage.removeItem('wb_mock_progress_shadow_flag');}catch(e){}};
+ function deviceId(){ try{var d=localStorage.getItem('wb_mock_device_id_v1'); if(!d){d='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36); localStorage.setItem('wb_mock_device_id_v1',d);} return d;}catch(e){return 'd-unknown';} }
+ var TAB='t'+Math.random().toString(36).slice(2,9);
+ var _clock=0;
+ function tick(prev){ var now=Date.now(); _clock=Math.max(now,_clock+1,(Number(prev)||0)+1); return _clock; }
+ function shadowKey(){ return window.__mockKey?window.__mockKey('wb_mock_progress_shadow_v1'):'wb_mock_progress_shadow_v1__guest'; }
+ function readShadow(){ try{var o=JSON.parse(localStorage.getItem(shadowKey())||'null'); return (o&&typeof o==='object')?o:{};}catch(e){return {};} }
+ function st(){ try{return (typeof ST!=='undefined'&&ST)?ST:null;}catch(e){return null;} }
+ function clone(o){ try{return JSON.parse(JSON.stringify(o==null?null:o));}catch(e){return null;} }
+ function byteLen(str){ try{return new TextEncoder().encode(str).length;}catch(e){return str.length;} }
+ /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
+ function extract(mod,m){
+   if(!m||typeof m!=='object')return null;
+   var o={schemaVer:SCHEMA,clientVer:'v104.53-20261225150950',mod:mod,
+     attemptId:String(m.created||''),created:Number(m.created)||0,
+     page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
+     stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
+     remainingMs:Number(m.remainingMs)||0,deleted:0};
+   if(mod==='cl'||mod==='ca'){ o.ans=clone(m.ans||{}); }
+   if(mod==='cl'){ o.drafts=clone(m.drafts||{}); }
+   if(mod==='ca'){ o.listenPlayed=clone(m.plays||{}); o.soundOk=(m.soundOk==null?null:m.soundOk); }
+   if(mod==='eie'){ o.drafts=clone(m.texts||{}); o.choice=(m.choice==null?null:m.choice); o.reqDone=clone(m.reqDone||{}); }
+   if(mod==='eio'){ o.ids=clone(m.ids||{}); o.chosen=clone(m.chosen||{}); }
+   return o;
+ }
+ function capSize(o){
+   o.truncated=0;
+   var str=JSON.stringify(o); o.sizeHint=byteLen(str);
+   if(o.sizeHint<=CAP)return o;
+   o.truncated=1;
+   /* 超限只截草稿长文本（本机原键全量不受影响），逐轮减半最长串 */
+   for(var guard=0;guard<40&&byteLen(JSON.stringify(o))>CAP;guard++){
+     var best=null,bk=null;
+     ['drafts','ans'].forEach(function(f){ var d=o[f]; if(d&&typeof d==='object')Object.keys(d).forEach(function(k){ if(typeof d[k]==='string'&&(!best||d[k].length>best.length)){best=d[k];bk=[f,k];} }); });
+     if(!bk||best.length<16)break;
+     o[bk[0]][bk[1]]=best.slice(0,Math.floor(best.length/2));
+   }
+   o.sizeHint=byteLen(JSON.stringify(o));
+   return o;
+ }
+ function qidEntries(o){
+   var out={};
+   ['ans','drafts','chosen'].forEach(function(f){ var d=o&&o[f]; if(d&&typeof d==='object')Object.keys(d).forEach(function(k){ out[f+':'+k]=d[k]; }); });
+   return out;
+ }
+ /* 合并：纯函数。a=本地，b=对端/另一标签页。 */
+ window.__mergeMockProgress=function(a,b){
+   if(!b||typeof b!=='object')return a||null;
+   if(!a||typeof a!=='object')return clone(b);
+   if(a.mod&&b.mod&&a.mod!==b.mod)return a; /* 分命名空间不互并 */
+   /* 只拒无法识别的 schemaVer/关键字段类型错误，缺可选字段不整包拒绝 */
+   if(b.schemaVer!=null&&(typeof b.schemaVer!=='number'||b.schemaVer>SCHEMA))return a;
+   if(b.attemptId!=null&&typeof b.attemptId!=='string'&&typeof b.attemptId!=='number')return a;
+   var aAtt=String(a.attemptId||a.created||''), bAtt=String(b.attemptId||b.created||'');
+   if(aAtt&&bAtt&&aAtt!==bAtt){
+     /* 不同场次：墓碑不杀新场；较新 created 胜，created 同以 rev/updatedAt/deviceId 定序 */
+     var ka=[Number(a.created)||0,Number(a.rev)||0,Number(a.updatedAt)||0,String(a.deviceId||'')];
+     var kb=[Number(b.created)||0,Number(b.rev)||0,Number(b.updatedAt)||0,String(b.deviceId||'')];
+     for(var i=0;i<4;i++){ if(kb[i]>ka[i])return clone(b); if(kb[i]<ka[i])return a; }
+     return a;
+   }
+   /* 同场墓碑：只压同 attemptId，rev 不低于对端才生效 */
+   if(b.deleted&&(Number(b.rev)||0)>=(Number(a.rev)||0))return clone(b);
+   if(a.deleted&&(Number(a.rev)||0)>=(Number(b.rev)||0))return a;
+   var out=clone(a);
+   var headB=(Number(b.rev)||0)>(Number(a.rev)||0)||((Number(b.rev)||0)===(Number(a.rev)||0)&&((Number(b.updatedAt)||0)>(Number(a.updatedAt)||0)||((Number(b.updatedAt)||0)===(Number(a.updatedAt)||0)&&String(b.deviceId||'')>String(a.deviceId||''))));
+   var head=headB?b:a;
+   ['page','stage','active','sub','remainingMs','choice','soundOk','ids','reqDone'].forEach(function(f){ if(head[f]!==undefined)out[f]=clone(head[f]); });
+   out.qidTs=clone(a.qidTs||{});
+   var bTs=b.qidTs||{};
+   ['ans','drafts','chosen'].forEach(function(f){
+     var ad=(a[f]&&typeof a[f]==='object')?a[f]:{}, bd=(b[f]&&typeof b[f]==='object')?b[f]:{};
+     var merged={};
+     var keys={}; Object.keys(ad).forEach(function(k){keys[k]=1;}); Object.keys(bd).forEach(function(k){keys[k]=1;});
+     Object.keys(keys).forEach(function(k){
+       var scope=aAtt+':'+f+':'+k;
+       var ta=out.qidTs[scope], tb=bTs[scope];
+       var ca=ta?Number(ta.c)||0:0, cb=tb?Number(tb.c)||0:0;
+       var pickB=false;
+       if(k in bd&&!(k in ad))pickB=true;
+       else if(k in bd&&k in ad){
+         if(cb>ca)pickB=true;
+         else if(cb===ca&&cb>0&&String((tb&&tb.d)||'')>String((ta&&ta.d)||''))pickB=true; /* 跨设备同 ts 确定性 tie-break；同设备同 ts 取本地 */
+       }
+       merged[k]=clone(pickB?bd[k]:ad[k]);
+       var winTs=pickB?tb:ta;
+       if(winTs)out.qidTs[scope]=clone(winTs);
+     });
+     if(Object.keys(merged).length||a[f]||b[f])out[f]=merged;
+   });
+   if(a.listenPlayed||b.listenPlayed){
+     var lp={}; [a.listenPlayed||{},b.listenPlayed||{}].forEach(function(src){ Object.keys(src).forEach(function(k){ lp[k]=Math.max(Number(lp[k])||0,Number(src[k])||0); }); });
+     out.listenPlayed=lp;
+   }
+   out.rev=Math.max(Number(a.rev)||0,Number(b.rev)||0);
+   out.updatedAt=Math.max(Number(a.updatedAt)||0,Number(b.updatedAt)||0);
+   out.deleted=0; out.schemaVer=SCHEMA;
+   out.deviceId=head.deviceId||out.deviceId; out.tabId=head.tabId||out.tabId;
+   return capSize(out);
+ };
+ function writeShadow(mod,raw,deleted){
+   if(!flagOn())return;
+   try{
+     var all=readShadow(); /* 多标签页：写前读最新并合并，不整包覆盖 */
+     var prev=all[mod]||null;
+     var cand;
+     if(deleted){
+       if(!prev)return;
+       cand=clone(prev); cand.deleted=1; cand.deletedAt=Date.now();
+       cand.rev=(Number(prev.rev)||0)+1; cand.updatedAt=tick(prev.updatedAt);
+       cand.deviceId=deviceId(); cand.tabId=TAB;
+     }else{
+       var m; try{m=JSON.parse(raw);}catch(e){return;}
+       cand=extract(mod,m); if(!cand)return;
+       var prevEntries=prev?qidEntries(prev):{}, candEntries=qidEntries(cand);
+       cand.qidTs=clone((prev&&prev.attemptId===cand.attemptId&&prev.qidTs)||{});
+       var changed=false;
+       Object.keys(candEntries).forEach(function(k){
+         if(JSON.stringify(prevEntries[k])!==JSON.stringify(candEntries[k])){
+           changed=true;
+           cand.qidTs[cand.attemptId+':'+k]={c:tick(prev&&prev.updatedAt),d:deviceId()};
+         }
+       });
+       var headChanged=!prev||prev.deleted||prev.attemptId!==cand.attemptId||prev.page!==cand.page||prev.stage!==cand.stage||prev.active!==cand.active||prev.sub!==cand.sub||JSON.stringify(prev.ids||null)!==JSON.stringify(cand.ids||null)||JSON.stringify(prev.listenPlayed||null)!==JSON.stringify(cand.listenPlayed||null);
+       cand.rev=(Number(prev&&prev.rev)||0)+((changed||headChanged)?1:0);
+       cand.updatedAt=(changed||headChanged)?tick(prev&&prev.updatedAt):(Number(prev&&prev.updatedAt)||Date.now());
+       cand.deviceId=deviceId(); cand.tabId=TAB;
+       cand=capSize(cand);
+       if(prev&&prev.attemptId===cand.attemptId&&!prev.deleted){
+         var merged=window.__mergeMockProgress(prev,cand);
+         merged.rev=Math.max(Number(prev.rev)||0,Number(cand.rev)||0);
+         cand=merged;
+       }
+     }
+     all[mod]=cand;
+     try{localStorage.setItem(shadowKey(),JSON.stringify(all));}catch(e){}
+     var S=st();
+     if(S){ S.sieleMockProgress=all; /* 本机主档双写；wbSnap 剔除不上云 */ }
+   }catch(e){}
+ }
+ window.__mockProgressShadowWrite=writeShadow;
+ window.__mockProgressShadowRead=function(){ return readShadow(); };
+ try{
+   var _set=localStorage.setItem.bind(localStorage);
+   localStorage.setItem=function(k,v){
+     _set(k,v);
+     try{
+       Object.keys(BASE2MOD).forEach(function(base){
+         var key=window.__mockKey?window.__mockKey(base):base;
+         if(key===k)writeShadow(BASE2MOD[base],String(v),false);
+       });
+     }catch(e){}
+   };
+   var _rm=localStorage.removeItem.bind(localStorage);
+   localStorage.removeItem=function(k){
+     _rm(k);
+     try{
+       Object.keys(BASE2MOD).forEach(function(base){
+         var key=window.__mockKey?window.__mockKey(base):base;
+         if(key===k)writeShadow(BASE2MOD[base],null,true);
+       });
+     }catch(e){}
+   };
+ }catch(e){}
+ /* 其它标签页写影子时同步进本页 ST（只读应用，不回写、不触发云） */
+ window.addEventListener('storage',function(e){
+   try{
+     if(e.key===shadowKey()){ var S=st(); if(S)S.sieleMockProgress=readShadow(); }
+   }catch(_e){}
+ });
+})();
+</script>
+
+<script>
 /* v98.68 M3 防套壳（外部安全审计 2026-12-05）：GitHub Pages 与腾讯托管都下不了
  * X-Frame-Options / CSP frame-ancestors 响应头，改用页面自检——被跨源页面内嵌时
  * 把顶层窗口跳回本站自身地址；同源内嵌读 top.location 不抛错、放行不动
@@ -6124,7 +6313,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.52-20261225150201';
+window.swVer = 'v104.53-20261225150950';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -34803,6 +34992,7 @@ function wbSnap(){
   try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
   var c=Object.assign({},ST);
   delete c.quizSession;delete c.quizIdx;delete c.quizScore;delete c.quizAnswered;delete c.quizQuestionState;
+  delete c.sieleMockProgress; /* v104.53 批次2影子只存本机，不随快照上云（批次3再开） */
   delete c.readingArticles; /* 与独立键重复、只写不读，不随云快照复制 */
   delete c.vocabMastery;delete c.flashMastery;
   /* v94.13: 主站仪表盘汇总标量上行（admin 看板对齐主站口径：单词数=VDATA 全词库规模） */
@@ -35171,6 +35361,7 @@ window._wbApplyResetEpochs=function(remote){
 };
 function mergeWbSnapshot(remote, wbTs){
   if(!remote || typeof remote!=='object') return;
+  try{ if(remote.sieleMockProgress)delete remote.sieleMockProgress; }catch(e){} /* v104.53 批次2不应用云端影子 */
   try{window._wbApplyResetEpochs(remote);}catch(e){}
   try{ _migrateWordKeysInState(remote); }catch(e){} /* 批2：旧设备/旧快照错形键下行先迁移再字段合并 */
   // v63：对端快照带着更新的重置纪元 ⇒ 本端就地重置（否则 max/union 合并把已清数据复活）
