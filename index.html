@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.77-20261225230211',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.78-20261225232116',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6471,7 +6471,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.77-20261225230211';
+window.swVer = 'v104.78-20261225232116';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41620,7 +41620,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.77-20261225230211"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.78-20261225232116"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -52277,7 +52277,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       DAILY_LIMIT: '今天发得有点多，明天再继续。', BLOCKED: '对方已拉黑或被拉黑，不能私聊。',
       RATE_LIMITED: '搜得有点频繁，稍等一下再搜。',
       RETENTION_EXPIRED: '这条删帖已超过保留期，不能恢复了。',
-      UNAUTHORIZED: '登录已过期，请重新登录。', EMPTY_POST: '写一句再发布。', PLAN_REQUIRED: '转文字为 Plus 权益，语音条照常可听。', OWNER_CANNOT_LEAVE: '你是这个讨论的创建人，不能直接退群。', REMOVED_FROM_GROUP: '你已被移出这个群组，不能直接重新加入。', NO_INCOMING_DM: '对方还没发过消息，没法标未读。', NOT_MEMBER: '先加入这个群组。', FORBIDDEN: '你没有这个操作权限。', CANNOT_MANAGE_OWNER: '不能管理群主。', USE_LEAVE_GROUP: '退出群组请用「退群」。' })[code] || '暂时没通，稍后再试。';
+      UNAUTHORIZED: '登录已过期，请重新登录。', EMPTY_POST: '写一句再发布。', PLAN_REQUIRED: '转文字为 Plus 权益，语音条照常可听。', OWNER_CANNOT_LEAVE: '你是这个讨论的创建人，不能直接退群。', OFFICIAL_GROUP_CANNOT_DELETE: '官方群组不能解散。', REMOVED_FROM_GROUP: '你已被移出这个群组，不能直接重新加入。', NO_INCOMING_DM: '对方还没发过消息，没法标未读。', NOT_MEMBER: '先加入这个群组。', FORBIDDEN: '你没有这个操作权限。', CANNOT_MANAGE_OWNER: '不能管理群主。', USE_LEAVE_GROUP: '退出群组请用「退群」。' })[code] || '暂时没通，稍后再试。';
   }
 
   /* v101.71 统一头像：真实优先，无则C版三变体哈希随机(同mp-ava)，站长Ñ，状态角标 */
@@ -52391,7 +52391,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
         (g.memberStatus === 'active' ? '<em>已加入</em>' +
             '<button type="button" class="cm-btn-ghost" data-cm-act="members">群成员</button>' +
             '<button type="button" class="cm-btn-ghost" data-cm-act="markgroupunread">标未读</button>' +
-            '<button type="button" class="cm-btn-ghost" data-cm-act="leave">退群</button>'
+            ((!g.official&&state.me&&g.ownerUid===state.me.uid)?'<button type="button" class="cm-btn-ghost" data-cm-act="dissolve">解散群组</button>':'<button type="button" class="cm-btn-ghost" data-cm-act="leave">退群</button>')
           : g.memberStatus === 'pending' ? '<em>待同意</em>' +
             '<button type="button" class="cm-btn-ghost" data-cm-act="leave">撤回申请</button>'
           : '<button type="button" class="cm-btn-ghost" data-cm-act="join">加入群组</button>') +
@@ -53335,6 +53335,13 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
         if (r && r.ok) { lg.memberStatus = null; toast('已退群'); state.postsSig = ''; renderPosts(); loadUnread(); }
         else toast(errText(r && r.code));
       });
+    } else if (act === 'dissolve') {
+      var dg = serverGroup(); if (!dg) return;
+      if (!window.confirm('解散「' + dg.name + '」？解散后群组和帖子入口将关闭,不可恢复。')) return;
+      call('communityDeleteGroup', { groupId: dg.id }).then(function (r) {
+        if (r && r.ok) { toast('已解散群组'); state.serverGroups=(state.serverGroups||[]).filter(function(x){return x.id!==dg.id}); state.group='a1a2'; state.postsSig=''; renderPosts(); loadUnread(); }
+        else toast(errText(r && r.code));
+      });
     } else if (act === 'members') { loadMembers();
     } else if (act === 'members-close') {
       var mb = layer.querySelector('[data-cm-members]'); if (mb) mb.innerHTML = '';
@@ -53655,8 +53662,8 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     btn.title = '学苑讨论 · Foro';
     btn.setAttribute('aria-label', '学苑讨论');
     btn.setAttribute('data-animo-community-entry', '1');
-    btn.style.cssText = 'position:relative;flex:none;width:32px;height:32px;margin:0 2px;border:1px solid transparent;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0';
-    btn.innerHTML = emoji(26);
+    btn.style.cssText = 'position:relative;flex:none;width:auto;height:32px;gap:4px;font-size:13px;color:inherit;margin:0 2px;border:1px solid transparent;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0';
+    btn.innerHTML = emoji(24) + '<span>学苑讨论</span>';
     var mail = document.getElementById('fbxTopBtn');
     if (mail && mail.parentNode === bar) bar.insertBefore(btn, mail);
     else bar.appendChild(btn);
@@ -60186,7 +60193,7 @@ function stickerWall(){
 function continent(){
  var paths=SA_PATHS.map(function(d,i){return '<path d="'+d+'" fill="'+(i===1?'url(#scGrad)':'#eef2f7')+'" stroke="#b8a6c8" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round"/>'}).join('');
  return '<div class="sc-wrap">'+top('返回仪表盘',"go('dash')",'<b>América del Sur</b>'+zh('南美洲'))
- +'<h2 class="sc-h">🗺️ Mapa cultural'+zh('情景区 · 文化地图')+'</h2><p class="sc-sub"><i>mi diario de viaje</i> · Toca Argentina para explorar'+zh('点阿根廷开始探索')+'</p>'
+ +'<h2 class="sc-h">🗺️ Mapa cultural'+zh('情景区 · 文化地图')+'</h2>'+window.__scenePointsHtml()+'<p class="sc-sub"><i>mi diario de viaje</i> · Toca Argentina para explorar'+zh('点阿根廷开始探索')+'</p>'
  +'<div class="sc-grid"><div class="sc-mapbubble"><div class="sc-mapbox sa" style="aspect-ratio:560/640"><svg viewBox="0 0 560 640"><defs><linearGradient id="scGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6f7"/><stop offset=".5" stop-color="#e3d9f5"/><stop offset="1" stop-color="#f7d9e8"/></linearGradient></defs>'+paths+'</svg>'
  +'<button class="sc-pt sel" style="left:46%;top:72%" onclick="window.__sceneView(\'country\')"><span class="sc-dot">⭐</span><span class="sc-lab">Argentina'+zh('阿根廷')+'</span></button>'
  +'<button class="sc-pt" style="left:62%;top:38%" disabled><span class="sc-dot">🔒</span><span class="sc-lab">Brasil</span></button>'
@@ -60238,10 +60245,11 @@ function task(){
    +'<button class="sc-cta" onclick="window.__sceneFinish()">Terminar'+zh('结算')+' →</button><p id="scQuizMsg"></p></div>';
  }
  else{var p=prog();body='<div class="sc-body" style="text-align:center"><div style="font-size:52px">⭐</div><h3>¡Punto iluminado!'+zh('探索点点亮')+'</h3><p>'+esc(c.name)+' · '+litCount()+'/8</p><p>'+(window.__sceneClaimMsg||('⭐ +2'+zh('积分')+(litCount()===8?' · +4'+zh('整国奖励'):'')))+'</p><button class="sc-cta" onclick="window.__sceneView(\'country\')">Volver al mapa'+zh('返回地图')+'</button></div>'}
- return '<div class="sc-wrap">'+head+'<h2 class="sc-h">'+c.icon+' '+esc(c.name)+zh(c.zh)+'</h2>'+bar+'<div class="sc-card sc-data">'+body+'</div>'+stickerWall()+'</div>';
+ return '<div class="sc-wrap">'+head+'<h2 class="sc-h">'+c.icon+' '+esc(c.name)+zh(c.zh)+'</h2>'+window.__scenePointsHtml()+bar+'<div class="sc-card sc-data">'+body+'</div>'+stickerWall()+'</div>';
 }
+window.__scenePointsHtml=function(){var st=window.__sceneStatus||{};var dc=st.dailyCap==null?10:st.dailyCap,mc=st.monthlyCap==null?100:st.monthlyCap;var pend=Number(st.pendingLeft||window.__scenePending||0);var granted=(st.claims||[]).reduce(function(a,c){return a+Number(c.grantedCredits||0)},0);return '<div class="sc-card" data-scene-points style="margin:10px 0;padding:12px 16px"><b>⭐ '+(window.__guestActive?'游客不送积分,登录后探索可得':'积分入池:每城 +2,整国 +4,共 20')+'</b><div style="font-size:13px;opacity:.85">日上限 '+dc+' · 月上限 '+mc+' · 超上限进待发放,次日/次月自动入池'+(window.__guestActive?'':' · 已入池 '+granted+' · 待发放 '+pend)+'</div></div>';};
 window.renderScene=function(){
- if(!window.__sceneSettled&&!window.__guestActive&&typeof window._deleCloudCall==='function'){window.__sceneSettled=1;window._deleCloudCall('sceneSettle',{}).then(function(r){if(r&&r.ok&&r.pendingLeft>0)window.__scenePending=r.pendingLeft;}).catch(function(){});}
+  if(!window.__sceneSettled&&!window.__guestActive&&typeof window._deleCloudCall==='function'){window.__sceneSettled=1;window._deleCloudCall('sceneSettle',{}).then(function(r){if(r&&r.ok){window.__sceneStatus=r;window.__scenePending=r.pendingLeft||0;if(typeof renderMain==='function')renderMain();}}).catch(function(){});}
  var h=S.view==='continent'?continent():S.view==='task'?task():country();
  setTimeout(function(){var el=document.getElementById('scStickers');if(el&&!el._iv){var x=0;el._iv=setInterval(function(){if(!document.body.contains(el)){clearInterval(el._iv);return}if(el.matches(':hover'))return;x+=90;if(x>el.scrollWidth-el.clientWidth)x=0;el.scrollTo({left:x,behavior:'smooth'})},3000)}},50);
  return h;
@@ -60270,7 +60278,7 @@ window.__sceneFinish=function(){
    if(!guest&&typeof window._deleCloudCall==='function'){
      window.__sceneClaimMsg='⭐ Enviando…'+zh('积分发放中…');
      window._deleCloudCall('sceneClaim',{country:'argentina',city:c.id}).then(function(r){
-       if(r&&r.ok){window.__sceneClaimMsg='⭐ +'+(r.grantedNow||0)+zh('积分已入池')+(r.pendingLeft>0?' · '+r.pendingLeft+zh('积分待发放(达日/月上限,次日/次月自动入池)'):'');}
+       if(r&&r.ok){window.__sceneStatus=Object.assign({},window.__sceneStatus||{},r);window.__sceneClaimMsg='⭐ +'+(r.grantedNow||0)+zh('积分已入池')+' · '+zh('日上限')+(r.dailyCap==null?10:r.dailyCap)+' · '+zh('月上限')+(r.monthlyCap==null?100:r.monthlyCap)+(r.pendingLeft>0?' · '+r.pendingLeft+zh('积分待发放(达日/月上限,次日/次月自动入池)'):' · '+zh('待发放 0'));}
        else window.__sceneClaimMsg='⭐ '+zh('积分稍后自动发放');
        if(S.step===4)renderMain();
      }).catch(function(){window.__sceneClaimMsg='⭐ '+zh('积分稍后自动发放');if(S.step===4)renderMain();});
@@ -60279,7 +60287,7 @@ window.__sceneFinish=function(){
  S.step=4;renderMain();
 };
 window.__sceneEntryHtml=function(){
- return '<div class="card" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(135deg,#fdf3f8,#f1eafd);border:1.5px dashed #d8c0d8;border-radius:20px;padding:16px 18px" onclick="go(\'scene\')"><h3 style="margin:0 0 4px">🗺️ 情景区 · 文化地图</h3><p style="margin:0;color:#7d6890;font-size:13.5px">América del Sur › Argentina · 探索 8 城，完成整国 +20 积分 · 已点亮 '+litCount()+'/8</p></div>';
+ return '<div class="card" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(135deg,#fdf3f8,#f1eafd);border:1.5px dashed #d8c0d8;border-radius:20px;padding:16px 18px" onclick="go(\'scene\')"><h3 style="margin:0 0 4px">🗺️ 情景区 · 文化地图</h3><p style="margin:0;color:#7d6890;font-size:13.5px">América del Sur › Argentina · 探索 8 城，每城 +2、整国 +4 共 +20 积分入池 · 日上限 10 · 月上限 100 · 超上限待发放自动入池 · 已点亮 '+litCount()+'/8</p></div>';
 };
 })();
 
