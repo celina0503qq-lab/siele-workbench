@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.62-20261225165637',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.63-20261225182704',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -533,7 +533,7 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
     }catch(e){}
   };
   /* 兜底：任何启动链异常都不许骨架屏永久遮挡 */
-  setTimeout(function(){ window.__wbBootRelease('failsafe'); }, 12000);
+  setTimeout(function(){ window.__wbBootRelease('failsafe'); }, 6000); /* v104.63 真测遮罩久不消失，兜底提前 */
   /* 交互时刻（SW 更新空闲判定用） */
   window.__wbLastInteractAt = Date.now();
   ['pointerdown','keydown','touchstart','wheel','scroll'].forEach(function(ev){
@@ -3063,7 +3063,7 @@ body:has(#main>.home-grid){background:linear-gradient(160deg,#FFEFD9 0%,#FFF3E2 
 .topnav{flex-wrap:nowrap;overflow:visible}
 #nav{display:none!important}
 #navBLogout{display:inline-flex;align-items:center;border:1px solid var(--c-line);background:#fff;color:#475569;font-size:12px;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap;flex:0 0 auto}
-#main{padding-bottom:118px}
+#main{padding-bottom:118px}html,body{overflow-x:clip;max-width:100%}body{padding-bottom:calc(84px + env(safe-area-inset-bottom))} /* v104.63 胶囊遮页脚+横向溢出 */
 /* v104.50 竖屏悬浮胶囊底栏 A 简约风：左右留白悬浮、emoji 灰阶未选半透明、选中回彩+粉字；横屏不命中、点击逻辑不变 */
 #navBTab{display:flex;position:fixed;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9998;background:rgba(255,255,255,.94);backdrop-filter:blur(14px) saturate(1.45);-webkit-backdrop-filter:blur(14px) saturate(1.45);border:1px solid rgba(230,222,210,.8);border-radius:26px;padding:6px;box-shadow:0 8px 24px rgba(96,72,38,.12)}
 #navBTab button{flex:1;border:0;background:none;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:#9A8B74;padding:5px 0 4px;border-radius:20px;min-height:48px}
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.62-20261225165637';
+window.swVer = 'v104.63-20261225182704';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7249,16 +7249,32 @@ function _loadGuestState(){
    未落盘 ST 序列化暂存 window._stPendingUnsaved[桶] 并 toast 警告；重入该桶时先尝试
    落盘，成功删暂存，失败仍以暂存为内存 ST 继续保留、绝不被旧盘面覆盖丢失。 */
 window._stPendingUnsaved=window._stPendingUnsaved||{};
+/* v104.63 卡2暂存本机分桶：暂存落 localStorage 分桶键（owner+时间标记），关页不丢；
+   恢复成功即删暂存键；只认本桶，游客/账号不串。 */
+function _stPendingKey(bucket){return 'wb_pending_unsaved_v1_'+bucket;}
+function _stPendingOwner(bucket){
+  if(bucket==='guest')return 'guest';
+  try{var v=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return (v&&v.username)?String(v.username):'account';}catch(e){return 'account';}
+}
 function _stPendingStash(bucket){
-  try{ window._stPendingUnsaved[bucket]=_stSerialize(); }
-  catch(e){ try{ window._stPendingUnsaved[bucket]=JSON.stringify(ST); }catch(e2){} }
-  try{ if(typeof toast==='function')toast('⚠️ 切换身份前本地保存失败，未保存记录已暂存本页内存，回到该身份时会重试保存；请尽快清理浏览器存储空间','err'); }catch(e){}
+  var json='';
+  try{ json=_stSerialize(); }catch(e){ try{ json=JSON.stringify(ST); }catch(e2){} }
+  if(json){
+    window._stPendingUnsaved[bucket]=json;
+    try{ localStorage.setItem(_stPendingKey(bucket),JSON.stringify({owner:_stPendingOwner(bucket),ts:Date.now(),data:json})); }catch(e){}
+  }
+  try{ if(typeof toast==='function')toast('⚠️ 切换身份前本地保存失败，未保存记录已暂存本机，回到该身份时会重试保存；请尽快清理浏览器存储空间','err'); }catch(e){}
 }
 function _stPendingRestore(bucket,key,fallbackFn){
   var p=window._stPendingUnsaved&&window._stPendingUnsaved[bucket];
+  if(!p){
+    try{ var w=JSON.parse(localStorage.getItem(_stPendingKey(bucket))||'null');
+      if(w&&typeof w.data==='string'&&w.data){ p=w.data; window._stPendingUnsaved[bucket]=p; }
+    }catch(e){}
+  }
   if(!p)return fallbackFn();
-  try{ localStorage.setItem(key,p); delete window._stPendingUnsaved[bucket]; }
-  catch(e){ try{ if(typeof toast==='function')toast('⚠️ 暂存记录仍未能写入本机存储，已继续保留在内存中，请清理空间后任意操作触发保存','err'); }catch(e2){} }
+  try{ localStorage.setItem(key,p); delete window._stPendingUnsaved[bucket]; try{localStorage.removeItem(_stPendingKey(bucket));}catch(e3){} }
+  catch(e){ try{ if(typeof toast==='function')toast('⚠️ 暂存记录仍未能写入本机存储，已继续保留在本机暂存中，请清理空间后任意操作触发保存','err'); }catch(e2){} }
   try{ var o=JSON.parse(p); if(o&&typeof o==='object'){ var st=Object.assign(getDefaultState(),o); st.quizSession=[]; st.quizQuestionState={}; return st; } }catch(e){}
   return fallbackFn();
 }
@@ -13987,6 +14003,7 @@ function answerQuiz(optIdx, isCorrect){
   // 写入做题进度（按题目内容唯一键，跨设备合并 + 保留答案文本）
   if(!ST.quizHistory) ST.quizHistory = {};
   ST.quizHistory[quizQuestionKey(curQ)] = {correct: isCorrect, answerText: myAnsText, date: todayStr(), ts: Date.now()};
+  ST.quizDoneTotal = Object.keys(ST.quizHistory).length; /* v104.63 真测累计已做不落账 */
   try{ if(window._seReport) _seReport('quiz_answer',{itemId:String(curQ.id||quizQuestionKey(curQ)), level:curQ.lvl||'', result:{correct:!!isCorrect}}); }catch(e){}
   // 顺序模式游标推进（专题会话不推普通游标）——v98.72 方案 A 正轨守卫：
   // 仅当当前题正处游标正轨位置才把游标推到下一题。正轨判定：有游标＝quizIdx 恰为游标 next 指向的那题；
@@ -21815,6 +21832,7 @@ function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_M
    后端管理员/Plus及以上校验），不再直引公开文件。缓存绑账号，
    换账号不串读；knownUpdatedAt 未变更短路，挂机零请求。 */
 var _md0LoadInflight=null;
+var _md0MemOwner=null; /* v104.63 N-14 内存缓存主人标记，换号不串读 */
 function _md0Owner(){try{var v=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return (v&&v.username)?String(v.username):'';}catch(e){return '';}}
 function _md0CacheGet(){
   try{var st=window.__bundleStore;if(!st)return null;
@@ -21824,10 +21842,12 @@ function _md0CacheGet(){
     return {payload:w.payload,updatedAt:e.updatedAt||''};
   }catch(e){return null;}
 }
-function _md0Apply(p){window.SIELE_MODELO0_MODULES=p;return !!_md0Data();}
+function _md0Apply(p){window.SIELE_MODELO0_MODULES=p;_md0MemOwner=_md0Owner();return !!_md0Data();}
 function _md0Fail(msg){if(_md0){_md0.loading=false;_md0.error=msg;if(typeof renderMain==='function')renderMain();}}
 function _md0Load(cb){
-  if(_md0Data()){cb();return;}
+  var _ownerAtStart=_md0Owner(); /* v104.63 发起时绑身份代际，异步回来主人变了不写缓存不回调旧页 */
+  if(_md0Data()&&_md0MemOwner===_ownerAtStart){cb();return;}
+  if(_md0Data()&&_md0MemOwner!==_ownerAtStart){try{window.SIELE_MODELO0_MODULES=null;}catch(e){}_md0MemOwner=null;}
   var cached=_md0CacheGet();
   if(cached&&_md0Apply(cached.payload)){cb();return;}
   if(_md0LoadInflight){_md0LoadInflight.then(function(ok){if(ok)cb();});return;}
@@ -21835,6 +21855,7 @@ function _md0Load(cb){
   var known=cached?cached.updatedAt:'';
   _md0LoadInflight=window._deleCloudCall('getDataBundle',{key:'modelo0',knownUpdatedAt:known}).then(function(r){
     _md0LoadInflight=null;
+    if(_md0Owner()!==_ownerAtStart)return false; /* v104.63 切号后旧请求回包丢弃 */
     if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'&&cached&&_md0Apply(cached.payload)){cb();return true;}
     if(r&&r.ok&&typeof r.data==='string'){
       var p=null;try{p=JSON.parse(r.data);}catch(e){}
@@ -37860,7 +37881,7 @@ function importDataPrompt_(){
         /* v104.58 dot第3批：合并前快照（失败回滚原数据）+ 类型守卫（错型字段整键跳过，
            不让坏备份把 ST 字段写成错型）；旧备份缺新键天然跳过、兼容导入 */
         try{ _impSnap=JSON.stringify(ST); }catch(e){}
-        var _impObjKeys=['vocabMastery','flashMastery','grammarDone','shadowScores','refineShadowScores','sieleOralScores','sieleOralProgress','vocabErrorBank','quizHistory','flashIdxByLevel','flashProgressByLevel','writingScores','speakScores','writingScoresDel','speakScoresDel','sieleOralScoresDel','sieleOralScoresTomb','vocabErrorBankDel','conjErrorBankDel','errorDeleted','mockHistDel','sieleFullMock'];
+        var _impObjKeys=['vocabMastery','flashMastery','grammarDone','shadowScores','refineShadowScores','sieleOralScores','sieleOralProgress','vocabErrorBank','quizHistory','flashIdxByLevel','flashProgressByLevel','writingScores','speakScores','writingScoresDel','speakScoresDel','sieleOralScoresDel','sieleOralScoresTomb','vocabErrorBankDel','conjErrorBankDel','errorDeleted','mockHistDel','sieleFullMock','sieleMockProgress','readingProgress','dailyTasks','flashLastPositionTs'];
         _impObjKeys.forEach(function(k){ if(data[k]!=null&&(typeof data[k]!=='object'||Array.isArray(data[k])))delete data[k]; });
         var _impArrKeys=['quizResults','quizResultsTs','tasks','errors','dictationErrorBank','conjErrorBank','sieleMockHistory','checkIns','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'];
         _impArrKeys.forEach(function(k){ if(data[k]!=null&&!Array.isArray(data[k]))delete data[k]; });
@@ -37970,6 +37991,39 @@ function importDataPrompt_(){
             if(_fmTs>=_lfTs)ST.sieleFullMock=_fm.deleted?null:_fm;
           }
         }
+        /* v104.63 R-02 13设置字段逐字段恢复（导出已有、导入原缺）：
+           位置类以 flashLastPositionTs 新者胜，其余备份有值才采纳、错型跳过。 */
+        try{
+          var _setNum=['flashIdx','vocabReviewCount'];
+          _setNum.forEach(function(k){ if(typeof data[k]==='number'&&isFinite(data[k]))ST[k]=data[k]; });
+          var _setStr=['flashLevel','flashCurrentWord','flashPronunciation','globalAccent','examDate','examType','targetLevel'];
+          _setStr.forEach(function(k){ if(typeof data[k]==='string'&&data[k])ST[k]=data[k]; });
+          if(data.vocabDictation!=null&&(typeof data.vocabDictation==='boolean'||typeof data.vocabDictation==='object'))ST.vocabDictation=data.vocabDictation;
+          if(data.flashLastPositionTs&&typeof data.flashLastPositionTs==='object')ST.flashLastPositionTs=data.flashLastPositionTs;
+          if(data.readingProgress&&typeof data.readingProgress==='object'&&!Array.isArray(data.readingProgress)){
+            ST.readingProgress=ST.readingProgress||{};
+            Object.keys(data.readingProgress).forEach(function(k){ var rv=data.readingProgress[k],lv=ST.readingProgress[k];
+              if(!lv||(Number(rv&&rv.ts)||0)>=(Number(lv&&lv.ts)||0))ST.readingProgress[k]=rv; });
+          }
+          if(data.dailyTasks&&typeof data.dailyTasks==='object'&&!Array.isArray(data.dailyTasks)){
+            ST.dailyTasks=ST.dailyTasks||{};
+            Object.keys(data.dailyTasks).forEach(function(k){ if(ST.dailyTasks[k]==null)ST.dailyTasks[k]=data.dailyTasks[k]; });
+          }
+        }catch(e){}
+        /* v104.63 卡4草稿影子导入：逐科逐题新者胜、墓碑保留、已删不复活 */
+        try{
+          if(data.sieleMockProgress&&typeof data.sieleMockProgress==='object'&&!Array.isArray(data.sieleMockProgress)){
+            if(typeof window.__mergeMockProgress==='function'){
+              ST.sieleMockProgress=window.__mergeMockProgress(ST.sieleMockProgress||{},data.sieleMockProgress);
+            }else{
+              ST.sieleMockProgress=ST.sieleMockProgress||{};
+              Object.keys(data.sieleMockProgress).forEach(function(m){
+                var rv=data.sieleMockProgress[m],lv=ST.sieleMockProgress[m];
+                if(rv&&typeof rv==='object'&&(!lv||(Number(rv.updatedAt||rv.ts)||0)>=(Number(lv.updatedAt||lv.ts)||0)))ST.sieleMockProgress[m]=rv;
+              });
+            }
+          }
+        }catch(e){}
         // 合并每级背诵索引（per-level 断点续背）
         if(data.flashIdxByLevel && typeof data.flashIdxByLevel==='object'){
           ST.flashIdxByLevel=ST.flashIdxByLevel||{A1:0,A2:0,B1:0,B2:0,all:0};
@@ -38267,7 +38321,7 @@ function aiErrText(r){
     case 'SDK_TIMEOUT': return 'AI 这次响应超时了，稍后再试一次。';
     case 'NET_CLIENT_ERROR': return '网络连接出了问题，没扣次数，检查网络后稍后再试。';
     case 'FUNCTIONS_TIME_LIMIT_EXCEEDED': return 'AI 服务这次超时了，没扣次数，稍后再试。';
-    default: return '这次没成功' + (code ? '（' + code + '）' : '') + '，没扣次数，稍后再试。';
+    default: return /CAP|LIMIT|QUOTA|DAILY/.test(code) ? '今天的额度已触顶，没扣次数，明天再来或换个模型试试。' : /TIMEOUT|TIME_LIMIT/.test(code) ? '这次响应超时了，没扣次数，稍后再试。' : /PLAN|PERMISSION|UNAUTHORIZED|FORBIDDEN|NOT_ENABLED/.test(code) ? '这个功能还没为你开通，没扣次数，去问问管理员吧。' : '这次没成功，没扣次数，稍后再试。'; /* v104.63 卡3分类文案不透内部码 */
   }
 }
 /* 与 quizQuestionKey 同算法的哈希（错题集按 sourceKey 反推同题 qkey，与刷题页记录互通） */
@@ -40363,7 +40417,7 @@ window._mockPerQRegen = function(btn, created, slot){
         window._mockPerQPaint(document, d, 'done');
         if(st) st.textContent = '已重新生成（'+(typeof aiModelName==='function'?aiModelName(d.aiModel):d.aiModel)+'）';
       }else{
-        if(st) st.textContent = '这次没成功，旧评语保留（没扣次数）';
+        if(st) st.textContent = (typeof aiErrText==='function'&&r&&r.code)?aiErrText(r).replace('。','，旧评语保留。'):'这次没成功，旧评语保留（没扣次数）';
       }
     }).catch(function(){
       btn.disabled = false;
@@ -54816,7 +54870,9 @@ function buildBackupPayload(st){
     sieleReadingMockHistory:st.sieleReadingMockHistory||[],
     sieleListeningMockHistory:st.sieleListeningMockHistory||[],
     sieleWritingMockHistory:st.sieleWritingMockHistory||[],
-    sieleFullMock:st.sieleFullMock||null };
+    sieleFullMock:st.sieleFullMock||null,
+    /* v104.63 卡4草稿进备份：四科逐题影子带墓碑/时间戳入加密包，导入逐题合并 */
+    sieleMockProgress:st.sieleMockProgress||{} };
 }
 
 /* ---- 口令弹窗（DOM） ---- */
@@ -59376,7 +59432,10 @@ section:has(.hist-whole){min-width:0!important}
    return null; }
  function startModule(m){
    var f=fm(); if(!f)return;
-   if(!f.attemptId)f.attemptId='fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10); /* v104.58 dot第3批 N-12：整轮 attemptId（存量进行中全考在此补发） */
+   if(!f.attemptId)f.attemptId='fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+   if(!f.globalAttemptId)f.globalAttemptId=f.attemptId;
+   f.moduleAttemptIds=f.moduleAttemptIds||{};
+   f.moduleAttemptIds[m.id]='ma-'+m.id+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10); /* v104.63 单科编号 */
    f.moduleStartedAt=Date.now(); f.phase='doing';
    /* baseline 快照：开考前该科历史 created 集合，交卷归属只认 baseline 外新场次，
       旧成绩/并发单科成绩不再靠时间窗误认；results 已占用 created 亦排除。 */
@@ -59397,7 +59456,8 @@ section:has(.hist-whole){min-width:0!important}
    if(f&&f.on&&f.phase!=='done'){
      if(!confirm('已有进行中的全考联动（第 '+(f.step+1)+' / 4 科 '+ORDER[f.step].code+' '+ORDER[f.step].name+'）。确定放弃并重新开始全考吗？')){ showTransition(); return; }
    }
-   s.sieleFullMock={on:true,step:0,phase:'ready',created:Date.now(),results:{},moduleStartedAt:0,attemptId:'fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),baseline:null,baselineHist:null}; /* v104.58 attemptId 绑定整轮 */
+   var _gid='fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+    s.sieleFullMock={on:true,step:0,phase:'ready',created:Date.now(),results:{},moduleStartedAt:0,attemptId:_gid,globalAttemptId:_gid,moduleAttemptIds:{},baseline:null,baselineHist:null}; /* v104.63 整轮+单科双绑 */
    persist(); showTransition();
  };
  window.__fullMockResume=function(){ var f=fm(); if(f&&f.on)showTransition(); };
@@ -59419,7 +59479,7 @@ section:has(.hist-whole){min-width:0!important}
  function stepsHtml(f){
    return ORDER.map(function(m,i){
      var r=f.results[m.id]; var cur=(i===f.step&&f.phase!=='done');
-     var label=r?('✓ '+(r.score==null?'已交卷':r.score+' / 250 · '+r.level)):(cur?'进行中':'待考');
+     var label=r?('✓ '+(r.score==null?'已交卷':r.score+' / 250 · '+r.level)+(r.attribution==='uncertain'?'（归属不确定）':'')):(cur?'进行中':'待考');
      return '<div style="display:flex;justify-content:space-between;gap:10px;padding:13px 16px;border:0;border-radius:16px;background:'+(cur?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)')+'"><span><b>'+m.code+' '+m.name+'</b> <small style="color:#96857A">'+m.mins+'</small></span><span style="color:'+(r?'#5B8A72':'#8A7A96')+';font-weight:700">'+label+'</span></div>';
    }).join('');
  }
@@ -59483,7 +59543,8 @@ section:has(.hist-whole){min-width:0!important}
    }
    if(!h)return;
    var sc=scoreOf(m,h);
-   f.results[m.id]={created:h.created,score:sc,level:levelOf(m,sc),doneAt:Date.now(),attemptId:f.attemptId||null};
+   var _strict=!!(f.globalAttemptId&&f.moduleAttemptIds&&f.moduleAttemptIds[m.id]&&Array.isArray(f.baseline));
+   f.results[m.id]={created:h.created,score:sc,level:levelOf(m,sc),doneAt:Date.now(),attemptId:f.attemptId||null,globalAttemptId:f.globalAttemptId||null,moduleAttemptId:(f.moduleAttemptIds&&f.moduleAttemptIds[m.id])||null,attribution:_strict?'strict':'uncertain'}; /* v104.63 卡1历史只标记不确定不迁移 */
    f.baseline=null; f.baselineHist=null;
    if(f.step>=3){ f.phase='done'; }
    else { f.step+=1; f.phase='transition'; }
