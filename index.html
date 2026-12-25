@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.55-20261225152535',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.56-20261225160404',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.55-20261225152535';
+window.swVer = 'v104.56-20261225160404';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -23890,7 +23890,7 @@ const _SHARED_SCORE_LIB = (function(){
   
   var HARD=_D.h.map(function(h){h.re=new RegExp(h.re.__re,h.re.__fl);return h;});
   var SOFT=_D.so.map(function(x){x.re=new RegExp(x.re.__re,x.re.__fl);return x;});
-  return {version:'shared-v104.48',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
+  return {version:'shared-v104.16',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
 })();
 if(typeof window!=='undefined')window.__a7f3=_SHARED_SCORE_LIB;
 
@@ -39316,17 +39316,17 @@ window._mockReportPdfLayout = function(r, measure){
       ops.push({text:'等级横条：'+_li.score+' / 250 · 当前等级 '+_li.level+(_li.next?' · 距下一级还差 '+_li.gap+' 分':''),x:MX,y:y+24,size:25,bold:true,color:'#6E5A7E'});
       y+=36;
       var _segs=[[0,40,'未达A1','#D8CFC4'],[40,76,'A1','#C9D6C0'],[76,125,'A2','#A9C29A'],[125,176,'B1','#7C9A6D'],[176,215,'B2','#5F8560'],[215,250,'C1','#476B52']];
-      _segs.forEach(function(g){
-        var x0=MX+g[0]/250*CW,w=(g[1]-g[0])/250*CW;
+      _segs.forEach(function(g,gi){
+        var x0=MX+gi/6*CW,w=CW/6;
         ops.push({rect:true,x:x0,y:y,w:w,h:22,r:4,color:g[3]});
         ops.push({text:g[2],x:x0+w/2-16,y:y+48,size:21,bold:_li.level===g[2],color:_li.level===g[2]?'#476B52':'#96857A'});
       });
-      _li.cuts.forEach(function(c){
-        var x0=MX+c/250*CW;
+      _li.cuts.forEach(function(c,ci){
+        var x0=MX+(ci+1)/6*CW;
         ops.push({rect:true,x:x0-1,y:y-4,w:2,h:30,r:1,color:'#6E5A7E'});
         ops.push({text:String(c),x:x0-14,y:y+72,size:19,bold:false,color:'#6E5A7E'});
       });
-      var _mx=MX+Math.max(0,Math.min(250,_li.score))/250*CW;
+      var _mx=MX+(window._mockLevelPos?window._mockLevelPos(_li.score):_li.score/250*100)/100*CW;
       ops.push({text:'▼ '+_li.score+' · '+_li.level,x:Math.max(MX,Math.min(MX+CW-150,_mx-50)),y:y-10,size:22,bold:true,color:'#6E5A7E'});
       y+=86;
       return;
@@ -40271,6 +40271,15 @@ window._mockLevelInfo=function(score,cutsIn){
   for(var i=0;i<cuts.length;i++)if(score>=cuts[i]){lv=names[i+1];next=i+1<cuts.length?cuts[i+1]:null;}
   return {score:Math.round(score*10)/10,level:lv,next:next,gap:next==null?0:Math.round((next-score)*10)/10,cuts:cuts};
 };
+/* v104.56 等级横条分段映射：六等级等宽（每段1/6），指针按所在等级
+   区间内比例落点，刻度=段界、标签=段心；与旧 score/250 线性不同，
+   避免指针贴刻度压界（如95.9旧落38.4%贴76线、新落A2段内约41%）。 */
+window._mockLevelPos=function(score,cutsIn){
+  var info=window._mockLevelInfo(score,cutsIn),bd=[0].concat(info.cuts,[250]),i=0;
+  for(var k=0;k<6;k++)if(info.score>=bd[k])i=k;
+  var lo=bd[i],hi=bd[i+1],frac=hi>lo?(info.score-lo)/(hi-lo):0;
+  return Math.max(0,Math.min(100,(i+Math.max(0,Math.min(1,frac)))/6*100));
+};
 
 /* v104.52 API整卷参考总分：只汇总报告里已有的逐题API分，缺题不补调、不扣积分。
    口语按本地同口径聚合（T1四题/T3两题/T4三问平均，T2/T5单题，每Tarea/50）；
@@ -40346,20 +40355,20 @@ window._apiTotalRefresh=function(kind,created){
 };
 window._mockLevelBarHtml=function(score,cutsIn){
   var info=window._mockLevelInfo(score,cutsIn);
-  var pct=info.score/250*100;
+  var pct=window._mockLevelPos(score,cutsIn);
   var _c=info.cuts,_nm=['未达A1','A1','A2','B1','B2','C1'],_bd=[0].concat(_c,[250]);
   var segs=_nm.map(function(nm,i){return [_bd[i],_bd[i+1],nm];});
   var cols=['#D8CFC4','#C9D6C0','#A9C29A','#7C9A6D','#5F8560','#476B52'];
   var bar=segs.map(function(g,i){
-    var w=(g[1]-g[0])/250*100;
-    return '<span style="display:block;height:100%;width:'+w+'%;background:'+cols[i]+';position:relative" title="'+g[2]+' '+g[0]+'-'+g[1]+'"></span>';
+    return '<span style="display:block;height:100%;width:'+(100/6)+'%;background:'+cols[i]+';position:relative" title="'+g[2]+' '+g[0]+'-'+g[1]+'"></span>';
   }).join('');
-  var ticks=info.cuts.map(function(c){
-    return '<span style="position:absolute;left:'+(c/250*100)+'%;top:-3px;width:2px;height:24px;background:#6E5A7E"></span>'
-      +'<span style="position:absolute;left:'+(c/250*100)+'%;top:20px;transform:translateX(-50%);font-size:10px;color:#6E5A7E;white-space:nowrap">'+c+'</span>';
+  var ticks=info.cuts.map(function(c,i){
+    var x=(i+1)/6*100;
+    return '<span style="position:absolute;left:'+x+'%;top:-3px;width:2px;height:24px;background:#6E5A7E"></span>'
+      +'<span style="position:absolute;left:'+x+'%;top:20px;transform:translateX(-50%);font-size:10px;color:#6E5A7E;white-space:nowrap">'+c+'</span>';
   }).join('');
-  var labs=segs.map(function(g){
-    var mid=(g[0]+g[1])/2/250*100;
+  var labs=segs.map(function(g,i){
+    var mid=(i+0.5)/6*100;
     return '<span style="position:absolute;left:'+mid+'%;top:34px;transform:translateX(-50%);font-size:11px;font-weight:'+(info.level===g[2]?'800':'400')+';color:'+(info.level===g[2]?'#476B52':'#96857A')+'">'+g[2]+'</span>';
   }).join('');
   return '<div style="margin:10px 0 4px"><b>等级横条：'+info.score+' / 250 · 当前等级 '+info.level+'</b>'
