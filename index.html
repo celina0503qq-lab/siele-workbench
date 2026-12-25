@@ -6098,7 +6098,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.43-20261225091229';
+window.swVer = 'v104.44-20261225110335';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8052,7 +8052,18 @@ try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }cat
 window.__wbFirstRenderDone=false; window.__wbLastRenderPage='';
 function renderMain(){
   const main = document.getElementById('main');
-  if(currentPage==='me' && main.querySelector('.mp,.mp-sub')) return; /* 我的页注入守卫：后台重渲不冲整页 */
+  /* v104.44 B1 身份门：身份变化递增 epoch、游客强制切桶、清账号残留 DOM（我的页/账户页） */
+  try{
+    var _cs0=null; try{_cs0=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){}
+    var _id0=window.__guestActive?'guest':((_cs0&&_cs0.username)||'anon');
+    if(window.__wbIdentity!==_id0){
+      window.__wbIdentity=_id0; window.__wbIdentityEpoch=(window.__wbIdentityEpoch||0)+1;
+      if(_id0==='guest'&&window._stEnterGuestBucket&&!(window._stIsGuestBucket&&window._stIsGuestBucket()))window._stEnterGuestBucket();
+      var _ap=document.getElementById('acctPage'); if(_ap&&_id0!=='anon')_ap.style.display='none';
+      if(main)main.querySelectorAll('.mp,.mp-sub').forEach(function(el){el.remove();});
+    }
+  }catch(e){}
+  if(currentPage==='me' && main.querySelector('.mp,.mp-sub')) return; /* 我的页注入守卫：同身份后台重渲不冲整页，身份已变时上方已清残留 */
   var __wbKnown={dash:1,flash:1,vocab:1,grammar:1,shadow:1,pron:1,pronLesson:1,quiz:1,frases:1,writing:1,speaking:1,exam:1,planner:1,resources:1,siele:1,netdisk:1,errors:1,zhuan4:1,reading:1,refine:1,dele:1,deleA1:1,deleA2:1,deleB1:1,deleB2:1,me:1};
   if(!__wbKnown[currentPage] && !/^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(String(currentPage))) currentPage='dash'; /* 未知页不拼纯页脚 */
   var __wbScrollY = window.scrollY||0;
@@ -24590,7 +24601,13 @@ function showEncouragement(type, score){
    已选且已解锁的期正常出正文；登录用户行为不变（默认最新一期直达）。 */
 function _rfHasSession(){ try{ var s = JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); return !!(s && s.sessionToken); }catch(e){ return false; } }
 function _rfGuestActive(){ return !_rfHasSession() && !!(window.GuestMode && typeof window.GuestMode.isActive === 'function' && window.GuestMode.isActive()); }
-function _rfGuestUnlocked(d){ try{ return !!(window.GuestMode && typeof window.GuestMode.isRefineUnlocked === 'function' && window.GuestMode.isRefineUnlocked(d)); }catch(e){ return false; } }
+function _rfGuestUnlocked(d){ try{
+  if(!(window.GuestMode && typeof window.GuestMode.isRefineUnlocked === 'function' && window.GuestMode.isRefineUnlocked(d)))return false;
+  var r=JSON.parse(localStorage.getItem('siele_guest_v1')||'null');
+  var meta=r&&r.refineUnlockedMeta&&r.refineUnlockedMeta[d];
+  if(meta&&meta.identity&&meta.identity!=='guest')return false; /* v104.44 B4 非游客身份解锁不混显，历史只过滤不删 */
+  return true;
+}catch(e){ return false; } }
 function _rfGuestCatalogOnly(){ return _rfGuestActive() && !(currentRefineDate && _rfGuestUnlocked(currentRefineDate)); }
 let currentRefineDate = null;
 let currentRefineLevel = null; // null=显示全部 4 篇；或 'A1'/'A2'/'B1'/'B2'
@@ -33283,8 +33300,8 @@ if(typeof ST==='undefined'||typeof NAV==='undefined'||typeof save!=='function')r
 
 var LSU='swa_users_v1',LSS='swa_session_v1',SYNC_FILE='siele-admin-sync.json';
 function lsg(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
-function lss(k,v){var s;try{var _v=v;if(v&&v.wb&&v.wb.data&&window._wbLocalCapsApply){var _d=Object.assign({},v.wb.data);window._wbLocalCapsApply(_d,(typeof window.__animoLastSync==='function')?window.__animoLastSync():0);_v=Object.assign({},v,{wb:Object.assign({},v.wb,{data:_d})});}s=JSON.stringify(_v);}catch(e){return;}try{localStorage.setItem(k,s);}catch(e){try{if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'lss-retry');localStorage.setItem(k,s);}catch(e2){}}}
-var dataKey=function(u){return 'swa_data_v1_'+u;};
+function lss(k,v){if(window.__guestActive&&/^swa_(data|wb_mirror)_v1_/.test(String(k))&&k!=='swa_data_v1__guest'){try{console.warn('[游客隔离] 游客态写账号键已拦截',k);}catch(e){}return;}var s;try{var _v=v;if(v&&v.wb&&v.wb.data&&window._wbLocalCapsApply){var _d=Object.assign({},v.wb.data);window._wbLocalCapsApply(_d,(typeof window.__animoLastSync==='function')?window.__animoLastSync():0);_v=Object.assign({},v,{wb:Object.assign({},v.wb,{data:_d})});}s=JSON.stringify(_v);}catch(e){return;}try{localStorage.setItem(k,s);}catch(e){try{if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'lss-retry');localStorage.setItem(k,s);}catch(e2){}}}
+var dataKey=function(u){return u?'swa_data_v1_'+u:'swa_data_v1__guest';}; /* v104.44 B2 dataKey(null) 禁 fallback 到账号键 */
 var mirKey=function(u){return 'swa_wb_mirror_v1_'+u;};
 
 var AU=null,ADB=null,MIR=null,SIG='',pushT=null,cloudT=null,syncing=false;
@@ -35875,7 +35892,8 @@ function handleCloudKick(message){
   _wbResetTopUser();
   try{localStorage.removeItem(LSS);}catch(e){}
   try{localStorage.removeItem('swa_cloud_session_v1');}catch(e){}
-  AU=null;ADB=null;
+  AU=null;ADB=null;MIR=null;window.__wbIdentity=null;
+  try{var _ap=document.getElementById('acctPage');if(_ap)_ap.style.display='none';}catch(e){}
   try{ if(window._stEnterGuestBucket)window._stEnterGuestBucket(); }catch(e){}
   setChip('nologin');
    try{var _fb=document.getElementById('fbxTopBadge');if(_fb){_fb.style.display='none';_fb.textContent='';}var _fb2=document.querySelector('.fbx-land-badge');if(_fb2)_fb2.style.display='none';}catch(e){}
@@ -35903,7 +35921,8 @@ async function wbLogout(silent){
   try{sessionStorage.removeItem('swa_app_entered_v1');sessionStorage.removeItem('swa_last_route_v1');
     localStorage.removeItem('swa_app_entered_v1');localStorage.removeItem('swa_last_route_v1');try{sessionStorage.removeItem('swa_route_state_v2');localStorage.removeItem('swa_route_state_v2');}catch(e){}
     localStorage.removeItem('swa_auth_expired_v1');localStorage.removeItem('swa_portal_pref_v1');}catch(e){}
-  AU=null;ADB=null;
+  AU=null;ADB=null;MIR=null;window.__wbIdentity=null;
+  try{var _ap=document.getElementById('acctPage');if(_ap)_ap.style.display='none';}catch(e){}
   /* P0 退出残留: 账号 ST 落回账号桶后切游客桶，游客/未登录不再看到账号计划打卡与问候名 */
   try{ if(window._stEnterGuestBucket)window._stEnterGuestBucket(); }catch(e){}
   try{ document.querySelectorAll('[data-hi]').forEach(function(el){el.remove();});
@@ -36240,6 +36259,9 @@ window._wbMemoFold = function(){
 })();
 function planCardHtml(){
   try{
+    if(window.__guestActive||(window._stIsGuestBucket&&window._stIsGuestBucket())||!AU){
+      return '<div class="card plan-card home-b-plan home-fold"><h3>复习计划</h3><div style="font-size:12.5px;color:var(--soft);padding:2px 0">游客模式不显示账号复习计划，登录后可查看与打卡。</div></div>';
+    }
     var plans=(ADB&&Array.isArray(ADB.plans))?ADB.plans.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}):[];
     var today=new Date().toISOString().slice(0,10);
     var h='<div class="card plan-card home-b-plan home-fold">';
