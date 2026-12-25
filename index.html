@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.58-20261225161010',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.59-20261225161542',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.58-20261225161010';
+window.swVer = 'v104.59-20261225161542';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -23910,7 +23910,7 @@ const _SHARED_SCORE_LIB = (function(){
   
   var HARD=_D.h.map(function(h){h.re=new RegExp(h.re.__re,h.re.__fl);return h;});
   var SOFT=_D.so.map(function(x){x.re=new RegExp(x.re.__re,x.re.__fl);return x;});
-  return {version:'shared-v104.48',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
+  return {version:'shared-v104.16',connectors:CONNECTORS,subjunctive:SUBJ,advanced:ADVANCED,advancedPatterns:ADVANCED_PATTERNS,basic:BASIC,exempt:EXEMPT,hard:HARD,soft:SOFT,hardWeight:function(h){var p=(h&&h.p)||0;return p>=_D.hw[0]?1:(p>=_D.hw[1]?0.5:0);},norm:norm,detect:detect,patternEvidence:patternEvidence,tenseCombos:tenseCombos,subjunctiveEvidence:subjunctiveEvidence};
 })();
 if(typeof window!=='undefined')window.__a7f3=_SHARED_SCORE_LIB;
 
@@ -39223,6 +39223,13 @@ window._mockDurationInfo=function(d){
     +'词数明显高于区间或句子挤成一团=语速过赶、吞词连读，Uso流利须体现；区间内且结构完整才算说满。';
 };
 
+/* v104.59 总评幂等哈希：组包文本+自选模型，同哈希同模型命中缓存不调用不扣 */
+window._mockTotalHash=function(payload){
+  var str=String((payload&&payload.text)||'')+'|'+((window._aiModelPickGet&&window._aiModelPickGet())||'');
+  var h1=5381,h2=52711;
+  for(var i=0;i<str.length;i++){var c=str.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)-h2+c)>>>0;}
+  return 'mt'+h1.toString(36)+'-'+h2.toString(36)+'-'+str.length;
+};
 window._mockAiPayload = function(detail, meta){
   var D = Array.isArray(detail) ? detail : [];
   var names = {fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务完成'};
@@ -39232,22 +39239,35 @@ window._mockAiPayload = function(detail, meta){
     + (meta && meta.total != null ? '，本地引擎总分 ' + meta.total + '/250' : '')
     + (meta && meta.level ? '（' + meta.level + '）' : '')
     + (rows.length ? '；各Tarea Uso/Cumplimiento/得分：' + rows.map(function(r,i){ return 'T'+(i+1)+' '+r[0]+'/'+r[1]+'/'+r[2]+'分'; }).join('，') : '')
-    + '。请写一份足够详细的整卷总评（目标2000-2800字，不要短评、不要空夸、不要只列优点），结构固定：①总览2-3句（最强/最弱Tarea及原因）；②逐Tarea点评T1-T5各一大段（每段250-400字），每段引用该Tarea小题转录原句作证据（11小题都要点到，空答明说未作答），指出对不对题、主要错误（时态/性数/搭配/衔接）并给可套用改法原句，并按每题规定作答时长（T1 15/15/30/30秒、T2 120秒、T3每题90秒、T4每问60秒、T5 240秒）结合词数评语速与完整度（没说满/停顿占时/过赶吞词都要点明）；③本地引擎与逐题API评价对照：两边一致与不一致处都要点明、不得只抄一边；④全卷最要紧3个共性问题，每条引用证据+改法；⑤下次练习计划（按优先级3步，每步练哪个Tarea、练什么句型/时长）。输入已同时含每题题干、范围要求、T2图片要素（视觉模型另真传图）、用户转录、本地五维/两维/解析、逐题API参考分与逐题API评语，须综合全部输入写，不得声称没看到题干或图片要素。只写评语与改进，不改分、不给新等级；可引用上文已给的本地总分、等级与各Tarea分作证据。不得输出【题目分析】、【字数统计】或API_REF_SCORE，不得逐题新评参考分。';
-  var body = D.map(function(d){
-    var dims = Object.keys(names).map(function(k){ return names[k] + Math.round(((d.dims||{})[k])||0); }).join(' · ');
-    return '【' + (d.label || ('Tarea ' + d.tarea)) + '】\n题目：' + String(d.question||'').slice(0,400)
-      + '\n范围要求：' + String(d.range||'')
-      + '\n' + window._mockDurationInfo(d)
-      + (Number(d.tarea)===2 && typeof window._mockT2Desc==='function' ? '\n' + window._mockT2Desc(d) : '')
-      + '\n我的转录（' + (d.words||0) + '词）：' + (String(d.text||'').trim() ? String(d.text).slice(0,2000) : '（未识别到文本）')
-      + '\n本地五维：' + dims
-      + '\n本地两维/本题分：Uso ' + (d.uso==null?'—':d.uso) + '/5 · Cumplimiento ' + (d.cumplimiento==null?'—':d.cumplimiento) + '/5 · ' + (d.score50==null?'—':d.score50) + '/50'
-      + ((d.tips||[]).length ? '\n本地解析：' + (d.tips||[]).join(' ') : '')
-      + '\n逐题API参考分：' + ((d.aiUso!=null&&d.aiCumplimiento!=null) ? ('Uso ' + d.aiUso + '/5 · Cumplimiento ' + d.aiCumplimiento + '/5 · ' + (d.aiScore50==null?'—':d.aiScore50) + '/50') : '未生成')
-      + '\n逐题API评语：' + (d.aiComment ? String(d.aiComment).slice(0,1500) : '未生成');
-  }).join('\n\n');
+    + '。请写一份足够详细的整卷总评（目标2000-2800字，不要短评、不要空夸、不要只列优点），结构固定：①总览2-3句（最强/最弱Tarea及原因）；②逐Tarea点评T1-T5各一大段（每段250-400字），每段引用该Tarea小题转录原句作证据（11小题都要点到，空答明说未作答），指出对不对题、主要错误（时态/性数/搭配/衔接）并给可套用改法原句，并按每题规定作答时长（T1 15/15/30/30秒、T2 120秒、T3每题90秒、T4每问60秒、T5 240秒）结合词数评语速与完整度（没说满/停顿占时/过赶吞词都要点明）；③本地引擎与逐题API评价对照：两边一致与不一致处都要点明、不得只抄一边；④全卷最要紧3个共性问题，每条引用证据+改法；⑤下次练习计划（按优先级3步，每步练哪个Tarea、练什么句型/时长）。输入含每题题干要点、范围、转录全量、本地五维/两维、逐题API参考分与评语摘要，须综合全部输入写，不得声称没看到题干。只写评语与改进，不改分、不给新等级；可引用上文已给的本地总分、等级与各Tarea分作证据。不得输出【题目分析】、【字数统计】或API_REF_SCORE，不得逐题新评参考分。';
+  /* v104.59 瘦身组包：转录全保(按Tarea配额)，评语只带摘要，永不让冗余挤掉T4/T5 */
+  var _cap={1:350,2:1700,3:1250,4:750,5:2900};
+  function _build(sumLen,tipLen,qLen){
+    return D.map(function(d){
+      var dims = Object.keys(names).map(function(k){ return names[k] + Math.round(((d.dims||{})[k])||0); }).join('·');
+      var limit=(d.slot!=null&&window._mockSlotLimit[d.slot])||({1:30,2:120,3:90,4:60,5:240}[Number(d.tarea)]||60);
+      var words=window._mockWords?window._mockWords(d):(d.words||0);
+      var ps=d.pauseStats||null;
+      var dur='规定'+limit+'秒·'+words+'词·约'+(limit?Math.round(words/(limit/60)):0)+'词/分(说满约'+Math.round(limit*1.2)+'-'+Math.round(limit*2.0)+'词)'
+        +((ps&&(ps.count||ps.longest))?('·静音超0.8秒'+(ps.count||0)+'次最长'+(ps.longest||0)+'秒'):'');
+      var sum=d.aiComment?String(d.aiComment).replace(/API_REF_SCORE[\s\S]*$/,'').replace(/\s+/g,' ').trim().slice(0,sumLen):'';
+      return '【' + (d.label || ('Tarea ' + d.tarea)) + '】题目：' + String(d.question||'').slice(0,qLen)
+        + (qLen>80&&d.range?'\n范围：'+String(d.range).slice(0,60):'')
+        + '\n时长：' + dur
+        + (Number(d.tarea)===2 && typeof window._mockT2Desc==='function' ? '\n' + String(window._mockT2Desc(d)).slice(0,300) : '')
+        + '\n我的转录（' + words + '词）：' + (String(d.text||'').trim() ? String(d.text).slice(0,_cap[Number(d.tarea)]||1500) : '（未识别到文本）')
+        + '\n本地五维：' + dims + '；两维Uso ' + (d.uso==null?'—':d.uso) + '/5 Cumplimiento ' + (d.cumplimiento==null?'—':d.cumplimiento) + '/5 本题' + (d.score50==null?'—':d.score50) + '/50'
+        + (tipLen&&(d.tips||[]).length ? '\n本地解析：' + (d.tips||[]).join(' ').slice(0,tipLen) : '')
+        + '\n逐题API：' + ((d.aiUso!=null&&d.aiCumplimiento!=null) ? ('Uso ' + d.aiUso + '/5 Cumplimiento ' + d.aiCumplimiento + '/5 ' + (d.aiScore50==null?'—':d.aiScore50) + '/50') : '未生成')
+        + (sum ? '\n逐题API评语摘要：' + sum : '');
+    }).join('\n\n');
+  }
+  var body=_build(140,80,120), _trimmed=0;
+  if(body.length>13000){body=_build(0,0,120);_trimmed=1;}
+  if(body.length>13600){body=_build(0,0,80);_trimmed=2;}
   var _t2d = D.filter(function(d){ return Number(d && d.tarea)===2; })[0];
-  return {scene:'siele-mock-total', kind:'oral', task:head, level:(meta && meta.level) || '', _mockCreated:(meta&&meta.created)||null, _isMockTotal:true, text:head + '\n\n' + body,
+  return {scene:'siele-mock-total', kind:'oral', task:head, level:(meta && meta.level) || '', _mockCreated:(meta&&meta.created)||null, _isMockTotal:true, text:body,
+           _packChars:body.length, _packTrimmed:_trimmed,
            transcript:transcript, transcriptChars:transcript.replace(/\s+/g,'').length,
            _t2photo:(_t2d && typeof window._mockT2Info==='function' ? window._mockT2Info(_t2d).photo : undefined) };
 };
@@ -41134,11 +41154,13 @@ window._mockAutoTotal=async function(entry){
   if(!window._aiCall||!window._mockAiPayload)return {ok:false,skipped:'no-ai'};
   var payload=window._mockAiPayload(entry.detail,{total:entry.total250,level:entry.level,rows:entry.rows,created:entry.created});
   if(String(payload.transcript||'').replace(/\s+/g,'').length<10)return {ok:false,skipped:'short'};
+  var _hash=window._mockTotalHash?window._mockTotalHash(payload):'';
+  if(entry.aiTotalComment&&_hash&&entry.aiTotalHash===_hash&&!entry.aiTotalStale)return {ok:true,cached:true};
   var r=await window._aiCall('comment',payload,90000);
   if(!(r&&r.ok&&r.code==='AI_COMMENT'))return {ok:false,code:(r&&r.code)||'error'};
   try{if(typeof _aiCommentSave==='function')_aiCommentSave(payload,r);}catch(e){}
   var _hadTotal=!!entry.aiTotalComment; entry.aiTotalComment=String(r.comment||'').slice(0,9000); if(_hadTotal)entry.aiTotalRedoCount=Math.max(Number(entry.aiTotalRedoCount)||0,window._redoFloorGet('eio:'+entry.created+':aiTotalRedoCount'))+1; window._redoFloorSet('eio:'+entry.created+':aiTotalRedoCount',entry.aiTotalRedoCount);
-  entry.aiTotalModel=r.model||'';entry.aiTotalTs=Date.now();entry.aiTotalStale=0;entry.ts=Date.now();
+  entry.aiTotalModel=r.model||'';if(_hash)entry.aiTotalHash=_hash;entry.aiTotalTs=Date.now();entry.aiTotalStale=0;entry.ts=Date.now();
   if(typeof save==='function')save();
   try{if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}
   try{
@@ -41236,7 +41258,7 @@ window._mockRetranscribe=async function(created,slot,blob,seconds,engine,btn,st)
 };
 
 window._mockTotalRedoHtml=function(created){try{var e=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&Number(h.created)===Number(created);})[0];if(e&&window._redoFloorApplyEntry)window._redoFloorApplyEntry(e,'eio');return '已重新生成总评 '+(Number(e&&e.aiTotalRedoCount)||0)+' 次 · 随报告云同步';}catch(e){return '已重新生成总评 0 次 · 随报告云同步';}};
-window._mockTotalRecord=function(created,comment,model,isRegen){try{var e=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&Number(h.created)===Number(created);})[0];if(!e)return 0;var had=!!e.aiTotalComment;e.aiTotalComment=String(comment||'').slice(0,9000);e.aiTotalModel=model||'';e.aiTotalTs=Date.now();e.aiTotalStale=0;if(had||isRegen)e.aiTotalRedoCount=Math.max(Number(e.aiTotalRedoCount)||0,window._redoFloorGet('eio:'+created+':aiTotalRedoCount'))+1;try{window._redoFloorSet('eio:'+created+':aiTotalRedoCount',e.aiTotalRedoCount);}catch(_e){}e.ts=Date.now();if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}return Number(e.aiTotalRedoCount)||0;}catch(e){return 0;}};
+window._mockTotalRecord=function(created,comment,model,isRegen,hash){try{var e=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&Number(h.created)===Number(created);})[0];if(!e)return 0;var had=!!e.aiTotalComment;e.aiTotalComment=String(comment||'').slice(0,9000);e.aiTotalModel=model||'';if(hash)e.aiTotalHash=hash;e.aiTotalTs=Date.now();e.aiTotalStale=0;if(had||isRegen)e.aiTotalRedoCount=Math.max(Number(e.aiTotalRedoCount)||0,window._redoFloorGet('eio:'+created+':aiTotalRedoCount'))+1;try{window._redoFloorSet('eio:'+created+':aiTotalRedoCount',e.aiTotalRedoCount);}catch(_e){}e.ts=Date.now();if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}return Number(e.aiTotalRedoCount)||0;}catch(e){return 0;}};
 window._aiCommentMount = function(slot, payloadFn){
   if(!slot || typeof payloadFn !== 'function') return;
   if(!aiAllowed() || !aiHasSession()){ slot.innerHTML = ''; return; }
@@ -41291,6 +41313,7 @@ window._aiCommentMount = function(slot, payloadFn){
   /* 已保存评语回显：刷新/重进不丢，不重复调用 AI、不重复扣分 */
   try{
     var _saved = _aiCommentSaved(payloadFn() || {});
+    if(!(_saved&&_saved.comment)){try{var _pp=payloadFn()||{};if(_pp._isMockTotal&&_pp._mockCreated){var _ee=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&Number(h.created)===Number(_pp._mockCreated);})[0];if(_ee&&_ee.aiTotalComment)_saved={comment:_ee.aiTotalComment,model:_ee.aiTotalModel||''};}}catch(e){}}
     if(_saved && _saved.comment){
       _lastComment = _saved.comment;
       btn.textContent = '重新生成总评';
@@ -41315,6 +41338,23 @@ window._aiCommentMount = function(slot, payloadFn){
         : '文本太短，先多写/多说一点再生成评语。这次没扣次数。') + '</div>';
       return;
     }
+    /* v104.59 幂等缓存：同报告同组包哈希同模型命中已生成总评，不调用不扣积分；
+       再点一次才强制重新生成并按实际用量扣。 */
+    if(payload._isMockTotal&&payload._mockCreated&&btn.dataset.forceRegen!=='1'){
+      try{
+        var _ent=((typeof ST!=='undefined'&&ST.sieleMockHistory)||[]).filter(function(h){return h&&Number(h.created)===Number(payload._mockCreated);})[0];
+        var _h=window._mockTotalHash?window._mockTotalHash(payload):'';
+        if(_ent&&_ent.aiTotalComment&&_h&&_ent.aiTotalHash===_h&&!_ent.aiTotalStale){
+          btn.dataset.forceRegen='1';btn.textContent='重新生成总评（再点一次扣积分）';
+          out.innerHTML='<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 整卷总评</span>'
+            +'<span class="ai-model">'+aiEsc(aiModelName(_ent.aiTotalModel))+'</span></div>'
+            +'<div class="ai-cmt-text">'+aiEsc(_ent.aiTotalComment)+'</div>'
+            +'<div class="ai-cmt-foot">内容与模型未变，命中已生成总评缓存：本次未调用 API、未扣积分。确要换一份，再点一次按钮重新生成（按实际用量扣积分，失败不扣）。</div></div>';
+          return;
+        }
+      }catch(e){}
+    }
+    btn.dataset.forceRegen='';
     btn.disabled = true;
     btn.textContent = '评语生成中…';
     out.innerHTML = '<div class="ai-loading">正在分析，稍等几秒…</div>';
@@ -41324,7 +41364,7 @@ window._aiCommentMount = function(slot, payloadFn){
         _lastComment = r.comment || '';
         _aiCommentSave(payload, r);
         try{ if(payload._onAiSuccess) payload._onAiSuccess(r); }catch(e){}
-        var _redoN=0; if(payload._isMockTotal&&payload._mockCreated)_redoN=window._mockTotalRecord(payload._mockCreated,r.comment,r.model,btn.dataset.hadTotal==='1');
+        var _redoN=0; if(payload._isMockTotal&&payload._mockCreated)_redoN=window._mockTotalRecord(payload._mockCreated,r.comment,r.model,btn.dataset.hadTotal==='1',window._mockTotalHash?window._mockTotalHash(payload):'');
         btn.textContent = payload._isMockTotal?'重新生成总评':'再生成一条评语'; btn.dataset.hadTotal='1';
         var quota = r.quota ? ('今日评语已用 ' + r.quota.used + ' / ' + r.quota.limit + ' 次') : '';
         out.innerHTML = '<div class="ai-cmt-card"><div class="ai-a-meta"><span class="ai-badge">AI 参考评语</span>'
