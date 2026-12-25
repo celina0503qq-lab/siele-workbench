@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v104.61-20261225164933';
+const CACHE = 'siele-suite-v104.62-20261225165637';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v1';
@@ -117,10 +117,11 @@ self.addEventListener('fetch', e => {
   if (/(\.png|\.jpe?g|\.webp|\.gif|\.svg|\.ico)$/i.test(_p0) || _p0.indexOf('/assets/images/') === 0) {
     e.respondWith((async () => {
       const c = await caches.open(LONG_CACHE);
-      const hit = await c.match(_p0) || await c.match(req);
+      let hit = await c.match(_p0) || await c.match(req);
+      if (hit && !/^image\//.test(hit.headers.get('content-type') || '')) { try { await c.delete(_p0); } catch (_e) {} hit = null; } /* v104.62: 非图片缓存(SPA回退页)不得当图片发 */
       if (hit) return hit; /* v103.183：命中零网络（原每次命中还后台全量重拉一遍） */
       const fresh = await fetch(req);
-      if (fresh && fresh.ok) { try { c.put(_p0, fresh.clone()); } catch (_e) {} }
+      if (fresh && fresh.ok && /^image\//.test(fresh.headers.get('content-type') || '')) { try { c.put(_p0, fresh.clone()); } catch (_e) {} }
       return fresh;
     })());
     return;
