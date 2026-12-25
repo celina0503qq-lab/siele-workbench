@@ -93,7 +93,7 @@ html.wb-booting .app,html.wb-booting #wbLanding,html.wb-booting #wbLoginOverlay{
   }
   var valid = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,writing:1,speaking:1,
     planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
-    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1,me:1};
+    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1,me:1,scene:1};
   function validPage(p){
     p = String(p||'');
     return !!valid[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
@@ -6098,7 +6098,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.45-20261225113238';
+window.swVer = 'v104.46-20261225132749';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7821,6 +7821,7 @@ const NAV = [
     {id:'grammar', icon:icf('triangular-ruler'), label:'语法库'},
     {id:'shadow', icon:icf('microphone'), label:'跟读训练'},
     {id:'refine', icon:icf('open-book'), label:'外刊精炼', reqFlag:'refinePack'},
+    {id:'scene', icon:'🗺️', label:'情景区·文化地图'},
   ]},
   {s:'练习', items:[
     {id:'quiz', icon:icf('pencil'), label:'题库测验'},
@@ -7882,7 +7883,7 @@ function renderNav(){
 function _wbIsValidPage(p){
   var ok = {dash:1,flash:1,vocab:1,grammar:1,shadow:1,siele:1,quiz:1,frases:1,writing:1,speaking:1,
     planner:1,errors:1,reading:1,refine:1,dele:1,exam:1,resources:1,netdisk:1,pron:1,pronLesson:1,
-    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1,me:1};
+    deleA1:1,deleA2:1,deleB1:1,deleB2:1,zhuan4:1,me:1,scene:1};
   p = String(p);
   return !!ok[p] || /^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(p);
 }
@@ -8064,7 +8065,7 @@ function renderMain(){
     }
   }catch(e){}
   if(currentPage==='me' && main.querySelector('.mp,.mp-sub')) return; /* 我的页注入守卫：同身份后台重渲不冲整页，身份已变时上方已清残留 */
-  var __wbKnown={dash:1,flash:1,vocab:1,grammar:1,shadow:1,pron:1,pronLesson:1,quiz:1,frases:1,writing:1,speaking:1,exam:1,planner:1,resources:1,siele:1,netdisk:1,errors:1,zhuan4:1,reading:1,refine:1,dele:1,deleA1:1,deleA2:1,deleB1:1,deleB2:1,me:1};
+  var __wbKnown={dash:1,flash:1,vocab:1,grammar:1,shadow:1,pron:1,pronLesson:1,quiz:1,frases:1,writing:1,speaking:1,exam:1,planner:1,resources:1,siele:1,netdisk:1,errors:1,zhuan4:1,reading:1,refine:1,scene:1,dele:1,deleA1:1,deleA2:1,deleB1:1,deleB2:1,me:1};
   if(!__wbKnown[currentPage] && !/^dele(A[12]|B[12])_(reading|listening|writing|speaking|oral|mock)$/.test(String(currentPage))) currentPage='dash'; /* 未知页不拼纯页脚 */
   var __wbScrollY = window.scrollY||0;
   var __wbSamePage = window.__wbFirstRenderDone && window.__wbLastRenderPage===currentPage;
@@ -8117,6 +8118,7 @@ function renderMain(){
   let h = '<div id="audioBanner" class="banner"></div>';
   switch(currentPage){
     case 'dash': h += renderDash(); break;
+    case 'scene': h += (typeof window.renderScene==='function'?window.renderScene():''); break;
     case 'me': h += renderDash(); break; /* 我的页未注入前先显仪表盘，openMe 随后注入；注入后守卫接管 */
     case 'flash': var _vgF = window.__vocabGateHtml ? window.__vocabGateHtml(window.__vocabNeededForFlash()) : null; h += (_vgF===null||typeof _vgF==='undefined') ? renderFlash() : _vgF; break;
     case 'vocab': var _vgV = window.__vocabGateHtml ? window.__vocabGateHtml(window.__VOCAB_LVLS) : null; h += (_vgV===null||typeof _vgV==='undefined') ? (window.__idxDataState['verb']==='ready' ? renderVocab() : window.__idxGateHtml('verb','vocab')) : _vgV; break;
@@ -8419,7 +8421,8 @@ function renderDash(){
 
   // Streak banner (P0-4: 用户拍板 2026-08-06) — 预览一：并入倒计时卡底部一条
   h += renderStreakBanner() + '</div>';
-  h += (typeof window.__frEntryHtml==='function' ? window.__frEntryHtml() : ''); /* v103.19 每日造句 A 首页细条 */
+  h += (typeof window.__frEntryHtml==='function' ? window.__frEntryHtml() : '');
+  h += (typeof window.__sceneEntryHtml==='function' ? window.__sceneEntryHtml() : ''); /* v103.19 每日造句 A 首页细条 */
 
   // Stats
   h += `<div class="g g4" style="margin-bottom:18px">
@@ -58939,6 +58942,175 @@ window.__animoDeviceTest=function(done){
     });
   };
 };
+</script>
+
+<style>
+.sc-wrap{background:#FFFBF4;color:#43305e;padding:14px 18px 90px;box-sizing:border-box;border-radius:24px}
+.sc-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 10px}
+.sc-back{display:inline-flex;gap:6px;background:#fff;border:1.5px dashed #e3bcd2;color:#8a4a68;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.sc-crumbs{display:flex;gap:7px;flex-wrap:wrap;font-size:13.5px;color:#9a7fc0;background:rgba(255,255,255,.75);border:1px dashed #e0d0f0;border-radius:999px;padding:7px 14px}
+.sc-crumbs a{cursor:pointer;color:#9a7fc0}
+.sc-zhsw{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #ead9e8;border-radius:999px;padding:6px 12px;font-size:13px;color:#7a5a80;cursor:pointer}
+.sc-track{width:36px;height:20px;border-radius:999px;background:#ddd;position:relative;display:inline-block}
+.sc-track:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sc-track.on{background:#e8b8d0}.sc-track.on:after{left:auto;right:2px}
+.sc-h{margin:4px 0;font-size:25px;color:#4a3568}.sc-sub{color:#8a739e;font-size:13.5px}
+.sc-grid{display:grid;grid-template-columns:minmax(300px,500px) 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.sc-grid{grid-template-columns:1fr}.sc-wrap{padding:10px 12px 90px}}
+.sc-mapbubble{position:relative;background:#fffdf6;border:1.5px dashed #c9b8e8;border-radius:32px;padding:14px;box-shadow:0 14px 36px rgba(150,120,190,.16);overflow:hidden}
+.sc-mapbox{position:relative;max-height:72vh;margin:auto}
+.sc-mapbox svg{width:100%;height:100%;display:block}
+.sc-pt{position:absolute;transform:translate(-50%,-50%);background:none;border:0;cursor:pointer;padding:0;z-index:3}
+.sc-dot{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;border:2.5px dashed #b07aa8;font-size:13px;box-shadow:0 0 0 3px #fff,0 4px 10px rgba(120,90,140,.22)}
+.sc-pt.sel .sc-dot{width:38px;height:38px;font-size:17px;background:linear-gradient(135deg,#e8c8dc,#d8c8f0)}
+.sc-lab{position:absolute;left:50%;top:110%;transform:translateX(-50%);white-space:nowrap;background:#fffdf8;border:1px dashed #d8c0d8;color:#5a4478;font-size:11.5px;padding:2.5px 8px;border-radius:999px}
+.sc-foot{font-size:11px;color:#a08bb8;margin-top:8px}
+.sc-card{background:rgba(255,253,248,.97);border:1.5px dashed #d8c8f0;border-radius:24px;overflow:hidden;box-shadow:0 8px 24px rgba(150,120,190,.12);margin-bottom:16px}
+.sc-img{width:100%;height:230px;object-fit:cover;display:block}
+.sc-body{padding:14px 18px 16px}.sc-body h3{color:#4a3568}.sc-body p{color:#6f5a86;line-height:1.65}
+.sc-zh{color:#a87a96}
+.sc-kicker{font-size:11.5px;letter-spacing:.14em;color:#b07aa8;font-weight:700}
+.sc-sec{font-size:12px;font-weight:700;letter-spacing:.1em;color:#b07aa8;margin:13px 0 6px}
+.sc-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sc-chip{background:#f7eef5;border:1px dashed #e3c4dc;border-radius:999px;padding:5px 11px;font-size:12.5px;color:#8a5f7d}
+.sc-opt{cursor:pointer}.sc-opt.sel{background:#e8c8dc;color:#fff}
+.sc-vocab{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc-vocab div{background:#fff;border:1px dashed #ead9e8;border-radius:14px;padding:8px 11px;font-size:13px;color:#5a4478}
+.sc-phrase{background:#fdf3f8;border:1.5px dashed #e8b8d0;border-radius:16px;padding:10px 14px;margin:8px 0;color:#6b3a58}
+.sc-cta{display:inline-block;background:linear-gradient(135deg,#e8a8c8,#c9a8e8);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:14.5px;font-weight:700;cursor:pointer;margin-top:10px}
+.sc-mini{background:#fff;border:1px dashed #d8c0d8;border-radius:999px;padding:3px 10px;cursor:pointer}
+.sc-film{background:linear-gradient(135deg,#efe9f7,#f7e9f0)}
+.sc-wall{margin-top:14px;background:#fff;border:1.5px dashed #ead9e8;border-radius:18px;padding:12px}
+.sc-bar{height:8px;background:#f3e8f3;border-radius:99px;overflow:hidden;margin:8px 0}
+.sc-bar i{display:block;height:100%;background:linear-gradient(90deg,#e8a8c8,#c9a8e8)}
+.sc-stickers{display:flex;gap:8px;overflow-x:auto;padding:4px}
+.sc-sticker{flex:0 0 auto;width:76px;background:#faf7fb;border:1.5px dashed #ddd;border-radius:16px;padding:8px 4px;cursor:pointer;opacity:.55;transform:rotate(-2deg)}
+.sc-sticker.lit{opacity:1;background:#fdf3f8;border-color:#e8b8d0}
+.sc-sticker span{font-size:22px;display:block}.sc-sticker small{font-size:10.5px;color:#7a5a80}
+.sc-steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.sc-steps span{background:#fff;border:1px dashed #d8c0d8;border-radius:999px;padding:5px 12px;font-size:12.5px;color:#8a739e}
+.sc-steps span.on{background:#e8c8dc;color:#fff}
+</style>
+<script>
+/* 情景区·文化地图 阿根廷试点 v104.46 */
+(function(){
+var SA_PATHS=["M162.3,593.8 L166.6,597.9 L172.2,604.5 L186.7,609.8 L202.3,612.0 L197.2,616.4 L186.7,616.8 L181.0,613.7 L174.3,613.5 L162.3,613.5 L162.3,593.8 Z M285.0,396.1 L282.2,403.1 L279.2,412.2 L279.3,421.0 L276.9,422.9 L276.0,428.6 L275.3,433.2 L289.4,440.8 L287.9,446.9 L294.8,450.7 L294.3,455.0 L283.6,466.3 L267.1,471.1 L244.7,472.9 L232.5,472.0 L234.8,477.3 L232.5,483.9 L234.6,488.3 L227.9,491.4 L216.5,492.6 L205.8,489.4 L201.5,491.7 L203.0,500.5 L210.6,503.1 L216.7,500.4 L220.0,504.9 L209.7,507.7 L200.8,513.2 L199.1,522.0 L196.5,526.8 L186.0,526.8 L177.3,531.3 L174.1,537.9 L185.0,544.4 L195.7,546.2 L191.8,554.1 L178.7,559.0 L171.4,569.4 L161.3,572.8 L156.7,577.0 L160.3,586.1 L167.7,591.2 L163.0,590.8 L152.7,589.4 L125.8,588.2 L121.2,583.1 L121.4,576.5 L114.0,577.1 L110.0,573.9 L109.1,564.5 L117.6,560.6 L121.1,555.0 L119.8,550.6 L125.8,543.1 L129.8,531.4 L128.6,526.2 L133.5,524.5 L132.3,521.2 L127.1,519.4 L130.8,515.7 L125.8,512.4 L123.2,502.2 L127.7,500.4 L125.8,489.7 L128.4,480.7 L131.4,472.8 L138.0,469.6 L134.7,461.0 L134.6,452.9 L143.0,447.1 L142.8,439.8 L149.1,431.2 L149.2,423.0 L146.3,421.4 L141.2,406.2 L148.0,397.1 L147.0,388.6 L150.9,380.6 L158.2,372.3 L166.1,366.8 L162.8,363.4 L165.1,360.5 L164.7,345.8 L176.9,341.5 L180.7,332.3 L179.3,330.1 L188.6,322.2 L203.2,324.3 L209.7,330.7 L214.1,323.6 L226.8,323.9 L228.6,325.8 L249.1,340.2 L258.2,341.6 L271.8,348.1 L283.3,351.5 L284.9,355.4 L273.9,368.8 L285.1,371.2 L297.6,372.6 L306.5,371.1 L316.6,364.4 L318.4,356.6 L323.9,354.9 L329.5,360.0 L329.3,367.1 L319.9,371.9 L312.4,375.5 L299.8,384.1 L285.0,396.1 Z", "M162.3,593.8 L162.3,613.5 L174.3,613.5 L181.0,613.7 L177.3,617.3 L167.7,620.0 L162.3,619.7 L155.7,619.0 L147.6,616.4 L135.9,615.1 L121.9,610.2 L110.5,605.4 L95.2,595.5 L104.4,597.4 L120.0,603.3 L134.8,606.4 L140.5,602.4 L144.1,596.4 L154.4,592.7 L162.3,593.8 Z M151.7,284.7 L157.1,290.7 L158.6,297.0 L164.5,300.8 L161.0,309.3 L166.9,319.2 L171.3,331.3 L179.3,330.1 L180.7,332.3 L176.9,341.5 L164.7,345.8 L165.1,360.5 L162.8,363.4 L166.1,366.8 L158.2,372.3 L150.9,380.6 L147.0,388.6 L148.0,397.1 L141.2,406.2 L146.3,421.4 L149.2,423.0 L149.1,431.2 L142.8,439.8 L143.0,447.1 L134.6,452.9 L134.7,461.0 L138.0,469.6 L131.4,472.8 L128.4,480.7 L125.8,489.7 L127.7,500.4 L123.2,502.2 L125.8,512.4 L130.8,515.7 L127.1,519.4 L132.3,521.2 L133.5,524.5 L128.6,526.2 L129.8,531.4 L125.8,543.1 L119.8,550.6 L121.1,555.0 L117.6,560.6 L109.1,564.5 L110.0,573.9 L114.0,577.1 L121.4,576.5 L121.2,583.1 L125.8,588.2 L152.7,589.4 L163.0,590.8 L153.1,590.7 L147.7,592.9 L137.7,596.1 L135.9,604.3 L131.2,604.5 L118.6,601.7 L105.9,595.5 L105.9,595.5 L92.0,590.5 L88.5,584.9 L91.7,579.7 L86.1,573.9 L84.6,558.8 L89.4,550.3 L101.1,543.5 L84.2,541.0 L94.8,533.2 L98.6,518.5 L111.0,521.6 L116.8,503.4 L109.4,501.0 L105.9,512.0 L98.9,510.8 L102.4,498.2 L106.2,481.8 L111.3,475.8 L108.1,467.2 L107.1,457.3 L111.8,457.0 L118.7,442.7 L126.4,428.6 L131.1,415.5 L128.5,402.3 L131.8,395.0 L130.5,384.1 L137.0,373.4 L139.0,356.3 L142.6,338.0 L146.1,318.3 L145.3,303.9 L143.0,291.4 L148.7,289.2 L151.7,284.7 Z", "M245.1,586.8 L258.5,581.5 L268.0,583.7 L274.7,580.2 L283.6,584.2 L280.2,587.3 L265.2,589.9 L260.2,586.8 L250.7,590.8 L245.1,586.8 Z", "M285.0,396.1 L292.2,395.1 L303.4,402.0 L307.5,401.7 L319.0,407.4 L327.7,412.2 L334.1,418.2 L329.2,422.4 L332.3,427.4 L327.5,432.9 L314.9,437.8 L306.7,436.1 L300.7,437.0 L290.4,433.2 L282.8,433.5 L276.0,428.6 L276.9,422.9 L279.3,421.0 L279.2,412.2 L282.2,403.1 L285.0,396.1 Z", "M332.3,427.4 L329.2,422.4 L334.1,418.2 L327.7,412.2 L319.0,407.4 L307.5,401.7 L303.4,402.0 L292.2,395.1 L285.0,396.1 L299.8,384.1 L312.4,375.5 L319.9,371.9 L329.3,367.1 L329.5,360.0 L323.9,354.9 L318.4,356.6 L320.6,351.5 L322.1,346.3 L322.1,341.5 L318.1,339.9 L313.9,341.3 L309.7,340.9 L308.4,337.5 L307.4,329.4 L305.3,326.8 L297.8,324.4 L293.2,326.1 L281.5,324.4 L282.2,312.5 L278.9,307.6 L282.4,305.7 L281.3,300.7 L284.4,296.9 L286.4,289.9 L283.7,284.4 L277.7,281.9 L276.5,278.5 L278.1,273.4 L256.7,273.0 L252.5,262.7 L255.7,262.6 L255.6,258.8 L253.4,256.2 L252.9,251.1 L246.4,248.5 L239.4,248.6 L234.8,246.0 L227.3,244.3 L222.9,241.0 L210.4,239.5 L198.3,231.6 L199.2,225.7 L197.9,222.3 L199.0,215.7 L184.5,217.2 L178.6,220.5 L168.9,224.1 L166.4,226.8 L160.6,227.0 L152.4,226.2 L146.1,227.7 L141.0,226.7 L141.7,213.3 L132.6,218.5 L122.8,218.3 L118.6,213.6 L111.2,213.1 L113.5,209.3 L107.3,203.9 L102.7,196.0 L105.6,194.4 L105.6,190.7 L112.4,188.1 L111.2,183.4 L114.1,180.3 L114.9,176.2 L127.6,170.2 L136.8,168.5 L138.3,167.1 L148.3,167.6 L153.3,143.4 L153.6,139.6 L151.8,134.5 L146.9,131.3 L146.9,124.9 L153.2,123.4 L155.4,124.3 L155.8,121.0 L149.3,120.1 L149.2,114.5 L170.9,114.7 L174.5,111.7 L177.6,114.5 L179.8,119.7 L181.9,118.6 L188.0,123.3 L196.7,122.7 L198.9,120.0 L207.1,117.9 L211.7,116.5 L213.0,112.8 L221.0,110.3 L220.4,108.4 L210.9,107.6 L209.4,102.1 L209.8,96.2 L204.9,93.9 L206.9,93.1 L215.2,94.2 L224.0,96.4 L227.3,94.3 L235.3,93.0 L247.7,89.7 L251.8,86.3 L250.3,83.8 L256.1,83.4 L258.7,85.5 L257.3,89.3 L261.1,90.7 L263.7,94.8 L260.6,97.9 L258.8,105.4 L261.6,109.8 L262.4,113.9 L269.3,118.0 L274.8,118.5 L276.0,116.8 L279.5,116.4 L284.6,114.8 L288.2,112.5 L294.3,113.2 L297.1,112.9 L303.1,113.6 L304.1,111.8 L302.2,110.1 L303.4,107.5 L307.9,108.3 L313.1,107.4 L319.5,109.3 L324.4,111.1 L327.8,108.7 L330.3,109.1 L331.8,111.6 L337.2,110.9 L341.4,107.6 L344.8,101.1 L351.4,93.0 L355.2,92.6 L358.0,97.5 L364.2,112.9 L370.2,114.4 L370.5,120.4 L362.1,127.7 L365.6,130.4 L385.3,131.7 L385.7,140.6 L394.1,134.8 L408.1,138.0 L426.6,143.3 L432.1,148.5 L430.3,153.4 L443.2,150.7 L464.9,155.3 L481.5,155.0 L498.0,162.3 L512.2,172.2 L520.8,174.7 L530.3,175.1 L534.4,177.8 L538.2,189.1 L540.0,194.4 L535.6,209.0 L529.9,214.7 L514.2,227.0 L507.1,237.0 L498.9,244.6 L496.1,244.8 L493.0,251.3 L493.7,267.8 L490.6,281.4 L489.5,287.2 L485.9,290.7 L484.0,302.5 L472.7,314.0 L470.8,323.1 L461.8,326.9 L459.1,332.2 L447.0,332.2 L429.5,335.6 L421.7,339.5 L409.2,342.1 L396.1,349.1 L386.7,357.8 L385.0,364.4 L386.9,369.3 L384.8,378.2 L382.3,382.5 L374.5,387.3 L362.1,402.9 L352.3,409.9 L344.8,414.0 L339.7,422.4 L332.3,427.4 Z", "M152.4,226.2 L160.6,227.0 L166.4,226.8 L168.9,224.1 L178.6,220.5 L184.5,217.2 L199.0,215.7 L197.9,222.3 L199.2,225.7 L198.3,231.6 L210.4,239.5 L222.9,241.0 L227.3,244.3 L234.8,246.0 L239.4,248.6 L246.4,248.5 L252.9,251.1 L253.4,256.2 L255.6,258.8 L255.7,262.6 L252.5,262.7 L256.7,273.0 L278.1,273.4 L276.5,278.5 L277.7,281.9 L283.7,284.4 L286.4,289.9 L284.4,296.9 L281.3,300.7 L282.4,305.7 L278.9,307.6 L278.7,304.8 L268.4,300.3 L258.0,300.2 L238.6,302.8 L233.3,310.5 L233.0,315.3 L228.6,325.8 L226.8,323.9 L214.1,323.6 L209.7,330.7 L203.2,324.3 L188.6,322.2 L179.3,330.1 L171.3,331.3 L166.9,319.2 L161.0,309.3 L164.5,300.8 L158.6,297.0 L157.1,290.7 L151.7,284.7 L158.7,275.2 L153.9,267.7 L156.5,264.8 L154.5,261.5 L158.8,257.1 L159.0,249.6 L159.6,243.4 L162.0,240.4 L152.4,226.2 Z", "M148.3,167.6 L138.3,167.1 L136.8,168.5 L127.6,170.2 L114.9,176.2 L114.1,180.3 L111.2,183.4 L112.4,188.1 L105.6,190.7 L105.6,194.4 L102.7,196.0 L107.3,203.9 L113.5,209.3 L111.2,213.1 L118.6,213.6 L122.8,218.3 L132.6,218.5 L141.7,213.3 L141.0,226.7 L146.1,227.7 L152.4,226.2 L162.0,240.4 L159.6,243.4 L159.0,249.6 L158.8,257.1 L154.5,261.5 L156.5,264.8 L153.9,267.7 L158.7,275.2 L151.7,284.7 L148.7,289.2 L143.0,291.4 L131.8,286.4 L130.8,282.8 L108.7,273.9 L88.8,264.3 L80.2,258.8 L75.6,251.5 L77.4,249.0 L68.0,237.4 L57.0,221.2 L46.4,203.6 L41.9,199.6 L38.4,193.1 L29.7,187.3 L21.8,183.8 L25.4,179.8 L20.0,171.4 L23.5,165.3 L32.3,159.7 L33.7,163.4 L30.5,165.5 L30.8,168.7 L35.4,168.0 L39.9,168.9 L44.6,173.4 L50.9,169.8 L53.0,163.8 L59.8,156.1 L73.2,152.7 L85.3,143.4 L88.8,137.7 L87.3,131.0 L90.2,130.2 L97.6,134.3 L101.2,138.5 L106.3,140.8 L112.9,150.0 L121.2,151.1 L127.3,148.8 L131.4,150.3 L138.0,149.6 L146.6,153.7 L139.4,162.7 L142.7,162.9 L148.3,167.6 Z", "M181.9,118.6 L179.8,119.7 L177.6,114.5 L174.5,111.7 L170.9,114.7 L149.2,114.5 L149.3,120.1 L155.8,121.0 L155.4,124.3 L153.2,123.4 L146.9,124.9 L146.9,131.3 L151.8,134.5 L153.6,139.6 L153.3,143.4 L148.3,167.6 L142.7,162.9 L139.4,162.7 L146.6,153.7 L138.0,149.6 L131.4,150.3 L127.3,148.8 L121.2,151.1 L112.9,150.0 L106.3,140.8 L101.2,138.5 L97.6,134.3 L90.2,130.2 L87.3,131.0 L82.5,128.9 L77.0,126.0 L73.9,127.4 L64.4,126.2 L61.7,122.4 L59.6,122.5 L48.5,117.5 L47.0,114.7 L51.1,114.1 L50.6,109.7 L53.2,106.5 L58.8,105.9 L63.4,100.3 L67.7,95.7 L63.6,93.6 L65.7,88.5 L63.2,80.4 L65.6,78.1 L63.8,70.7 L59.3,66.0 L60.7,61.7 L64.3,62.3 L66.4,59.7 L63.8,54.5 L65.2,53.2 L71.0,53.5 L79.3,47.3 L83.9,46.4 L84.0,43.5 L86.1,36.0 L92.5,31.9 L99.5,31.8 L100.4,29.9 L109.1,30.7 L117.8,26.2 L122.2,24.2 L127.6,20.0 L131.5,20.5 L134.4,22.9 L132.3,25.8 L125.1,27.3 L122.3,31.7 L118.0,34.2 L114.7,37.5 L113.4,43.8 L110.3,49.0 L116.0,49.6 L117.5,53.6 L119.9,55.6 L120.8,59.1 L119.5,62.4 L119.9,64.2 L122.6,64.9 L125.3,68.0 L139.6,67.2 L146.1,68.3 L153.9,75.9 L158.4,74.9 L166.4,75.4 L172.8,74.4 L176.7,75.9 L174.7,80.7 L172.2,83.6 L171.4,89.9 L173.6,95.8 L176.8,98.4 L177.2,100.4 L171.5,104.8 L175.5,106.7 L178.5,109.8 L181.9,118.6 Z", "M250.3,83.8 L251.8,86.3 L247.7,89.7 L235.3,93.0 L227.3,94.3 L224.0,96.4 L215.2,94.2 L206.9,93.1 L204.9,93.9 L209.8,96.2 L209.4,102.1 L210.9,107.6 L220.4,108.4 L221.0,110.3 L213.0,112.8 L211.7,116.5 L207.1,117.9 L198.9,120.0 L196.7,122.7 L188.0,123.3 L181.9,118.6 L178.5,109.8 L175.5,106.7 L171.5,104.8 L177.2,100.4 L176.8,98.4 L173.6,95.8 L171.4,89.9 L172.2,83.6 L174.7,80.7 L176.7,75.9 L172.8,74.4 L166.4,75.4 L158.4,74.9 L153.9,75.9 L146.1,68.3 L139.6,67.2 L125.3,68.0 L122.6,64.9 L119.9,64.2 L119.5,62.4 L120.8,59.1 L119.9,55.6 L117.5,53.6 L116.0,49.6 L110.3,49.0 L113.4,43.8 L114.7,37.5 L118.0,34.2 L122.3,31.7 L125.1,27.3 L132.3,25.8 L132.0,27.9 L125.4,28.9 L129.1,32.9 L128.9,37.6 L124.0,42.7 L128.2,49.7 L133.0,49.1 L135.5,42.7 L132.1,39.6 L131.5,32.9 L145.4,29.4 L143.8,25.2 L147.7,22.4 L151.7,28.6 L159.6,28.8 L166.8,33.7 L167.2,36.6 L177.2,36.7 L189.1,35.8 L195.5,39.7 L204.0,40.8 L210.3,38.1 L210.4,35.8 L224.2,35.3 L237.6,35.2 L228.1,37.8 L231.9,41.9 L240.8,42.6 L249.3,46.9 L251.0,54.0 L256.8,53.8 L261.2,55.9 L252.4,61.1 L251.4,64.3 L255.2,67.6 L252.4,69.2 L245.6,70.6 L245.8,74.7 L242.8,77.1 L250.3,83.8 Z", "M297.1,112.9 L294.3,113.2 L288.2,112.5 L284.6,114.8 L279.5,116.4 L276.0,116.8 L274.8,118.5 L269.3,118.0 L262.4,113.9 L261.6,109.8 L258.8,105.4 L260.6,97.9 L263.7,94.8 L261.1,90.7 L257.3,89.3 L258.7,85.5 L256.1,83.4 L250.3,83.8 L242.8,77.1 L245.8,74.7 L245.6,70.6 L252.4,69.2 L255.2,67.6 L251.4,64.3 L252.4,61.1 L261.2,55.9 L268.5,59.1 L275.4,64.9 L275.7,69.4 L279.9,69.6 L285.9,73.9 L290.3,77.0 L288.5,84.9 L281.7,87.2 L282.3,89.3 L280.3,93.9 L285.2,100.3 L288.8,100.3 L290.3,105.2 L297.1,112.9 Z", "M319.5,109.3 L313.1,107.4 L307.9,108.3 L303.4,107.5 L302.2,110.1 L304.1,111.8 L303.1,113.6 L297.1,112.9 L290.3,105.2 L288.8,100.3 L285.2,100.3 L280.3,93.9 L282.3,89.3 L281.7,87.2 L288.5,84.9 L290.3,77.0 L303.6,78.8 L304.8,77.2 L313.8,76.5 L325.8,78.9 L320.0,86.5 L320.9,92.5 L325.3,97.7 L323.3,101.5 L322.3,105.6 L319.5,109.3 Z", "M87.3,131.0 L88.8,137.7 L85.3,143.4 L73.2,152.7 L59.8,156.1 L53.0,163.8 L50.9,169.8 L44.6,173.4 L39.9,168.9 L35.4,168.0 L30.8,168.7 L30.5,165.5 L33.7,163.4 L32.3,159.7 L38.3,153.1 L35.9,149.2 L31.6,153.3 L24.9,149.5 L27.2,147.0 L25.3,139.0 L29.2,137.7 L31.3,132.2 L35.5,126.5 L34.7,122.9 L40.8,121.0 L48.5,117.5 L59.6,122.5 L61.7,122.4 L64.4,126.2 L73.9,127.4 L77.0,126.0 L82.5,128.9 L87.3,131.0 Z", "M278.9,307.6 L282.2,312.5 L281.5,324.4 L293.2,326.1 L297.8,324.4 L305.3,326.8 L307.4,329.4 L308.4,337.5 L309.7,340.9 L313.9,341.3 L318.1,339.9 L322.1,341.5 L322.1,346.3 L320.6,351.5 L318.4,356.6 L316.6,364.4 L306.5,371.1 L297.6,372.6 L285.1,371.2 L273.9,368.8 L284.9,355.4 L283.3,351.5 L271.8,348.1 L258.2,341.6 L249.1,340.2 L228.6,325.8 L233.0,315.3 L233.3,310.5 L238.6,302.8 L258.0,300.2 L268.4,300.3 L278.7,304.8 L278.9,307.6 Z"];
+var ARG_PATH="M162.3,593.8 L166.6,597.9 L172.2,604.5 L186.7,609.8 L202.3,612.0 L197.2,616.4 L186.7,616.8 L181.0,613.7 L174.3,613.5 L162.3,613.5 L162.3,593.8 Z M285.0,396.1 L282.2,403.1 L279.2,412.2 L279.3,421.0 L276.9,422.9 L276.0,428.6 L275.3,433.2 L289.4,440.8 L287.9,446.9 L294.8,450.7 L294.3,455.0 L283.6,466.3 L267.1,471.1 L244.7,472.9 L232.5,472.0 L234.8,477.3 L232.5,483.9 L234.6,488.3 L227.9,491.4 L216.5,492.6 L205.8,489.4 L201.5,491.7 L203.0,500.5 L210.6,503.1 L216.7,500.4 L220.0,504.9 L209.7,507.7 L200.8,513.2 L199.1,522.0 L196.5,526.8 L186.0,526.8 L177.3,531.3 L174.1,537.9 L185.0,544.4 L195.7,546.2 L191.8,554.1 L178.7,559.0 L171.4,569.4 L161.3,572.8 L156.7,577.0 L160.3,586.1 L167.7,591.2 L163.0,590.8 L152.7,589.4 L125.8,588.2 L121.2,583.1 L121.4,576.5 L114.0,577.1 L110.0,573.9 L109.1,564.5 L117.6,560.6 L121.1,555.0 L119.8,550.6 L125.8,543.1 L129.8,531.4 L128.6,526.2 L133.5,524.5 L132.3,521.2 L127.1,519.4 L130.8,515.7 L125.8,512.4 L123.2,502.2 L127.7,500.4 L125.8,489.7 L128.4,480.7 L131.4,472.8 L138.0,469.6 L134.7,461.0 L134.6,452.9 L143.0,447.1 L142.8,439.8 L149.1,431.2 L149.2,423.0 L146.3,421.4 L141.2,406.2 L148.0,397.1 L147.0,388.6 L150.9,380.6 L158.2,372.3 L166.1,366.8 L162.8,363.4 L165.1,360.5 L164.7,345.8 L176.9,341.5 L180.7,332.3 L179.3,330.1 L188.6,322.2 L203.2,324.3 L209.7,330.7 L214.1,323.6 L226.8,323.9 L228.6,325.8 L249.1,340.2 L258.2,341.6 L271.8,348.1 L283.3,351.5 L284.9,355.4 L273.9,368.8 L285.1,371.2 L297.6,372.6 L306.5,371.1 L316.6,364.4 L318.4,356.6 L323.9,354.9 L329.5,360.0 L329.3,367.1 L319.9,371.9 L312.4,375.5 L299.8,384.1 L285.0,396.1 Z";
+var CITIES=[
+{id:'buenos',name:'Buenos Aires',zh:'布宜诺斯艾利斯',icon:'⭐',x:71,y:39.4,theme:'Tango y barrios',themeZh:'探戈与街区',img:'laboca.jpg',intro:'La capital porteña: calles de colores en La Boca, cafés antiguos y tango en cada esquina.',introZh:'首都：博卡区彩色街道、老咖啡馆、街角探戈。',vocab:[['el barrio','街区'],['porteño','布市的'],['la milonga','探戈舞会'],['el obelisco','方尖碑'],['la esquina','街角']],phrases:['¿Dónde se puede bailar tango en San Telmo?','¿Cómo llego a Caminito?','Tomemos un mate en la plaza.'],q:['El tango nació en…',['los barrios del puerto','las montañas','el desierto'],0]},
+{id:'rosario',name:'Rosario',zh:'罗萨里奥',icon:'🌉',x:59.3,y:34.9,theme:'Río y bandera',themeZh:'河与国旗',img:'patagonia.jpg',intro:'A orillas del río Paraná, con el Monumento a la Bandera y una costanera para caminar.',introZh:'巴拉那河畔，国旗纪念碑与滨河步道。',vocab:[['la bandera','国旗'],['el monumento','纪念碑'],['la costanera','滨河步道'],['el río','河'],['natal','出生的']],phrases:['El monumento está cerca del río.','Caminamos por la costanera al atardecer.','¿Dónde nació el Che Guevara?'],q:['Rosario está junto al río…',['Paraná','Amazonas','Nilo'],0]},
+{id:'cordoba',name:'Córdoba',zh:'科尔多瓦',icon:'🎓',x:41.4,y:30.9,theme:'La Docta',themeZh:'大学城',img:'obelisco.jpg',intro:'Ciudad universitaria con la Manzana Jesuítica, Patrimonio de la Humanidad, y sierras cerca.',introZh:'大学城，耶稣会街区世界遗产，近山地。',vocab:[['la sierra','山地'],['la catedral','大教堂'],['el estudiante','学生'],['la tradición','传统'],['el cuarteto','本地乐风']],phrases:['¿Cómo llego a la Manzana Jesuítica?','Las sierras son perfectas para descansar.','Los estudiantes llenan la ciudad en marzo.'],q:['Córdoba es conocida como…',['La Docta','La ciudad del vino','El fin del mundo'],0]},
+{id:'mendoza',name:'Mendoza',zh:'门多萨',icon:'🍇',x:18,y:34.9,theme:'Vino y Andes',themeZh:'葡萄酒与安第斯',img:'mate.jpg',intro:'Capital del vino: bodegas de malbec y el Aconcagua, la montaña más alta de América.',introZh:'葡萄酒之都，马尔贝克酒庄与美洲最高峰。',vocab:[['la bodega','酒庄'],['el viñedo','葡萄园'],['la vendimia','收获节'],['la cordillera','山脉'],['la cata','品鉴']],phrases:['¿A qué hora abre la bodega para la cata?','El Aconcagua es la montaña más alta de América.','En marzo celebramos la Fiesta de la Vendimia.'],q:['El Aconcagua es la montaña más…',['alta de América','baja de América','pequeña del mundo'],0]},
+{id:'salta',name:'Salta',zh:'萨尔塔',icon:'🏜️',x:35.3,y:13.3,theme:'Salta la Linda',themeZh:'西北高原',img:'patagonia.jpg',intro:'Ciudad colonial, el Tren a las Nubes, montañas de colores y empanadas salteñas.',introZh:'殖民老城、云端列车、七色山与萨尔塔饺子。',vocab:[['la quebrada','峡谷'],['la llama','美洲驼'],['colonial','殖民时期的'],['sabroso','美味的'],['la peña','民俗酒馆']],phrases:['¿El tren a las nubes sale todos los días?','La montaña tiene siete colores.','Estas empanadas están sabrosas.'],q:['Estas empanadas ___ sabrosas.',['están','son de','hay'],0]},
+{id:'iguazu',name:'Iguazú',zh:'伊瓜苏',icon:'💧',x:91.4,y:15.4,theme:'Cataratas y selva',themeZh:'瀑布与雨林',img:'iguazu.jpg',intro:'Unas 275 cascadas en la selva; la Garganta del Diablo es la más impresionante.',introZh:'雨林中约275个瀑布口，魔鬼喉最壮观。',vocab:[['la catarata','瀑布'],['la selva','雨林'],['la frontera','边界'],['el mirador','观景台'],['la niebla','雾']],phrases:['La Garganta del Diablo es impresionante.','¿Cuántos saltos tienen las cataratas?','¡Cuidado con los coatis, no les des comida!'],q:['Las cataratas tienen unos ___ saltos.',['275','25','5'],0]},
+{id:'bariloche',name:'Bariloche',zh:'巴里洛切',icon:'🏔️',x:5.2,y:56.7,theme:'Lagos y nieve',themeZh:'湖区雪山',img:'patagonia.jpg',intro:'En la Patagonia: el lago Nahuel Huapi, nieve para esquiar y chocolate artesanal.',introZh:'巴塔哥尼亚湖区、滑雪与手工巧克力。',vocab:[['el lago','湖'],['la nieve','雪'],['esquiar','滑雪'],['el bosque','森林'],['artesanal','手工的']],phrases:['¿Podemos alquilar equipos para esquiar?','Este chocolate está delicioso.','El lago Nahuel Huapi es enorme.'],q:['Bariloche está en…',['la Patagonia','el Caribe','Europa'],0]},
+{id:'ushuaia',name:'Ushuaia',zh:'乌斯怀亚',icon:'🧭',x:20.5,y:93.3,theme:'Fin del mundo',themeZh:'世界尽头',img:'patagonia.jpg',intro:'La ciudad más austral del mundo, junto al Canal Beagle y su faro.',introZh:'世界最南城市，比格尔海峡与灯塔。',vocab:[['austral','最南的'],['el faro','灯塔'],['el canal','海峡'],['el fin del mundo','世界尽头'],['abrigarse','穿暖']],phrases:['Ushuaia es la ciudad más austral del mundo.','El faro está en el Canal Beagle.','Bienvenidos al fin del mundo.'],q:['Ushuaia es la ciudad más ___ del mundo.',['austral','alta','antigua'],0]}];
+var S={view:'continent',city:'buenos',step:0,zh:false,known:{},said:{},answers:{}};
+function load(){try{return JSON.parse(localStorage.getItem('animo_scene_arg_v1')||'{}')}catch(e){return{}}}
+function saveP(p){try{localStorage.setItem('animo_scene_arg_v1',JSON.stringify(p))}catch(e){}}
+function prog(){var p=load();p.done=p.done||{};p.claims=p.claims||[];return p}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function zh(t){return S.zh?' <span class="sc-zh">'+t+'</span>':''}
+function unlocked(i){var p=prog();return i===0||!!p.done[CITIES[i-1].id]}
+function litCount(){var p=prog();return CITIES.filter(function(c){return p.done[c.id]}).length}
+function top(backLabel,backFn,crumbs){
+ return '<div class="sc-top"><button class="sc-back" onclick="'+backFn+'">← Volver'+zh(backLabel)+'</button><nav class="sc-crumbs">'+crumbs+'</nav><span style="flex:1"></span><button class="sc-zhsw" onclick="window.__sceneZh()">中文<span class="sc-track'+(S.zh?' on':'')+'"></span></button></div>';
+}
+function stickerWall(){
+ var p=prog(),n=litCount();
+ var items=CITIES.map(function(c){var lit=!!p.done[c.id];return '<button class="sc-sticker'+(lit?' lit':'')+'" onclick="window.__sceneCity(\''+c.id+'\')"><span>'+c.icon+'</span><small>'+esc(c.name)+'</small></button>'}).join('');
+ return '<div class="sc-wall"><div class="sc-wall-h">🧭 Progreso '+n+'/8'+zh('探索进度')+'</div><div class="sc-bar"><i style="width:'+(n/8*100)+'%"></i></div><div class="sc-stickers" id="scStickers">'+items+'</div></div>';
+}
+function continent(){
+ var paths=SA_PATHS.map(function(d,i){return '<path d="'+d+'" fill="'+(i===1?'url(#scGrad)':'#eef2f7')+'" stroke="#b8a6c8" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round"/>'}).join('');
+ return '<div class="sc-wrap">'+top('返回仪表盘',"go('dash')",'<b>América del Sur</b>'+zh('南美洲'))
+ +'<h2 class="sc-h">🗺️ Mapa cultural'+zh('情景区 · 文化地图')+'</h2><p class="sc-sub"><i>mi diario de viaje</i> · Toca Argentina para explorar'+zh('点阿根廷开始探索')+'</p>'
+ +'<div class="sc-grid"><div class="sc-mapbubble"><div class="sc-mapbox" style="aspect-ratio:560/640"><svg viewBox="0 0 560 640"><defs><linearGradient id="scGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6f7"/><stop offset=".5" stop-color="#e3d9f5"/><stop offset="1" stop-color="#f7d9e8"/></linearGradient></defs>'+paths+'</svg>'
+ +'<button class="sc-pt sel" style="left:46%;top:72%" onclick="window.__sceneView(\'country\')"><span class="sc-dot">⭐</span><span class="sc-lab">Argentina'+zh('阿根廷')+'</span></button>'
+ +'<button class="sc-pt" style="left:62%;top:38%" disabled><span class="sc-dot">🔒</span><span class="sc-lab">Brasil</span></button>'
+ +'<button class="sc-pt" style="left:34%;top:30%" disabled><span class="sc-dot">🔒</span><span class="sc-lab">Perú</span></button></div>'
+ +'<div class="sc-foot">América del Sur · Natural Earth (public domain)</div>'+stickerWall()+'</div>'
+ +'<div><div class="sc-card"><img class="sc-img" src="assets/scene-argentina/obelisco.jpg" alt="Buenos Aires"><div class="sc-body"><h3>🇦🇷 Argentina'+zh('阿根廷')+'</h3><p>Del tango de Buenos Aires a las cataratas de Iguazú y el fin del mundo en Ushuaia.'+zh('从布市探戈到伊瓜苏瀑布，再到世界尽头乌斯怀亚。')+'</p><button class="sc-cta" onclick="window.__sceneView(\'country\')">Entrar'+zh('进入阿根廷')+' →</button></div></div>'
+ +'<div class="sc-card sc-film"><h3>🎬 Historia interactiva'+zh('影游')+'</h3><p>Próximamente'+zh('敬请期待')+'</p></div></div></div></div>';
+}
+function cityCard(c){
+ var p=prog(),i=CITIES.indexOf(c),un=unlocked(i),done=!!p.done[c.id];
+ return '<div class="sc-card sc-data"><img class="sc-img" src="assets/scene-argentina/'+c.img+'" alt="'+esc(c.name)+'"><div class="sc-body">'
+ +'<div class="sc-kicker">FICHA DEL LUGAR'+zh('探索点资料卡')+'</div><h3>'+c.icon+' '+esc(c.name)+zh(c.zh)+'</h3>'
+ +'<p><b>'+esc(c.theme)+'</b>'+zh(c.themeZh)+'</p><p>'+esc(c.intro)+zh(c.introZh)+'</p>'
+ +'<div class="sc-row"><span class="sc-chip">Nivel A2–B1</span><span class="sc-chip">⭐ +2'+zh('积分')+'</span><span class="sc-chip">'+(done?'✅ Iluminado'+zh('已点亮'):un?'Sin empezar'+zh('未开始'):'🔒 Bloqueado'+zh('待解锁'))+'</span></div>'
+ +'<div class="sc-sec">PALABRAS'+zh('生词')+'</div><div class="sc-vocab">'+c.vocab.map(function(v){return '<div>'+esc(v[0])+zh(v[1])+'</div>'}).join('')+'</div>'
+ +'<div class="sc-sec">FRASE'+zh('场景句')+'</div><div class="sc-phrase">«'+esc(c.phrases[0])+'»</div>'
+ +(un?'<button class="sc-cta" onclick="window.__sceneTask(\''+c.id+'\')">Empezar'+zh('开始探索')+' →</button>':'<p>Completa la ciudad anterior para desbloquear.'+zh('完成上一城解锁。')+'</p>')
+ +'</div></div>';
+}
+function countryIntro(){
+ return '<div class="sc-card"><img class="sc-img" src="assets/scene-argentina/tango.jpg" alt="Tango"><div class="sc-body"><h3>📜 Historia'+zh('历史')+'</h3><p>Los pueblos originarios vivían aquí mucho antes de 1810. Argentina declaró su independencia en 1816 y recibió a millones de inmigrantes de Europa.'+zh('原住民族早在1810年前已在此生活；1816年独立，后迎来大量欧洲移民。')+'</p>'
+ +'<h3>🗺️ Geografía'+zh('地理')+'</h3><p>De la selva de Iguazú a la Patagonia fría: el Aconcagua es la montaña más alta de América.'+zh('从伊瓜苏雨林到寒冷巴塔哥尼亚，阿空加瓜为美洲最高峰。')+'</p>'
+ +'<h3>💃 Gente y costumbres'+zh('风土人情')+'</h3><p>El tango, el mate compartido, la cena tarde y el «vos» en lugar de «tú».'+zh('探戈、分享马黛茶、晚餐很晚、用 vos 代替 tú。')+'</p>'
+ +'<h3>🍽️ Comida'+zh('美食')+'</h3><div class="sc-vocab"><div>asado'+zh('烤肉')+'</div><div>empanadas'+zh('肉馅饺')+'</div><div>mate'+zh('马黛茶')+'</div><div>dulce de leche'+zh('焦糖牛奶酱')+'</div><div>malbec'+zh('马尔贝克酒')+'</div><div>helado'+zh('冰淇淋')+'</div></div>'
+ +'<div class="sc-row"><span class="sc-chip">Capital: Buenos Aires</span><span class="sc-chip">Independencia: 1816</span><span class="sc-chip">⭐ +20'+zh('整国积分')+'</span></div></div></div>';
+}
+function country(){
+ var c=CITIES.filter(function(x){return x.id===S.city})[0]||CITIES[0];
+ var pts=CITIES.map(function(x,i){var un=unlocked(i),done=!!prog().done[x.id];return '<button class="sc-pt'+(x.id===c.id?' sel':'')+'" style="left:'+x.x+'%;top:'+x.y+'%" onclick="window.__sceneCity(\''+x.id+'\')"><span class="sc-dot">'+(done?'✅':un?x.icon:'🔒')+'</span><span class="sc-lab">'+esc(x.name)+zh(x.zh)+'</span></button>'}).join('');
+ return '<div class="sc-wrap">'+top('返回南美大地图',"window.__sceneView('continent')",'<a onclick="window.__sceneView(\'continent\')">América del Sur</a> › <b>Argentina</b> › '+esc(c.name))
+ +'<h2 class="sc-h">🇦🇷 Argentina'+zh('阿根廷')+'</h2><p class="sc-sub"><i>mi diario de viaje</i> · Toca un punto y mira su ficha'+zh('点探索点看资料卡')+'</p>'
+ +'<div class="sc-grid"><div class="sc-mapbubble"><div class="sc-mapbox" style="aspect-ratio:255/330"><svg viewBox="95 305 255 330"><defs><linearGradient id="scGrad2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6f7"/><stop offset=".5" stop-color="#e3d9f5"/><stop offset="1" stop-color="#f7d9e8"/></linearGradient></defs><path d="'+ARG_PATH+'" fill="url(#scGrad2)" stroke="#9a7fb8" stroke-width="1.7" stroke-dasharray="6 3.5" stroke-linejoin="round"/></svg>'+pts+'</div>'
+ +'<div class="sc-foot">Argentina · Natural Earth (public domain)</div>'+stickerWall()+'</div>'
+ +'<div>'+cityCard(c)+countryIntro()+'<div class="sc-card sc-film"><h3>🎬 Historia interactiva'+zh('影游')+'</h3><p>Próximamente'+zh('敬请期待')+'</p></div></div></div></div>';
+}
+function task(){
+ var c=CITIES.filter(function(x){return x.id===S.city})[0]||CITIES[0];
+ var head=top('返回阿根廷地图',"window.__sceneView('country')",'<a onclick="window.__sceneView(\'continent\')">América del Sur</a> › <a onclick="window.__sceneView(\'country\')">Argentina</a> › <b>'+esc(c.name)+'</b>');
+ var steps=['Leer','Palabras','Frases','Quiz','Fin'];
+ var bar='<div class="sc-steps">'+steps.map(function(s,i){return '<span class="'+(i===S.step?'on':'')+'">'+(i+1)+'. '+s+'</span>'}).join('')+'</div>';
+ var body='';
+ if(S.step===0){body='<img class="sc-img" src="assets/scene-argentina/'+c.img+'"><div class="sc-body"><h3>'+c.icon+' '+esc(c.name)+zh(c.zh)+'</h3><p>'+esc(c.intro)+zh(c.introZh)+'</p><p>'+esc(c.theme)+zh(c.themeZh)+'</p><button class="sc-cta" onclick="window.__sceneStep(1)">Ya leí'+zh('已读')+' →</button></div>'}
+ else if(S.step===1){body='<div class="sc-body"><h3>PALABRAS'+zh('生词')+'</h3><div class="sc-vocab">'+c.vocab.map(function(v,i){return '<div>'+esc(v[0])+zh(v[1])+' <button class="sc-mini" onclick="window.__sceneKnown('+i+')">'+(S.known[i]?'✅':'Lo sé')+'</button></div>'}).join('')+'</div><button class="sc-cta" onclick="window.__sceneStep(2)">Seguir'+zh('继续')+' →</button></div>'}
+ else if(S.step===2){body='<div class="sc-body"><h3>FRASES'+zh('场景句跟读')+'</h3>'+c.phrases.map(function(p,i){return '<div class="sc-phrase">«'+esc(p)+'» <button class="sc-mini" onclick="window.__sceneSay('+i+')">🔊</button> <button class="sc-mini" onclick="window.__sceneSaid('+i+')">'+(S.said[i]?'✅':'Lo dije')+'</button></div>'}).join('')+'<button class="sc-cta" onclick="window.__sceneStep(3)">Seguir'+zh('继续')+' →</button></div>'}
+ else if(S.step===3){
+   var qs=[c.q,['¿Cómo se dice «'+c.vocab[0][1]+'» en español?',[c.vocab[0][0],c.vocab[1][0],c.vocab[2][0]],0],['«'+c.phrases[0]+'» es una frase de…',[c.name,'otro planeta','la luna'],0]];
+   body='<div class="sc-body"><h3>QUIZ'+zh('答题')+'</h3>'+qs.map(function(q,qi){return '<p><b>'+(qi+1)+'. '+esc(q[0])+'</b></p><div class="sc-row">'+q[1].map(function(o,oi){var sel=S.answers[qi]===oi;return '<button class="sc-chip sc-opt'+(sel?' sel':'')+'" onclick="window.__sceneAns('+qi+','+oi+')">'+esc(o)+'</button>'}).join('')+'</div>'}).join('')
+   +'<button class="sc-cta" onclick="window.__sceneFinish()">Terminar'+zh('结算')+' →</button><p id="scQuizMsg"></p></div>';
+ }
+ else{var p=prog();body='<div class="sc-body" style="text-align:center"><div style="font-size:52px">⭐</div><h3>¡Punto iluminado!'+zh('探索点点亮')+'</h3><p>'+esc(c.name)+' · '+litCount()+'/8</p><p>⭐ +2'+zh('积分已登记')+(litCount()===8?' · +4'+zh('整国奖励'):'')+'</p><button class="sc-cta" onclick="window.__sceneView(\'country\')">Volver al mapa'+zh('返回地图')+'</button></div>'}
+ return '<div class="sc-wrap">'+head+'<h2 class="sc-h">'+c.icon+' '+esc(c.name)+zh(c.zh)+'</h2>'+bar+'<div class="sc-card sc-data">'+body+'</div>'+stickerWall()+'</div>';
+}
+window.renderScene=function(){
+ var h=S.view==='continent'?continent():S.view==='task'?task():country();
+ setTimeout(function(){var el=document.getElementById('scStickers');if(el&&!el._iv){var x=0;el._iv=setInterval(function(){if(!document.body.contains(el)){clearInterval(el._iv);return}if(el.matches(':hover'))return;x+=90;if(x>el.scrollWidth-el.clientWidth)x=0;el.scrollTo({left:x,behavior:'smooth'})},3000)}},50);
+ return h;
+};
+window.__sceneView=function(v){S.view=v;renderMain();window.scrollTo(0,0)};
+window.__sceneCity=function(id){S.city=id;S.view='country';renderMain()};
+window.__sceneZh=function(){S.zh=!S.zh;renderMain()};
+window.__sceneTask=function(id){S.city=id;S.view='task';S.step=0;S.known={};S.said={};S.answers={};renderMain();window.scrollTo(0,0)};
+window.__sceneStep=function(n){S.step=n;renderMain()};
+window.__sceneKnown=function(i){S.known[i]=1;renderMain()};
+window.__sceneSaid=function(i){S.said[i]=1;renderMain()};
+window.__sceneAns=function(q,o){S.answers[q]=o;renderMain()};
+window.__sceneSay=function(i){var c=CITIES.filter(function(x){return x.id===S.city})[0];try{var u=new SpeechSynthesisUtterance(c.phrases[i]);u.lang='es-ES';speechSynthesis.speak(u)}catch(e){}};
+window.__sceneFinish=function(){
+ var c=CITIES.filter(function(x){return x.id===S.city})[0];
+ var correct=[0,0,0].filter(function(a,i){return S.answers[i]===a}).length;
+ if(correct<2){var m=document.getElementById('scQuizMsg');if(m)m.textContent='Inténtalo otra vez: necesitas 2 de 3.';return}
+ var p=prog(),today=new Date().toISOString().slice(0,10);
+ if(!p.done[c.id]){
+   if(p.day===today&&(p.dayCount||0)>=3){var m2=document.getElementById('scQuizMsg');if(m2)m2.textContent='Hoy ya iluminaste 3 ciudades. Vuelve mañana.';return}
+   p.done[c.id]=Date.now();p.day=today;p.dayCount=(p.day===today?(p.dayCount||0):0)+1;
+   var guest=!!window.__guestActive;
+   p.claims.push({city:c.id,credits:2,at:Date.now(),guest:guest,settled:false});
+   if(litCount()===7||CITIES.every(function(x){return p.done[x.id]})){if(!p.countryBonus){p.countryBonus=1;p.claims.push({city:'argentina',credits:4,at:Date.now(),guest:guest,settled:false})}}
+   saveP(p);
+ }
+ S.step=4;renderMain();
+};
+window.__sceneEntryHtml=function(){
+ return '<div class="card" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(135deg,#fdf3f8,#f1eafd);border:1.5px dashed #d8c0d8;border-radius:20px;padding:16px 18px" onclick="go(\'scene\')"><h3 style="margin:0 0 4px">🗺️ 情景区 · 文化地图</h3><p style="margin:0;color:#7d6890;font-size:13.5px">América del Sur › Argentina · 探索 8 城，完成整国 +20 积分 · 已点亮 '+litCount()+'/8</p></div>';
+};
+})();
+
 </script>
 </body>
 </html>
