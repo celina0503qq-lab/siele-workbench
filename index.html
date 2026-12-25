@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.75-20261225223424',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.76-20261225144851',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6471,7 +6471,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.75-20261225223424';
+window.swVer = 'v104.76-20261225144851';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -34394,9 +34394,9 @@ window._wbLandingRefresh = function(){
       else{var _adb=JSON.parse(localStorage.getItem('swa_data_v1_'+_user)||'null');
       _st=(_adb&&_adb.wb&&_adb.wb.data)?_adb.wb.data:null;}
     }catch(e){}
-    var _vm=(_st&&_st.vocabMastery)||{}, _vals=Object.keys(_vm).map(function(k){return Number(_vm[k])||0;});
-    var _learned=_vals.filter(function(x){return x>=1;}).length;
-    var _mastered=_vals.filter(function(x){return x>=3;}).length;
+    var _dash=(_st&&_st.dash)||{};var _vm=(_st&&_st.vocabMastery)||{}, _vals=Object.keys(_vm).map(function(k){return Number(_vm[k])||0;});
+    var _learned=_dash.vocabLearned!=null?_dash.vocabLearned:Object.keys(_vm).filter(function(k){return _vm[k]>=1}).length;
+    var _mastered=_dash.vocabMastered!=null?_dash.vocabMastered:Object.keys(_vm).filter(function(k){return _vm[k]>=3}).length;
     var _quiz=(_st&&_st.quizResults)?Object.keys(_st.quizResults).length:0;
     var _gram=(_st&&_st.grammarDone)?Object.keys(_st.grammarDone).length:0;
     var _streak=(_st&&_st.streak)||0;
@@ -41620,7 +41620,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.75-20261225223424"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.76-20261225144851"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -60182,7 +60182,7 @@ function continent(){
  +'<button class="sc-pt" style="left:34%;top:30%" disabled><span class="sc-dot">🔒</span><span class="sc-lab">Perú</span></button></div>'
  +'<div class="sc-foot">América del Sur · Natural Earth (public domain)</div>'+stickerWall()+'</div>'
  +'<div><div class="sc-card">'+scImg('obelisco.jpg','Buenos Aires')+'<div class="sc-body"><h3>🇦🇷 Argentina'+zh('阿根廷')+'</h3><p>Del tango de Buenos Aires a las cataratas de Iguazú y el fin del mundo en Ushuaia.'+zh('从布市探戈到伊瓜苏瀑布，再到世界尽头乌斯怀亚。')+'</p><button class="sc-cta" onclick="window.__sceneView(\'country\')">Entrar'+zh('进入阿根廷')+' →</button></div></div>'
- +'<div class="sc-card sc-film"><h3>🎬 Historia interactiva'+zh('影游')+'</h3><p>Próximamente'+zh('敬请期待')+'</p></div></div></div></div>';
+ +'<div class="sc-card sc-film"><h3>🎬 Historia interactiva'+zh('影游')+'</h3><p>Próximamente'+zh('敬请期待')+'</p></div><div class="sc-card" data-ad-slot="scene" style="display:none"></div></div></div></div>';
 }
 function cityCard(c){
  var p=prog(),i=CITIES.indexOf(c),un=unlocked(i),done=!!p.done[c.id];
@@ -60226,10 +60226,11 @@ function task(){
    body='<div class="sc-body"><h3>QUIZ'+zh('答题')+'</h3>'+qs.map(function(q,qi){return '<p><b>'+(qi+1)+'. '+esc(q[0])+'</b></p><div class="sc-row">'+q[1].map(function(o,oi){var sel=S.answers[qi]===oi;return '<button class="sc-chip sc-opt'+(sel?' sel':'')+'" onclick="window.__sceneAns('+qi+','+oi+')">'+esc(o)+'</button>'}).join('')+'</div>'}).join('')
    +'<button class="sc-cta" onclick="window.__sceneFinish()">Terminar'+zh('结算')+' →</button><p id="scQuizMsg"></p></div>';
  }
- else{var p=prog();body='<div class="sc-body" style="text-align:center"><div style="font-size:52px">⭐</div><h3>¡Punto iluminado!'+zh('探索点点亮')+'</h3><p>'+esc(c.name)+' · '+litCount()+'/8</p><p>⭐ +2'+zh('积分已登记')+(litCount()===8?' · +4'+zh('整国奖励'):'')+'</p><button class="sc-cta" onclick="window.__sceneView(\'country\')">Volver al mapa'+zh('返回地图')+'</button></div>'}
+ else{var p=prog();body='<div class="sc-body" style="text-align:center"><div style="font-size:52px">⭐</div><h3>¡Punto iluminado!'+zh('探索点点亮')+'</h3><p>'+esc(c.name)+' · '+litCount()+'/8</p><p>'+(window.__sceneClaimMsg||('⭐ +2'+zh('积分')+(litCount()===8?' · +4'+zh('整国奖励'):'')))+'</p><button class="sc-cta" onclick="window.__sceneView(\'country\')">Volver al mapa'+zh('返回地图')+'</button></div>'}
  return '<div class="sc-wrap">'+head+'<h2 class="sc-h">'+c.icon+' '+esc(c.name)+zh(c.zh)+'</h2>'+bar+'<div class="sc-card sc-data">'+body+'</div>'+stickerWall()+'</div>';
 }
 window.renderScene=function(){
+ if(!window.__sceneSettled&&!window.__guestActive&&typeof window._deleCloudCall==='function'){window.__sceneSettled=1;window._deleCloudCall('sceneSettle',{}).then(function(r){if(r&&r.ok&&r.pendingLeft>0)window.__scenePending=r.pendingLeft;}).catch(function(){});}
  var h=S.view==='continent'?continent():S.view==='task'?task():country();
  setTimeout(function(){var el=document.getElementById('scStickers');if(el&&!el._iv){var x=0;el._iv=setInterval(function(){if(!document.body.contains(el)){clearInterval(el._iv);return}if(el.matches(':hover'))return;x+=90;if(x>el.scrollWidth-el.clientWidth)x=0;el.scrollTo({left:x,behavior:'smooth'})},3000)}},50);
  return h;
@@ -60249,12 +60250,20 @@ window.__sceneFinish=function(){
  if(correct<2){var m=document.getElementById('scQuizMsg');if(m)m.textContent='Inténtalo otra vez: necesitas 2 de 3.';return}
  var p=prog(),today=new Date().toISOString().slice(0,10);
  if(!p.done[c.id]){
-   if(p.day===today&&(p.dayCount||0)>=3){var m2=document.getElementById('scQuizMsg');if(m2)m2.textContent='Hoy ya iluminaste 3 ciudades. Vuelve mañana.';return}
    p.done[c.id]=Date.now();p.day=today;p.dayCount=(p.day===today?(p.dayCount||0):0)+1;
    var guest=!!window.__guestActive;
    p.claims.push({city:c.id,credits:2,at:Date.now(),guest:guest,settled:false});
    if(litCount()===7||CITIES.every(function(x){return p.done[x.id]})){if(!p.countryBonus){p.countryBonus=1;p.claims.push({city:'argentina',credits:4,at:Date.now(),guest:guest,settled:false})}}
    saveP(p);
+   /* v104.76 情景区积分入池:服务端执法日10月100,超上限待发放不吞;游客不送 */
+   if(!guest&&typeof window._deleCloudCall==='function'){
+     window.__sceneClaimMsg='⭐ Enviando…'+zh('积分发放中…');
+     window._deleCloudCall('sceneClaim',{country:'argentina',city:c.id}).then(function(r){
+       if(r&&r.ok){window.__sceneClaimMsg='⭐ +'+(r.grantedNow||0)+zh('积分已入池')+(r.pendingLeft>0?' · '+r.pendingLeft+zh('积分待发放(达日/月上限,次日/次月自动入池)'):'');}
+       else window.__sceneClaimMsg='⭐ '+zh('积分稍后自动发放');
+       if(S.step===4)renderMain();
+     }).catch(function(){window.__sceneClaimMsg='⭐ '+zh('积分稍后自动发放');if(S.step===4)renderMain();});
+   } else if(guest){window.__sceneClaimMsg='⭐ '+zh('游客不送积分,登录后探索可得');}
  }
  S.step=4;renderMain();
 };
