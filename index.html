@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.69-20261225212042',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.70-20261225212457',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.69-20261225212042';
+window.swVer = 'v104.70-20261225212457';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -42937,8 +42937,8 @@ function secList(){
       questions:(s.questions||[]).map(function(q){var qq=Object.assign({},q,{key:'w'+q.n});if(qq.type==='verb_fill')qq.type='fill_verb';if(qq.answer==='Transcurridos')qq.accepted_answers=(qq.accepted_answers||[]).concat(['Trancurridos']);return qq;})});
   });
   var ez=DATA.translations.es_zh, ze=DATA.translations.zh_es;
-  out.push({id:'tr-es-zh',title:'西译汉（'+(ez.score||10)+' 分）',kind:'translation',score:ez.score||10,src:ez.source_es,ref:ez.reference_zh,points:ez.scoring_points_draft||ez.scoring_points_official||[],pointsAuto:ez.points_auto||null,note:ez.scoring_note||'',questions:[]});
-  out.push({id:'tr-zh-es',title:'汉译西（'+(ze.score||10)+' 分）',kind:'translation',score:ze.score||10,src:ze.source_zh||'（中文原文加载中，请刷新后重试。）',ref:ze.reference_es,points:ze.scoring_points_official||ze.scoring_points_draft||[],pointsAuto:ze.points_auto||null,note:ze.scoring_note||'',questions:[]});
+  out.push({id:'tr-es-zh',title:'西译汉（'+(ez.score||10)+' 分）',kind:'translation',score:ez.score||10,src:ez.source_es,ref:ez.reference_zh,points:ez.scoring_points_draft||ez.scoring_points_official||[],pointsAuto:ez.points_auto||null,pointsDetail:ez.points_detail||null,note:ez.scoring_note||'',questions:[]});
+  out.push({id:'tr-zh-es',title:'汉译西（'+(ze.score||10)+' 分）',kind:'translation',score:ze.score||10,src:ze.source_zh||'（中文原文加载中，请刷新后重试。）',ref:ze.reference_es,points:ze.scoring_points_official||ze.scoring_points_draft||[],pointsAuto:ze.points_auto||null,pointsDetail:ze.points_detail||null,note:ze.scoring_note||'',questions:[]});
   return out;
 }
 function secById(id){var l=secList();for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
@@ -43177,11 +43177,34 @@ function normForMatch(s,isZh){
   s=stripAcc(String(s||'').toLowerCase());
   return isZh?s.replace(/[\s，。；：、,.!?？！“”"'‘’()（）]/g,''):s.replace(/\s+/g,' ');
 }
-function transAuto(year,secId,points,my,maxScore,pointsAuto){
+function transAuto(year,secId,points,my,maxScore,pointsAuto,pointsDetail){
   maxScore=Number(maxScore)||8;
-  var keys=pointsAuto||TRANS_KEYS[year+':'+secId]||[];
   var isZh=secId==='tr-es-zh';
   var text=normForMatch(my,isZh);
+  var blank=!String(my||'').trim();
+  /* v104.70 加权采分点: 云包 points_detail (id/score/keywords/synonyms/common_errors) 优先;
+     命中=关键词或审定同义命中; 错译=常见错译命中或否定极性反转; 未命中标疑似同义待核交API判。 */
+  if(pointsDetail&&pointsDetail.length){
+    var tot=0,got=0;
+    var drows=pointsDetail.map(function(d,i){
+      var pscore=Number(d.score)||0;tot+=pscore;
+      var kws=(isZh?(d.keywords_zh||[]):(d.keywords_es||[])).concat(d.synonyms||[]);
+      var wrong=false;
+      if(!blank){
+        wrong=(d.common_errors||[]).some(function(e){var ne=normForMatch(e,isZh);return ne&&ne.length>=4&&text.indexOf(ne)>=0;});
+        if(d.id==='ESZH-04'&&/不能看|无法看|不可以看|没法看/.test(String(my||''))&&!/无法不|不能不|不得不|没法不/.test(String(my||'')))wrong=true;
+      }
+      /* 极性反转/错译整点零分优先于关键词命中 (不能看眼前…含关键词也不判命中) */
+      var hit=!blank&&!wrong&&kws.some(function(k){var nk=normForMatch(k,isZh);return nk&&text.indexOf(nk)>=0;});
+      if(hit)got+=pscore;
+      return {point:(points||[])[i]||d.id,id:d.id,pscore:pscore,hit:hit,wrong:wrong,
+        status:hit?'命中':(wrong?'错译':'疑似同义待核'),hasKeys:true};
+    });
+    var dscore=blank||!tot?0:Math.round(got/tot*maxScore*100)/100;
+    return {score:dscore,max:maxScore,hitN:drows.filter(function(r){return r.hit;}).length,
+      total:drows.length,rows:drows,source:'local-trans-v1'};
+  }
+  var keys=pointsAuto||TRANS_KEYS[year+':'+secId]||[];
   var rows=(points||[]).map(function(p,i){
     var alts=keys[i]||[];
     var hit=false;
@@ -43191,13 +43214,13 @@ function transAuto(year,secId,points,my,maxScore,pointsAuto){
         return text.indexOf(normForMatch(alt,isZh))>=0;
       });
     }
-    return {point:p,hit:hit,hasKeys:alts.length>0};
+    return {point:p,id:'P'+(i+1),hit:hit,wrong:false,status:hit?'命中':'疑似同义待核',hasKeys:alts.length>0};
   });
   var scored=rows.filter(function(r){return r.hasKeys;});
   var hitN=scored.filter(function(r){return r.hit;}).length;
   var score=scored.length?Math.round(hitN/scored.length*maxScore*10)/10:0;
-  if(!String(my||'').trim())score=0;
-  return {score:score,max:maxScore,hitN:hitN,total:scored.length,rows:rows};
+  if(blank)score=0;
+  return {score:score,max:maxScore,hitN:hitN,total:scored.length,rows:rows,source:'local-trans-v1'};
 }
 var api={dictGrade:dictGrade,transAuto:transAuto,tokenize:tokenize,classifyPair:classifyPair};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -43242,8 +43265,8 @@ function gradeAll(){
   ['tr-es-zh','tr-zh-es'].forEach(function(k){
     if(ids.indexOf(k)<0)return;
     var ts=secById(k),mx=ts.score||10;
-    var au=(window.__z4Scoring&&window.__z4Scoring.transAuto)?window.__z4Scoring.transAuto(Z4_YEAR,k,ts.points,SES.answers[k]||'',mx,ts.pointsAuto):{score:0};
-    var sf=Number(self[k])||0,fin=Math.round((au.score+sf)/2*10)/10;
+    var au=(window.__z4Scoring&&window.__z4Scoring.transAuto)?window.__z4Scoring.transAuto(Z4_YEAR,k,ts.points,SES.answers[k]||'',mx,ts.pointsAuto,ts.pointsDetail):{score:0};
+    var sf=Number(self[k])||0,fin=au.score; /* v104.70 双分并排: 本地引擎分计总分, 自评/API只对照参考 */
     trans[k]={auto:au,self:sf,final:fin,max:mx};
     transAuto+=au.score;transSelf+=sf;transFinal+=fin;transMax+=mx;
     secs[k]=[fin,mx,String(SES.answers[k]||'').trim()?1:0,1];
@@ -44450,19 +44473,121 @@ function answerPaneHtml(s){
     if(SES.submitted){
       var tr=(SES.result&&SES.result.trans&&SES.result.trans[key])||{auto:{score:0,hitN:0,total:0,rows:[]},self:SES.self[key]||0,final:0};
       h+='<div class="z4expl"><b>参考译文</b><p class="z4passage">'+esc(s.ref)+'</p></div>'
-      +'<h4>采分点（自动判命中＋自评勾选，满分 '+fmt(s.score||10)+'）</h4>'
+      +'<h4>采分点（本地引擎判命中＋自评对照，满分 '+fmt(s.score||8)+'）</h4>'
       +(s.points||[]).map(function(p,i){
           var checked=((SES.self[key+'_pts']||[]).indexOf(i)>=0);
-          var hit=tr.auto.rows[i]&&tr.auto.rows[i].hit;
-          return '<label class="z4row" style="align-items:flex-start"><input type="checkbox" '+(checked?'checked':'')+' onchange="__z4SelfPt(\''+key+'\','+i+',this.checked)"><span>'+esc(p)+' '+(hit?'<span class="z4tag grn">自动命中</span>':'<span class="z4tag red">自动未命中</span>')+'</span></label>';
+          var row=tr.auto.rows[i]||{};
+          var tag=row.hit?'<span class="z4tag grn">命中</span>':(row.wrong?'<span class="z4tag red">错译</span>':'<span class="z4tag amb">未命中·待核</span>');
+          return '<label class="z4row" style="align-items:flex-start"><input type="checkbox" '+(checked?'checked':'')+' onchange="__z4SelfPt(\''+key+'\','+i+',this.checked)"><span>'+esc(p)+' '+tag+'</span></label>';
         }).join('')
-      +'<p class="z4muted">自动参考分：<b>'+fmt(tr.auto.score)+'</b>（命中 '+tr.auto.hitN+'/'+tr.auto.total+' 点）· 自评得分：<b id="z4Self-'+key+'">'+fmt(SES.self[key]||0)+'</b> / '+fmt(s.score||10)
-      +' · <b>最终计分（均值）：<span id="z4Final-'+key+'">'+fmt(tr.final)+'</span></b>（自动与自评取均值，可改口径；自动分只判采分点命中，非阅卷）</p>';
-    }else h+='<p class="z4muted">交卷后对照参考译文，自动判采分点命中并自评，最终取均值计分。</p>';
+      +'<p class="z4muted"><b>本地引擎分：'+fmt(tr.auto.score)+' / '+fmt(s.score||8)+'</b>（命中 '+tr.auto.hitN+'/'+tr.auto.total+' 点，计入总分以本地为准）'
+      +' · 自评对照：<b id="z4Self-'+key+'">'+fmt(SES.self[key]||0)+'</b> / '+fmt(s.score||8)+'（不计分）'
+      +' · <b>计分：<span id="z4Final-'+key+'">'+fmt(tr.final)+'</span></b></p>'
+      +z4TransApiHtml(key,s,tr);
+    }else h+='<p class="z4muted">交卷后本地引擎逐采分点判分计入总分，并可生成 API 参考分并排对照（不计总分）。</p>';
     return h;
   }
   return '<h3 style="margin:0 0 10px">选项 / 作答</h3>'+s.questions.map(function(q){return questionHtml(s,q);}).join('');
 }
+
+/* ===== v104.70 专四翻译 API 参考分: 双分并排本地为准, API只参考不计总分 =====
+   通道 _aiCall('comment',{kind:'translation',scene:'zhuan4-translation'}) 经桥调 siele-ai v3.41;
+   积分按实际用量扣、失败不扣 (后端执法); 采分点只注入 id+本地状态摘要, 不带采分点库原文。 */
+function z4TransApiState(key){
+  SES.transApi=SES.transApi||{};
+  if(SES.transApi[key])return SES.transApi[key];
+  try{
+    var zz=z4st(),list=SES.mode==='full'?((zz.papers[String(Z4_YEAR)]||{}).attempts||[]):((zz.modules[z4ModKey(SES.mod)]||{}).attempts||[]);
+    for(var i=list.length-1;i>=0;i--){if(SES.attemptId&&list[i].id===SES.attemptId&&list[i].transApi&&list[i].transApi[key]){SES.transApi[key]={result:list[i].transApi[key]};return SES.transApi[key];}}
+  }catch(e){}
+  return null;
+}
+function z4TransApiResultHtml(key,st){
+  if(!st)return '';
+  if(st.loading)return '<p class="z4muted">API 参考分生成中…</p>';
+  if(st.error)return '<p class="z4muted">API 未生成（'+esc(st.error)+'），本地分不受影响，这次没扣积分，可再点一次。</p>';
+  var r=st.result;if(!r)return '';
+  var h='<div class="z4expl"><b>API 参考分：'+fmt(r.api_score)+' / 8</b> <span class="z4tag grey">只并排参考 · 不计总分</span>'
+    +(r.model?' <span class="z4muted">'+esc(r.model)+'</span>':'')
+    +'<p>'+esc(r['评语']||'')+'</p>';
+  if(r['逐采分点判定']&&r['逐采分点判定'].length){
+    h+='<ul>'+r['逐采分点判定'].map(function(d){return '<li><b>'+esc(d.id)+'</b> '+esc(d['判定'])+'：'+esc(d['理由']||'')+'</li>';}).join('')+'</ul>';
+  }
+  if(r['改法']&&r['改法'].length){
+    h+='<p><b>改法</b></p><ul>'+r['改法'].map(function(m){return '<li>'+esc(m['原句']||'')+' → '+esc(m['改后']||'')+(m['说明']?'（'+esc(m['说明'])+'）':'')+'</li>';}).join('')+'</ul>';
+  }
+  return h+'</div>';
+}
+function z4TransApiHtml(key,s,tr){
+  var st=z4TransApiState(key);
+  var blank=!String(SES.answers[key]||'').trim();
+  var btn=blank?'<span class="z4muted">未作答，不生成 API 参考分。</span>'
+    :'<button class="z4btn" '+(st&&st.loading?'disabled':'')+' onclick="__z4TransApi(\''+key+'\')">'+(st&&st.result?'重新生成 API 参考分':'生成 API 参考分')+'</button>'
+     +' <span class="z4muted">按实际用量扣积分，失败不扣；API 分只参考，计总分以本地引擎为准。</span>'
+     +((typeof window._aiModelPickHtml==='function')?window._aiModelPickHtml():'');
+  return '<div id="z4TransApi-'+key+'"><p>'+btn+'</p>'+z4TransApiResultHtml(key,st)+'</div>';
+}
+function z4TransApiParse(content,ids){
+  var t=String(content||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  var a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a<0||b<=a)return null;
+  var o;try{o=JSON.parse(t.slice(a,b+1));}catch(e){return null;}
+  var sc=Number(o.api_score);
+  if(!isFinite(sc)||sc<0||sc>8)return null;
+  o.api_score=Math.round(sc*10)/10;
+  var ds=o['逐采分点判定'];
+  if(!Array.isArray(ds))return null;
+  var got=ds.map(function(d){return String(d&&d.id||'');});
+  if(got.length!==ids.length||ids.some(function(id,i){return got[i]!==id;}))return null;
+  if(!Array.isArray(o['改法']))o['改法']=[];
+  o['改法']=o['改法'].slice(0,3);
+  return o;
+}
+window.__z4TransApi=function(key){
+  var s=secById(key);if(!s)return;
+  var my=String(SES.answers[key]||'').trim();
+  if(!my){if(typeof toast==='function')toast('先写译文再生成 API 参考分','err');return;}
+  var tr=(SES.result&&SES.result.trans&&SES.result.trans[key])||null;
+  if(!tr){SES.result=gradeAll();tr=SES.result.trans[key];}
+  var rows=(tr.auto&&tr.auto.rows)||[];
+  var ids=rows.map(function(r){return r.id;});
+  var summary=rows.map(function(r){return r.id+' '+r.status+(r.pscore?'（'+r.pscore+'分）':'');}).join('\n');
+  var hard=rows.filter(function(r){return r.wrong;}).map(function(r){return r.id+' 错译';}).join('、')||'无';
+  var dir=key==='tr-es-zh'?'es_to_zh':'zh_to_es';
+  var text='【方向】'+dir+'（es_to_zh=西译汉 / zh_to_es=汉译西，满分8分）\n【年份套别】'+Z4_YEAR+' 专四\n\n【原文】\n'+s.src
+    +'\n\n【参考译文】\n'+s.ref+'\n\n【考生译文】\n'+my
+    +'\n\n【本地引擎结果】本地分 '+tr.auto.score+' / 8（计总分以本地为准，你只出参考分）\n采分点状态摘要（仅id与状态，无题库原文）：\n'+summary
+    +'\n硬错清单：'+hard+'\n软提示：无\n\n请按系统提示输出 JSON：api_score、评语、逐采分点判定（覆盖全部id）、改法（最多3条）。';
+  SES.transApi=SES.transApi||{};SES.transApi[key]={loading:true};
+  var box=document.getElementById('z4TransApi-'+key);if(box)box.innerHTML=z4TransApiHtml(key,s,tr);
+  if(typeof window._aiCall!=='function'){SES.transApi[key]={error:'AI 通道未就绪'};if(box)box.innerHTML=z4TransApiHtml(key,s,tr);return;}
+  window._aiCall('comment',{kind:'translation',scene:'zhuan4-translation',
+    task:'专四双向翻译API参考评分 direction='+dir+' year='+Z4_YEAR+'，只输出JSON（api_score/评语/逐采分点判定/改法）',
+    text:text,level:'EEE4'}).then(function(r){
+    if(!r||!r.ok){
+      var msg=(r&&r.code==='AI_COMMENT_LOGIN_REQUIRED')?'登录后可用':'生成失败';
+      SES.transApi[key]={error:msg};
+    }else{
+      var parsed=z4TransApiParse(r.comment,ids);
+      if(!parsed){SES.transApi[key]={error:'返回格式校验未过'};}
+      else{
+        parsed.model=r.model||'';parsed.at=Date.now();
+        SES.transApi[key]={result:parsed};
+        try{
+          var zz=z4st(),list=SES.mode==='full'?((zz.papers[String(Z4_YEAR)]||{}).attempts||[]):((zz.modules[z4ModKey(SES.mod)]||{}).attempts||[]);
+          var att=null;
+          for(var i=list.length-1;i>=0;i--){if(SES.attemptId&&list[i].id===SES.attemptId){att=list[i];break;}}
+          if(!att)att=list[list.length-1];
+          if(att){att.transApi=att.transApi||{};att.transApi[key]=parsed;z4save();}
+        }catch(e){}
+      }
+    }
+    var b2=document.getElementById('z4TransApi-'+key);if(b2)b2.innerHTML=z4TransApiHtml(key,s,tr);
+  }).catch(function(){
+    SES.transApi[key]={error:'生成失败'};
+    var b2=document.getElementById('z4TransApi-'+key);if(b2)b2.innerHTML=z4TransApiHtml(key,s,tr);
+  });
+};
 window.__z4SelfPt=function(key,i,on){
   var arr=SES.self[key+'_pts']||[];
   if(on&&arr.indexOf(i)<0)arr.push(i);
@@ -44506,7 +44631,7 @@ function resultHeadHtml(){
   var prevTotal=prev?(SES.mode==='full'?prev.total:prev.auto):null;
   var summary='自动判分 '+fmt(r.auto)+' / '+fmt(r.autoMax)
     +(r.dictMax?' · 听写 '+fmt(r.dictScore)+' / '+fmt(r.dictMax):'')
-    +(r.transMax?' · 翻译 '+fmt(r.transFinal)+' / '+fmt(r.transMax)+'（自动 '+fmt(r.transAuto)+'＋自评 '+fmt(r.transSelf)+' 取均值）':'')
+    +(r.transMax?' · 翻译本地 '+fmt(r.transFinal)+' / '+fmt(r.transMax)+'（计总分以本地为准，API参考分并排）':'')
     +' · 错 '+r.wrong+' 题'+(r.blank?' · 未答 '+r.blank+' 题':'')+' · 完成 '+r.answered+'/'+r.totalQ+' 题'
     +(r.accentN?' · 重音容错 '+r.accentN+' 题':'')
     +(SES.reviewLegacy?' · 这是旧记录，当时未保存作答，分数为存档分，逐题显示未答':SES.review?' · 历史记录回看':SES.trial?' · 试看成绩只存本机，登录后可做整卷并云同步':prev?' · 上次 '+(SES.mode==='full'?fmt(prevTotal)+' 分':fmt(prevTotal)+'/'+fmt(prev.autoMax))+'，本次 '+(curTotal>=prevTotal?'↑ +':'↓ ')+fmt(curTotal-prevTotal)+' · 已做 '+at.length+' 次':' · 首次完成，成绩已记录，可重做刷分');
@@ -44671,7 +44796,7 @@ window.__z4Submit=function(auto){
   };
   };
   if(auto){_doSubmit();return;}
-  var _msg='交卷？'+(blank?'还有 '+blank+' 道客观题未答。':'客观题已答完。')+'交卷后出分并显示逐题解析与听写扣分明细，翻译再自评取均值。';
+  var _msg='交卷？'+(blank?'还有 '+blank+' 道客观题未答。':'客观题已答完。')+'交卷后出分并显示逐题解析与听写扣分明细，翻译本地引擎判分计总分、可生成API参考分。';
   if(typeof window._wbConfirm==='function'){window._wbConfirm(_msg).then(function(ok){if(ok)_doSubmit();});}
   else if(confirm(_msg))_doSubmit();
 };
