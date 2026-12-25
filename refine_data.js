@@ -12,7 +12,8 @@
 (function(){
   'use strict';
   var LS='swa_refine_bundle_cache_v2';
-  window.__REFINE_CLOUD_FALLBACK = true;
+  window.__REFINE_CLOUD_FALLBACK = false; /* v104.55 dot第2批：外刊云包主通道定版，仓内回落关闭 */
+  window.__REFINE_AUDIO_FALLBACK = true; /* 音频清单回落保留（音频仍静态托管） */
   /* v102.26: bundle cache lives in IndexedDB (siele-refine-cache/bundles),
      not localStorage -- the LS copy alone was ~1.1MB of the ~10MB quota.
      Legacy LS entries are read once into memory, merged into IDB (newer
@@ -269,7 +270,7 @@
     window.__TTS_MANIFEST=p.manifest; return p.manifest;
     });
   }).catch(function(){
-    if(window.__REFINE_CLOUD_FALLBACK&&typeof document!=='undefined'){
+    if(window.__REFINE_AUDIO_FALLBACK&&typeof document!=='undefined'){
       return new Promise(function(res){
         var s=document.createElement('script'); s.src='audio/manifest.js';
         s.onload=function(){res(window.__TTS_MANIFEST||null);};

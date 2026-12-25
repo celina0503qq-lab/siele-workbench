@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.54-20261225151448',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.55-20261225152535',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6469,7 +6469,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.54-20261225151448';
+window.swVer = 'v104.55-20261225152535';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -21791,13 +21791,45 @@ function _renderSieleStandard(){
 var _md0=null; /* {mod,tarea(0=whole,-1=wrong),answers,submitted,loading,error,choice,reqDone,deadline,hl} */
 var _md0TimerId=null;
 function _md0Data(){return (window.SIELE_MODELO0_MODULES&&window.SIELE_MODELO0_MODULES.modules)||null;}
+/* v104.55 dot第2批内容收口：整套模考数据改走云包（key=modelo0，
+   后端管理员/Plus及以上校验），不再直引公开文件。缓存绑账号，
+   换账号不串读；knownUpdatedAt 未变更短路，挂机零请求。 */
+var _md0LoadInflight=null;
+function _md0Owner(){try{var v=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return (v&&v.username)?String(v.username):'';}catch(e){return '';}}
+function _md0CacheGet(){
+  try{var st=window.__bundleStore;if(!st)return null;
+    var e=st.peekEntry('siele_bundle_v1_modelo0');if(!e||typeof e.data!=='string')return null;
+    var w=JSON.parse(e.data);
+    if(!w||w.owner!==_md0Owner()||!w.payload||!w.payload.modules)return null;
+    return {payload:w.payload,updatedAt:e.updatedAt||''};
+  }catch(e){return null;}
+}
+function _md0Apply(p){window.SIELE_MODELO0_MODULES=p;return !!_md0Data();}
+function _md0Fail(msg){if(_md0){_md0.loading=false;_md0.error=msg;if(typeof renderMain==='function')renderMain();}}
 function _md0Load(cb){
   if(_md0Data()){cb();return;}
-  var sc=document.createElement('script');
-  sc.src='modelo0-data.js?v='+'v103.133-20261222232000';
-  sc.onload=function(){cb();};
-  sc.onerror=function(){if(_md0){_md0.loading=false;_md0.error='练习数据加载失败，请检查网络后重试';if(typeof renderMain==='function')renderMain();}};
-  document.head.appendChild(sc);
+  var cached=_md0CacheGet();
+  if(cached&&_md0Apply(cached.payload)){cb();return;}
+  if(_md0LoadInflight){_md0LoadInflight.then(function(ok){if(ok)cb();});return;}
+  if(typeof window._deleCloudCall!=='function'){_md0Fail('练习数据加载失败，请检查网络后重试');return;}
+  var known=cached?cached.updatedAt:'';
+  _md0LoadInflight=window._deleCloudCall('getDataBundle',{key:'modelo0',knownUpdatedAt:known}).then(function(r){
+    _md0LoadInflight=null;
+    if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'&&cached&&_md0Apply(cached.payload)){cb();return true;}
+    if(r&&r.ok&&typeof r.data==='string'){
+      var p=null;try{p=JSON.parse(r.data);}catch(e){}
+      if(p&&p.modules&&_md0Apply(p)){
+        try{var st=window.__bundleStore;if(st)st.setEntry('siele_bundle_v1_modelo0',
+          {updatedAt:r.updatedAt||'',data:JSON.stringify({owner:_md0Owner(),payload:p})});}catch(e){}
+        cb();return true;
+      }
+    }
+    if(r&&r.code==='PLAN_REQUIRED')_md0Fail('整套模考先对管理员和 Plus 及以上用户开放');
+    else if(r&&r.code==='SIELE_NOT_ENABLED')_md0Fail('SIELE 专项未开通，请联系管理员');
+    else if(r&&r.code==='BUNDLE_NOT_FOUND')_md0Fail('练习数据尚未上架，请稍后再试');
+    else _md0Fail('练习数据加载失败，请检查网络后重试');
+    return false;
+  }).catch(function(){_md0LoadInflight=null;_md0Fail('练习数据加载失败，请检查网络后重试');return false;});
 }
 function _md0ScrollTop(){try{window.scrollTo(0,0);}catch(e){}try{requestAnimationFrame(function(){window.scrollTo(0,0);});}catch(e){}}
 function _md0ProgKey(mod,tarea){return 'wb_modelo0_prog_v1_'+mod+'_'+tarea;}
