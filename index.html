@@ -6098,7 +6098,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.39-20261225075556';
+window.swVer = 'v104.40-20261225080437';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6746,6 +6746,69 @@ function runPendingVocabMigration(){
   }catch(e){}
 }
 /* v98.62：主档与备份共用同一份序列化（剔除逻辑单一出处，防 saveBackup 再次漏剔） */
+
+/* v104.40 本机存储长期上限（她2026-12-25裁定）：模考历史本机保留50份、错题本机保留400条、
+   isobak旧账号隔离备份不清（超30天也不清）。只截断落盘的本机副本：内存ST与wbSnap上行保持全量，
+   云端绝不因本机上限被删；下次拉云并集后落盘再截。淘汰只动已同步条目（ts<=上次同步时刻），
+   未同步/无时刻条目宁可超限保留并计数标注，存量渐进淘汰不粗暴清。 */
+window._WB_LOCAL_CAPS = { mock: 50, wrong: 400 };
+window._wbLocalCapsApply = function(copy, lastSyncTs){
+  var stats = { mockBefore: 0, mockAfter: 0, mockEvicted: 0, mockKeptUnsynced: 0,
+                wrongBefore: 0, wrongAfter: 0, wrongEvicted: 0, wrongKeptUnsynced: 0 };
+  try{
+    if(!copy || typeof copy !== 'object') return stats;
+    var syncTs = Number(lastSyncTs) || 0;
+    var synced = function(ts){ ts = Number(ts) || 0; return !!(syncTs && ts && ts <= syncTs); };
+    var mockKeys = ['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'];
+    var all = [];
+    mockKeys.forEach(function(k){
+      if(Array.isArray(copy[k])) copy[k].forEach(function(h){ if(h) all.push({ k: k, h: h, ts: Number(h.created || h.ts) || 0 }); });
+    });
+    stats.mockBefore = all.length;
+    if(all.length > window._WB_LOCAL_CAPS.mock){
+      var excess = all.length - window._WB_LOCAL_CAPS.mock;
+      var cand = all.filter(function(x){ return synced(x.ts); })
+                    .sort(function(a, b){ return a.ts - b.ts; });
+      var drop = new Set();
+      for(var i = 0; i < cand.length && drop.size < excess; i++) drop.add(cand[i].h);
+      if(drop.size){
+        mockKeys.forEach(function(k){
+          if(Array.isArray(copy[k])) copy[k] = copy[k].filter(function(h){ return !drop.has(h); });
+        });
+      }
+      stats.mockEvicted = drop.size;
+      stats.mockKeptUnsynced = Math.max(0, excess - drop.size);
+    }
+    stats.mockAfter = stats.mockBefore - stats.mockEvicted;
+    var wrong = Array.isArray(copy.sieleWrongItems) ? copy.sieleWrongItems : null;
+    if(wrong){
+      stats.wrongBefore = wrong.length;
+      if(wrong.length > window._WB_LOCAL_CAPS.wrong){
+        var wexcess = wrong.length - window._WB_LOCAL_CAPS.wrong;
+        var mastered = function(w){
+          if(!w) return false;
+          var st = Math.max(Number(w.streak) || 0, Number(w.rightStreak) || 0,
+                            Number(w.correctStreak) || 0, Number(w.consecutiveCorrect) || 0);
+          return st >= 3 || w.mastered === true || w.redeemed === true;
+        };
+        var wts = function(w){ return Number((w && (w.ts || w.mockReportId))) || 0; };
+        var wcand = wrong.filter(function(w){ return synced(wts(w)); })
+          .sort(function(a, b){
+            var ma = mastered(a) ? 0 : 1, mb = mastered(b) ? 0 : 1;
+            return ma - mb || wts(a) - wts(b);
+          });
+        var wdrop = new Set();
+        for(var j = 0; j < wcand.length && wdrop.size < wexcess; j++) wdrop.add(wcand[j]);
+        if(wdrop.size) copy.sieleWrongItems = wrong.filter(function(w){ return !wdrop.has(w); });
+        stats.wrongEvicted = wdrop.size;
+        stats.wrongKeptUnsynced = Math.max(0, wexcess - wdrop.size);
+      }
+      stats.wrongAfter = stats.wrongBefore - stats.wrongEvicted;
+    }
+    window._wbLocalCapsStats = stats;
+  }catch(e){}
+  return stats;
+};
 function _stSerialize(){
   // quizSession(6000题完整对象~3.7MB)与quizQuestionState(逐题选项快照)不持久化：
   // 逼近Chrome 5MB配额时setItem抛错会被catch吞掉→做题不落盘。刷新后按模式从QDATA重建。
@@ -6753,6 +6816,7 @@ function _stSerialize(){
   delete copy.quizSession;
   delete copy.quizQuestionState;
   delete copy.readingArticles; /* 每日阅读全文与独立键 siele_daily_bilingual_reading_v3 重复且只写不读，不再随主档/备份多份复制 */
+  try{ window._wbLocalCapsApply(copy, (typeof window.__animoLastSync === 'function') ? window.__animoLastSync() : 0); }catch(e){}
   return JSON.stringify(copy);
 }
 function save(){
@@ -15845,7 +15909,12 @@ SPEAKING_EXTRA.forEach(function(t){
    阅读调查配到音乐范文（同属「文化城市」主题组、关键词共现为0仍过阈值）。 */
 window._speakEssayBadText = function(txt){
   var s = String(txt || '');
-  if(/\[[^\]]{1,40}\]/.test(s) || /\{[^}]{1,40}\}/.test(s) || /_{4,}/.test(s)) return '占位符';
+  if(/\[[^\]]{1,40}\]/.test(s) || /\{[^}]{1,40}\}/.test(s) || /_{3,}/.test(s)) return '占位符';
+  /* v104.40 模板填空：独立词 xx/XXX（大小写、任意位数>=2）、单字大写 X 填空、待填/某某/TODO。
+     独立词判定避开 siglo XXI、examen 等正常词内字母。 */
+  if(/(^|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[xX]{2,}([^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]|$)/.test(s)) return '占位符';
+  if(/(^|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ])X([^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]|$)/.test(s) && /\b(personas|años|anos|gente|veces|días|dias|euros|por ciento)\b/i.test(s)) return '占位符';
+  if(/待填|某某|\bTODO\b/.test(s)) return '占位符';
   if(/^\s*Hola,?\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+[,!]/.test(s)) return '邮件式称呼';
   return '';
 };
@@ -17383,6 +17452,9 @@ function toggleAcc(id){
   if(el) el.classList.toggle('open');
 }
 
+function _oralTplBad(txt){ try{ return (typeof window._speakEssayBadText === 'function') ? window._speakEssayBadText(txt) : ''; }catch(e){ return ''; } }
+function _oralTplWarn(txt){ var b = _oralTplBad(txt); return (b && typeof isContentAdmin === 'function' && isContentAdmin()) ? '<div style="color:#b91c1c;font-size:11px;font-weight:700;margin-top:4px">⚠️ 含未完成占位符（' + b + '），用户侧已隐藏</div>' : ''; }
+function _oralTplShow(txt){ return !_oralTplBad(txt) || (typeof isContentAdmin === 'function' && isContentAdmin()); }
 function renderSieleSpeaking(){
   let h = '<div class="tb" style="margin-top:20px"><div><h2 style="font-size:18px">🎯 SIELE 口语题库与模板</h2><div class="d">5个Tarea完整题库 · 范文朗读 · 答题结构指引</div></div></div>';
   if(isContentAdmin()){
@@ -17416,17 +17488,20 @@ function renderSieleSpeaking(){
         if(q.q) h += `<div style="font-size:13px;font-weight:600;margin:4px 0;font-family:var(--serif)">${esc(q.q)}${_oralEditBtn(idx,'q:'+i+':q','编辑题目')}${_oralDelBtn(idx,'questions',i)}</div>`;
         if(q.label) h += `<div style="font-size:13px;font-weight:600;margin:4px 0">${esc(q.label)}</div>`;
         if(q.ph) h += `<div style="font-size:11px;color:var(--soft)">${esc(q.ph)}</div>`;
-        if(q.model){
+        if(q.model && _oralTplShow(q.model)){
+          h += _oralTplWarn(q.model);
           h += `<div style="background:#f0f7f4;border-radius:7px;padding:8px;margin-top:5px;font-size:12px;line-height:1.5;font-family:var(--serif);white-space:pre-wrap">${esc(q.model)}</div>`;
           h += `<button class="btn sm" style="margin-top:5px" onclick="speak(this.getAttribute('data-text'),this)" data-text="${esc(q.model)}">🔊 朗读范文</button>${_oralEditBtn(idx,'q:'+i+':model','编辑范文')}`;
         }
         if(q.examples){
           h += '<div style="margin-top:5px;font-size:11px;color:var(--teal)">例句：</div>';
           q.examples.forEach(ex => {
-            h += `<div style="font-size:11px;color:var(--soft);padding-left:8px">${esc(ex)}</div>`;
+            if(!_oralTplShow(ex)) return;
+            h += _oralTplWarn(ex) + `<div style="font-size:11px;color:var(--soft);padding-left:8px">${esc(ex)}</div>`;
           });
         }
-        if(q.examples_model){
+        if(q.examples_model && _oralTplShow(q.examples_model)){
+          h += _oralTplWarn(q.examples_model);
           h += `<div style="background:#f0f7f4;border-radius:7px;padding:8px;margin-top:5px;font-size:12px;line-height:1.5;white-space:pre-wrap">${esc(q.examples_model)}</div>`;
         }
         h += '</div>';
@@ -17441,7 +17516,8 @@ function renderSieleSpeaking(){
         h += `<div style="font-size:11.5px;margin:4px 0"><b>${esc(v.label)}</b></div>`;
         if(v.examples){
           v.examples.forEach(ex => {
-            h += `<div style="font-size:11px;color:var(--soft);padding-left:10px;border-left:2px solid #e0d5c0;margin:2px 0 2px 4px">${esc(ex)}</div>`;
+            if(!_oralTplShow(ex)) return;
+            h += _oralTplWarn(ex) + `<div style="font-size:11px;color:var(--soft);padding-left:10px;border-left:2px solid #e0d5c0;margin:2px 0 2px 4px">${esc(ex)}</div>`;
           });
         }
       });
@@ -17460,7 +17536,8 @@ function renderSieleSpeaking(){
         h += `<div style="background:#fdeee9;border-radius:7px;padding:8px;margin-top:5px;font-size:12px;font-weight:600;line-height:1.5">${esc(t.model.stance)}</div>`;
       }
       const bodyText = t.model.body || t.model.text || '';
-      if(bodyText){
+      if(bodyText && _oralTplShow(bodyText)){
+        h += _oralTplWarn(bodyText);
         h += `<div style="background:#f0f7f4;border-radius:7px;padding:10px;margin-top:5px;font-size:12px;line-height:1.65;font-family:var(--serif);white-space:pre-wrap">${esc(bodyText)}</div>`;
         h += `<button class="btn sm" style="margin-top:5px" onclick="speak(this.getAttribute('data-text'),this)" data-text="${esc(bodyText.replace(/\n/g,' '))}">🔊 朗读范文</button>${_oralEditBtn(idx,'model:body','编辑范文')}`;
       }
@@ -17472,7 +17549,8 @@ function renderSieleSpeaking(){
         h += `<div class="card" style="margin:6px 0;padding:10px">`;
         h += `<div style="font-size:12px;font-weight:700;color:var(--tr)">${esc(sc.scenario)}${_oralEditBtn(idx,'sc:'+i+':scenario','编辑情境标题')}${_oralDelBtn(idx,'sample_scenarios',i)}</div>`;
         h += `<div style="font-size:11px;color:var(--soft);margin:3px 0">${esc(sc.prompt)}${_oralEditBtn(idx,'sc:'+i+':prompt','编辑情境要求')}</div>`;
-        if(sc.model){
+        if(sc.model && _oralTplShow(sc.model)){
+          h += _oralTplWarn(sc.model);
           h += `<div style="background:#f0f7f4;border-radius:7px;padding:8px;margin-top:5px;font-size:12px;line-height:1.5;font-family:var(--serif);white-space:pre-wrap">${esc(sc.model)}</div>`;
           h += `<button class="btn sm" style="margin-top:5px" onclick="speak(this.getAttribute('data-text'),this)" data-text="${esc(sc.model.replace(/\n/g,' '))}">🔊 朗读范文</button>${_oralEditBtn(idx,'sc:'+i+':model','编辑情境范文')}`;
         }
@@ -32871,7 +32949,7 @@ if(typeof ST==='undefined'||typeof NAV==='undefined'||typeof save!=='function')r
 
 var LSU='swa_users_v1',LSS='swa_session_v1',SYNC_FILE='siele-admin-sync.json';
 function lsg(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
-function lss(k,v){var s;try{s=JSON.stringify(v);}catch(e){return;}try{localStorage.setItem(k,s);}catch(e){try{if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'lss-retry');localStorage.setItem(k,s);}catch(e2){}}}
+function lss(k,v){var s;try{var _v=v;if(v&&v.wb&&v.wb.data&&window._wbLocalCapsApply){var _d=Object.assign({},v.wb.data);window._wbLocalCapsApply(_d,(typeof window.__animoLastSync==='function')?window.__animoLastSync():0);_v=Object.assign({},v,{wb:Object.assign({},v.wb,{data:_d})});}s=JSON.stringify(_v);}catch(e){return;}try{localStorage.setItem(k,s);}catch(e){try{if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'lss-retry');localStorage.setItem(k,s);}catch(e2){}}}
 var dataKey=function(u){return 'swa_data_v1_'+u;};
 var mirKey=function(u){return 'swa_wb_mirror_v1_'+u;};
 
@@ -47548,6 +47626,7 @@ setInterval(function(){
    var slimKB=window._wbStorageGuard?window._wbStorageGuard.reclaimableKB():slimKeys.reduce(function(s,x){return s+x.kb;},0);
    var fmt=window.__mpFmtBytes||function(b){return Math.round(b/1024)+' KB';};
    var body='<div class="mp-card"><p style="line-height:1.8;margin:0">本机存储共 <b>'+items.length+' 项 · 约 '+total+' KB</b>（含学习数据与登录状态）；页面缓存单独计算、只含可重新下载的页面文件。清理只动缓存，不删学习数据、登录状态与学习包。</p>'
+     +"<p style=\"line-height:1.8;margin:8px 0 0\">本机保留最近 <b>50 份模考历史</b>与 <b>400 条错题</b>，超出部分只从本机副本淘汰、云端记录完整保留，换设备或重新同步仍可拉回；未同步的记录不会被淘汰。</p>"
      +'<p style="line-height:1.8;margin:8px 0 0">页面缓存：<b id="mpStorageCacheSize">计算中…</b> · 可安全瘦身：<b>约 '+slimKB+' KB</b></p></div>'
      +'<div class="mp-card mp-list">'
      +'<div class="row" data-act="storage-clear-cache"><span class="e" style="background:#F6E8DE;color:#B06A4E">🧹</span>清理页面缓存<span class="c">›</span></div>'

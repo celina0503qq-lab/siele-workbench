@@ -8,7 +8,7 @@
 
 <br/>
 
-[![Version](https://img.shields.io/badge/version-v104.39-7C6BD9?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
+[![Version](https://img.shields.io/badge/version-v104.40-7C6BD9?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
 [![Platform](https://img.shields.io/badge/platform-Web%20%2F%20PWA-5B8DEF?style=for-the-badge)](https://celina0503qq-lab.github.io/siele-workbench/)
 [![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-3FB68B?style=for-the-badge)](#learning)
 [![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-E8A13A?style=for-the-badge)](LICENSE)
