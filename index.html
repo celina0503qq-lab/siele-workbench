@@ -6098,7 +6098,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.42-20261225090209';
+window.swVer = 'v104.43-20261225091229';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -27552,6 +27552,15 @@ window.toggleDeleAudioCat = function(btn){
    注: SIELE 听力(CA)历史回听走 getCaAudio review 签名, 与本链不同, 本批不动。 */
 window._deleTTToken = 0;
 window._deleTTState = null;
+/* v104.43: voices 是否已 settle(voiceschanged 触发过)——预检判「未装西语包」
+   只对 settle 后成立, 未 settle 给窗口等到货, 不首帧判死误杀慢加载设备。 */
+window._deleVoicesSettled = false;
+try{
+  if(window.speechSynthesis){
+    window.speechSynthesis.addEventListener('voiceschanged', function(){ window._deleVoicesSettled = true; });
+    if(window.speechSynthesis.getVoices().length) window._deleVoicesSettled = true;
+  }
+}catch(e){}
 window._deleAudioRetryId = '';
 window._deleAudioRetry = function(forceTts){
   /* 浮层重试用失败时保存的原 storeId, 不清洗字符(旧版删字符后查不到文本) */
@@ -27642,7 +27651,7 @@ window._deleTTSpeakText = function(storeId, text, token){
   var chunks = window._deleTTChunks(window._deleTTClean(text));
   if(!chunks.length){ window._deleAudioFail(storeId, '听力原文为空，无法朗读'); return; }
   if(!window.speechSynthesis){ window._deleAudioFail(storeId, '本机浏览器不支持在线朗读，请换 Chrome/Edge/Safari 打开'); return; }
-  var st = { token: token, storeId: storeId, chunks: chunks, idx: 0, resumeTimer: null };
+  var st = { token: token, storeId: storeId, chunks: chunks, idx: 0, resumeTimer: null, deadline: 0, boundaryLeft: 0 };
   window._deleTTState = st;
   var stopResume = function(){ if(st.resumeTimer){ clearInterval(st.resumeTimer); st.resumeTimer = null; } };
   st.stopResume = stopResume;
@@ -27653,6 +27662,14 @@ window._deleTTSpeakText = function(storeId, text, token){
     var hint = '';
     try{ if(!window._deleTTSGetVoices().length && typeof _ttsInstallHint === 'function') hint = '。本机未装西班牙语语音包：' + _ttsInstallHint(); }catch(e){}
     window._deleAudioFail(storeId, msg + hint);
+  };
+  var noVoiceFail = function(){
+    if(token !== window._deleTTToken) return;
+    stopResume();
+    window._deleTTState = null;
+    var hint = '';
+    try{ if(typeof _ttsInstallHint === 'function') hint = _ttsInstallHint(); }catch(e){}
+    window._deleAudioFail(storeId, '本机未装西班牙语语音包，在线朗读发不出声。' + hint);
   };
   var speakChunk = function(idx, voiceRetry, rebuilt){
     if(token !== window._deleTTToken) return;
@@ -27666,7 +27683,7 @@ window._deleTTSpeakText = function(storeId, text, token){
     u.volume = window.__wbSoundVol('tts');
     if(voice){ try{ u.voice = voice; }catch(e){} }
     window.__currentUtterance = u;
-    var started = false;
+    var started = false, startAt = 0;
     var startTimer = setTimeout(function(){
       if(started || token !== window._deleTTToken) return;
       /* voices 首帧为空时首段可能被静默丢弃: 西语声已到货则重建一次, 仍无声判失败不假装 */
@@ -27676,20 +27693,47 @@ window._deleTTSpeakText = function(storeId, text, token){
         return;
       }
       try{ window.speechSynthesis.cancel(); }catch(e){}
+      if(!window._deleTTSGetVoices().length){ noVoiceFail(); return; }
       fail('听力朗读没有声音');
     }, 3000);
     u.onstart = function(){
-      started = true; clearTimeout(startTimer); window._deleAudioOk();
+      started = true; startAt = Date.now(); clearTimeout(startTimer); window._deleAudioOk();
+      /* v104.43 进度看门狗: onstart 不等于有声(无西语包时云端浏览器可挂死),
+         按字数/倍速估时长+宽限, boundary 续命有上限, 超时判失败不假播。 */
+      var rate = Math.max(0.5, window._deleTTSRate || 1.0);
+      var expect = Math.min(45000, Math.max(6000, chunks[idx].length * 130 / rate * 1.6));
+      st.deadline = Date.now() + expect;
+      st.boundaryLeft = 2 + Math.ceil(chunks[idx].length / 60);
+      st.expect = expect;
       if(!st.resumeTimer){
         st.resumeTimer = setInterval(function(){
           if(token !== window._deleTTToken){ stopResume(); return; }
           try{ if(window.speechSynthesis.speaking && window.speechSynthesis.paused) window.speechSynthesis.resume(); }catch(e){}
-        }, 4000);
+          if(st.deadline && Date.now() > st.deadline){
+            try{ window.speechSynthesis.cancel(); }catch(e){}
+            if(!window._deleTTSGetVoices().length){ noVoiceFail(); return; }
+            fail('听力朗读没有声音（已停止假播）');
+          }
+        }, 1000);
+      }
+    };
+    u.onboundary = function(){
+      if(token !== window._deleTTToken || !st.deadline) return;
+      if(st.boundaryLeft > 0){
+        st.boundaryLeft--;
+        st.deadline = Math.min(Date.now() + (st.expect || 6000) * 2.5, st.deadline + (st.expect || 6000) * 0.5);
       }
     };
     u.onend = function(){
       clearTimeout(startTimer);
       if(token !== window._deleTTToken) return;
+      st.deadline = 0;
+      /* 过快结束=静默失败(按字数分档, 短句不误杀): 去 voice 重试一次 */
+      var dur = startAt ? Date.now() - startAt : 99999;
+      var len = chunks[idx].length;
+      var tooFast = (len > 10 && dur < 300) || (len >= 4 && len <= 10 && dur < 120);
+      if(tooFast && !voiceRetry){ speakChunk(idx, true, rebuilt); return; }
+      if(tooFast){ if(!window._deleTTSGetVoices().length){ noVoiceFail(); return; } fail('听力朗读没有声音'); return; }
       speakChunk(idx + 1, false, false);
     };
     u.onerror = function(e){
@@ -27702,26 +27746,57 @@ window._deleTTSpeakText = function(storeId, text, token){
         return;
       }
       if(started && (err === 'canceled' || err === 'interrupted')) return;
+      st.deadline = 0;
+      if(err === 'not-allowed'){
+        if(!window._deleTTSGetVoices().length){ noVoiceFail(); return; }
+        fail('浏览器拦截了自动朗读，请点「用在线朗读」再试一次');
+        return;
+      }
       fail('听力朗读失败');
     };
     /* 点击手势内同步 speak, 不延时不等 voices(移动端手势过期会被系统拒绝发声) */
     window.speechSynthesis.speak(u);
   };
   st.speakChunk = speakChunk;
-  speakChunk(0, false, false);
+  /* v104.43 预检: 无西语声不假播。settle 后立即明示装包; 未 settle 给 1.2s
+     voiceschanged+定时双保险窗口, 到货有西语才播, 仍无西语明示不 speak。 */
+  var begin = function(){
+    if(token !== window._deleTTToken) return;
+    try{ window.speechSynthesis.resume(); }catch(e){}
+    speakChunk(0, false, false);
+  };
+  if(window._deleTTSGetVoices().length){ begin(); return; }
+  if(window._deleVoicesSettled){ noVoiceFail(); return; }
+  var waited = false;
+  var onVoices = function(){
+    if(waited || token !== window._deleTTToken) return;
+    if(window._deleTTSGetVoices().length){ waited = true; cleanup(); begin(); }
+  };
+  var cleanup = function(){
+    try{ window.speechSynthesis.removeEventListener('voiceschanged', onVoices); }catch(e){}
+  };
+  try{ window.speechSynthesis.addEventListener('voiceschanged', onVoices); }catch(e){}
+  try{ window.speechSynthesis.getVoices(); }catch(e){}
+  setTimeout(function(){
+    if(waited || token !== window._deleTTToken) return;
+    waited = true; cleanup();
+    if(window._deleTTSGetVoices().length){ begin(); return; }
+    noVoiceFail();
+  }, 1200);
 };
 window._deleTTPlay = function(storeId, forceTts, opts){
   opts = opts || {};
   var text = window._deleTTSStore[storeId];
+  window._deleAudioOk(); /* v104.43: 播放尝试开始即撤旧弹窗, 不留旧弹窗假装在播 */
   if(!text){
-    if(window.toast) window.toast('听力原文未就绪，请刷新页面后重试', 'err');
+    window._deleAudioFail(storeId, '听力原文未就绪，请刷新页面后重试');
     return;
   }
   /* 声音门(两条路径共用): 总开关关/朗读音量 0 时明确提示, 不假装播放 */
   try{
     var snd = window.__wbSoundGet ? window.__wbSoundGet() : null;
     if(snd && (!snd.master || !(Number(snd.tts) > 0))){
-      if(window.toast) window.toast('站内声音已关或朗读音量为 0，请在「我的 › 声音设置」打开总开关并把朗读音量调到 0 以上', 'warn');
+      window._deleAudioFail(storeId, '站内声音已关或朗读音量为 0，请在「我的 › 声音设置」打开总开关并把朗读音量调到 0 以上');
       return;
     }
   }catch(e){}
@@ -27742,9 +27817,12 @@ window._deleTTPlay = function(storeId, forceTts, opts){
         _da.playbackRate = Math.min(2, Math.max(0.5, window._deleTTSRate || 1.0));
         if('preservesPitch' in _da) _da.preservesPitch = true;
         window._curTtsMp3 = _da;
-        var _dDone = false;
+        /* v104.43: playing/canplay 不锁定成功(v104.42 锁定后 stall/无声被吞,
+           自动回落永不触发); currentTime 真推进才算成功, 锁定后 stall/error
+           仍回落一次, 回落前硬停旧源防双声。 */
+        var _dDone = false, _dLocked = false, _dExtended = false, _dLastT = 0, _dLastAt = Date.now();
         var _dFail = function(){
-          if(_dDone) return; _dDone = true; clearTimeout(_dTimer);
+          if(_dDone) return; _dDone = true; clearInterval(_dWatch);
           try{ _da.pause(); _da.removeAttribute('src'); _da.load(); }catch(e){}
           if(token !== window._deleTTToken) return; /* 已切题/停止: 不幽灵回落 */
           if(!opts.noAutoFallback){
@@ -27755,13 +27833,23 @@ window._deleTTPlay = function(storeId, forceTts, opts){
             window._deleAudioFail(storeId, '听力音频加载失败（已尝试在线朗读仍未成功时请检查声音设置）');
           }
         };
-        var _dOk = function(){ if(_dDone) return; _dDone = true; clearTimeout(_dTimer); window._deleAudioOk(); };
-        var _dTimer = setTimeout(function(){
-          if(_da.paused || _da.readyState < 2) _dFail(); else _dOk();
-        }, 10000);
-        _da.addEventListener('playing', _dOk);
-        _da.addEventListener('canplay', function(){ if(!_da.paused) _dOk(); });
+        var _dWatch = setInterval(function(){
+          if(_dDone || token !== window._deleTTToken){ clearInterval(_dWatch); return; }
+          var ct = 0;
+          try{ ct = _da.currentTime || 0; }catch(e){}
+          if(ct > _dLastT + 0.05){ _dLastT = ct; _dLastAt = Date.now(); }
+          if(!_dLocked && ct > 0.25){ _dLocked = true; window._deleAudioOk(); }
+          var idle = Date.now() - _dLastAt;
+          if(_da.ended){ clearInterval(_dWatch); return; }
+          if(!_dLocked && idle > 4000){
+            /* 弱网 loading 中延到 8s 再判, 不误回落 */
+            if(!_dExtended && _da.readyState < 2 && _da.networkState === 2){ _dExtended = true; _dLastAt = Date.now(); return; }
+            _dFail(); return;
+          }
+          if(_dLocked && !_da.paused && idle > 5000){ _dFail(); return; }
+        }, 500);
         _da.addEventListener('error', _dFail);
+        _da.addEventListener('stalled', function(){ if(!_dLocked && Date.now() - _dLastAt > 4000) _dFail(); });
         var _dp = _da.play(); if(_dp && _dp.catch) _dp.catch(_dFail);
         return;
       }
