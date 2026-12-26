@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v104.119-20261227051053';
+const CACHE = 'siele-suite-v104.120-20261227051357';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v1';
@@ -10,11 +10,11 @@ const LONG_CACHE = 'siele-long-v1';
 const CORE_ASSETS = [
   /* v103.183 降耗止血：预缓存不再拉 index/admin（合计 5.48MB，每次发版 SW 更新
      全量重拉是出流量大头）；HTML 走条件重验证，未变更 304。 */
-  './manifest.webmanifest',
-  './icon-192-v2.png',
-  './icon-512-v2.png',
-  './icon-maskable-512-v2.png',
-  './apple-touch-icon-v2.png'
+  './manifest.webmanifest?v=104120',
+  './icon-192-v2.png?v=104120',
+  './icon-512-v2.png?v=104120',
+  './icon-maskable-512-v2.png?v=104120',
+  './apple-touch-icon-v2.png?v=104120'
   /* v92.3: 移除 siele-tarea2-scenes.png（2.7MB）——T2 已全部改用本地小图 assets/images/t2-scenes/*.jpg */
 ];
 
