@@ -1169,9 +1169,9 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminQuotaContent" style="display:none"></div>
   <div id="adminAiContent" style="display:none">
     <h3 style="margin:0 0 4px">额度与成本总览 / AI 调控</h3>
-    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:13px;line-height:1.6">AI 答疑／析句与口语识别的调用账与管控（原 API 用量页已迁入此处）：用量可切换近 7／30／90 日，AI 按真实 token 记账折算，并管理可用模型、额度与封顶（配置仅站长可改）。</div>
+    <div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:13px;line-height:1.6">AI 答疑／析句与口语识别的调用账与管控（原 API 用量页已迁入此处）：用量可切换今天／昨天／近 7／30／90 日，也可指定日期时间范围（最长 90 天，上海时间），AI 按真实 token 记账折算，并管理可用模型、额度与封顶（配置仅站长可改）。</div>
     <div class="card" style="margin-bottom:13px;background:linear-gradient(150deg,rgba(148,219,203,.16),rgba(255,253,248,.35))"><h3 style="margin:0 0 6px"><span class="ic">📐</span>统一口径（语音额度／额度与成本／AI 调控三页同源）</h3><div style="font-size:12px;color:var(--soft);line-height:1.8"><b>身份</b>按调用当时记：站长／管理员／注册（付费·免费）／游客，旧账无身份才用当前名单兜底并标注。<b>周期</b>上海自然日：近 N 日含今日，今日／本月为自然日月，累计为全时段，额度页「本周期」为开通日周期、与自然月分开标。<b>收入</b>只算付费注册用户消耗积分的<b>面值</b>（按其档位月价÷积分折算，非现金到账）；免费档、站长、管理员、游客、转写面值恒 0，成本含全部身份；成本 0 只称「不亏」，不称挣钱／毛利。<b>引擎</b>账记实际引擎＋原选引擎＋回退原因＋菜单，回退每次明示，后台可查回退汇总；谷歌站长不落账。</div></div><div class="acts" style="margin-bottom:13px"><button class="btn sm ol" id="aiuRefreshBtn" onclick="renderAiUsagePage(true)">↻ 刷新</button></div>
-<div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center">
+<div id="aiuRangeBar" style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:6;background:var(--paper);padding:8px 0;border-bottom:1px solid var(--line)">
     <button class="btn sm" id="aiuTabAi" type="button" onclick="aiuTab('ai')">AI 答疑</button>
     <button class="btn sm ol" id="aiuTabAsr" type="button" onclick="aiuTab('asr')">口语识别</button>
     <span style="flex:1"></span>
@@ -1181,7 +1181,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm" id="aiuRange7" type="button" aria-pressed="true" onclick="aiuSetRange(7)">近 7 日</button>
     <button class="btn sm ol" id="aiuRange30" type="button" aria-pressed="false" onclick="aiuSetRange(30)">近 30 日</button>
     <button class="btn sm ol" id="aiuRange90" type="button" aria-pressed="false" onclick="aiuSetRange(90)">近 90 日</button>
-    <label style="font-size:12px;color:var(--soft)">指定范围 <input type="date" id="aiuFromDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> ~ <input type="date" id="aiuToDay" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> <button class="btn sm ol" id="aiuRangeCustom" type="button" aria-pressed="false" onclick="aiuSetPreset('custom')">查看</button></label>
+    <label style="font-size:12px;color:var(--soft)">指定日期时间（上海时间） <input type="datetime-local" id="aiuFromAt" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> ~ <input type="datetime-local" id="aiuToAt" style="padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"> <button class="btn sm ol" id="aiuRangeCustom" type="button" aria-pressed="false" onclick="aiuSetPreset('custom')">查看</button></label>
   </div>
   <div class="hint" id="aiuRangeNote" style="font-size:11.5px;color:var(--soft);margin:-5px 0 13px;line-height:1.6">默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。</div>
 
@@ -7952,22 +7952,42 @@ function aiuCacheGet(kind, days){ var c = _aiuCache[kind][days];
   return (c && Date.now() - c.at < _AIU_TTL) ? c : null; }
 function aiuSetLoading(on, days){
   [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); if(b) b.disabled = !!on; });
-  ['aiuTabAi','aiuTabAsr','aiuRefreshBtn'].forEach(function(id){ var b = $(id); if(b) b.disabled = !!on; });
+  ['aiuTabAi','aiuTabAsr','aiuRefreshBtn','aiuRangeToday','aiuRangeYday','aiuRangeCustom','aiuFromAt','aiuToAt'].forEach(function(id){ var b = $(id); if(b) b.disabled = !!on; });
   ['aiuTotals','aiuDayTable','aiuUserTable','asrDayTable','asrUserTable','asrTCalls','asrTSec'].forEach(function(id){
     var el = $(id); if(el){ el.style.opacity = on ? '.45' : ''; el.style.transition = 'opacity .15s'; } });
   ['aiuPaneAi','aiuPaneAsr'].forEach(function(id){ var p = $(id); if(p) p.setAttribute('aria-busy', on ? 'true' : 'false'); });
   if(on){ var note = $('aiuRangeNote');
-    if(note) note.textContent = '正在加载近 ' + days + ' 日用量，逐日查 ' + days + ' 天记录，只查当前页签…'; }
+    if(note) note.textContent = '正在加载' + aiuRangeLabel() + '用量，只查当前页签…'; }
 }
-var _aiuSlice=null; /* v104.14 日期筛选：今天/昨天/指定范围，前端按天切片重算（拉90日聚合），后端from/to为后续项 */
+var _aiuSlice=null; /* 今天/昨天：前端按天切片重算（拉90日聚合） */
+var _aiuCustom=null; /* 指定日期时间：{fromAt,toAt,label} epoch ms，后端按记录 at 精确过滤 */
+function _aiuParseCst(v){ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(v||'')); if(!m) return null;
+  return Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)) - 8*3600*1000; } /* 输入按上海墙钟时间解释，与浏览器时区无关 */
+function _aiuFmtCst(ms){ var d=new Date(ms+8*3600*1000),p=function(n){return (n<10?'0':'')+n;};
+  return d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); }
+function _aiuInputCst(ms){ return _aiuFmtCst(ms).replace(' ','T'); }
+function aiuInitCustomInputs(){ var f=$('aiuFromAt'),t=$('aiuToAt'); if(!f||!t||f.value) return;
+  var now=Date.now(), d=new Date(now+8*3600*1000);
+  var startCst=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-8*3600*1000;
+  f.value=_aiuInputCst(startCst); t.value=_aiuInputCst(now); }
 function _aiuDayStr(off){ var d=new Date(Date.now()+(off||0)*86400000); var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 async function aiuSetPreset(kind){
   var from,to,label;
   if(kind==='today'){ from=to=_aiuDayStr(0); label='今天'; }
   else if(kind==='yesterday'){ from=to=_aiuDayStr(-1); label='昨天'; }
-  else { from=($('aiuFromDay')||{}).value||''; to=($('aiuToDay')||{}).value||from; if(!from){return;} if(to<from){var t=from;from=to;to=t;} label='指定范围'; }
   var _asrPane0=$('aiuPaneAsr');
-  if(_asrPane0 && !_asrPane0.hidden){ var _n0=$('aiuRangeNote'); if(_n0)_n0.textContent='口语识别暂不支持今天/昨天/指定范围切片（后端未回逐日聚合），仍显示近 '+_aiuDays+' 日；日期切片请在 AI 答疑页签看。'; aiuPaintRange(); return; }
+  if(_asrPane0 && !_asrPane0.hidden){ var _n0=$('aiuRangeNote'); if(_n0)_n0.textContent='口语识别暂不支持今天/昨天/指定日期时间切片，仍显示近 '+_aiuDays+' 日；日期时间筛选请在 AI 答疑页签看。'; aiuPaintRange(); return; }
+  if(kind==='custom'){
+    var fromAt=_aiuParseCst(($('aiuFromAt')||{}).value), toAt=_aiuParseCst(($('aiuToAt')||{}).value);
+    var _note=$('aiuRangeNote');
+    if(fromAt==null||toAt==null){ if(_note)_note.textContent='请先选好开始和结束的日期时间，再点「查看」。'; return; }
+    if(toAt<fromAt){ var _t=fromAt; fromAt=toAt; toAt=_t; }
+    if(toAt-fromAt>90*86400000){ if(_note)_note.textContent='指定范围最长 90 天，请缩小范围再查（省资源点）。'; return; }
+    _aiuSlice=null;
+    _aiuCustom={fromAt:fromAt,toAt:toAt,label:'指定范围 '+_aiuFmtCst(fromAt)+' ~ '+_aiuFmtCst(toAt)};
+    aiuPaintRange(); await loadAiStats(); return;
+  }
+  _aiuCustom=null;
   _aiuSlice={from:from,to:to,label:label,kind:kind}; /* kind 供按钮高亮; _aiuDays 此时只是90日拉取窗口,不是视图范围 */
   if(_aiuDays!==90){ _aiuDays=90; }
   aiuPaintRange();
@@ -8009,25 +8029,28 @@ function _aiuSliceStats(r){
     bySegment:_sliceMap(r.byDaySegment||r.by_day_segment,'segment'),
     byFeature:_sliceMap(r.byDayFeature||r.by_day_feature,'feature')});
 }
-function aiuRangeLabel(){ return _aiuSlice ? _aiuSlice.label : ('近 ' + _aiuDays + ' 日'); }
+function aiuRangeLabel(){ return _aiuCustom ? _aiuCustom.label : (_aiuSlice ? _aiuSlice.label : ('近 ' + _aiuDays + ' 日')); }
 function aiuPaintRange(){
   /* 后台口径修复: 全部范围钮统一高亮;切片态按 _aiuSlice.kind,近N日钮不高亮(_aiuDays=90只是拉取窗口) */
   var _k = _aiuSlice ? _aiuSlice.kind : null;
-  [['aiuRangeToday',_k==='today'],['aiuRangeYday',_k==='yesterday'],['aiuRangeCustom',_k==='custom']].forEach(function(pair){
+  [['aiuRangeToday',_k==='today'],['aiuRangeYday',_k==='yesterday'],['aiuRangeCustom',!!_aiuCustom]].forEach(function(pair){
     var b=$(pair[0]); if(b){ b.className='btn sm'+(pair[1]?'':' ol'); b.setAttribute('aria-pressed',pair[1]?'true':'false'); } });
-  [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); var on = !_aiuSlice && d === _aiuDays; if(b){ b.className = 'btn sm' + (on ? '' : ' ol'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
-  document.querySelectorAll('.aiuRangeText').forEach(function(el){ el.innerHTML = el.innerHTML.replace(/近 \d+ 日|今天|昨天|指定范围/g, aiuRangeLabel()); });
+  [7,30,90].forEach(function(d){ var b = $('aiuRange' + d); var on = !_aiuSlice && !_aiuCustom && d === _aiuDays; if(b){ b.className = 'btn sm' + (on ? '' : ' ol'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
+  document.querySelectorAll('.aiuRangeText').forEach(function(el){
+    if(!el.dataset.aiuTpl) el.dataset.aiuTpl = el.innerHTML.replace(/近 \d+ 日|今天|昨天|指定范围[^<]*/g, '\u0001');
+    el.innerHTML = el.dataset.aiuTpl.split('\u0001').join(aiuRangeLabel()); });
   var note = $('aiuRangeNote');
-  if(note) note.textContent = _aiuDays === 7 ? '默认近 7 日省资源点；切到 30／90 日才逐日查更久记录，只查当前页签。' : ('正在看' + aiuRangeLabel() + '：逐日查 ' + _aiuDays + ' 天记录，只查当前页签；切回 7 日更省资源点。');
+  if(note) note.textContent = _aiuCustom ? ('正在看' + aiuRangeLabel() + '（上海时间）：后端按每条记录时间精确过滤，只查覆盖天数；无时间戳的旧记录不计入本范围。')
+    : (_aiuDays === 7 && !_aiuSlice ? '默认近 7 日省资源点；切到近 30／90 日或指定日期时间才查更久记录，只查当前页签。' : ('正在看' + aiuRangeLabel() + '：逐日查 ' + _aiuDays + ' 天记录，只查当前页签；切回 7 日更省资源点。'));
 }
 function aiuRangeMismatch(actual){
-  if(!actual || actual === _aiuDays) return;
+  if(_aiuCustom || !actual || actual === _aiuDays) return;
   var note = $('aiuRangeNote');
   if(note) note.textContent = '后端还没升级到 ' + _aiuDays + ' 日范围，本次实际返回近 ' + actual + ' 日；部署新版云函数后即可看全。';
 }
 async function aiuSetRange(days){
-  var _wasSlice = !!_aiuSlice;
-  _aiuSlice=null;
+  var _wasSlice = !!_aiuSlice || !!_aiuCustom;
+  _aiuSlice=null; _aiuCustom=null;
   days = [7,30,90].indexOf(Number(days)) >= 0 ? Number(days) : 7;
   if(days === _aiuDays && !_wasSlice){ aiuPaintRange(); return; } /* 切片态点同天数必须重渲染,否则数据仍切片标签变近N日 */
   _aiuDays = days; aiuPaintRange();
@@ -8052,22 +8075,24 @@ function aiuFmtYuan(n){ var v=Number(n||0); return '¥' + (Math.round(v*1000000)
 
 async function loadAiStats(force){
   var days = _aiuDays, seq = ++_aiuSeq;
-  if(!force){ var hit = aiuCacheGet('ai', days);
+  var cacheKey = _aiuCustom ? ('c' + _aiuCustom.fromAt + '_' + _aiuCustom.toAt) : days;
+  if(!force){ var hit = aiuCacheGet('ai', cacheKey);
     if(hit){ _aiStats = hit.r; _aiStatsDays = days; aiuPaintRange(); aiuRenderStats();
       aiuRangeMismatch(Number(hit.r.rangeDays || (hit.r.days || []).length || 0)); return; } }
   aiuSetLoading(true, days);
   try{
-    var r = await callSieleAi({ action:'getAiStats', sessionToken: aiuToken(), days: days, force: !!force }); /* v103.195 刷新须透传 force 绕后端15分钟统计缓存，否则新调用（含DeepSeek官方席）聚合不计入 */
+    var r = await callSieleAi(Object.assign({ action:'getAiStats', sessionToken: aiuToken(), days: days, force: !!force }, _aiuCustom ? { fromAt:_aiuCustom.fromAt, toAt:_aiuCustom.toAt } : {})); /* v103.195 刷新须透传 force 绕后端15分钟统计缓存，否则新调用（含DeepSeek官方席）聚合不计入 */
     if(seq !== _aiuSeq) return;
-    if(r && r.ok){ _aiStats = r; _aiStatsDays = days; _aiuCache.ai[days] = { r:r, at:Date.now() };
+    if(r && r.ok){ _aiStats = r; _aiStatsDays = days; _aiuCache.ai[cacheKey] = { r:r, at:Date.now() };
       aiuPaintRange(); aiuRenderStats(); aiuRangeMismatch(Number(r.rangeDays || (r.days || []).length || 0)); }
     else if(!_aiStats) { $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc((r && r.code) || '未知') + '</td></tr></tbody>'; }
-    else { var n1 = $('aiuRangeNote'); if(n1) n1.textContent = '近 ' + days + ' 日读取失败（' + ((r && r.code) || '未知') + '），仍显示上次数据，可点 ↻ 刷新重试。'; }
+    else { var n1 = $('aiuRangeNote'); if(n1) n1.textContent = aiuRangeLabel() + '读取失败（' + ((r && r.code) || '未知') + '），仍显示上次数据，可点 ↻ 刷新重试。'; }
   }catch(e){ if(seq === _aiuSeq && !_aiStats) $('aiuDayTable').innerHTML = '<tbody><tr><td>读取失败：' + esc(e.message || String(e)) + '</td></tr></tbody>'; }
   finally{ if(seq === _aiuSeq) aiuSetLoading(false, days); }
 }
 async function renderAiUsagePage(force){
   var tok = aiuToken();
+  aiuInitCustomInputs();
   aiuPaintRange();
   var owner = aiuIsOwner();
   var fs = $('aiuCfgFs'); if(fs) fs.disabled = !owner;
