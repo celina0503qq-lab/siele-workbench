@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.115-20261227045856',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.116-20261227050146',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.115-20261227045856';
+window.swVer = 'v104.116-20261227050146';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7496,7 +7496,7 @@ window.__sndPanel = function(){
   var acc = (typeof ST !== 'undefined' && ST.globalAccent) || 'la';
   var en = (typeof window._wbAsrEngines === 'function') ? window._wbAsrEngines() : { google:true };
   var eng = (typeof window._wbAsrPick === 'function') ? window._wbAsrPick() : 'google';
-  var engLabel = { google:'谷歌', tencent:'腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'火山流式', volcFile:'火山录音' };
+  var engLabel = { google:'⚡谷歌实时（边说边出字）', tencent:'腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'火山流式', volcFile:'火山录音' };
   /* 倍速标注（她 2026-12-20 定，只标声音设置+用量页；谷歌不标） */
   var engSpeed = { tencent:'0.90x', tencentStream:'1.80x', volcStream:'0.60x', volcFile:'0.50x' };
   var sw = function(id, on){ return '<button type="button" class="snd3-switch' + (on ? '' : ' off') + '" id="' + id + '" aria-label="开关"></button>'; };
@@ -17326,12 +17326,12 @@ window._wbAsrSetScope = function(scope, e){
 };
 window._wbAsrEngineName = function(scope){
   var e = window._wbAsrScopeKeys[scope] ? window._wbAsrPick(scope) : (scope || window._wbAsrDefaultPick());
-  return ({tencent:'腾讯云',tencentStream:'腾讯实时',volcStream:'火山流式',volcFile:'火山录音',google:'谷歌'}[e] || '云');
+  return ({tencent:'腾讯云',tencentStream:'腾讯实时',volcStream:'火山流式',volcFile:'火山录音',google:'谷歌实时'}[e] || '云');
 };
 /* 倍速标注（她 2026-12-20 定，2026-12-27 扩到全部引擎选项：只显倍速不显实际扣积分，谷歌不标） */
 window._wbAsrEngineSpeed = { tencent:'0.90x', tencentStream:'1.80x', volcStream:'0.60x', volcFile:'0.50x' };
 window._wbAsrEngineOptLabel = function(e){
-  var nm = { google:'🎤 谷歌（浏览器）', tencent:'☁️ 腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'🌋 火山流式', volcFile:'🌋 火山录音' }[e] || e;
+  var nm = { google:'⚡谷歌实时（边说边出字）', tencent:'☁️ 腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'🌋 火山流式', volcFile:'🌋 火山录音' }[e] || e;
   var sp = window._wbAsrEngineSpeed[e];
   return sp ? nm + ' ' + sp : nm;
 };
@@ -66265,9 +66265,11 @@ function pipeline(text,sec,onSub,done){
 }
 function pickEngine(){
   var pick='';try{pick=root._wbAsrPick?root._wbAsrPick('mascot'):'';}catch(e){}
-  if(!pick||pick==='google'){try{var en=root._wbAsrEngines?root._wbAsrEngines():{};
-    pick=en.tencent?'tencent':(en.volcStream?'volcStream':(en.volcFile?'volcFile':pick));}catch(e){}}
-  return pick;
+  return pick||'google';/* 谷歌实时为通话可选引擎,不再强换云引擎 */
+}
+function cloudFallbackEngine(){
+  try{var en=root._wbAsrEngines?root._wbAsrEngines():{};
+    return en.tencent?'tencent':(en.volcStream?'volcStream':(en.volcFile?'volcFile':''));}catch(e){return '';}
 }
 /* 伪实时聆听引擎：连续录音+VAD。静默2秒切段，60秒切段续录。
    onSegment(blob,sec) 每段回调；onLevel(rms) 波形；onSpeech(bool) 有人声。 */
@@ -66438,7 +66440,7 @@ function buildCall(){
   +'<div class="ptt-area"><button id="dcHold" class="ptt" type="button" aria-label="按住说话"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg><span id="dcHoldTx">按住说话</span></button>'
   +'<div class="dc-segrow"><button class="dc-seg ok" id="dcConfirm" title="确定发送本段">✓</button><button class="dc-seg" id="dcCancel" title="叉掉本段">✕</button></div>'
   +'<div data-rt-picker="mascot" style="display:flex;justify-content:center"></div>'
-  +'<p class="record-status">静默2秒自动回复 · 语音识别与 AI 回复扣积分，短句更省，以实际扣分为准</p></div></section></main>'
+  +'<p class="record-status">静默2秒自动回复 · 谷歌实时0积分，云引擎与 AI 回复扣积分，短句更省，以实际扣分为准</p></div></section></main>'
   +'<div class="dc-resize" id="dcResize" aria-hidden="true"></div>'
   +'<dialog id="dcDialog" class="mascot-dialog" aria-labelledby="dcPickerTitle"><div class="dialog-head"><div><p class="eyebrow">ELIGE TU COMPAÑERO</p><h2 id="dcPickerTitle">切换通话伙伴</h2></div><button id="dcClosePicker" class="square-button" aria-label="关闭选择">×</button></div><div id="dcGrid" class="mascot-grid"></div></dialog>';
     document.body.appendChild(w);
@@ -66550,13 +66552,14 @@ function buildCall(){
     var item=queue.shift();
     listener.pause();/* 回复期间暂停聆听防回声 */
     if(rtSess)rtSess.pause();/* 腾讯实时朗读期间静音保活防回声 */
+    if(gSess)gPause();/* 谷歌实时朗读期间停识别防回声 */
     if(item.rtText!=null){var _rtT=String(item.rtText||'').trim();
       if(!_rtT){busy=false;resumeListen();return;}
       pipeline(_rtT,item.sec,function(r){sub(r.user,'',r.es,r.zh);},function(){busy=false;resumeListen();pump();});
       return;}
     sub('Un momento…','识别中…',null,null);
-    var pick=pickEngine();
-    if(!root._wbCloudAsrRun||!pick||pick==='google'){
+    var pick=pickEngine();if(pick==='google')pick=cloudFallbackEngine();
+    if(!root._wbCloudAsrRun||!pick){
       sub('Un momento, por favor.','语音识别暂不可用（没有可用云识别引擎），失败不扣积分。',null,null);
       busy=false;resumeListen();return;
     }
@@ -66575,6 +66578,7 @@ function buildCall(){
   function resumeListen(){
     if(state!=='incall'||!listening)return;
     if(rtSess){rtBase=rtSess.fullText();rtPartial='';rtSess.resume();}
+    else if(gSess)gResume();
     else listener.resume();
   }
   /* 腾讯实时通话：partial 覆盖用户字幕，segment 定稿后静默2秒判停触发既有 pipeline；
@@ -66607,7 +66611,93 @@ function buildCall(){
       sub('¡Hola! ¿De qué hablamos hoy?','你好！⚡腾讯实时边说边出字，停顿2秒我就回复。',null,null);
     }).catch(function(){listening=true;micLabel();setAnim('listening');});
   }
+  /* 谷歌实时通话:浏览器 SpeechRecognition continuous+interim,边说边出字覆盖用户字幕;
+     静默2秒判停进既有 pipeline;0积分,计个人次数矩阵(_wbGoogleGate/Success 每句一次);
+     朗读期间停识别防回声;不支持/被拒自动切回云引擎 VAD 聆听。 */
+  var gSess=null,gGate=null,gFinal='',gInterim='',gBase=0,gTimer=null,gPaused=false,gUtterAt=0,gDead=false;
+  function gUtterance(){return (gFinal.slice(gBase)+' '+gInterim).replace(/\s+/g,' ').trim();}
+  function gSchedule(){if(gTimer)clearTimeout(gTimer);gTimer=setTimeout(gFlush,SILENCE_MS);}
+  function gFlush(){
+    if(!gSess||busy)return;var t=gUtterance();if(!t)return;
+    gBase=gFinal.length;gInterim='';
+    if(gTimer)clearTimeout(gTimer);
+    $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
+    var sec=Math.max(1,Math.round((Date.now()-(gUtterAt||Date.now()))/1000));gUtterAt=0;
+    addUsed(sec);
+    if(root._wbGoogleSuccess&&gGate)root._wbGoogleSuccess(gGate);
+    gGate=null;gRefreshGate();
+    queue.push({rtText:t,sec:sec});pump();
+  }
+  function gRefreshGate(){
+    if(!root._wbGoogleGate)return;
+    root._wbGoogleGate('mascot',function(g){gGate=g;},function(msg){
+      sub('Un momento, por favor.',msg||'谷歌识别次数已达上限，可在引擎下拉换云引擎继续。',null,null);});
+  }
+  function gStartRec(){
+    if(!gSess||gPaused||gDead)return;
+    try{gSess.start();}catch(e){/* 已在运行 */}
+  }
+  function gPause(){gPaused=true;if(gTimer)clearTimeout(gTimer);
+    if(gSess){try{gSess.abort();}catch(e){}}}
+  function gResume(){if(!gSess)return;gPaused=false;gBase=gFinal.length;gInterim='';gStartRec();}
+  function gStop(){gDead=true;if(gTimer)clearTimeout(gTimer);
+    if(gSess){var r=gSess;gSess=null;try{r.onresult=null;r.onend=null;r.onerror=null;r.abort();}catch(e){}}
+    gFinal='';gInterim='';gBase=0;gGate=null;}
+  function gFallback(msg){
+    gStop();
+    sub('Un momento, por favor.',msg+'已切回云引擎继续聆听（失败不扣积分）。',null,null);
+    if(state==='incall'&&listening)listener.start().catch(function(){});
+  }
+  function startGoogleListen(){
+    var SR=root.SpeechRecognition||root.webkitSpeechRecognition;
+    if(!SR){listening=true;micLabel();setAnim('listening');
+      gFallback('当前浏览器不支持谷歌实时识别（请用 Chrome/Edge）。');return;}
+    var begin=function(gate){
+      if(state!=='incall')return;
+      gGate=gate;gFinal='';gInterim='';gBase=0;gPaused=false;gDead=false;gUtterAt=0;
+      var rec=new SR();gSess=rec;
+      rec.lang='es-ES';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+      rec.onresult=function(e){
+        if(gDead||gPaused)return;
+        var fin='',inter='';
+        for(var i=0;i<e.results.length;i++){
+          var t=e.results[i][0].transcript||'';
+          if(e.results[i].isFinal)fin+=t+' ';else inter+=t+' ';
+        }
+        if(fin.length<gFinal.length){/* 浏览器重开一轮,重置基线 */}
+        gFinal=fin;gInterim=inter.trim();
+        if(gBase>gFinal.length)gBase=gFinal.length;
+        var u=gUtterance();
+        if(u){if(!gUtterAt)gUtterAt=Date.now();
+          sub(u,'⚡谷歌实时边说边出字，停顿2秒我就回复（0积分）。',null,null);
+          $('dcConfirm').classList.add('on');$('dcCancel').classList.add('on');
+          wave(0.05);gSchedule();}
+      };
+      rec.onerror=function(e){
+        var err=(e&&e.error)||'';
+        if(err==='no-speech'||err==='aborted')return;/* onend 自动续 */
+        if(err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'){
+          listening=true;micLabel();
+          gFallback('谷歌实时麦克风被拒（'+err+'）。');return;}
+        if(err==='network'){listening=true;micLabel();
+          gFallback('谷歌实时连接失败（network，多为网络/代理问题）。');return;}
+      };
+      rec.onend=function(){
+        if(gDead||gPaused||state!=='incall'||!listening)return;
+        setTimeout(gStartRec,250);/* Chrome 静默自动结束,续听 */
+      };
+      listening=true;micLabel();setAnim('listening');
+      sub('¡Hola! ¿De qué hablamos hoy?','你好！⚡谷歌实时边说边出字，停顿2秒我就回复（0积分）。',null,null);
+      gStartRec();
+    };
+    if(root._wbGoogleGate){
+      root._wbGoogleGate('mascot',begin,function(msg){
+        listening=false;micLabel();
+        sub('Un momento, por favor.',msg||'谷歌识别次数已达上限，可在引擎下拉换云引擎。',null,null);});
+    }else begin(null);
+  }
   function startListen(){
+    if(pickEngine()==='google'){startGoogleListen();return;}
     if(pickEngine()==='tencentStream'&&root._wbRtAsrStart){startRtListen();return;}
     listener.start().then(function(){
       listening=true;micLabel();setAnim('listening');
@@ -66617,7 +66707,7 @@ function buildCall(){
       sub('Un momento, por favor.','录音失败（未授权麦克风或设备不支持），未扣积分。',null,null);
     });
   }
-  function stopListen(){listening=false;listener.stop();
+  function stopListen(){listening=false;listener.stop();gStop();
     if(rtTimer)clearTimeout(rtTimer);
     if(rtSess){var s=rtSess;rtSess=null;addUsed(Math.round(s.seconds()));s.stop(false);}
     micLabel();if(animMode!=='talking')setAnim('idle');}
@@ -66654,8 +66744,11 @@ function buildCall(){
     else{sub('Escuchando…','继续聆听，直接说话。',null,null);startListen();}
     micLabel();
   });
-  $('dcConfirm').addEventListener('click',function(){if(rtSess){rtFlush();return;}listener.sendNow();});
+  $('dcConfirm').addEventListener('click',function(){if(rtSess){rtFlush();return;}if(gSess){gFlush();return;}listener.sendNow();});
   $('dcCancel').addEventListener('click',function(){
+    if(gSess){gBase=gFinal.length;gInterim='';gUtterAt=0;if(gTimer)clearTimeout(gTimer);
+      $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
+      sub('¿Hablamos?','已叉掉本段，未发送（0积分）。',null,null);return;}
     if(rtSess){rtBase=rtSess.fullText();rtPartial='';if(rtTimer)clearTimeout(rtTimer);if(rtTracker)rtTracker.reset();
       $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
       sub('¿Hablamos?','已叉掉本段，未发送。',null,null);return;}
