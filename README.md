@@ -14,7 +14,7 @@
 **SIELE · DELE · EEE4（西语专四） · A1 – B2**
 
 [![进入 Ánimo](assets/brand/badge-online.svg)](https://celina0503qq-lab.github.io/siele-workbench/)
-[![版本 v104.98](assets/brand/badge-version.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt)
+[![version-v104.99-20261227025546](assets/brand/badge-version.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt)
 [![Web / PWA](assets/brand/badge-platform.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/manifest.webmanifest)
 [![A1–B2](assets/brand/badge-level.svg)](#learning)
 [![All rights reserved](assets/brand/badge-license.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/LICENSE)
@@ -28,7 +28,7 @@
   </tr>
 </table>
 
-<sub>内容规模为站内题库口径（6,000 道分级题目、580 道口语题目，含分 Tarea 练习）；版本快照 v104.98-20261227025025 · 点击版本标识查看最新版本。</sub>
+<sub>内容规模为站内题库口径（6,000 道分级题目、580 道口语题目，含分 Tarea 练习）；版本快照 v104.99-20261227025546 · 点击版本标识查看最新版本。</sub>
 
 </div>
 
@@ -236,7 +236,7 @@
 | 独立预览已实现 | 尚未上线 |
 |---|---|
 | 12款 Blender 真 3D 伙伴切换、旋转、弹跳 | 实时语音 AI、真实 ASR/TTS、口型同步 |
-| 来电、接听、计时、静音状态、挂断 | 真实电话线路、服务器积分及支付 |
+| 来电、接听、计时、静音状态、挂断 | 真实电话线路、服务器额度及支付 |
 | 双语示例字幕、本地录音留言代码 | 物理麦克风成功录制及移动真机验收 |
 
 [站长独立预览（仅所有者）](https://animo-llamada-20261227.celina0503qq.chatgpt.site/) · 此为候选交互，不属于主站已发布功能。
@@ -270,7 +270,7 @@
 
 ### 版本与路线
 
-当前版本快照：**v104.98-20261227025025**（2026-12-27 02:50 北京时间）。查看 [版本文件](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt) 与 [更新记录](https://github.com/celina0503qq-lab/siele-workbench/blob/main/CHANGELOG.md)，了解项目更新。
+当前版本快照：**v104.99-20261227025546**（2026-12-27 北京时间）。查看 [版本文件](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt) 与 [更新记录](https://github.com/celina0503qq-lab/siele-workbench/blob/main/CHANGELOG.md)，了解项目更新。
 
 - [x] 🎯 四模块模考与联动全考
 - [x] 🤖 AI 双版写作批改与单题追问

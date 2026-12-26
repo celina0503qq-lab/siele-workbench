@@ -799,6 +799,10 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <div class="nsg">额度与成本</div>
       <button class="ni" data-tab="ai" onclick="go('users');switchAdminTab('ai')">额度与成本总览 / AI 调控</button>
       <button class="ni" data-tab="quota" onclick="go('users');switchAdminTab('quota')">语音额度</button>
+      <button class="ni" data-tab="cost" onclick="go('users');switchAdminTab('cost')">成本按用户拆</button>
+      <button class="ni" data-tab="rag" onclick="go('users');switchAdminTab('rag')">聊天 RAG 命中率</button>
+      <div class="nsg">吉祥物</div>
+      <button class="ni" data-tab="mascot" onclick="go('users');switchAdminTab('mascot')">吉祥物领取记录</button>
       <div class="nsg">转写与防刷</div>
       <button class="ni" data-tab="antibrush" onclick="go('users');switchAdminTab('antibrush')">防刷调控</button>
       <div class="nsg">系统调控</div>
@@ -1156,9 +1160,15 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="btn sm gh" id="tabSysBtn" onclick="switchAdminTab('sys')">🎛️ 系统调控</button>
     <button class="btn sm gh" id="tabGuestBtn" onclick="switchAdminTab('guest')">👀 游客数据</button>
     <button class="btn sm gh" id="tabResetBtn" onclick="switchAdminTab('reset')">🧹 数据重置</button>
+    <button class="btn sm gh" id="tabMascotBtn" onclick="switchAdminTab('mascot')">🐂 吉祥物记录</button>
+    <button class="btn sm gh" id="tabRagBtn" onclick="switchAdminTab('rag')">🎯 RAG 命中率</button>
+    <button class="btn sm gh" id="tabCostBtn" onclick="switchAdminTab('cost')">🧾 成本按用户</button>
   </div>
   <div id="adminUsersContent"></div>
   <div id="adminResetContent" style="display:none"></div>
+  <div id="adminMascotContent" style="display:none"></div>
+  <div id="adminRagContent" style="display:none"></div>
+  <div id="adminCostContent" style="display:none"></div>
   <div id="adminInvitesContent" style="display:none"></div>
   <div id="adminRedeemContent" style="display:none"></div>
   <div id="adminSecurityContent" style="display:none"></div>
@@ -1969,11 +1979,11 @@ function cloudAuthMessage(code){
     adminGetRedDotPoll:1,getAiConfig:1,getAsrConfig:1,getGuestPolicy:1,
     getBundleGateConfig:1,getMediaSignConfig:1,communityAdminListReports:1,
     redeemAdminList:1,listMediaUserLimits:1,getAiUserLimit:1,getAsrUserLimit:1,
-    getMediaUserLimit:1};
+    getMediaUserLimit:1,adminUserDetail:1,adminListMascots:1,adminRagStats:1,adminCostByUser:1};
   var DEDUPE={getDataBundle:1,getGuestBundle:1,getDeleBundle:1,getMediaUrls:1,
     getMyAccount:1,getMyEmail:1,mascotGet:1,getUserFlags:1,getPublicBoard:1,pull:1,
     pullLearningSession:1,checkStatus:1,health:1,listSyncTokens:1,getLegacyRegister:1};
-  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
+  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser|adminResetMascot|adminDailySnapshotRun|revokeAllSessions|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
   var cache={},inflight={},windowStart=Date.now(),used=0,blocked=0,deduped=0,cached=0;
   function keyOf(action,params){
     var p={},src=params||{},k;
@@ -2043,7 +2053,7 @@ async function callSieleAuthRaw(data){
   }
   /* v102.60 降耗项3：设会员/角色/状态/授权成功后定向失效用户列表缓存，
      下次打开列表必拉新数据；其余时间 60s 内切页签/刷新零云调用 */
-  try{ if(payload&&payload.ok&&data&&/^(adminSetUserPlan|adminRepairFoldedPlan|adminSetUserRole|adminSetUserStatus|adminSetUserFlags|adminRevokeUserSyncTokens)$/.test(String(data.action||''))){
+  try{ if(payload&&payload.ok&&data&&/^(adminSetUserPlan|adminRepairFoldedPlan|adminSetUserRole|adminSetUserStatus|adminSetUserFlags|adminRevokeUserSyncTokens|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser)$/.test(String(data.action||''))){
     window._adminUsersCache=null; if(typeof _dashCloudUsers!=='undefined')_dashCloudUsers=null;
   } }catch(e){}
   return payload;
@@ -3952,7 +3962,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode','redeemInboxList','redeemInboxAck',
-               'getOralGuideHigh','mascotGet','mascotClaim','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan'].indexOf(lAct)>=0){
+               'getOralGuideHigh','mascotGet','mascotClaim','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
           // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
@@ -5814,7 +5824,10 @@ function switchAdminTab(tab){
     ai:['adminAiContent','tabAiBtn',function(){renderAiUsagePage();}],
     sys:['adminSysContent','tabSysBtn',function(){renderSysPane(true);}],
     guest:['adminGuestContent','tabGuestBtn',function(){renderGuestPage();}],
-    reset:['adminResetContent','tabResetBtn',function(){renderAdminReset();}]};
+    reset:['adminResetContent','tabResetBtn',function(){renderAdminReset();}],
+    mascot:['adminMascotContent','tabMascotBtn',function(){renderAdminMascots();}],
+    rag:['adminRagContent','tabRagBtn',function(){renderAdminRag();}],
+    cost:['adminCostContent','tabCostBtn',function(){renderAdminCostByUser();}]};
   if(!tabs[tab])tab='invites';
   Object.keys(tabs).forEach(function(k){
     var c=$(tabs[k][0]),b=$(tabs[k][1]),on=(k===tab);
@@ -7074,202 +7087,7 @@ async function legacyRegToggle(box){
   }
   _legacyRegBusy=false;box.disabled=false;
 }
-async function renderAdminUsers(){
-  var el=$('adminUsersContent');
-  if(!el)return;
-  var ses=cloudSession();
-  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){
-    el.innerHTML='<div class="note err">仅管理员可访问此页面。</div>';
-    return;
-  }
-  legacyRegLoad();
-  el.innerHTML='<div class="empty">正在加载用户列表…</div>';
-  try{
-    var result;
-    if(window._adminUsersCache&&window._adminUsersCache.users&&Date.now()-window._adminUsersCache.at<60000){
-      result={ok:true,users:window._adminUsersCache.users,cached:true};
-    }else{
-      result=await callSieleAuth({action:'adminListUsers',sessionToken:ses.sessionToken});
-      if(result&&result.ok)window._adminUsersCache={at:Date.now(),users:result.users||(result.data&&result.data.users)||[]};
-    }
-    if(!result.ok)throw new Error(cloudAuthMessage(result.code));
-    /* v104.45 用户列表积分余额：实时拉 adminVoiceQuotaList（与额度页/账户页同源账本，不走60秒缓存、不轮询），按 uid/username 合并 */
-    var _quotaMap={},_quotaAt=0,_quotaErr='';
-    try{
-      var _qr=await callSieleAuth({action:'adminVoiceQuotaList',sessionToken:ses.sessionToken});
-      if(_qr&&_qr.ok){_quotaAt=Date.now();(_qr.users||[]).forEach(function(q){if(q.uid)_quotaMap['uid:'+q.uid]=q;if(q.username)_quotaMap['name:'+q.username]=q;});}
-      else _quotaErr=cloudAuthMessage(_qr&&_qr.code);
-    }catch(e){_quotaErr=e.message||String(e);}
-    // 云函数返回 users 为顶层字段；同时兼容早期 {data:{users}} 响应格式。
-    var users=result.users||(result.data&&result.data.users)||[];
-    if(!users.length){
-      el.innerHTML='<div class="empty"><span class="big"><svg class="icn" aria-hidden="true" style="width:30px;height:30px;opacity:.45;vertical-align:-7px"><use href="#ic-memo"/></svg></span>暂无注册用户</div>';
-      return;
-    }
-    // 统计栏
-    var normalCount=users.filter(function(u){return u.status==='active';}).length;
-    // 活跃判定修复（2026-12-19）：旧口径把「账号正常」误报为「活跃」。
-    // 近7天活跃 = 未停用 且最近活跃/登录在 7 天内；lastActiveAt 由后端心跳节流写入（无则退回 lastLoginAt）。
-    var _activeSince=Date.now()-7*24*3600*1000;
-    var activeCount=users.filter(function(u){var t=Number(u.lastActiveAt||u.lastLoginAt||0);return u.status==='active'&&t>=_activeSince;}).length;
-    var adminCount=users.filter(function(u){return u.role==='admin'||u.role==='owner';}).length;
-    var summaryHtml='<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">'
-      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--ink)">'+users.length+'</div><div style="font-size:11px;color:var(--soft)">总用户</div></div>'
-      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--tr)">'+activeCount+'</div><div style="font-size:11px;color:var(--soft)">近7天活跃</div></div>'
-      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--ink)">'+normalCount+'</div><div style="font-size:11px;color:var(--soft)">正常账号</div></div>'
-      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:#8b5cf6">'+adminCount+'</div><div style="font-size:11px;color:var(--soft)">管理员</div></div>'
-      +'</div>'
-      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">'
-      +(cloudIsOwnerSes(ses)
-        ? '站长设会员分两种：「发放一段（叠加）」默认，往账户加一段、高档先走低档冻结排队，不移除现有权益；「覆盖纠错」仅站长，清掉现有全部段后重设，须填原因。另有「修复折算排队」按审计还原早前被折算掉的段。会员列逐段显示当前与接下来每段的档位、天数、预计起止与来源。'
-        : '管理员只能「发放一段（叠加）」给学习者加 Lite／Plus：叠加排队、不移除现有权益，高档先走低档冻结等轮；Pro／Pro+ 与覆盖纠错只有站长能做。会员列逐段显示当前与接下来每段的档位、天数、预计起止与来源。')
-      +'</div>'
-      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">积分余额为打开本页时实时拉取（语音与 AI 共用同一积分池）：剩余＝本周期档位积分剩余＋加量池剩余；抵扣先本周期、超出才扣加量包；加量包单独备注、单独到期不随本周期重置。'+(_quotaAt?('更新于 '+fmtDT(_quotaAt)+'，刷新页面看最新。'):('积分读取失败：'+esc(_quotaErr||'未知')+'，余额列暂显读取失败。'))+'</div>';
-    // 用户表格（v102.60 降耗项3：分页渲染，每页 50 行，统计栏仍按全量）
-    var _pageSize=50;
-    var _pageCount=Math.max(1,Math.ceil(users.length/_pageSize));
-    var _page=Math.min(Math.max(1,window._adminUsersPage||1),_pageCount);
-    window._adminUsersPage=_page;
-    var rows=users.slice((_page-1)*_pageSize,_page*_pageSize).map(function(u){
-      var isAdmin=(u.role==='admin'||u.role==='owner');
-      var isOwner=(u.role==='owner');
-      var isActive=u.status==='active';
-      var roleBadge=isOwner?'<span style="color:#d97706;font-weight:700">站长</span>':(isAdmin?'<span style="color:#8b5cf6;font-weight:700">'+(u.roleExpiresAt?'临时管理员':'管理员')+'</span>'+(u.roleExpiresAt?'<div style="font-size:10px;color:var(--soft)">管理员任期到期 '+fmtDT(u.roleExpiresAt)+'</div>':'<div style="font-size:10px;color:var(--soft)">长期管理员（无任期到期）</div>'):'<span style="color:var(--soft)">学习者</span>');
-      var statusBadge=isActive?'<span style="color:var(--tr);font-weight:600">● 正常</span>':'<span style="color:var(--bad);font-weight:600">● 已停用</span>';
-      var actions='';
-      var viewerIsOwner=cloudIsOwnerSes(ses);
-      if(isOwner){
-        actions='<span style="color:var(--soft);font-size:11px">最高管理员</span>';
-      }else if(isAdmin){
-        actions=viewerIsOwner?'<button class="btn xs dgr" onclick="adminDemoteUser(\''+esc(u.uid)+'\',\''+esc(u.username)+'\')">降为学员</button>':'<span style="color:var(--soft);font-size:11px">管理员账户</span>';
-      }else{
-        if(isActive){
-          actions='<button class="btn xs dgr" onclick="adminToggleUserStatus(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\'disabled\')">停用</button> '
-            +'<button class="btn xs gh" onclick="adminRevokeTokens(\''+esc(u.uid)+'\',\''+esc(u.username)+'\')">撤销令牌</button>';
-        }else{
-          actions='<button class="btn xs t" onclick="adminToggleUserStatus(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\'active\')">启用</button>';
-        }
-        if(viewerIsOwner) actions+=' <button class="btn xs t" onclick="adminPromoteMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\')">设为管理员 ▾</button>';
-      }
-      var _planLabels={free:'免费档',entry:'入门 Lite',plus:'Plus',pro:'Pro',proplus:'Pro+'};
-      var _planRank={free:0,entry:1,plus:2,pro:3,proplus:4};
-      var _storedPlan=u.storedPlan||u.plan||'free';
-      var _effPlan=u.plan||_storedPlan;
-      // 会员来源（2026-12-19 她纠正歧义）：默认 Pro 随管理员任期，但站长直设/兑换的会员
-      // 单独计算、可比任期更久。角色列只写任期；会员列写生效档+到期+来源，不一致时明示。
-      // planSource 由后端 r73 起下发（owner_direct/admin_direct/redeem/payment）；
-      // 旧记录无来源字段时如实标「旧记录未标来源」，不猜直设还是兑换。
-      var _nowMs=Date.now();
-      var _storedUntil=Number(u.storedMemberUntil||0)||0;
-      var _storedActive=_storedPlan!=='free'&&(!_storedUntil||_storedUntil>_nowMs);
-      var _srcMap={owner_direct:'站长直设',admin_direct:'管理员直设',redeem:'兑换码',payment:'收款开通',repair:'站长修复',folded_repair:'站长修复',owner_repair:'站长修复'};
-      var _storedSrc=_srcMap[u.planSource]||'单独会员（直设/兑换，旧记录未标来源）';
-      var _effUntil=Number(u.memberUntil||0)||0;
-      var _roleUntil=Number(u.roleExpiresAt||0)||0;
-      var _planLines=[];
-      _planLines.push(u.planPermanent?'当前：永久':(_effUntil?('当前至 '+fmtDT(_effUntil)+(_effUntil>_nowMs?'（还剩'+Math.ceil((_effUntil-_nowMs)/864e5)+'天）':'')):(_effPlan==='free'?'注册默认':'当前：永久')));
-      if(_effPlan==='free'){
-        _planLines.push('来源：注册默认');
-      }else if(isAdmin&&!(_storedActive&&_planRank[_storedPlan]>=3)){
-        // 生效 Pro 来自管理员身份本身（存储档低于 Pro 或已过期）
-        _planLines.push('来源：管理员默认'+(_roleUntil?'（随管理员任期）':'（长期管理员）'));
-        if(_storedActive&&!(u.planQueue&&u.planQueue.length))_planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+(_storedUntil?(' 到期 '+fmtDT(_storedUntil)):' 永久')+'，任期结束后按此档生效');
-      }else if(isAdmin&&_roleUntil&&_storedUntil&&_storedUntil<=_roleUntil){
-        // 单独会员不比任期久：任期内靠管理员默认保底，单独会员先到期
-        _planLines.push('来源：管理员默认保底（随管理员任期）');
-        if(!(u.planQueue&&u.planQueue.length))_planLines.push('另有'+_storedSrc+' '+(_planLabels[_storedPlan]||_storedPlan)+' 到期 '+fmtDT(_storedUntil)+'，早于管理员任期');
-      }else{
-        _planLines.push('来源：'+_storedSrc);
-      }
-      (u.planQueue||[]).forEach(function(q,_qi){
-        var _qd=Number(q.days)>0?Math.round(Number(q.days)):(q.endsAt&&q.startsAt?Math.round((q.endsAt-q.startsAt)/864e5):0);
-        var _qPerm=!!q.permanent||!q.endsAt;
-        var _qSrc=_srcMap[q.source]||(/[\u4e00-\u9fff]/.test(String(q.source||''))?String(q.source):'');
-        _planLines.push('接下来第'+(_qi+1)+'段：'+(_planLabels[q.plan]||q.label||q.plan)
-          +(_qPerm?'（永久）':(_qd?' '+_qd+'天':''))
-          +(q.startsAt?('，预计 '+fmtDT(q.startsAt)+' 起'+(_qPerm?'生效':'至 '+fmtDT(q.endsAt))):'')
-          +(_qSrc?'，来源：'+_qSrc:''));
-      });
-      if(isAdmin&&_roleUntil&&_effPlan!=='free'){
-        if(u.planPermanent)_planLines.push('与管理员任期不一致：会员永久，任期到期后仍有效');
-        else if(_effUntil&&_effUntil>_roleUntil)_planLines.push('与管理员任期不一致：会员比任期久，任期到期后仍有效');
-        else if(_effUntil&&_effUntil<_roleUntil)_planLines.push('与管理员任期不一致：会员到期早于任期');
-      }
-      var planBadge='<span style="font-weight:700;color:'+(_effPlan==='free'?'var(--soft)':'var(--tr)')+'">'+esc(u.planLabel||_planLabels[_effPlan]||_effPlan)+'</span>'
-        +_planLines.map(function(l){return '<div style="font-size:10px;color:var(--soft);line-height:1.5">'+esc(l)+'</div>';}).join('');
-      // 统一排队：叠加发放不移除现有权益，普通管理员可给学习者叠加 Lite/Plus（目标是 Pro 也只是排队）；
-      // 覆盖纠错仅站长（面板内执法）。管理员/站长账户仍只有站长能设。
-      var _canSetPlan=viewerIsOwner||!isAdmin;
-      if(_canSetPlan)actions+=' <button class="btn xs t" onclick="adminPlanMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+esc(_storedPlan)+'\','+(Number(u.storedMemberUntil||0)||0)+')">设会员 ▾</button>';
-      if(viewerIsOwner&&!isOwner)actions+=' <button class="btn xs gh" onclick="adminRepairFoldedMenu(this,\''+esc(u.uid)+'\',\''+esc(u.username)+'\')">修复折算排队</button>';
-      var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
-      if(!isAdmin){
-        userFlagsCell=USER_FLAG_DEFS.map(function(f){
-          var on=!!u[f.key]; var ov=(u.flagOverrides||{})[f.key]||'follow';
-          var src=ov==='on'?'手动开通':(ov==='off'?'手动关闭':'档位自带');
-          var next=ov==='follow'?'off':(ov==='off'?'on':'follow');
-          var nextLabel=next==='off'?'手动关闭':(next==='on'?'手动开通':'跟随档位');
-          return '<button class="btn xs '+(on?'t':'gh')+'" style="margin:1px 3px 1px 0" title="当前：'+src+'，点击改为'+nextLabel+'" onclick="adminCycleUserFlag(\''+esc(u.uid)+'\',\''+esc(u.username)+'\',\''+f.key+'\',\''+next+'\')">'+f.label+(on?' ✓':' —')+'<span style="font-size:9px;opacity:.75"> '+src+'</span></button>';
-        }).join('');
-      }
-      var _q=_quotaMap['uid:'+u.uid]||_quotaMap['name:'+u.username]||null;
-      var creditCell;
-      if(!_quotaAt){creditCell='<span style="color:var(--warn);font-size:11px">读取失败</span>';}
-      else if(!_q){creditCell='<span style="color:var(--soft);font-size:11px">暂无积分账</span>';}
-      else if(_q.voiceExempt||u.role==='owner'){creditCell='<b>不限额</b><div style="font-size:10px;color:var(--soft)">站长不扣池</div>';}
-      else{
-        var _bonus=_q.voiceBonusCredits!=null?Math.ceil(Number(_q.voiceBonusCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceBonusSec||0))/6);
-        var _remain=_q.voiceRemainCredits!=null?Math.ceil(Number(_q.voiceRemainCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceRemainSec||0))/6);
-        var _quota=_q.voiceQuotaCredits!=null?Math.ceil(Number(_q.voiceQuotaCredits)||0):Math.max(0,Math.ceil(Number(_q.voiceTotalCredits||0))-_bonus);
-        var _used=_q.voiceUsedCredits!=null?Math.ceil(Number(_q.voiceUsedCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceUsedSec||0))/6);
-        /* 抵扣顺序（账本实核）：先扣本周期档位积分，超出部分才扣加量池；
-           voiceBonusCredits 是加量池剩余余额（已扣/已过期已剪），本周期加量已扣=max(0,已用-本周期额度)。
-           剩余=本周期未用+加量剩余，避免已用超额度时与已扣加量重复扣减。 */
-        var _bonusUsed=Math.max(0,_used-_quota);
-        _remain=Math.max(0,_quota-_used)+_bonus;
-        creditCell='<b style="font-size:14px">'+_remain.toLocaleString()+' 积分</b>'
-          +'<div style="font-size:10px;color:var(--soft);line-height:1.5">本周期 '+_quota.toLocaleString()+' · 已用 '+_used.toLocaleString()+'<br>至 '+aqFmtFullDT(_q.resetAt||_q.periodEnd)+' 重置'
-          +((_bonus||_bonusUsed)?'<br><span style="color:var(--tr)">加量包剩余 '+_bonus.toLocaleString()+' 积分</span>'+(_bonusUsed?' · 本周期加量已扣 '+_bonusUsed.toLocaleString():' · 本周期加量未扣')+'<br>单独到期：'+esc(aqBonusExpiryTxt(_q)):'<br>加量包 0 积分')
-          +(u.role==='admin'?'<br>管理员照扣池':'')+'</div>';
-      }
-      return '<tr>'
-        +'<td data-l="用户名" style="font-weight:600">'+esc(u.username)+'</td>'
-        +'<td data-l="角色">'+roleBadge+'</td>'
-        +'<td data-l="会员">'+planBadge+'</td>'
-        +'<td data-l="积分余额" style="white-space:nowrap">'+creditCell+'</td>'
-        +'<td data-l="状态">'+statusBadge+'</td>'
-        +'<td data-l="功能授权" style="white-space:nowrap">'+userFlagsCell+'</td>'
-        +'<td data-l="邀请码" style="font-size:11px;color:var(--soft)">'+esc(u.inviteCode||'—')+'</td>'
-        +'<td data-l="注册时间" style="font-size:11px;color:var(--soft)">'+fmtDT(u.createdAt)+'</td>'
-        +'<td data-l="最近登录" style="font-size:11px;color:var(--soft)">'+fmtDT(u.lastLoginAt)+'</td>'
-        +'<td data-l="操作" style="white-space:nowrap">'+actions+'</td>'
-        +'</tr>';
-    }).join('');
-    el.innerHTML=summaryHtml
-      +'<div class="card" style="overflow-x:auto;padding:0">'
-      +'<table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
-      +'<thead><tr style="border-bottom:2px solid var(--line)">'
-      +'<th style="text-align:left;padding:10px 12px;min-width:92px">用户名</th>'
-      +'<th style="text-align:left;padding:10px 12px;min-width:118px">角色</th>'
-      +'<th style="text-align:left;padding:10px 12px;min-width:168px">会员</th>'
-      +'<th style="text-align:left;padding:10px 12px;min-width:150px">积分余额（实时）</th>'
-      +'<th style="text-align:left;padding:10px 12px">状态</th>'
-      +'<th style="text-align:left;padding:10px 12px">功能授权</th>'
-      +'<th style="text-align:left;padding:10px 12px">邀请码</th>'
-      +'<th style="text-align:left;padding:10px 12px">注册时间</th>'
-      +'<th style="text-align:left;padding:10px 12px">最近登录</th>'
-      +'<th style="text-align:left;padding:10px 12px">操作</th>'
-      +'</tr></thead>'
-      +'<tbody>'+rows+'</tbody>'
-      +'</table></div>'
-      +(_pageCount>1?('<div style="display:flex;gap:10px;align-items:center;justify-content:center;padding:12px">'
-        +'<button class="btn xs gh" '+(_page<=1?'disabled ':'')+'onclick="window._adminUsersPage='+(_page-1)+';renderAdminUsers()">上一页</button>'
-        +'<span style="font-size:12px;color:var(--soft)">第 '+_page+' / '+_pageCount+' 页 · 共 '+users.length+' 人</span>'
-        +'<button class="btn xs gh" '+(_page>=_pageCount?'disabled ':'')+'onclick="window._adminUsersPage='+(_page+1)+';renderAdminUsers()">下一页</button></div>'):'');
-  }catch(err){
-    el.innerHTML='<div class="note err">无法加载用户列表：'+esc(err.message||err)+' <button class="btn xs gh" onclick="renderAdminUsers()">重试</button></div>';
-  }
-}
+/* renderAdminUsers 新版见文末后台用户管理候选模块（服务端搜索/游标分页） */
 // 跨标签页/跨iframe 通知：管理员停用或启用用户后，让所有已打开的主站立即收到信号。
 // 即使主站没有触发任何云函数调用，也会被立即踢出。
 // 实现：BroadcastChannel(同源多标签) + localStorage 存储事件(同源不同浏览上下文兜底) + 嵌入式 iframe 的 postMessage。
@@ -9981,6 +9799,534 @@ window.addEventListener('message', function(ev){
     }, 200);
   }
 });
+</script>
+<script>
+/* ===== 后台用户管理候选（2026-12-27，未推版）：服务端搜索/筛选/排序/游标分页、
+   用户详情一页、积分纠错、重置密码、强制下线、软删冷静期、吉祥物记录、
+   RAG 命中率、成本按用户（日结快照）。降耗：打开才拉、手动刷新、禁轮询；
+   只读新 action 已入 CAP 封顶表，写操作成功清用户列表缓存。 ===== */
+var _auState={q:'',searchField:'username',role:'',status:'',plan:'',deleted:'exclude',
+  sort:'createdAt',dir:'desc',pageSize:50,cursorStack:[],cursor:'',hasMore:false,nextCursor:null,
+  users:[],detailUid:'',mascotCursorStack:[],mascotCursor:'',mascotHasMore:false,mascotNext:null,
+  ragDays:7,costDays:30};
+function _auReqId(){return 'au'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);}
+function _auEsc(s){return esc(s==null?'':String(s));}
+function _auYuan(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6).replace(/0+$/,'').replace(/\.$/,'.0');}
+function _auModal(html){
+  _auCloseModal();
+  var d=document.createElement('div');d.id='auModal';
+  d.style.cssText='position:fixed;inset:0;background:rgba(20,16,12,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="background:var(--paper,#fff);color:var(--ink,#222);border-radius:16px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.25)">'+html+'</div>';
+  d.addEventListener('click',function(e){if(e.target===d)_auCloseModal();});
+  document.body.appendChild(d);
+}
+function _auCloseModal(){var d=document.getElementById('auModal');if(d)d.remove();}
+function _auField(label,id,inner){
+  return '<label style="display:block;margin:12px 0 4px;font-size:12px;color:var(--soft)">'+label+'</label>'+inner;
+}
+var _auInputStyle='width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font-size:14px;box-sizing:border-box';
+async function _auCall(data){
+  var ses=cloudSession();
+  var r=await callSieleAuth(Object.assign({sessionToken:ses.sessionToken},data));
+  if(!r||!r.ok)throw new Error(cloudAuthMessage(r&&r.code)+'（'+(r&&r.code||'')+'）'+(r&&r.message?' '+r.message:''));
+  return r;
+}
+function auSearchSubmit(){
+  _auState.q=($('auQ')?$('auQ').value:'').trim();
+  _auState.searchField=$('auSearchField')?$('auSearchField').value:'username';
+  _auState.role=$('auRole')?$('auRole').value:'';
+  _auState.status=$('auStatus')?$('auStatus').value:'';
+  _auState.plan=$('auPlan')?$('auPlan').value:'';
+  _auState.deleted=$('auDeleted')?$('auDeleted').value:'exclude';
+  var sd=($('auSort')?$('auSort').value:'createdAt:desc').split(':');
+  _auState.sort=sd[0];_auState.dir=sd[1]||'desc';
+  _auState.cursor='';_auState.cursorStack=[];
+  window._adminUsersCache=null;
+  renderAdminUsers();
+}
+function auSearchReset(){
+  _auState.q='';_auState.role='';_auState.status='';_auState.plan='';
+  _auState.deleted='exclude';_auState.sort='createdAt';_auState.dir='desc';
+  _auState.cursor='';_auState.cursorStack=[];
+  window._adminUsersCache=null;
+  renderAdminUsers();
+}
+function auPageNext(){
+  if(!_auState.hasMore||!_auState.nextCursor)return;
+  _auState.cursorStack.push(_auState.cursor);
+  _auState.cursor=_auState.nextCursor;
+  renderAdminUsers();
+}
+function auPagePrev(){
+  if(!_auState.cursorStack.length)return;
+  _auState.cursor=_auState.cursorStack.pop();
+  renderAdminUsers();
+}
+function _auSearchBarHtml(viewerIsOwner){
+  var sel=function(id,val,opts){
+    return '<select id="'+id+'" style="padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px">'
+      +opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+  };
+  return '<div class="card" style="margin-bottom:13px;padding:13px 15px">'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+    +sel('auSearchField',_auState.searchField,[['username','用户名前缀'],['uid','uid 精确']].concat(viewerIsOwner?[['email','邮箱前缀（站长）']]:[]))
+    +'<input id="auQ" type="text" value="'+_auEsc(_auState.q)+'" placeholder="搜索（前缀匹配，走索引）" style="flex:1;min-width:170px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px" onkeydown="if(event.key===\'Enter\')auSearchSubmit()">'
+    +sel('auRole',_auState.role,[['','全部角色'],['learner','学习者'],['admin','管理员'],['owner','站长']])
+    +sel('auStatus',_auState.status,[['','全部状态'],['active','正常'],['disabled','已停用']])
+    +sel('auPlan',_auState.plan,[['','全部档位'],['free','免费档'],['entry','Lite'],['plus','Plus'],['pro','Pro'],['proplus','Pro+']])
+    +sel('auDeleted',_auState.deleted,[['exclude','不含软删'],['only','只看软删冷静期'],['include','含软删']])
+    +sel('auSort',_auState.sort+':'+_auState.dir,[['createdAt:desc','注册时间↓'],['createdAt:asc','注册时间↑'],['lastLoginAt:desc','最近登录↓'],['lastActiveAt:desc','最近活跃↓'],['username:asc','用户名 A→Z'],['username:desc','用户名 Z→A']])
+    +'<button class="btn sm" type="button" onclick="auSearchSubmit()">搜索</button>'
+    +'<button class="btn sm gh" type="button" onclick="auSearchReset()">重置</button>'
+    +'</div><div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">服务端游标分页（每页 '+_auState.pageSize+' 人，不再截断 100 人）；搜索只做前缀/精确，邮箱搜索仅站长。管理员只能管理学习者，站长全权；删号站长专属。打开才拉、手动刷新，不轮询。</div></div>';
+}
+async function renderAdminUsers(){
+  var el=$('adminUsersContent');
+  if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){
+    el.innerHTML='<div class="note err">仅管理员可访问此页面。</div>';
+    return;
+  }
+  legacyRegLoad();
+  var viewerIsOwner=cloudIsOwnerSes(ses);
+  el.innerHTML=_auSearchBarHtml(viewerIsOwner)+'<div class="empty">正在加载用户列表…</div>';
+  try{
+    var params={action:'adminListUsers',sessionToken:ses.sessionToken,
+      pageSize:_auState.pageSize,sort:_auState.sort,dir:_auState.dir,deleted:_auState.deleted};
+    if(_auState.cursor)params.cursor=_auState.cursor;
+    if(_auState.q){params.q=_auState.q;params.searchField=_auState.searchField;}
+    if(_auState.role)params.role=_auState.role;
+    if(_auState.status)params.status=_auState.status;
+    if(_auState.plan)params.plan=_auState.plan;
+    var result=await callSieleAuth(params);
+    if(!result||!result.ok)throw new Error(cloudAuthMessage(result&&result.code)+'（'+(result&&result.code||'')+'）'+(result&&result.message?' '+result.message:''));
+    var users=result.users||[];
+    _auState.users=users;_auState.hasMore=!!result.hasMore;_auState.nextCursor=result.nextCursor||null;
+    var _quotaMap={},_quotaAt=0,_quotaErr='';
+    try{
+      var _qr=await callSieleAuth({action:'adminVoiceQuotaList',sessionToken:ses.sessionToken,
+        uids:users.map(function(u){return u.uid;})});
+      if(_qr&&_qr.ok){_quotaAt=Date.now();(_qr.users||[]).forEach(function(q){if(q.uid)_quotaMap['uid:'+q.uid]=q;if(q.username)_quotaMap['name:'+q.username]=q;});}
+      else _quotaErr=cloudAuthMessage(_qr&&_qr.code);
+    }catch(e){_quotaErr=e.message||String(e);}
+    var activeCount=users.filter(function(u){var t=Number(u.lastActiveAt||u.lastLoginAt||0);return u.status==='active'&&t>=Date.now()-7*24*3600*1000;}).length;
+    var normalCount=users.filter(function(u){return u.status==='active'&&!u.deletedAt;}).length;
+    var adminCount=users.filter(function(u){return u.role==='admin'||u.role==='owner';}).length;
+    var summaryHtml='<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">'
+      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800">'+users.length+'</div><div style="font-size:11px;color:var(--soft)">本页人数'+(result.hasMore?'（还有下一页）':'')+'</div></div>'
+      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:var(--tr)">'+activeCount+'</div><div style="font-size:11px;color:var(--soft)">本页近7天活跃</div></div>'
+      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800">'+normalCount+'</div><div style="font-size:11px;color:var(--soft)">本页正常账号</div></div>'
+      +'<div class="card" style="flex:1;min-width:120px;text-align:center;padding:12px"><div style="font-size:24px;font-weight:800;color:#8b5cf6">'+adminCount+'</div><div style="font-size:11px;color:var(--soft)">本页管理员</div></div>'
+      +'</div>'
+      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">'
+      +(viewerIsOwner
+        ? '站长设会员分两种：「发放一段（叠加）」默认，往账户加一段、高档先走低档冻结排队；「覆盖纠错」仅站长，清段重设须填原因。积分纠错走只增流水冲正、事由必填；重置密码后旧会话全失效并强制改密；删号软删冷静期、可恢复。'
+        : '管理员只能管理学习者：叠加发放 Lite／Plus、积分纠错（单次上限内）、重置密码、强制下线；Pro／Pro+、覆盖纠错、删号只有站长能做。')
+      +'</div>'
+      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">积分余额为打开本页时按本页用户实时拉取（语音与 AI 共用同一积分池）：剩余＝本周期档位积分剩余＋加量池剩余；抵扣先本周期、超出才扣加量包。'+(_quotaAt?('更新于 '+fmtDT(_quotaAt)+'。'):('积分读取失败：'+_auEsc(_quotaErr||'未知')+'。'))+'</div>'
+      +'<div id="adminUserDetailPanel"></div>';
+    if(!users.length){
+      el.innerHTML=_auSearchBarHtml(viewerIsOwner)+summaryHtml+'<div class="empty">没有符合条件的用户（换个搜索词或重置筛选）</div>'
+        +_auPagerHtml();
+      return;
+    }
+    var rows=users.map(function(u){
+      var isAdmin=(u.role==='admin'||u.role==='owner');
+      var isOwner=(u.role==='owner');
+      var isActive=u.status==='active'&&!u.deletedAt;
+      var roleBadge=isOwner?'<span style="color:#d97706;font-weight:700">站长</span>':(isAdmin?'<span style="color:#8b5cf6;font-weight:700">'+(u.roleExpiresAt?'临时管理员':'管理员')+'</span>'+(u.roleExpiresAt?'<div style="font-size:10px;color:var(--soft)">任期到期 '+fmtDT(u.roleExpiresAt)+'</div>':'<div style="font-size:10px;color:var(--soft)">长期管理员</div>'):'<span style="color:var(--soft)">学习者</span>');
+      var statusBadge=u.deletedAt
+        ?'<span style="color:#b3541e;font-weight:700">软删冷静期</span><div style="font-size:10px;color:var(--soft)">至 '+fmtDT(u.deleteCoolingUntil)+' 可恢复</div>'
+        :(isActive?'<span style="color:var(--tr);font-weight:600">● 正常</span>':'<span style="color:var(--bad);font-weight:600">● 已停用</span>')
+        +(u.mustChangePassword?'<div style="font-size:10px;color:var(--warn)">待强制改密</div>':'');
+      var canManage=viewerIsOwner?!isOwner:!isAdmin;
+      var actions='<button class="btn xs gh" onclick="auOpenDetail(\''+_auEsc(u.uid)+'\')">详情</button> ';
+      if(isOwner){
+        actions+='<span style="color:var(--soft);font-size:11px">最高管理员</span>';
+      }else if(u.deletedAt){
+        if(viewerIsOwner)actions+='<button class="btn xs t" onclick="auRestoreUser(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">恢复账号</button>';
+      }else if(canManage){
+        if(isActive){
+          actions+='<button class="btn xs dgr" onclick="adminToggleUserStatus(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\',\'disabled\')">停用</button> '
+            +'<button class="btn xs gh" onclick="auForceOffline(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">强制下线</button> '
+            +'<button class="btn xs gh" onclick="adminRevokeTokens(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">撤销同步令牌</button> ';
+        }else{
+          actions+='<button class="btn xs t" onclick="adminToggleUserStatus(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\',\'active\')">启用</button> ';
+        }
+        actions+='<button class="btn xs gh" onclick="auAdjustCredits(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">积分纠错</button> '
+          +'<button class="btn xs gh" onclick="auResetPassword(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">重置密码</button> ';
+        if(viewerIsOwner&&isAdmin)actions+='<button class="btn xs dgr" onclick="adminDemoteUser(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">降为学员</button> ';
+        if(viewerIsOwner&&!isAdmin)actions+='<button class="btn xs t" onclick="adminPromoteMenu(this,\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">设为管理员 ▾</button> ';
+        if(viewerIsOwner)actions+='<button class="btn xs dgr" onclick="auDeleteUser(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">删号</button> ';
+      }else{
+        actions+='<span style="color:var(--soft);font-size:11px">管理员账户（不可管理）</span>';
+      }
+      var _planLabels={free:'免费档',entry:'入门 Lite',plus:'Plus',pro:'Pro',proplus:'Pro+'};
+      var _storedPlan=u.storedPlan||u.plan||'free';
+      var _effPlan=u.plan||_storedPlan;
+      var _effUntil=Number(u.memberUntil||0)||0;
+      var planBadge='<span style="font-weight:700;color:'+(_effPlan==='free'?'var(--soft)':'var(--tr)')+'">'+_auEsc(u.planLabel||_planLabels[_effPlan]||_effPlan)+'</span>'
+        +'<div style="font-size:10px;color:var(--soft);line-height:1.5">'
+        +(u.planPermanent?'当前：永久':(_effUntil?('当前至 '+fmtDT(_effUntil)):'注册默认'))
+        +((u.planQueue&&u.planQueue.length)?'<br>排队 '+u.planQueue.length+' 段（详情看逐段）':'')
+        +'</div>';
+      if(canManage&&!u.deletedAt)actions+='<button class="btn xs t" onclick="adminPlanMenu(this,\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\',\''+_auEsc(_storedPlan)+'\','+(Number(u.storedMemberUntil||0)||0)+')">设会员 ▾</button> ';
+      if(viewerIsOwner&&!isOwner&&!u.deletedAt)actions+='<button class="btn xs gh" onclick="adminRepairFoldedMenu(this,\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\')">修复折算排队</button>';
+      var userFlagsCell='<span style="font-size:11px;color:var(--soft)">管理员全量</span>';
+      if(!isAdmin){
+        userFlagsCell=USER_FLAG_DEFS.map(function(f){
+          var on=!!u[f.key];var ov=(u.flagOverrides||{})[f.key]||'follow';
+          var src=ov==='on'?'手动开通':(ov==='off'?'手动关闭':'档位自带');
+          var next=ov==='follow'?'off':(ov==='off'?'on':'follow');
+          var nextLabel=next==='off'?'手动关闭':(next==='on'?'手动开通':'跟随档位');
+          return '<button class="btn xs '+(on?'t':'gh')+'" style="margin:1px 3px 1px 0" title="当前：'+src+'，点击改为'+nextLabel+'" onclick="adminCycleUserFlag(\''+_auEsc(u.uid)+'\',\''+_auEsc(u.username)+'\',\''+f.key+'\',\''+next+'\')">'+f.label+(on?' ✓':' —')+'<span style="font-size:9px;opacity:.75"> '+src+'</span></button>';
+        }).join('');
+      }
+      var _q=_quotaMap['uid:'+u.uid]||_quotaMap['name:'+u.username]||null;
+      var creditCell;
+      if(!_quotaAt)creditCell='<span style="color:var(--warn);font-size:11px">读取失败</span>';
+      else if(!_q)creditCell='<span style="color:var(--soft);font-size:11px">暂无积分账</span>';
+      else if(_q.voiceExempt||u.role==='owner')creditCell='<b>不限额</b><div style="font-size:10px;color:var(--soft)">站长不扣池</div>';
+      else{
+        var _bonus=_q.voiceBonusCredits!=null?Math.ceil(Number(_q.voiceBonusCredits)||0):Math.ceil(Math.max(0,Number(_q.voiceBonusSec||0))/6);
+        var _quota=_q.voiceQuotaCredits!=null?Math.ceil(Number(_q.voiceQuotaCredits)||0):0;
+        var _used=_q.voiceUsedCredits!=null?Math.ceil(Number(_q.voiceUsedCredits)||0):0;
+        var _remain=Math.max(0,_quota-_used)+_bonus;
+        creditCell='<b style="font-size:14px">'+_remain.toLocaleString()+' 积分</b>'
+          +'<div style="font-size:10px;color:var(--soft);line-height:1.5">本周期 '+_quota.toLocaleString()+' · 已用 '+_used.toLocaleString()
+          +'<br>加量包剩余 '+_bonus.toLocaleString()+' 积分'
+          +(u.role==='admin'?'<br>管理员照扣池':'')+'</div>';
+      }
+      return '<tr'+(u.deletedAt?' style="opacity:.65"':'')+'>'
+        +'<td data-l="用户名" style="font-weight:600">'+_auEsc(u.username)
+        +(viewerIsOwner&&u.email?'<div style="font-size:10px;color:var(--soft);font-weight:400">'+_auEsc(u.email)+'</div>':'')
+        +'<div style="font-size:10px;color:var(--soft);font-weight:400">'+_auEsc(u.uid)+'</div></td>'
+        +'<td data-l="角色">'+roleBadge+'</td>'
+        +'<td data-l="会员">'+planBadge+'</td>'
+        +'<td data-l="积分余额" style="white-space:nowrap">'+creditCell+'</td>'
+        +'<td data-l="状态">'+statusBadge+'</td>'
+        +'<td data-l="功能授权" style="white-space:nowrap">'+userFlagsCell+'</td>'
+        +'<td data-l="邀请码" style="font-size:11px;color:var(--soft)">'+_auEsc(u.inviteCode||'—')+'</td>'
+        +'<td data-l="注册时间" style="font-size:11px;color:var(--soft)">'+fmtDT(u.createdAt)+'</td>'
+        +'<td data-l="最近登录" style="font-size:11px;color:var(--soft)">'+fmtDT(u.lastLoginAt)+'</td>'
+        +'<td data-l="操作" style="white-space:normal;min-width:190px">'+actions+'</td>'
+        +'</tr>';
+    }).join('');
+    el.innerHTML=_auSearchBarHtml(viewerIsOwner)+summaryHtml
+      +'<div class="card" style="overflow-x:auto;padding:0">'
+      +'<table class="ctbl" style="width:100%;border-collapse:collapse;font-size:12.5px">'
+      +'<thead><tr style="border-bottom:2px solid var(--line)">'
+      +'<th style="text-align:left;padding:10px 12px;min-width:92px">用户名</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:118px">角色</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:150px">会员</th>'
+      +'<th style="text-align:left;padding:10px 12px;min-width:150px">积分余额（实时）</th>'
+      +'<th style="text-align:left;padding:10px 12px">状态</th>'
+      +'<th style="text-align:left;padding:10px 12px">功能授权</th>'
+      +'<th style="text-align:left;padding:10px 12px">邀请码</th>'
+      +'<th style="text-align:left;padding:10px 12px">注册时间</th>'
+      +'<th style="text-align:left;padding:10px 12px">最近登录</th>'
+      +'<th style="text-align:left;padding:10px 12px">操作</th>'
+      +'</tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +_auPagerHtml();
+    if(_auState.detailUid)auOpenDetail(_auState.detailUid,true);
+  }catch(err){
+    el.innerHTML=_auSearchBarHtml(viewerIsOwner)
+      +'<div class="note err">无法加载用户列表：'+_auEsc(err.message||err)
+      +' <button class="btn xs gh" onclick="renderAdminUsers()">重试</button></div>';
+  }
+}
+function _auPagerHtml(){
+  var page=_auState.cursorStack.length+1;
+  return '<div style="display:flex;gap:10px;align-items:center;justify-content:center;padding:12px">'
+    +'<button class="btn xs gh" '+(_auState.cursorStack.length?'':'disabled ')+'onclick="auPagePrev()">上一页</button>'
+    +'<span style="font-size:12px;color:var(--soft)">第 '+page+' 页 · 本页 '+_auState.users.length+' 人'+(_auState.hasMore?' · 还有下一页':' · 已到末页')+'</span>'
+    +'<button class="btn xs gh" '+(_auState.hasMore?'':'disabled ')+'onclick="auPageNext()">下一页</button></div>';
+}
+/* ---- 用户详情一页 ---- */
+async function auOpenDetail(uid,keep){
+  _auState.detailUid=uid;
+  var panel=$('adminUserDetailPanel');
+  if(!panel)return;
+  if(!keep)panel.innerHTML='<div class="card" style="margin-bottom:13px;padding:15px">正在加载用户详情…</div>';
+  try{
+    var r=await _auCall({action:'adminUserDetail',targetUid:uid});
+    var u=r.user||{},q=r.quota||{},b=r.bonus||{},sp=r.split90d||{};
+    var roleTxt=u.role==='owner'?'站长':(u.role==='admin'?'管理员':'学习者');
+    var segLines=(u.planTimeline||[]).map(function(s){
+      return '<div>'+_auEsc(s.label||s.plan||'')+' · '+(s.startsAt?fmtDT(s.startsAt):'—')+' → '+(s.endsAt?fmtDT(s.endsAt):'永久')+(s.source?' · 来源 '+_auEsc(s.source):'')+'</div>';
+    }).join('')||'<div style="color:var(--soft)">无会员段（免费档）</div>';
+    var lotLines=(b.lots||[]).map(function(l){
+      return '<div>'+Math.ceil(Number(l.credits)||0)+' 积分 · '+_auEsc(l.source||'')+' · '+(l.expiresAt?('至 '+fmtDT(l.expiresAt)+' 到期'):'无到期日')+'</div>';
+    }).join('')||'<div style="color:var(--soft)">加量池为空</div>';
+    var auditLines=(r.recentAudit||[]).map(function(a){
+      return '<div>'+fmtDT(a.at)+' · '+_auEsc(a.type)+(a.delta!=null?' · Δ'+a.delta:'')+(a.reason?' · '+_auEsc(a.reason):'')+'</div>';
+    }).join('')||'<div style="color:var(--soft)">暂无审计记录</div>';
+    var ledgerLines=(r.creditLedger||[]).map(function(x){
+      return '<div>'+fmtDT(x.at)+' · '+(x.delta>0?'+':'')+x.delta+' 积分 · '+_auEsc(x.reason||'')+' · '+_auEsc(x.status||'')+(x.reversesLedgerId?' · 冲正 '+_auEsc(String(x.reversesLedgerId).slice(0,8)):'')+'</div>';
+    }).join('')||'<div style="color:var(--soft)">暂无积分纠错流水</div>';
+    var dayLines=(r.byDay||[]).map(function(d){
+      return '<tr><td style="padding:5px 9px">'+_auEsc(d.day)+'</td><td style="padding:5px 9px">'+Math.ceil(d.asrCredits||0)+'</td><td style="padding:5px 9px">'+Math.ceil(d.aiCredits||0)+'</td><td style="padding:5px 9px">'+Math.ceil(d.credits||0)+'</td><td style="padding:5px 9px;text-align:right">'+_auYuan(d.costYuan)+'</td></tr>';
+    }).join('');
+    var m=r.mascot;
+    var rag=r.rag30d||{};
+    panel.innerHTML='<div class="card" style="margin-bottom:13px;padding:16px 18px;border:1.5px solid var(--line)">'
+      +'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">👤 '+_auEsc(u.username)+' · '+roleTxt+' · '+_auEsc(u.planLabel||u.plan||'')+'</h3>'
+      +'<span style="font-size:11px;color:var(--soft)">'+_auEsc(u.uid)+(u.email?' · '+_auEsc(u.email):'')+'</span>'
+      +'<span style="flex:1"></span>'
+      +'<button class="btn xs gh" onclick="auOpenDetail(\''+_auEsc(uid)+'\')">⟳ 刷新详情</button>'
+      +'<button class="btn xs gh" onclick="_auState.detailUid=\'\';document.getElementById(\'adminUserDetailPanel\').innerHTML=\'\'">关闭</button></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px;margin-top:13px;font-size:12.5px;line-height:1.75">'
+      +'<div><b>账号</b><div>状态：'+(u.deletedAt?'软删冷静期至 '+fmtDT(u.deleteCoolingUntil):(u.status==='active'?'正常':'已停用'))+(u.mustChangePassword?' · 待强制改密':'')+'</div>'
+      +'<div>注册 '+fmtDT(u.createdAt)+' · 最近登录 '+fmtDT(u.lastLoginAt)+' · 最近活跃 '+fmtDT(u.lastActiveAt)+'</div>'
+      +(u.roleExpiresAt?'<div>管理员任期至 '+fmtDT(u.roleExpiresAt)+'</div>':'')+'</div>'
+      +'<div><b>档位段</b>'+segLines+'</div>'
+      +'<div><b>积分与抵扣</b><div>本周期 '+(q.voiceQuotaCredits!=null?Math.ceil(q.voiceQuotaCredits):'—')+' · 已用 '+(q.voiceUsedCredits!=null?Math.ceil(q.voiceUsedCredits):'—')+' · 剩余 '+(q.voiceExempt?'不限额':(q.voiceRemainCredits!=null?Math.ceil(q.voiceRemainCredits):'—'))+'</div>'
+      +'<div>加量池余额 '+(b.balanceCredits||0)+' 积分 · 累计发放 '+(b.grantedCreditsCum||0)+' · 累计抵扣 '+(b.deductedCreditsCum||0)+' · 累计过期 '+(b.expiredCreditsCum||0)+'</div>'+lotLines+'</div>'
+      +'<div><b>ASR / AI 账（近90天）</b>'
+      +'<div>ASR '+(sp.asr?sp.asr.calls:0)+' 次 · '+Math.ceil(sp.asr?sp.asr.credits:0)+' 积分 · '+_auYuan(sp.asr?sp.asr.costYuan:0)+'</div>'
+      +'<div>AI '+(sp.ai?sp.ai.calls:0)+' 次 · '+Math.ceil(sp.ai?sp.ai.credits:0)+' 积分（应扣 '+Math.ceil(sp.ai?sp.ai.wouldCredits:0)+'）· '+_auYuan(sp.ai?sp.ai.costYuan:0)+'</div>'
+      +'<div>转写 '+(sp.transcript?sp.transcript.calls:0)+' 次 · 不扣积分 · '+_auYuan(sp.transcript?sp.transcript.costYuan:0)+'</div>'
+      +'<div>纠错调整 '+Math.ceil(sp.adjust?sp.adjust.credits:0)+' 积分'+(r.logTruncated?' · 账目已截断（超封顶）':'')+'</div></div>'
+      +'<div><b>吉祥物</b>'+(m
+        ?'<div>'+_auEsc(m.customName||'')+'（'+_auEsc(m.defaultName||m.variant||'')+'）· 领取 '+_auEsc(String(m.claimedAt||'').slice(0,10))+' · 本月锁 '+(m.changeMonth||'—')+'</div>'
+          +(m.history||[]).map(function(h){return '<div style="color:var(--soft)">'+_auEsc(h.kind||'')+' '+_auEsc(h.variant||'')+' · '+_auEsc(String(h.at||'').slice(0,10))+'</div>';}).join('')
+        :'<div style="color:var(--soft)">尚未领取</div>')+'</div>'
+      +'<div><b>聊天 RAG（近30天）</b><div>总 '+(rag.total||0)+' · 本地命中 '+(rag.localHit||0)+' · 未命中 '+(rag.localMiss||0)+' · 走 AI '+(rag.apiAsk||0)+' · 跳转点击 '+(rag.jumpClick||0)+'</div>'
+      +'<div>命中率 '+(rag.hitRate==null?'—':rag.hitRate+'%')+' · 未命中率 '+(rag.missRate==null?'—':rag.missRate+'%')+'</div></div>'
+      +'<div><b>积分纠错流水</b>'+ledgerLines+'</div>'
+      +'<div><b>最近审计</b>'+auditLines+'</div>'
+      +'</div>'
+      +(dayLines?'<div style="margin-top:13px"><b style="font-size:12.5px">近14天扣分与成本</b><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="border-bottom:1px solid var(--line)"><th style="text-align:left;padding:5px 9px">日期</th><th style="text-align:left;padding:5px 9px">ASR积分</th><th style="text-align:left;padding:5px 9px">AI积分</th><th style="text-align:left;padding:5px 9px">合计</th><th style="text-align:right;padding:5px 9px">成本</th></tr></thead><tbody>'+dayLines+'</tbody></table></div></div>':'')
+      +'</div>';
+    if(!keep)panel.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    panel.innerHTML='<div class="note err">详情加载失败：'+_auEsc(e.message||e)+'</div>';
+  }
+}
+/* ---- 写操作弹窗：积分纠错 / 重置密码 / 强制下线 / 删号 / 恢复 ---- */
+function auAdjustCredits(uid,username){
+  _auModal('<h3 style="margin:0 0 6px">积分纠错 · '+_auEsc(username)+'</h3>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.7">加分入加量池批次；扣分先扣加量池、超出记调整账。只增流水冲正、不改原账；事由必填；单次上限管理员 500 / 站长 1000（待拍板阈值）。</div>'
+    +_auField('增减积分（正数加、负数扣）','auDelta','<input id="auDelta" type="number" step="1" placeholder="如 200 或 -200" style="'+_auInputStyle+'">')
+    +_auField('加分到期天数（0=无到期，仅加分时生效）','auExpDays','<input id="auExpDays" type="number" step="1" value="90" style="'+_auInputStyle+'">')
+    +_auField('事由（必填，落审计）','auReason','<input id="auReason" type="text" placeholder="如：误扣补偿，工单 12-27" style="'+_auInputStyle+'">')
+    +'<div id="auOut" style="margin-top:12px;font-size:13px;line-height:1.7"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+    +'<button class="btn sm gh" onclick="_auCloseModal()">取消</button>'
+    +'<button class="btn sm gh" onclick="auAdjustSubmit(\''+_auEsc(uid)+'\',true)">预览</button>'
+    +'<button class="btn sm" onclick="auAdjustSubmit(\''+_auEsc(uid)+'\',false)">确认纠错</button></div>');
+}
+async function auAdjustSubmit(uid,dryRun){
+  var out=$('auOut');
+  var delta=Number($('auDelta').value);
+  var reason=$('auReason').value.trim();
+  if(!Number.isInteger(delta)||!delta){out.innerHTML='<span style="color:var(--bad)">增减积分须为非零整数。</span>';return;}
+  if(reason.length<4){out.innerHTML='<span style="color:var(--bad)">事由至少 4 字。</span>';return;}
+  try{
+    var r=await _auCall({action:'adminAdjustCredits',targetUid:uid,delta:delta,reason:reason,
+      expiresDays:Number($('auExpDays').value||90),dryRun:!!dryRun,clientRequestId:_auReqId()});
+    if(dryRun){
+      out.innerHTML='预览：加量池 '+r.bonusBalanceBeforeCredits+' → '+r.bonusBalanceAfterCredits+' 积分'
+        +(r.adjustLogCredits?'，另记调整账扣 '+r.adjustLogCredits+' 积分':'')
+        +'；今日已纠错 '+r.todaySum+' / 上限 '+r.dailyCap+'。确认无误点「确认纠错」。';
+      return;
+    }
+    toast('积分纠错已落账','ok');_auCloseModal();
+    window._adminUsersCache=null;renderAdminUsers();
+  }catch(e){out.innerHTML='<span style="color:var(--bad)">'+_auEsc(e.message||e)+'</span>';}
+}
+function auResetPassword(uid,username){
+  _auModal('<h3 style="margin:0 0 6px">重置密码 · '+_auEsc(username)+'</h3>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.7">生成一次性临时密码（24 小时有效，只显示一次）；旧密码与全部旧会话立即失效，用户登录后必须改密。</div>'
+    +_auField('事由（必填，落审计）','auReason','<input id="auReason" type="text" placeholder="如：用户忘记密码，电话核实" style="'+_auInputStyle+'">')
+    +'<div id="auOut" style="margin-top:12px;font-size:13px;line-height:1.7"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+    +'<button class="btn sm gh" onclick="_auCloseModal()">取消</button>'
+    +'<button class="btn sm" onclick="auResetSubmit(\''+_auEsc(uid)+'\')">确认重置</button></div>');
+}
+async function auResetSubmit(uid){
+  var out=$('auOut'),reason=$('auReason').value.trim();
+  if(reason.length<4){out.innerHTML='<span style="color:var(--bad)">事由至少 4 字。</span>';return;}
+  try{
+    var r=await _auCall({action:'adminResetUserPassword',targetUid:uid,reason:reason});
+    out.innerHTML='临时密码（只显示这一次）：<b style="font-size:18px;letter-spacing:1px">'+_auEsc(r.tempPassword)+'</b>'
+      +'<br>有效期至 '+fmtDT(r.tempPasswordExpiresAt)+'；请通过可信渠道告知用户，登录后必须改密。';
+    window._adminUsersCache=null;
+  }catch(e){out.innerHTML='<span style="color:var(--bad)">'+_auEsc(e.message||e)+'</span>';}
+}
+function auForceOffline(uid,username){
+  _auModal('<h3 style="margin:0 0 6px">强制下线 · '+_auEsc(username)+'</h3>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.7">全部已签发登录会话立即失效（服务端会话版本+1），同步令牌一并撤销；账号本身不停用，用户可重新登录。与「撤销同步令牌」不同，那个只撤同步通道。</div>'
+    +_auField('事由（选填，落审计）','auReason','<input id="auReason" type="text" placeholder="如：疑似令牌泄露" style="'+_auInputStyle+'">')
+    +'<div id="auOut" style="margin-top:12px;font-size:13px"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+    +'<button class="btn sm gh" onclick="_auCloseModal()">取消</button>'
+    +'<button class="btn sm" onclick="auForceSubmit(\''+_auEsc(uid)+'\')">确认强制下线</button></div>');
+}
+async function auForceSubmit(uid){
+  try{
+    await _auCall({action:'revokeAllSessions',targetUid:uid,reason:$('auReason').value.trim()});
+    toast('已强制下线全部会话','ok');_auCloseModal();
+  }catch(e){$('auOut').innerHTML='<span style="color:var(--bad)">'+_auEsc(e.message||e)+'</span>';}
+}
+function auDeleteUser(uid,username){
+  _auModal('<h3 style="margin:0 0 6px;color:#b3541e">删号（软删冷静期）· '+_auEsc(username)+'</h3>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.7">站长专属。软删后账号立即不可登录、全部会话失效；冷静期内可恢复；到期后才可硬删清理，财务与审计账保留。删除前快照落审计。</div>'
+    +_auField('冷静期天数（待拍板：7 / 14）','auCooling','<input id="auCooling" type="number" step="1" value="14" style="'+_auInputStyle+'">')
+    +_auField('事由（必填，落审计）','auReason','<input id="auReason" type="text" placeholder="如：用户申请注销" style="'+_auInputStyle+'">')
+    +_auField('二次确认：输入目标用户名或 uid','auConfirm','<input id="auConfirm" type="text" placeholder="'+_auEsc(username)+'" style="'+_auInputStyle+'">')
+    +'<div id="auOut" style="margin-top:12px;font-size:13px"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+    +'<button class="btn sm gh" onclick="_auCloseModal()">取消</button>'
+    +'<button class="btn sm" style="background:#b3541e" onclick="auDeleteSubmit(\''+_auEsc(uid)+'\')">确认软删</button></div>');
+}
+async function auDeleteSubmit(uid){
+  var out=$('auOut');
+  try{
+    var r=await _auCall({action:'adminDeleteUser',targetUid:uid,
+      reason:$('auReason').value.trim(),confirmText:$('auConfirm').value.trim(),
+      coolingDays:Number($('auCooling').value||14)});
+    toast(r.message||'已软删','ok');_auCloseModal();
+    window._adminUsersCache=null;renderAdminUsers();
+  }catch(e){out.innerHTML='<span style="color:var(--bad)">'+_auEsc(e.message||e)+'</span>';}
+}
+function auRestoreUser(uid,username){
+  _auModal('<h3 style="margin:0 0 6px">恢复账号 · '+_auEsc(username)+'</h3>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.7">冷静期内恢复：账号回到正常状态，用户需重新登录；学习数据与积分原样保留。</div>'
+    +_auField('事由（必填，落审计）','auReason','<input id="auReason" type="text" placeholder="如：用户撤回注销申请" style="'+_auInputStyle+'">')
+    +'<div id="auOut" style="margin-top:12px;font-size:13px"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+    +'<button class="btn sm gh" onclick="_auCloseModal()">取消</button>'
+    +'<button class="btn sm" onclick="auRestoreSubmit(\''+_auEsc(uid)+'\')">确认恢复</button></div>');
+}
+async function auRestoreSubmit(uid){
+  try{
+    await _auCall({action:'adminRestoreUser',targetUid:uid,reason:$('auReason').value.trim()});
+    toast('账号已恢复','ok');_auCloseModal();
+    window._adminUsersCache=null;renderAdminUsers();
+  }catch(e){$('auOut').innerHTML='<span style="color:var(--bad)">'+_auEsc(e.message||e)+'</span>';}
+}
+/* ---- 吉祥物领取记录 tab ---- */
+async function renderAdminMascots(){
+  var el=$('adminMascotContent');if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){el.innerHTML='<div class="note err">仅管理员可访问。</div>';return;}
+  el.innerHTML='<div class="empty">正在加载吉祥物领取记录…</div>';
+  try{
+    var params={action:'adminListMascots',pageSize:50,includeStats:true};
+    if(_auState.mascotCursor)params.cursor=_auState.mascotCursor;
+    var r=await _auCall(params);
+    _auState.mascotHasMore=!!r.hasMore;_auState.mascotNext=r.nextCursor||null;
+    var counts=r.variantCounts||{};
+    var countHtml=Object.keys(counts).length
+      ?'<div class="hint" style="font-size:12px;color:var(--soft);margin-bottom:10px">各款领取（'+(r.statsTruncated?'前1000条统计，已截断':'全量统计')+'）：'
+        +Object.keys(counts).map(function(k){return _auEsc(k)+' '+counts[k];}).join(' · ')+'</div>':'';
+    var rows=(r.mascots||[]).map(function(m){
+      return '<tr><td style="padding:8px 10px;font-weight:600">'+_auEsc(m.username||m.uid)+'</td>'
+        +'<td style="padding:8px 10px">'+_auEsc(m.customName||'')+'（'+_auEsc(m.defaultName||m.variant||'')+'）</td>'
+        +'<td style="padding:8px 10px">'+_auEsc(String(m.claimedAt||'').slice(0,10))+'</td>'
+        +'<td style="padding:8px 10px">'+_auEsc(m.changeMonth||'—')+'</td>'
+        +'<td style="padding:8px 10px">'+(m.historyCount||0)+' 次</td>'
+        +'<td style="padding:8px 10px">'+(cloudIsOwnerSes(ses)?'<button class="btn xs gh" onclick="auResetMascot(\''+_auEsc(m.uid)+'\',\''+_auEsc(m.username||m.uid)+'\')">重置（解锁）</button>':'')+'</td></tr>';
+    }).join('');
+    el.innerHTML='<div class="card" style="padding:15px 17px"><h3 style="margin:0 0 6px">🐂 吉祥物领取记录</h3>'
+      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">游标分页按领取时间倒序；管理员只看学习者。重置为站长专属：清领取档、解除本月锁，用户可重新领取，写审计。</div>'
+      +countHtml
+      +(rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:2px solid var(--line)"><th style="text-align:left;padding:8px 10px">用户</th><th style="text-align:left;padding:8px 10px">吉祥物</th><th style="text-align:left;padding:8px 10px">领取日</th><th style="text-align:left;padding:8px 10px">本月锁</th><th style="text-align:left;padding:8px 10px">历史</th><th style="text-align:left;padding:8px 10px">操作</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+        :'<div class="empty">暂无领取记录</div>')
+      +'<div style="display:flex;gap:10px;align-items:center;justify-content:center;padding:12px">'
+      +'<button class="btn xs gh" '+(_auState.mascotCursorStack.length?'':'disabled ')+'onclick="_auState.mascotCursor=_auState.mascotCursorStack.pop();renderAdminMascots()">上一页</button>'
+      +'<span style="font-size:12px;color:var(--soft)">第 '+(_auState.mascotCursorStack.length+1)+' 页</span>'
+      +'<button class="btn xs gh" '+(_auState.mascotHasMore?'':'disabled ')+'onclick="_auState.mascotCursorStack.push(_auState.mascotCursor);_auState.mascotCursor=_auState.mascotNext;renderAdminMascots()">下一页</button></div></div>';
+  }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
+}
+function auResetMascot(uid,username){
+  _auModal('<h3 style="margin:0 0 6px">重置吉祥物 · '+_auEsc(username)+'</h3>'
+    +'<div style="font-size:12px;color:var(--soft);line-height:1.7">清领取档并解除本月锁，用户下次打开可重新选款取名。站长专属，写审计。</div>'
+    +_auField('事由（必填）','auReason','<input id="auReason" type="text" placeholder="如：选错款，用户申请重置" style="'+_auInputStyle+'">')
+    +'<div id="auOut" style="margin-top:12px;font-size:13px"></div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">'
+    +'<button class="btn sm gh" onclick="_auCloseModal()">取消</button>'
+    +'<button class="btn sm" onclick="auResetMascotSubmit(\''+_auEsc(uid)+'\')">确认重置</button></div>');
+}
+async function auResetMascotSubmit(uid){
+  try{
+    await _auCall({action:'adminResetMascot',targetUid:uid,reason:$('auReason').value.trim()});
+    toast('吉祥物已重置','ok');_auCloseModal();renderAdminMascots();
+  }catch(e){$('auOut').innerHTML='<span style="color:var(--bad)">'+_auEsc(e.message||e)+'</span>';}
+}
+/* ---- RAG 命中率 tab ---- */
+async function renderAdminRag(){
+  var el=$('adminRagContent');if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){el.innerHTML='<div class="note err">仅管理员可访问。</div>';return;}
+  el.innerHTML='<div class="empty">正在加载 RAG 命中率…</div>';
+  try{
+    var r=await _auCall({action:'adminRagStats',days:_auState.ragDays});
+    var t=r.totals||{};
+    var card=function(v,label,color){return '<div class="card" style="flex:1;min-width:118px;text-align:center;padding:12px"><div style="font-size:23px;font-weight:800'+(color?';color:'+color:'')+'">'+v+'</div><div style="font-size:11px;color:var(--soft)">'+label+'</div></div>';};
+    var missColor=(t.missRate!=null&&t.missRate>20)?'var(--bad)':'var(--tr)';
+    var dayRows=(r.byDay||[]).map(function(d){
+      return '<tr><td style="padding:6px 10px">'+_auEsc(d.day)+'</td><td style="padding:6px 10px">'+d.total+'</td><td style="padding:6px 10px">'+d.localHit+'</td><td style="padding:6px 10px">'+d.localMiss+'</td><td style="padding:6px 10px">'+d.apiAsk+'</td><td style="padding:6px 10px">'+(d.missRate==null?'—':d.missRate+'%')+'</td></tr>';
+    }).join('');
+    var userRows=(r.byUser||[]).map(function(x){
+      return '<tr><td style="padding:6px 10px;font-weight:600">'+_auEsc(x.username||x.uid)+'</td><td style="padding:6px 10px">'+x.total+'</td><td style="padding:6px 10px">'+x.localHit+'</td><td style="padding:6px 10px">'+x.localMiss+'</td><td style="padding:6px 10px">'+x.apiAsk+'</td><td style="padding:6px 10px">'+(x.hitRate==null?'—':x.hitRate+'%')+'</td></tr>';
+    }).join('');
+    el.innerHTML='<div class="card" style="padding:15px 17px"><h3 style="margin:0 0 6px">🎯 聊天 RAG 命中率</h3>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
+      +[1,7,30,90].map(function(d){return '<button class="btn sm '+(_auState.ragDays===d?'':'gh')+'" onclick="_auState.ragDays='+d+';renderAdminRag()">近 '+d+' 天</button>';}).join('')
+      +'<span style="font-size:11.5px;color:var(--soft)">本地计数攒批上报（不收问题原文）；命中率=本地命中/(命中+未命中)；未命中率 &gt;20% 为升级判据。</span></div>'
+      +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:13px">'
+      +card(t.total||0,'聊天总次数')+card(t.hitRate==null?'—':t.hitRate+'%','本地命中率','var(--tr)')
+      +card(t.missRate==null?'—':t.missRate+'%','未命中率',missColor)
+      +card(t.apiAsk||0,'走 AI 次数')+card((t.loginTotal||0)+' / '+(t.guestTotal||0),'登录 / 游客')
+      +card(t.jumpClick||0,'跳转点击')+'</div>'
+      +(dayRows?'<b style="font-size:12.5px">逐日</b><div style="overflow-x:auto;margin:6px 0 13px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="border-bottom:1px solid var(--line)"><th style="text-align:left;padding:6px 10px">日期</th><th style="text-align:left;padding:6px 10px">总</th><th style="text-align:left;padding:6px 10px">命中</th><th style="text-align:left;padding:6px 10px">未命中</th><th style="text-align:left;padding:6px 10px">走AI</th><th style="text-align:left;padding:6px 10px">未命中率</th></tr></thead><tbody>'+dayRows+'</tbody></table></div>':'<div class="empty">暂无埋点数据（前端本地计数上报后显示）</div>')
+      +(userRows?'<b style="font-size:12.5px">按用户 Top</b><div style="overflow-x:auto;margin-top:6px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="border-bottom:1px solid var(--line)"><th style="text-align:left;padding:6px 10px">用户</th><th style="text-align:left;padding:6px 10px">总</th><th style="text-align:left;padding:6px 10px">命中</th><th style="text-align:left;padding:6px 10px">未命中</th><th style="text-align:left;padding:6px 10px">走AI</th><th style="text-align:left;padding:6px 10px">命中率</th></tr></thead><tbody>'+userRows+'</tbody></table></div>':'')
+      +(r.truncated?'<div class="hint" style="color:var(--warn);margin-top:8px">数据超封顶已截断，缩小天数查看。</div>':'')
+      +'</div>';
+  }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
+}
+/* ---- 成本按用户 tab（日结快照） ---- */
+async function renderAdminCostByUser(){
+  var el=$('adminCostContent');if(!el)return;
+  var ses=cloudSession();
+  if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){el.innerHTML='<div class="note err">仅管理员可访问。</div>';return;}
+  el.innerHTML='<div class="empty">正在加载成本按用户拆分…</div>';
+  try{
+    var r=await _auCall({action:'adminCostByUser',days:_auState.costDays});
+    var rows=(r.users||[]).map(function(x){
+      return '<tr><td style="padding:7px 10px;font-weight:600">'+_auEsc(x.username||x.uid)+'<div style="font-size:10px;color:var(--soft);font-weight:400">'+_auEsc(x.role)+' · '+_auEsc(x.plan)+'</div></td>'
+        +'<td style="padding:7px 10px">'+Math.ceil(x.creditsDeducted||0)+'</td>'
+        +'<td style="padding:7px 10px">'+Math.ceil(x.asrCredits||0)+'（'+x.asrCalls+'次）</td>'
+        +'<td style="padding:7px 10px">'+Math.ceil(x.aiCredits||0)+'（'+x.aiCalls+'次）</td>'
+        +'<td style="padding:7px 10px">'+Math.ceil(x.bonusDeductedCredits||0)+'</td>'
+        +'<td style="padding:7px 10px">'+Math.ceil(x.adjustCredits||0)+'</td>'
+        +'<td style="padding:7px 10px;text-align:right;font-weight:700">'+_auYuan(x.costYuan)+'</td></tr>';
+    }).join('');
+    el.innerHTML='<div class="card" style="padding:15px 17px"><h3 style="margin:0 0 6px">🧾 积分抵扣 / 成本按用户拆</h3>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
+      +[7,30,90].map(function(d){return '<button class="btn sm '+(_auState.costDays===d?'':'gh')+'" onclick="_auState.costDays='+d+';renderAdminCostByUser()">近 '+d+' 天</button>';}).join('')
+      +(cloudIsOwnerSes(ses)?'<button class="btn sm gh" onclick="auRunSnapshot()">手动跑昨日日结</button>':'')
+      +'<span style="font-size:11.5px;color:var(--soft)">日结快照口径：'+_auEsc(r.fromDay)+' → '+_auEsc(r.toDay)+'（默认截至昨日）；当日实时账看用户详情。加量抵扣=相邻日结累计差。</span></div>'
+      +((r.snapshotDays||[]).length
+        ?'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px">已有日结：'+r.snapshotDays.map(_auEsc).join('、')+'；合计扣分 '+Math.ceil(r.totals.creditsDeducted||0)+' · 成本 '+_auYuan(r.totals.costYuan)+'</div>'
+        :'<div class="note" style="margin-bottom:10px">尚无日结快照：站长点「手动跑昨日日结」或等定时日结后显示。</div>')
+      +(rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:2px solid var(--line)"><th style="text-align:left;padding:7px 10px">用户</th><th style="text-align:left;padding:7px 10px">扣分合计</th><th style="text-align:left;padding:7px 10px">ASR 积分</th><th style="text-align:left;padding:7px 10px">AI 积分</th><th style="text-align:left;padding:7px 10px">加量抵扣</th><th style="text-align:left;padding:7px 10px">纠错调整</th><th style="text-align:right;padding:7px 10px">成本</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+        :'<div class="empty">该范围暂无按用户成本数据</div>')
+      +(r.truncated?'<div class="hint" style="color:var(--warn);margin-top:8px">快照超封顶已截断。</div>':'')
+      +'</div>';
+  }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
+}
+async function auRunSnapshot(){
+  try{
+    var r=await _auCall({action:'adminDailySnapshotRun'});
+    toast('日结完成：'+r.day+' · '+r.users+' 人','ok');
+    renderAdminCostByUser();
+  }catch(e){toast('日结失败：'+(e.message||e),'err');}
+}
+
 </script>
 </body>
 </html>

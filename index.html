@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.98-20261227025025',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.99-20261227025546',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.98-20261227025025';
+window.swVer = 'v104.99-20261227025546';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28865,11 +28865,11 @@ window.__guestAnonId = function(){
     adminGetRedDotPoll:1,getAiConfig:1,getAsrConfig:1,getGuestPolicy:1,
     getBundleGateConfig:1,getMediaSignConfig:1,communityAdminListReports:1,
     redeemAdminList:1,listMediaUserLimits:1,getAiUserLimit:1,getAsrUserLimit:1,
-    getMediaUserLimit:1};
+    getMediaUserLimit:1,adminUserDetail:1,adminListMascots:1,adminRagStats:1,adminCostByUser:1};
   var DEDUPE={getDataBundle:1,getGuestBundle:1,getDeleBundle:1,getMediaUrls:1,
     getMyAccount:1,getMyEmail:1,getUserFlags:1,getPublicBoard:1,pull:1,
     pullLearningSession:1,checkStatus:1,health:1,listSyncTokens:1,getLegacyRegister:1};
-  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
+  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser|adminResetMascot|adminDailySnapshotRun|revokeAllSessions|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
   var cache={},inflight={},windowStart=Date.now(),used=0,blocked=0,deduped=0,cached=0;
   function keyOf(action,params){
     var p={},src=params||{},k;
@@ -63599,6 +63599,46 @@ function judgeRag(text, ctx){
 root.MascotRagEngine={judgeRag:judgeRag, hitsOf:hitsOf, BILLING_NOTICE:BILLING_NOTICE};
 })(typeof window!=='undefined'?window:globalThis);
 
+/* 聊天 RAG 命中埋点 v104.99：本地计数攒批上报，不收问题原文。
+   攒满 20 条 total 或页面隐藏时经 _deleCloudCall 上报 reportMascotChatEvent；
+   失败保留计数下次再报；幂等键防重复。游客 anonId 服务端只存哈希。 */
+(function(){
+  if(window.ragCount) return;
+  var KEY='swa_rag_counts_v1', ANON_KEY='swa_rag_anon_v1', flushing=false;
+  function fresh(){return {total:0,localHit:0,localMiss:0,apiAsk:0,jumpClick:0,byKind:{}};}
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||fresh();}catch(e){return fresh();}}
+  function save(c){try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}}
+  function anonId(){var a='';try{a=localStorage.getItem(ANON_KEY)||'';}catch(e){}
+    if(!a){a='anon'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+      try{localStorage.setItem(ANON_KEY,a);}catch(e){}} return a;}
+  function flush(){
+    if(flushing) return;
+    var c=load(); if(!c.total) return;
+    if(typeof window._deleCloudCall!=='function') return;
+    flushing=true;
+    var reqId='rag'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    window._deleCloudCall('reportMascotChatEvent',{clientRequestId:reqId,anonId:anonId(),deltas:c})
+      .then(function(r){ if(r&&r.ok){ var cur=load();
+        ['total','localHit','localMiss','apiAsk','jumpClick'].forEach(function(f){cur[f]=Math.max(0,(cur[f]||0)-(c[f]||0));});
+        Object.keys(c.byKind||{}).forEach(function(k){cur.byKind[k]=Math.max(0,((cur.byKind||{})[k]||0)-c.byKind[k]); if(!cur.byKind[k])delete cur.byKind[k];});
+        save(cur); } })
+      .catch(function(){ /* 保留计数，下次再报 */ })
+      .then(function(){ flushing=false; });
+  }
+  window.ragCount=function(field,kind){
+    var c=load();
+    if(Object.prototype.hasOwnProperty.call(c,field)) c[field]+=1;
+    if(kind) c.byKind[kind]=(c.byKind[kind]||0)+1;
+    save(c);
+    if(c.total>=20) flush();
+  };
+  window.ragFlush=flush;
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden') flush();
+  });
+})();
+
+
 /* Ánimo 仪表盘 · 真基线注入 JS（搜索 + 搜索推荐 + 下滑渐入）
    索引直接读现站 NAV（名称/顺序/图标/权限口径与顶栏下拉一致），
    点击走现站 go(id)；仪表盘功能块结果点击滚动定位原卡片。
@@ -64221,6 +64261,15 @@ window.__dashStampRows();
       var j=(window.MascotRagEngine&&window.MascotRagEngine.judgeRag)
         ? window.MascotRagEngine.judgeRag(text,{isGuest:guest,aiOn:aiOn,mascotName:window.__mascotName||'Tomás'})
         : judge(text);
+      try{ if(window.ragCount){
+        var _rk=(j.kind==='rag_local'||j.kind==='identity_local')?'rag_local'
+          :(j.kind==='ask_api'?'api':(j.kind==='guest_local_only'||j.kind==='api_off_fallback')?'guest_local'
+          :(j.kind==='go'||j.kind==='scroll')?'go':(j.kind==='resume'?'resume':'other'));
+        window.ragCount('total',_rk);
+        if((j.ragHits||[]).length||j.kind==='rag_local'||j.kind==='identity_local') window.ragCount('localHit');
+        else window.ragCount('localMiss');
+        if(j.kind==='ask_api'&&aiOn&&!guest) window.ragCount('apiAsk');
+      } }catch(e){}
       if(j.kind==='ask_api' && aiOn && !guest){
         var wait=addMascot('AI 思考中…');
         var packed=j.packed||{system:'',user:text};
@@ -64242,6 +64291,7 @@ window.__dashStampRows();
       var r=addMascot(html);persistPair(j.reply||'');
       var btn=r.querySelector('.cp-jump');
       if(btn) btn.addEventListener('click',function(){
+        try{ if(window.ragCount) window.ragCount('jumpClick'); }catch(e){}
         if(j.kind==='scroll'){ toggle(false); var els=[...document.querySelectorAll('#main .card,#main section')];
           var t=els.find(function(e){return /番茄/.test(e.textContent);}); if(t) t.scrollIntoView({behavior:'smooth',block:'center'}); return; }
         toggle(false); if(typeof window.go==='function') window.go(j.id);
