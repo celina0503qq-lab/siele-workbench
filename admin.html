@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="email-reset.css?v=20261226-1">
 <script>
 /* v98.68 M3 防套壳（外部安全审计 2026-12-05）：同 index 口径——被跨源页面内嵌时
  * 把顶层跳回本页地址；主站同源内嵌本页（管理面板／云桥／心跳框）读 top.location
@@ -682,43 +683,28 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <h1>忘记密码？重置密码</h1>
     <div class="sub">无需登录，两种方式任选其一：绑定邮箱验证码，或注册时的邀请码</div>
 
-    <div style="display:flex;gap:8px;margin-top:14px">
+    <div id="aprModes" style="display:flex;gap:8px;margin-top:14px">
       <button class="btn gh" type="button" id="aprModeEmailBtn" onclick="showAprMode('email')" style="flex:1">绑定邮箱验证码</button>
       <button class="btn gh" type="button" id="aprModeInviteBtn" onclick="showAprMode('invite')" style="flex:1">邀请码</button>
     </div>
 
     <div style="background:#fffaef;border:1px solid #f5a62333;border-radius:9px;padding:10px 12px;margin:14px 0;font-size:12px;line-height:1.7;color:#5a4a26">
-      <b>安全说明：</b>重置后该账号在所有设备上的登录态将立即失效，下次登录请使用新密码。
-      <br>密码至少 <b>6 位</b>，建议字母 + 数字 + 符号组合。
+      <b>安全说明：</b>重置后服务端撤销旧登录凭据。其他设备将在会话校验时退出，之后请使用新密码。
+      <br>密码为 <b>8–32 位</b>，至少包含字母和数字；建议使用不同于其他网站的密码。
     </div>
 
+    <div id="aprAuthMount" class="hide"></div>
     <div id="aprEmailWrap">
-    <form id="formResetPwdEmailAnon" onsubmit="return doResetPwdWithEmailAnon(event)">
-      <div class="fld" id="f_aer_email">
-        <label>绑定邮箱 <span class="req">*</span></label>
-        <input id="aerEmail" autocomplete="email" placeholder="账号绑定的邮箱" maxlength="80">
-        <div class="err-msg">请输入有效邮箱</div>
-      </div>
-      <div class="fld" id="f_aer_code">
-        <label>邮箱验证码 <span class="req">*</span></label>
-        <div style="display:flex;gap:8px">
-          <input id="aerCode" autocomplete="one-time-code" placeholder="6 位验证码" maxlength="6" style="flex:1">
-          <button class="btn gh" type="button" id="aerSendBtn" onclick="doSendResetCodeAnon()">发送验证码</button>
-        </div>
-        <div class="err-msg">请输入 6 位验证码</div>
-      </div>
-      <div class="fld" id="f_aer_new1">
-        <label>新密码 <span class="req">*</span></label>
-        <input id="aerNewPwd1" type="password" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" maxlength="32">
-        <div class="err-msg">新密码至少 8 位，且需同时包含字母和数字</div>
-      </div>
-      <div class="fld" id="f_aer_new2">
-        <label>确认新密码 <span class="req">*</span></label>
-        <input id="aerNewPwd2" type="password" autocomplete="new-password" placeholder="再次输入新密码" maxlength="32">
-        <div class="err-msg">两次输入的密码不一致</div>
-      </div>
-      <button class="btn blk t" type="submit">验证并重置密码</button>
-      <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:10px;line-height:1.6">验证码会发送到该账号绑定的邮箱。没绑邮箱的账号请用「邀请码」方式。<b>重置后请到登录页用新密码登录</b>。</div>
+    <form id="formResetPwdEmailAnon" class="er-form" novalidate onsubmit="return false">
+    <div class="fld" id="f_aer_email"><label for="aerEmail">绑定邮箱 <span class="req">*</span></label><input id="aerEmail" type="email" autocomplete="email" inputmode="email" placeholder="请输入账号绑定的邮箱" maxlength="80" required aria-describedby="er-aer-email"><div class="er-error" id="er-aer-email" hidden></div></div>
+    <div class="fld" id="f_aer_code"><label for="aerCode">邮箱验证码 <span class="req">*</span></label><div class="er-code-row"><input id="aerCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 位数字" required aria-describedby="er-aer-code"><button class="btn gh er-send" type="button" id="aerSendBtn">发送验证码</button></div><div class="er-error" id="er-aer-code" hidden></div><div class="er-caption">验证码10分钟内有效，请勿转发给他人。</div></div>
+    <div class="fld" id="f_aer_new1"><label for="aerNewPwd1">新密码 <span class="req">*</span></label><div class="er-password"><input id="aerNewPwd1" type="password" autocomplete="new-password" placeholder="8–32 位，含字母和数字" minlength="8" maxlength="32" required aria-describedby="er-aer-new1 er-aer-guide"><button type="button" class="er-eye" data-er-eye="aerNewPwd1" aria-label="显示新密码" aria-pressed="false">显示</button></div><div class="er-error" id="er-aer-new1" hidden></div></div>
+    <div class="er-strength" id="er-aer-strength" aria-live="polite"><span class="er-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="er-aer-strength-text">密码强度：未填写</span></div><p class="er-caption" id="er-aer-guide">8–32 位，至少含字母和数字，建议使用长密码及符号。</p>
+    <div class="fld" id="f_aer_new2"><label for="aerNewPwd2">确认新密码 <span class="req">*</span></label><div class="er-password"><input id="aerNewPwd2" type="password" autocomplete="new-password" placeholder="再次输入新密码" minlength="8" maxlength="32" required aria-describedby="er-aer-new2"><button type="button" class="er-eye" data-er-eye="aerNewPwd2" aria-label="显示确认新密码" aria-pressed="false">显示</button></div><div class="er-error" id="er-aer-new2" hidden></div></div>
+    <div id="er-aer-status" class="er-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <button class="btn blk t er-submit" type="submit">验证并重置密码</button>
+    <button class="btn gh er-done" type="button" hidden>返回登录</button>
+    <p class="er-caption er-bottom">密码修改成功后，需使用新密码重新登录。学习记录不受影响。</p>
     </form>
     </div>
 
@@ -749,8 +735,8 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     </form>
     </div>
 
-    <div style="margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
-      <button class="btn-link" type="button" onclick="showAuthView()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">← 返回登录</button>
+    <div id="aprNav" style="margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
+      <button class="btn-link" id="aprBack" type="button" onclick="showAuthView()" style="background:none;border:0;color:var(--brand,#c8553d);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">← 返回登录</button>
       <button class="btn-link" type="button" onclick="returnToWorkbench()" style="background:none;border:0;color:var(--soft);font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline">先去Ánimo 学苑逛逛</button>
     </div>
 
@@ -987,8 +973,8 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <div style="display:flex;gap:10px;align-items:flex-start">
       <div style="font-size:22px;line-height:1">🛡️</div>
       <div style="font-size:12.5px;line-height:1.7;color:#5a4a26">
-        <b>安全提示：</b>修改密码后，当前云端会话立即失效，需要用新密码重新登录。所有设备都需要重新验证。
-        <br>密码至少 <b>6 位</b>，建议使用字母 + 数字 + 符号组合。
+        <b>安全提示：</b>修改密码后，当前云端会话需要用新密码重新登录。其他设备将在会话校验时退出。
+        <br>密码为 <b>8–32 位</b>，至少包含字母和数字。
         <br>若怀疑账号被盗，请同时在「云同步」中撤销所有同步令牌。
       </div>
     </div>
@@ -1051,31 +1037,20 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     </div>
 
     <!-- 方式三：绑定邮箱验证码 -->
-    <div class="card" style="display:flex;flex-direction:column">
+    <div class="card er-auth-card" id="peCard" style="display:flex;flex-direction:column">
       <h3><span class="ic"><svg class="icn" aria-hidden="true"><use href="#ic-e-mail"></use></svg></span>方式三：用绑定邮箱验证码修改</h3>
       <div style="font-size:12px;color:var(--soft);line-height:1.65;margin-bottom:12px">向当前账号绑定的邮箱发送验证码，验码后设置新密码。<span id="peBoundState">正在读取绑定状态…</span></div>
-      <form id="formChangePwdEmail" onsubmit="return doChangePwdWithEmail(event)">
-        <div class="fld" id="f_pe_code">
-          <label>邮箱验证码 <span class="req">*</span></label>
-          <div style="display:flex;gap:8px">
-            <input id="peCode" autocomplete="one-time-code" placeholder="6 位验证码" maxlength="6" style="flex:1">
-            <button class="btn gh" type="button" id="peSendBtn" onclick="doSendResetCodeAuth()">发送验证码</button>
-          </div>
-          <div class="err-msg">请输入 6 位验证码</div>
-        </div>
-        <div class="fld" id="f_pe_new1">
-          <label>新密码 <span class="req">*</span></label>
-          <input id="peNewPwd1" type="password" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" maxlength="32">
-          <div class="err-msg">新密码至少 8 位，且需同时包含字母和数字</div>
-        </div>
-        <div class="fld" id="f_pe_new2">
-          <label>确认新密码 <span class="req">*</span></label>
-          <input id="peNewPwd2" type="password" autocomplete="new-password" placeholder="再次输入新密码" maxlength="32">
-          <div class="err-msg">两次输入的密码不一致</div>
-        </div>
-        <button class="btn blk" type="submit">✅ 提交修改</button>
-        <div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">修改成功后会自动退出当前登录，需要用新密码重新进入。未绑邮箱请先到「邮箱绑定」页绑定。</div>
-      </form>
+      <form id="formChangePwdEmail" class="er-form" novalidate onsubmit="return false">
+    <div class="er-bound" id="erBound" aria-live="polite"><span>已绑定邮箱</span><strong id="erBoundEmail">正在读取…</strong><button type="button" id="erBoundRetry" class="btn gh sm" hidden>重试</button><button type="button" id="erBind" class="btn gh sm" hidden>前往邮箱绑定</button></div>
+    <div class="fld" id="f_pe_code"><label for="peCode">邮箱验证码 <span class="req">*</span></label><div class="er-code-row"><input id="peCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 位数字" required aria-describedby="er-pe-code"><button class="btn gh er-send" type="button" id="peSendBtn">发送验证码</button></div><div class="er-error" id="er-pe-code" hidden></div><div class="er-caption">验证码10分钟内有效，请勿转发给他人。</div></div>
+    <div class="fld" id="f_pe_new1"><label for="peNewPwd1">新密码 <span class="req">*</span></label><div class="er-password"><input id="peNewPwd1" type="password" autocomplete="new-password" placeholder="8–32 位，含字母和数字" minlength="8" maxlength="32" required aria-describedby="er-pe-new1 er-pe-guide"><button type="button" class="er-eye" data-er-eye="peNewPwd1" aria-label="显示新密码" aria-pressed="false">显示</button></div><div class="er-error" id="er-pe-new1" hidden></div></div>
+    <div class="er-strength" id="er-pe-strength" aria-live="polite"><span class="er-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="er-pe-strength-text">密码强度：未填写</span></div><p class="er-caption" id="er-pe-guide">8–32 位，至少含字母和数字，建议使用长密码及符号。</p>
+    <div class="fld" id="f_pe_new2"><label for="peNewPwd2">确认新密码 <span class="req">*</span></label><div class="er-password"><input id="peNewPwd2" type="password" autocomplete="new-password" placeholder="再次输入新密码" minlength="8" maxlength="32" required aria-describedby="er-pe-new2"><button type="button" class="er-eye" data-er-eye="peNewPwd2" aria-label="显示确认新密码" aria-pressed="false">显示</button></div><div class="er-error" id="er-pe-new2" hidden></div></div>
+    <div id="er-pe-status" class="er-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <button class="btn blk t er-submit" type="submit">验证并修改密码</button>
+    <button class="btn gh er-done" type="button" hidden>返回登录</button>
+    <p class="er-caption er-bottom">密码修改成功后，需使用新密码重新登录。学习记录不受影响。</p>
+    </form>
     </div>
   </div>
 
@@ -3327,61 +3302,9 @@ async function doChangePwdWithOld(e){
 }
 
 // ---- 密码修改（方式三：绑定邮箱验证码，v98.22/fnbatch-r7） ----
-async function renderPasswdEmailState(){
-  const st=$('peBoundState'); if(!st)return;
-  try{
-    const ses=cloudSession();
-    if(!ses||!ses.sessionToken){st.textContent='登录状态已过期，请重新登录。';return;}
-    const r=await callSieleAuth({action:'getMyEmail',sessionToken:ses.sessionToken});
-    if(r&&r.ok&&r.bound)st.innerHTML='当前绑定邮箱：<b>'+esc(r.emailMasked||'')+'</b>，验证码将发送到该邮箱。';
-    else st.innerHTML='当前账号尚未绑定邮箱，请先到「邮箱绑定」页绑定后再使用本方式。';
-  }catch(e){ st.textContent='绑定状态读取失败，请稍后重试。'; }
-}
-async function doSendResetCodeAuth(){
-  const ses=cloudSession();
-  if(!ses||!ses.sessionToken){toast(cloudAuthMessage('UNAUTHORIZED'),'err');return;}
-  const btn=$('peSendBtn'); if(btn)btn.disabled=true;
-  try{
-    const r=await callSieleAuth({action:'requestPasswordResetCodeAuth',sessionToken:ses.sessionToken});
-    if(!r.ok){ toast(cloudAuthMessage(r.code),'err'); if(btn)btn.disabled=false; return; }
-    toast('验证码已发送到你的绑定邮箱，10 分钟内有效','ok');
-    if(btn)_startSendCountdown(btn);
-  }catch(e){ toast('无法连接账号服务，请检查网络或稍后再试','err'); if(btn)btn.disabled=false; }
-}
-async function doChangePwdWithEmail(e){
-  e.preventDefault();
-  const code=($('peCode').value||'').trim(),newP=$('peNewPwd1').value,newP2=$('peNewPwd2').value;
-  let ok=fldErr('f_pe_code',!/^\d{6}$/.test(code),'请输入 6 位验证码');
-  ok=fldErr('f_pe_new1',!isStrongPwd(newP),'新密码至少 8 位，且需同时包含字母和数字')&&ok;
-  ok=fldErr('f_pe_new2',newP!==newP2,'两次输入的密码不一致')&&ok;
-  if(!ok)return false;
-  const submit=e.currentTarget.querySelector('button[type="submit"]');
-  if(submit){submit.disabled=true;submit.textContent='正在验证…';}
-  try{
-    const ses=cloudSession();
-    if(!ses||!ses.sessionToken){toast(cloudAuthMessage('UNAUTHORIZED'),'err');return false;}
-    const result=await callSieleAuth({action:'confirmPasswordResetAuth',sessionToken:ses.sessionToken,code:code,newPassword:newP});
-    if(!result.ok){
-      if(result.code==='CODE_MISMATCH'||result.code==='NO_PENDING_CODE'||result.code==='CODE_EXPIRED'||result.code==='INVALID_CODE')fldErr('f_pe_code',true,cloudAuthMessage(result.code));
-      else if(result.code==='WEAK_PASSWORD')fldErr('f_pe_new1',true,cloudAuthMessage(result.code));
-      else toast(cloudAuthMessage(result.code),'err');
-      return false;
-    }
-    var _chgUser='';
-    try{var _cs=cloudSession();_chgUser=(_cs&&_cs.username)||'';}catch(_){}
-    try{lsDel(CLOUD_SESSION_KEY);}catch(_){}
-    addPwdHistoryEntry('✅ 已通过绑定邮箱验证码修改成功', _chgUser);
-    toast(cloudAuthMessage('PASSWORD_CHANGED'),'ok');
-    $('peCode').value='';$('peNewPwd1').value='';$('peNewPwd2').value='';
-    setTimeout(function(){doLogout({silent:true});},1200);
-    return false;
-  }catch(err){
-    toast('无法连接账号服务，请检查网络或稍后再试','err');
-    return false;
-  }finally{
-    if(submit){submit.disabled=false;submit.textContent='✅ 提交修改';}
-  }
-}
+async function renderPasswdEmailState(){ return window.AnimoEmailReset && window.AnimoEmailReset.openAuthCard(); }
+async function doSendResetCodeAuth(){ return window.AnimoEmailReset && window.AnimoEmailReset.send('pe'); }
+async function doChangePwdWithEmail(e){ e.preventDefault(); return window.AnimoEmailReset && window.AnimoEmailReset.submit('pe'); }
 
 // ---- 邮箱绑定（函数批 A 件前端入口，2026-11-23） ----
 var _ebBound=false,_ebTimer=null;
@@ -3587,6 +3510,7 @@ function openPwdResetFromLogin(){
 
 // 显示未登录的密码重置视图
 function showAuthPasswdView(){
+  if(window.AnimoEmailReset) return window.AnimoEmailReset.open(false);
   try{$('authView').style.display='none';}catch(_){}
   try{$('appView').classList.remove('on');}catch(_){}
   try{$('mtop').style.display='none';}catch(_){}
@@ -3602,54 +3526,16 @@ function showAprMode(mode){
   if(ew)ew.classList.toggle('hide',!email);
   if(iw)iw.classList.toggle('hide',email);
   var eb=$('aprModeEmailBtn'),ib=$('aprModeInviteBtn');
+  if(eb)eb.setAttribute("aria-pressed",String(email)); if(ib)ib.setAttribute("aria-pressed",String(!email));
   if(eb){eb.style.background=email?'#EFE6D2':'';eb.style.color=email?'#2B2118':'';eb.style.fontWeight=email?'700':'';}
   if(ib){ib.style.background=!email?'#EFE6D2':'';ib.style.color=!email?'#2B2118':'';ib.style.fontWeight=!email?'700':'';}
 }
-async function doSendResetCodeAnon(){
-  const email=($('aerEmail').value||'').trim();
-  if(!fldErr('f_aer_email',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'邮箱格式不正确'))return;
-  const btn=$('aerSendBtn'); if(btn)btn.disabled=true;
-  try{
-    const r=await callSieleAuth({action:'requestPasswordResetByEmail',email:email});
-    if(!r.ok){ toast(cloudAuthMessage(r.code),'err'); if(btn)btn.disabled=false; return; }
-    toast(cloudAuthMessage('RESET_CODE_SENT'),'ok');
-    if(btn)_startSendCountdown(btn);
-  }catch(e){ toast('无法连接账号服务，请检查网络或稍后再试','err'); if(btn)btn.disabled=false; }
-}
-async function doResetPwdWithEmailAnon(e){
-  e.preventDefault();
-  const email=($('aerEmail').value||'').trim(),code=($('aerCode').value||'').trim(),newP=$('aerNewPwd1').value,newP2=$('aerNewPwd2').value;
-  let ok=fldErr('f_aer_email',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'邮箱格式不正确');
-  ok=fldErr('f_aer_code',!/^\d{6}$/.test(code),'请输入 6 位验证码')&&ok;
-  ok=fldErr('f_aer_new1',!isStrongPwd(newP),'新密码至少 8 位，且需同时包含字母和数字')&&ok;
-  ok=fldErr('f_aer_new2',newP!==newP2,'两次输入的密码不一致')&&ok;
-  if(!ok)return false;
-  const submit=e.currentTarget.querySelector('button[type="submit"]');
-  if(submit){submit.disabled=true;submit.textContent='正在验证…';}
-  try{
-    const result=await callSieleAuth({action:'confirmPasswordResetByEmail',email:email,code:code,newPassword:newP});
-    if(!result.ok){
-      if(result.code==='CODE_MISMATCH'||result.code==='NO_PENDING_CODE'||result.code==='CODE_EXPIRED'||result.code==='INVALID_CODE')fldErr('f_aer_code',true,cloudAuthMessage(result.code));
-      else if(result.code==='WEAK_PASSWORD')fldErr('f_aer_new1',true,cloudAuthMessage(result.code));
-      else if(result.code==='RATE_LIMITED')toast('尝试太频繁，请稍后再试','err');
-      else toast(cloudAuthMessage(result.code),'err');
-      return false;
-    }
-    addPwdHistoryEntry('✓ 未登录态已通过邮箱验证码重置成功（邮箱：'+email+'）', email);
-    toast('密码已重置，请用新密码重新登录','ok');
-    $('aerCode').value='';$('aerNewPwd1').value='';$('aerNewPwd2').value='';
-    setTimeout(function(){ showAuthView(); },1200);
-    return false;
-  }catch(err){
-    toast('无法连接账号服务，请检查网络或稍后再试','err');
-    return false;
-  }finally{
-    if(submit){submit.disabled=false;submit.textContent='验证并重置密码';}
-  }
-}
+async function doSendResetCodeAnon(){ return window.AnimoEmailReset && window.AnimoEmailReset.send('aer'); }
+async function doResetPwdWithEmailAnon(e){ e.preventDefault(); return window.AnimoEmailReset && window.AnimoEmailReset.submit('aer'); }
 
 // 从密码重置视图返回登录视图
 function showAuthView(){
+  if(window.AnimoEmailReset && window.AnimoEmailReset.back()) return;
   try{$('authPasswdView').classList.add('hide');}catch(_){}
   try{$('authView').style.display='';}catch(_){}
 }
@@ -3789,13 +3675,9 @@ window.addEventListener('message',function(ev){
     catch(e){ try{ console.warn('[admin] 切注册页失败', e); }catch(e2){} }
   }
   // 主站"忘记密码"链接请求：在 admin 内打开密码修改页
-  if(ev.data&&ev.data.type==='siele-open-passwd'){
-    if($('appView')&&$('appView').classList.contains('on')){
-      go('passwd');
-    }else{
-      // 未登录：切到独立的密码重置视图，邀请码验证不需要登录态
-      showAuthPasswdView();
-    }
+  if(ev.data&&(ev.data.type==='siele-open-passwd'||ev.data.type==='siele-open-email-passwd')&&ev.source===window.parent){
+    if(window.AnimoEmailReset) window.AnimoEmailReset.open(ev.data.type==='siele-open-email-passwd');
+    else if(ev.data.type==='siele-open-passwd')showAuthPasswdView();
   }
   // === CloudBase 管理员编辑同步 (走云函数, 无需 NoSQL 直连权限) ===
   if(ev.data&&ev.data.type==='siele-admin-edits-save'){
@@ -9982,5 +9864,6 @@ window.addEventListener('message', function(ev){
   }
 });
 </script>
+<script src="email-reset.js?v=20261226-1"></script>
 </body>
 </html>
