@@ -2,21 +2,22 @@
 
 <div align="center">
 
-<img src="assets/animo-icon.png" width="112" alt="Ánimo icon" />
+<img src="assets/brand/banner.png" width="100%" alt="Ánimo · Aprende. Habla. Avanza. · SIELE · DELE · EEE4" />
+<br>
 
-# 🌸 Ánimo · Academia de Español
+# Ánimo · Academia de Español
 
 **学西语，有劲头。**
 
 让词汇与语法、阅读与跟读、写作与口语，汇入每天的西班牙语练习——备考、练习、复盘，一站完成。
 
-**SIELE · DELE · 西语专四 · A1 – B2**
+**SIELE · DELE · EEE4（西语专四） · A1 – B2**
 
-[![在线体验](https://img.shields.io/badge/%E2%96%B6_%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%C2%A1%C3%81nimo!-C96A9B?style=flat-square&labelColor=3A3448)](https://celina0503qq-lab.github.io/siele-workbench/)
-[![Version](https://img.shields.io/badge/version-v104.98-8B7FC7?style=flat-square&labelColor=3A3448)](version.txt)
-[![Platform](https://img.shields.io/badge/platform-Web%20%2F%20PWA-7A9CC6?style=flat-square&labelColor=3A3448)](manifest.webmanifest)
-[![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-6FA287?style=flat-square&labelColor=3A3448)](#learning)
-[![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-C49A5C?style=flat-square&labelColor=3A3448)](LICENSE)
+[![进入 Ánimo](assets/brand/badge-online.svg)](https://celina0503qq-lab.github.io/siele-workbench/)
+[![版本 v104.98](assets/brand/badge-version.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt)
+[![Web / PWA](assets/brand/badge-platform.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/manifest.webmanifest)
+[![A1–B2](assets/brand/badge-level.svg)](#learning)
+[![All rights reserved](assets/brand/badge-license.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/LICENSE)
 
 <table>
   <tr>
@@ -27,6 +28,8 @@
   </tr>
 </table>
 
+<sub>内容规模为站内题库口径（6,000 道分级题目、580 道口语题目，含分 Tarea 练习）；版本快照 v104.98-20261227025025 · 点击版本标识查看最新版本。</sub>
+
 </div>
 
 <p align="center">
@@ -36,6 +39,7 @@
   <a href="#review">反馈与复盘</a> ·
   <a href="#sync">使用与接续</a> ·
   <a href="#content">内容一览</a> ·
+  <a href="#llamada">3D 通话候选</a> ·
   <a href="#tech">技术与更新</a> ·
   <a href="#license">许可</a>
 </p>
@@ -190,40 +194,9 @@
 
 打开 [Ánimo](https://celina0503qq-lab.github.io/siele-workbench/)，从今天想练的一项开始。手机上背的词、平板上写的作文、电脑上做的模考，回到任何一台设备都接着来——进度、草稿、错题、历史报告与录音回听保持一致，断网也能先学、联网后自动补齐。
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'primaryColor':'#f3efff','primaryBorderColor':'#7C6BD9','primaryTextColor':'#2b2440','lineColor':'#b7a8e8','fontSize':'14px'},'flowchart':{'curve':'basis'}}}%%
-flowchart LR
-    subgraph DEV["📱 你的设备"]
-        PH["手机<br/>碎片时间刷词"]
-        TB["平板<br/>模考与写作"]
-        PC["电脑<br/>复盘与精读"]
-    end
-    subgraph LOCAL["⚡ 本地优先"]
-        L1["即时保存<br/>不等网络"]
-        L2["离线队列<br/>联网自动补齐"]
-    end
-    subgraph CLOUD["☁️ 云端同步服务"]
-        C1["增量同步<br/>只传变化"]
-        C2["冲突合并<br/>多端不打架"]
-        C3["删除同步<br/>删了不复活"]
-    end
-    PH --> L1
-    TB --> L1
-    PC --> L1
-    L1 --> L2
-    L2 --> C1
-    C1 --> C2
-    C2 --> C3
-    C3 -. "接续到其它设备" .-> PH
-    C3 -. "接续到其它设备" .-> TB
-    C3 -. "接续到其它设备" .-> PC
-    classDef dev fill:#fdf0f6,stroke:#E86AA8,stroke-width:1.5px
-    classDef local fill:#f3efff,stroke:#7C6BD9,stroke-width:1.5px
-    classDef cloud fill:#eef7f1,stroke:#3FB68B,stroke-width:1.5px
-    class PH,TB,PC dev
-    class L1,L2 local
-    class C1,C2,C3 cloud
-```
+<img src="assets/brand/cloud-sync.png" width="100%" alt="云同步架构：手机、平板、电脑 → 本地即时保存 → 离线队列 → 云端增量同步、冲突合并、删除同步 → 其他设备接续">
+
+<sub>原架构图同节点与路径重绘；[Mermaid 原始图源](assets/brand/cloud-sync.mmd)。各模块同步范围、权限和实际状态以现行版本为准。</sub>
 
 |  |  |
 |---|---|
@@ -234,7 +207,7 @@ flowchart LR
 
 ### 浏览器与应用入口
 
-项目包含 Web 页面、PWA 应用配置与 Service Worker，横竖屏双布局。应用配置和版本信息分别见 [manifest.webmanifest](manifest.webmanifest) 与 [version.txt](version.txt)。
+项目包含 Web 页面、PWA 应用配置与 Service Worker，横竖屏双布局。应用配置和版本信息分别见 [manifest.webmanifest](https://github.com/celina0503qq-lab/siele-workbench/blob/main/manifest.webmanifest) 与 [version.txt](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt)。
 
 <a name="content"></a>
 
@@ -254,28 +227,42 @@ flowchart LR
 
 </details>
 
+<a name="llamada"></a>
+
+## 07 · Ánimo Llamada · 3D 通话设计候选
+
+<img src="assets/brand/call-banner.png" width="100%" alt="Ánimo Llamada · ¿Hablamos? 12款 Blender 伙伴，通话交互候选">
+
+| 独立预览已实现 | 尚未上线 |
+|---|---|
+| 12款 Blender 真 3D 伙伴切换、旋转、弹跳 | 实时语音 AI、真实 ASR/TTS、口型同步 |
+| 来电、接听、计时、静音状态、挂断 | 真实电话线路、服务器积分及支付 |
+| 双语示例字幕、本地录音留言代码 | 物理麦克风成功录制及移动真机验收 |
+
+[站长独立预览（仅所有者）](https://animo-llamada-20261227.celina0503qq.chatgpt.site/) · 此为候选交互，不属于主站已发布功能。
+
 <a name="roadmap"></a>
 <a name="tech"></a>
 
-## 07 · 技术与更新
+## 08 · 技术与更新
 
 <div align="center">
 
-![JavaScript](https://img.shields.io/badge/JavaScript-native-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?style=flat-square)
-![Responsive](https://img.shields.io/badge/responsive-landscape%20%2B%20portrait-5B8DEF?style=flat-square)
-![AI](https://img.shields.io/badge/AI-multi--model%20routing-7C6BD9?style=flat-square)
-![Cloud](https://img.shields.io/badge/cloud-serverless-3FB68B?style=flat-square)
+![JavaScript](assets/brand/badge-tech-js.svg)
+![PWA](assets/brand/badge-tech-pwa.svg)
+![Responsive](assets/brand/badge-tech-responsive.svg)
+![AI](assets/brand/badge-tech-ai.svg)
+![Cloud](assets/brand/badge-tech-cloud.svg)
 
 </div>
 
 | 组成 | 文件入口 | 职责 |
 |---|---|---|
-| 前端页面 | [index.html](index.html) | 原生 JavaScript 单页应用，横竖屏双布局，内容包分级懒加载 |
-| 应用配置 | [manifest.webmanifest](manifest.webmanifest) | 应用名称、图标声明与 standalone 配置 |
-| 缓存与更新 | [sw2.js](sw2.js) | Service Worker 及资源缓存策略，PWA 缓存与离线兜底 |
-| 版本标记 | [version.txt](version.txt) | 当前版本字符串 |
-| 更新记录 | [CHANGELOG.md](CHANGELOG.md) | 项目更新记录 |
+| 前端页面 | [index.html](https://github.com/celina0503qq-lab/siele-workbench/blob/main/index.html) | 原生 JavaScript 单页应用，横竖屏双布局，内容包分级懒加载 |
+| 应用配置 | [manifest.webmanifest](https://github.com/celina0503qq-lab/siele-workbench/blob/main/manifest.webmanifest) | 应用名称、图标声明与 standalone 配置 |
+| 缓存与更新 | [sw2.js](https://github.com/celina0503qq-lab/siele-workbench/blob/main/sw2.js) | Service Worker 及资源缓存策略，PWA 缓存与离线兜底 |
+| 版本标记 | [version.txt](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt) | 当前版本字符串 |
+| 更新记录 | [CHANGELOG.md](https://github.com/celina0503qq-lab/siele-workbench/blob/main/CHANGELOG.md) | 项目更新记录 |
 
 - 🤖 **AI 层**：多模型路由（可选模型、失败切换），写作批改、单题深度解析、自由追问，解析给到句级建议。
 - 🗄️ **数据层**：云数据库＋云存储，内容包版本化分发，静态资源缓存与内容分发鉴权。
@@ -283,7 +270,7 @@ flowchart LR
 
 ### 版本与路线
 
-当前版本：**v104.53**。查看 [版本文件](version.txt) 与 [更新记录](CHANGELOG.md)，了解项目更新。
+当前版本快照：**v104.98-20261227025025**（2026-12-27 02:50 北京时间）。查看 [版本文件](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt) 与 [更新记录](https://github.com/celina0503qq-lab/siele-workbench/blob/main/CHANGELOG.md)，了解项目更新。
 
 - [x] 🎯 四模块模考与联动全考
 - [x] 🤖 AI 双版写作批改与单题追问
@@ -308,18 +295,21 @@ LICENSE               权利声明
 
 <a name="license"></a>
 
-## 08 · 许可
+## 09 · 许可
 
-本仓库为 **Ánimo · Academia de Español** 商用产品的源代码托管，**保留全部权利**，不授予复制、分发、修改或商用许可。详见 [LICENSE](LICENSE)。
+本仓库为 **Ánimo · Academia de Español** 商用产品的源代码托管，**保留全部权利**，不授予复制、分发、修改或商用许可。详见 [LICENSE](https://github.com/celina0503qq-lab/siele-workbench/blob/main/LICENSE)。
 
 ---
 
 <div align="center">
 
-**🌸 Ánimo · Academia de Español**
+<img src="assets/brand/animo-icon.png" width="54" alt="Ánimo 图标 A Rosa Alba">
+<br>
+**Ánimo · Academia de Español**
 
 *¡Ánimo!* 今天也向前一步。
 
 [进入 Ánimo](https://celina0503qq-lab.github.io/siele-workbench/) · [返回顶部](#top)
 
 </div>
+
