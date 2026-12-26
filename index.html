@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.89-20261226172026',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.90-20261226173815',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.89-20261226172026';
+window.swVer = 'v104.90-20261226173815';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41774,7 +41774,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.89-20261226172026"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.90-20261226173815"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -60615,6 +60615,174 @@ window.__sceneFinish=function(){
 window.__sceneEntryHtml=function(){
  return '<div class="card" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(135deg,#fdf3f8,#f1eafd);border:1.5px dashed #d8c0d8;border-radius:20px;padding:16px 18px" onclick="go(\'scene\')"><h3 style="margin:0 0 4px">🗺️ 情景区 · 文化地图</h3><p style="margin:0;color:#7d6890;font-size:13.5px">América del Sur › Argentina · 探索 8 城，每城 +2、整国 +4 共 +20 积分入池 · 日上限 10 · 月上限 100 · 超上限待发放自动入池 · 已点亮 '+litCount()+'/8</p></div>';
 };
+})();
+
+</script>
+<script>
+/* 第一批邮票借鉴：勋章签到 / 专四年份 / 外刊期号（候选，未推版）
+   复用情景区 .sc-stamp 邮票壳；票面为自绘渐变+字形，零新图、零云调用。
+   数据只读现有本地状态：ST / ST.zhuan4 / REFINE_PACKS / swa_quiz_v1。 */
+(function(){
+'use strict';
+var css=''
++'.st-wall{margin:12px 0;background:transparent;border:0;border-radius:0;padding:4px 0}'
++'#stMedalWall .sc-stamp{background:transparent;padding:0;filter:drop-shadow(0 5px 10px rgba(122,90,128,.18))}'
++'#stMedalWall .sc-stamp-in{background:transparent;outline:none;padding:0}'
++'#stMedalWall .sc-stamp-ph{border-radius:14px}'
++'#stMedalWall .st-face{height:calc(var(--stamp-w,132px)*.72)}'
++'#stMedalWall .sc-stamp-cap{padding:7px 2px 2px}'
++'#stMedalWall .sc-stamp-ctl{background:transparent}'
++'.sc-sur-stamp{background:transparent;padding:0}.sc-sur-stamp .sc-stamp-in{background:transparent;outline:none;padding:0}.sc-sur-stamp .sc-stamp-ph{border-radius:16px}.sc-sur-stamp .st-face{height:170px}'
++'.st-wall-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;color:#4a3550}'
++'.st-wall-h small{font-weight:600;color:#a07ba8}'
++'.st-wall .sc-stamp{width:var(--stamp-w);flex:0 0 var(--stamp-w)}'+'.st-wall .sc-stamp-track{align-items:flex-start}'+'.st-face{width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;height:calc((var(--stamp-w,132px) - 34px)*.75);overflow:hidden;color:#fff;text-align:center;padding:6px}'
++'.st-face .g{font-size:34px;line-height:1.1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.22))}'
++'.st-face .big{white-space:nowrap;font-size:24px;font-weight:900;letter-spacing:.02em;line-height:1.1;text-shadow:0 2px 6px rgba(0,0,0,.22)}'
++'.st-face .sm{white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.14em;opacity:.92;margin-top:2px}'
++'.sc-stamp:not(.lit) .st-face{filter:grayscale(.78) saturate(.7);opacity:.85}'
++'.st-prog{height:5px;background:#f3e8f3;border-radius:99px;overflow:hidden;margin-top:6px}'
++'.st-prog i{display:block;height:100%;background:linear-gradient(90deg,#e8a8c8,#c9a8e8)}'
++'.sc-stamp.on{outline:2.5px solid #e8a8c8;outline-offset:2px}'
++'@media(min-width:901px){.st-wall .sc-stamp-track{animation-duration:44s}}';
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var PAL=[['#f2a7bb','#c97b9a'],['#a8c8e8','#7b9ac9'],['#f6c9a8','#d99a6c'],['#b5ddb0','#7cb87a'],['#d3b8e8','#a87cc9'],['#f2d38a','#d9a84e'],['#9ad6d0','#5fa8a0'],['#f0b8a8','#d97f6c']];
+function stamp(o,i,dup){
+  var p=PAL[i%PAL.length];
+  var face='<span class="sc-stamp-ph"><span class="st-face" style="background:linear-gradient(140deg,'+p[0]+','+p[1]+')">'
+    +(o.glyph?'<span class="g">'+o.glyph+'</span>':'')
+    +(o.big?'<span class="big">'+esc(o.big)+'</span>':'')
+    +(o.sm?'<span class="sm">'+esc(o.sm)+'</span>':'')+'</span>'
+    +(o.val?'<span class="sc-stamp-val">'+esc(o.val)+'</span>':'')
+    +(o.lit?'':'<span class="sc-stamp-lock">🔒</span>')+'</span>';
+  return '<button type="button" class="sc-stamp'+(o.lit?' lit':'')+(o.on?' on':'')+(dup?' sc-stamp-dup':'')+'"'
+    +(dup?' tabindex="-1" aria-hidden="true"':' aria-label="'+esc(o.cap)+'"')
+    +(o.onclick&&!dup?' onclick="'+o.onclick+'"':'')+'>'
+    +'<span class="sc-stamp-in">'+face
+    +'<span class="sc-stamp-cap"><b>'+esc(o.cap)+'</b><small>'+esc(o.sub||'')+'</small>'
+    +(o.prog!=null?'<span class="st-prog"><i style="width:'+Math.max(0,Math.min(100,o.prog))+'%"></i></span>':'')
+    +'</span></span>'
+    +(o.lit?'<span class="sc-stamp-post">Ánimo<br>✓</span>':'')+'</button>';
+}
+function wall(id,title,sub,items){
+  var lit=items.filter(function(x){return x.lit}).length;
+  var size='m';try{size=localStorage.getItem('sc_stamp_size')||'m'}catch(e){}
+  var ctl=['s','m','l'].map(function(s){return '<button type="button" class="'+(s===size?'on':'')+'" onclick="window.__stSize(this,\''+s+'\',\''+id+'\')">'+({s:'小',m:'中',l:'大'})[s]+'</button>'}).join('');
+  var track=items.map(function(o,i){return stamp(o,i,false)}).join('')
+    +items.map(function(o,i){return stamp(o,i,true)}).join('');
+  return '<div class="st-wall" id="'+id+'"><div class="st-wall-h">🎟️ '+esc(title)
+    +' <small>'+esc(sub)+' · 已点亮 '+lit+'/'+items.length+'</small>'
+    +'<span class="sc-stamp-ctl">'+ctl+'</span></div>'
+    +'<div class="sc-stickers" data-size="'+size+'"><div class="sc-stamp-rail"><div class="sc-stamp-track">'+track+'</div></div></div></div>';
+}
+window.__stSize=function(btn,sz,id){try{localStorage.setItem('sc_stamp_size',sz)}catch(e){}
+  var w=document.getElementById(id);if(w){var b=w.querySelector('.sc-stickers');if(b)b.dataset.size=sz;}
+  var ctl=btn&&btn.parentNode;if(ctl)Array.prototype.forEach.call(ctl.children,function(b){b.classList.toggle('on',b===btn)});};
+
+/* ---- 盖章惊喜（复用 sc-sur 样式，可关闭、只弹首次） ---- */
+window.__stSurClose=function(){var o=document.getElementById('stSurprise');if(o)o.remove();};
+function surprise(o,note){
+  if(document.getElementById('stSurprise'))return;
+  var conf='';var cols=['#e8a8c8','#c9a8e8','#f6c9a8','#9ad6d0','#f2d38a'];
+  for(var i=0;i<26;i++)conf+='<i style="left:'+(4+Math.random()*92)+'%;background:'+cols[i%5]+';animation-delay:'+(Math.random()*.5)+'s"></i>';
+  var d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var el=document.createElement('div');el.className='sc-surprise';el.id='stSurprise';
+  el.innerHTML='<div class="sc-sur-card"><div class="sc-sur-confetti">'+conf+'</div>'
+    +'<button type="button" class="sc-sur-x" aria-label="关闭" onclick="window.__stSurClose()">✕</button>'
+    +'<div class="sc-sur-kick">NUEVO SELLO · 新邮票</div><h3>'+esc(o.cap)+'</h3>'
+    +'<p class="sc-sur-sub">'+esc(note||'达成条件，邮票盖章点亮')+'</p>'
+    +'<div class="sc-sur-stamp"><span class="sc-stamp-in"><span class="sc-stamp-ph"><span class="st-face" style="background:linear-gradient(140deg,#f2a7bb,#c97b9a)">'
+    +(o.glyph?'<span class="g">'+o.glyph+'</span>':'')+(o.big?'<span class="big">'+esc(o.big)+'</span>':'')
+    +'<span class="sm">ÁNIMO</span></span><span class="sc-stamp-val">★</span></span>'
+    +'<span class="sc-stamp-cap"><b>'+esc(o.cap)+'</b><small>'+esc(o.sub||'')+'</small></span></span>'
+    +'<span class="sc-sur-post">Ánimo ✓<br>'+ds+'</span></div>'
+    +'<div class="sc-sur-btns"><button type="button" class="sc-sur-ghost" onclick="window.__stSurClose()">收下邮票</button></div></div>';
+  el.addEventListener('click',function(e){if(e.target===el)window.__stSurClose();});
+  document.body.appendChild(el);
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')window.__stSurClose();});
+
+/* ---- 1) 勋章馆 + 签到里程碑 ---- */
+function medalItems(){
+  var S=(typeof ST!=='undefined'?ST:window.ST)||{};var words=Object.values(S.vocabMastery||{}).filter(function(v){return v>=1}).length;
+  var ci=(S.checkIns||[]).length;
+  var raw=[
+    ['连续学习7天','🔥',S.streak||0,7,'RACHA · 连续'],
+    ['已学单词100词','📖',words,100,'VOCABULARIO'],
+    ['学习300分钟','⏱️',S.totalStudy||0,300,'TIEMPO'],
+    ['坚持28天','🌱',ci,28,'CONSTANCIA'],
+    ['连续学习30天','🏆',S.streak||0,30,'RACHA · 连续'],
+    ['已学单词1000词','🎓',words,1000,'VOCABULARIO'],
+    ['累计签到7天','📅',ci,7,'FIRMA · 签到'],
+    ['累计签到100天','💯',ci,100,'FIRMA · 签到'],
+    ['累计签到365天','👑',ci,365,'FIRMA · 签到']];
+  return raw.map(function(m){var lit=m[2]>=m[3];
+    return{cap:m[0],glyph:m[1],lit:lit,val:'★',sub:lit?'已解锁 · '+m[4]:m[2]+'/'+m[3]+' · '+m[4],
+      prog:lit?null:Math.round(m[2]/m[3]*100),key:'medal:'+m[0]};});
+}
+function injectMedal(){
+  var sub=document.querySelector('.mp-sub');if(!sub||document.getElementById('stMedalWall'))return;
+  var h=sub.querySelector('h2');if(!h||h.textContent.indexOf('勋章馆')<0)return;
+  var card=sub.querySelector('.mp-card');if(!card)return;
+  var items=medalItems();
+  card.innerHTML=wall('stMedalWall','勋章邮票墙','勋章＋签到里程碑',items)
+    +'<p style="line-height:1.7;color:#A08B84;margin:4px 2px 0">勋章按真实学习数据自动解锁；新解锁首次打开勋章馆弹盖章惊喜，可关闭。</p>';
+  /* 新解锁惊喜：seen 记录，首次才弹 */
+  try{
+    var seen=JSON.parse(localStorage.getItem('animo_stamp_seen_v1')||'null');
+    var litKeys=items.filter(function(x){return x.lit}).map(function(x){return x.key});
+    if(seen===null){localStorage.setItem('animo_stamp_seen_v1',JSON.stringify(litKeys));}
+    else{
+      var fresh=items.filter(function(x){return x.lit&&seen.indexOf(x.key)<0});
+      if(fresh.length){localStorage.setItem('animo_stamp_seen_v1',JSON.stringify(litKeys));
+        setTimeout(function(){surprise(fresh[0],'新勋章解锁 · '+fresh[0].cap);},350);}
+    }
+  }catch(e){}
+}
+
+/* ---- 2) 专四年份邮票墙 ---- */
+function injectZhuan4(){
+  var page=document.getElementById('z4page');if(!page||document.getElementById('stZ4Wall'))return;
+  var head=page.querySelector('.z4head');if(!head)return;
+  var papers=(((typeof ST!=='undefined'?ST:window.ST)||{}).zhuan4||{}).papers||{};
+  var cur=null;try{cur=(typeof Z4_YEAR!=='undefined'?Z4_YEAR:window.Z4_YEAR)}catch(e){}
+  var items=[2025,2019].map(function(y){
+    var atts=((papers[String(y)]||{}).attempts)||[];
+    var best=atts.length?Math.max.apply(null,atts.map(function(a){return a.total||0})):null;
+    return{cap:y+' 年卷',big:String(y),sm:'ZHUAN 4 · 专四',lit:atts.length>0,on:cur===y,val:atts.length?'★':'',
+      sub:atts.length?('已交卷 '+atts.length+' 次 · 最高 '+best+' 分'):'还没做过 · 点选这套',
+      onclick:'window.__z4PickYear&&window.__z4PickYear('+y+')'};
+  });
+  items.push({cap:'更多年份',glyph:'🗂️',lit:false,sub:'陆续上线 · 待解锁'});
+  head.insertAdjacentHTML('afterend',wall('stZ4Wall','历年套卷邮票墙','整卷交卷即盖章',items));
+}
+
+/* ---- 3) 外刊期号邮票墙 ---- */
+function injectRefine(){
+  var cat=document.querySelector('.rf2-cat');if(!cat||document.getElementById('stRfWall'))return;
+  if(!window.REFINE_PACKS)return;
+  var dates=Object.keys(window.REFINE_PACKS).sort().reverse();
+  if(!dates.length)return;
+  var quiz={};try{quiz=(JSON.parse(localStorage.getItem('swa_quiz_v1')||'{}').quizzes)||{}}catch(e){}
+  var cur=null;try{cur=(typeof currentRefineDate!=='undefined'?currentRefineDate:window.currentRefineDate)}catch(e){}
+  var items=dates.map(function(d){
+    var p=window.REFINE_PACKS[d]||{};
+    var lv=quiz[d]||{};var done=Object.keys(lv).some(function(k){
+      return ((lv[k]||{}).attempts||[]).some(function(a){return a.completed});});
+    return{cap:'第'+(p.issue||'?')+'期',big:'Nº '+(p.issue||'?'),sm:'LECTURA · 外刊',lit:done,on:d===cur,
+      val:d===dates[0]?'最新':'',sub:(p.theme||d)+(done?' · 已读完盖章':''),
+      onclick:'selectRefineDate(\''+d+'\')'};
+  });
+  cat.insertAdjacentHTML('beforebegin',wall('stRfWall','外刊期号邮票墙','读完一期小测即盖章 · 点邮票选期',items));
+}
+
+var busy=false;
+function scan(){if(busy)return;busy=true;
+  try{injectMedal();}catch(e){} /* 只上勋章：专四/外刊邮票墙本批不注入 */
+  busy=false;}
+new MutationObserver(function(){scan();}).observe(document.body,{childList:true,subtree:true});
+scan();
+window.__stBatch1={medalItems:medalItems,surprise:surprise,scan:scan};
 })();
 
 </script>
