@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.97-20261227022505',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.98-20261227025025',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.97-20261227022505';
+window.swVer = 'v104.98-20261227025025';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -63016,6 +63016,7 @@ body.cp-dragging-all,body.cp-dragging-all *{user-select:none!important;-webkit-u
 #glbLoading.open{display:flex}#glbLoading img{width:72px;height:72px;border-radius:20px;animation:glbPulse 1s ease-in-out infinite alternate}
 @keyframes glbPulse{from{transform:scale(.94)}to{transform:scale(1.04)}}
 @media(max-width:600px){#dashMascotDrag,#glbMascot{width:92px;height:92px}#glbPicker{right:12px;bottom:82px}}
+@media(max-width:600px){#glbMove{opacity:1!important;pointer-events:auto!important;width:30px;height:30px;left:-6px;top:-6px}#dashMascotDrag.fixed{z-index:60}}
 
 #dashMascotDrag:not(.fixed){transform:translateY(30px)}
 #glbChatBtn{position:absolute;right:-8px;bottom:18px;width:30px;height:30px;border-radius:50%;border:1px solid #f0d8c8;background:rgba(255,255,255,.94);z-index:6;cursor:pointer}
@@ -63562,12 +63563,21 @@ function hitsOf(text){
 }
 function judgeRag(text, ctx){
   ctx=ctx||{};
+  var t=String(text||'');
+  if(/你叫什么|你的名字|你是谁|叫什么名字|你叫啥/.test(t)){
+    var nm=ctx.mascotName||root.__mascotName||'Tomás';
+    return {kind:'identity_local',cost:0,ragHits:[],reply:'我叫「'+nm+'」，是你的吉祥物，陪你学西班牙语。¡Ánimo!'};
+  }
   var hits=hitsOf(text);
   var base=(typeof root.__mascotJudge==='function')?root.__mascotJudge(text):{kind:'fallback',reply:''};
   base.ragHits=hits;
   if(RULE_Q.test(String(text||'')) && hits.length && base.kind!=='go' && base.kind!=='resume'){
     return {kind:'rag_local', reply:hits[0].text, cost:0, ragHits:hits,
       id:hits[0].route||null, label:hits[0].title};
+  }
+  if(ctx.aiOn && !ctx.isGuest && base.kind==='go' && !/^(去|打开|带我去|进入)/.test(t.trim()) && /为什么|怎么|区别|什么意思|？|\?|吗|呢/.test(t)){
+    var packed2=root.MascotRag.assemble(text, hits, {mascotName:ctx.mascotName||'Tomás'});
+    return {kind:'ask_api',cost:'api_token',ragHits:hits,packed:packed2,billingNotice:BILLING_NOTICE,reply:''};
   }
   if(base.kind==='fallback'){
     if(ctx.isGuest){
@@ -63778,7 +63788,7 @@ window.__dashSearchBuild = function () {
       drag.classList.add('fixed', 'dragging');
       drag.style.right = 'auto';
       drag.style.left = Math.max(0, Math.min(down.left + dx, innerWidth - drag.offsetWidth)) + 'px';
-      drag.style.top = Math.max(0, Math.min(down.top + dy, innerHeight - 60)) + 'px';
+      drag.style.top = Math.max(0, Math.min(down.top + dy, innerHeight - drag.offsetHeight - 8)) + 'px';
       /* 拖动中实时记位置：基线异步重渲染冲掉节点时，补注能恢复到拖到的位置 */
       try {
         localStorage.setItem('animo_mascot_pos', JSON.stringify({
@@ -64114,8 +64124,8 @@ window.__dashStampRows();
   window.__mascotChatIsGuest=chatIsGuest;
   function build(){
     if(document.getElementById('dashChatPanel')) return true;
-    var drag=document.getElementById('dashMascotDrag'); if(!drag) return false;
-    if(!document.getElementById('dashVoiceBtn')){
+    var drag=document.getElementById('dashMascotDrag');
+    if(drag&&!document.getElementById('dashVoiceBtn')){
       var vb=document.createElement('button'); vb.id='dashVoiceBtn'; vb.type='button'; vb.textContent='💬'; vb.title='和吉祥物聊天·发语音';
       vb.addEventListener('pointerdown',function(e){e.stopPropagation();});
       vb.addEventListener('click',function(e){e.stopPropagation(); toggle(true);});
@@ -64123,7 +64133,7 @@ window.__dashStampRows();
     }
     var p=document.createElement('div'); p.id='dashChatPanel'; p.style.display='none';
     p.innerHTML=
-      '<div class="cp-head"><div class="cp-ava">🐮</div><div><div class="cp-name">Tomás · 你的吉祥物</div><div class="cp-on">在线 · 发语音扣积分</div></div><button class="cp-x" type="button">✕</button></div>'+
+      '<div class="cp-head"><div class="cp-ava">🐮</div><div><div class="cp-name">'+esc(window.__mascotName||'Tomás')+' · 你的吉祥物</div><div class="cp-on">在线 · 发语音扣积分</div></div><button class="cp-clear" type="button" title="清空聊天记录">🗑</button><button class="cp-x" type="button">✕</button></div>'+
       '<div class="cp-ai"><div class="cp-ai-txt"><b>AI 智能回复</b><small id="cpAiHint">关：本地找功能 / 跳转 · 开：自由聊天答语法，扣积分</small></div><button class="cp-switch" id="cpAiSwitch" type="button" role="switch" aria-checked="false" aria-label="AI智能回复开关"><span></span></button></div>'+
       '<div class="cp-model" id="cpModelRow" hidden><label for="cpModel">选模型</label><select id="cpModel" data-ai-model-pick="1"></select><small>站长 / 管理员 / Pro+ 可自选，其余自动（默认链）</small></div>'+
       '<div class="cp-body" id="cpBody"></div>'+
@@ -64135,7 +64145,7 @@ window.__dashStampRows();
     var body=p.querySelector('#cpBody');
     function scroll(){ body.scrollTop=body.scrollHeight; }
     /* AI 开关(上方) -> 开了下方选模型(她2026-12-27定版);默认关=本地省钱 */
-    var aiOn=false;
+    var aiOn=false; try{aiOn=localStorage.getItem('animo_mascot_ai_on')==='1'&&!chatIsGuest()}catch(e){}
     var aiSwitch=p.querySelector('#cpAiSwitch'), modelRow=p.querySelector('#cpModelRow'), modelSel=p.querySelector('#cpModel'), aiHint=p.querySelector('#cpAiHint');
     var FALLBACK_MODELS=[['','自动（默认链）'],['glm-official-flash','GLM-5.3 Flash（官方）'],['deepseek-official-flash','DeepSeek Flash（官方）'],['deepseek-official-pro','DeepSeek Pro（官方）'],['doubao-seed-2-1-turbo-260628','豆包 Turbo'],['glm-5-3-flash-260828','GLM-5.3 Flash'],['deepseek-v4-pro-ga-260813','DeepSeek Pro']];
     var modelList=FALLBACK_MODELS;
@@ -64149,7 +64159,7 @@ window.__dashStampRows();
       if(chatIsGuest()){ aiSwitch.disabled=true; aiSwitch.classList.add('guest-lock'); aiHint.textContent='游客不能开 AI，登录后可用 · 现在本地找功能 / 跳转'; }
       else aiHint.textContent=aiOn?('已开 · 用「'+modelName()+'」自由聊天答语法，扣积分'):('关：本地找功能 / 跳转 · 开：自由聊天答语法，扣积分');
     }
-    window.__chatAiSet=function(on){ if(chatIsGuest()){ aiOn=false; paintAi(); return false; } aiOn=!!on; paintAi(); return aiOn; };
+    window.__chatAiSet=function(on){ if(chatIsGuest()){ aiOn=false; paintAi(); return false; } aiOn=!!on; try{localStorage.setItem('animo_mascot_ai_on',aiOn?'1':'0')}catch(e){} paintAi(); return aiOn; };
     window.__chatAiState=function(){ return {on:aiOn,model:modelSel.value,modelName:modelName(),modelRowHidden:modelRow.hidden,switchDisabled:aiSwitch.disabled}; };
     aiSwitch.addEventListener('click',function(){
       if(chatIsGuest()){ addMascot('游客不能开 AI 哦。登录后打开上方 AI 开关，就能在下方选模型自由聊天（扣积分）；现在打字或点快捷句，我本地带你去。'); return; }
@@ -64168,7 +64178,45 @@ window.__dashStampRows();
       body.appendChild(r); scroll(); }
     function addText(text){ var r=document.createElement('div'); r.className='cp-row me';
       r.innerHTML='<div class="cp-bub">'+esc(text)+'</div>'; body.appendChild(r); scroll(); }
+    var HIST_KEY='animo_mascot_chat_v1', pendingUser='';
+    function histLoad(){try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]')}catch(e){return[]}}
+    function histSave(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(-100)))}catch(e){}}
+    function histPush(role,text){var h=histLoad();h.push({role:role,text:String(text||'').slice(0,2000),ts:Date.now()});histSave(h)}
+    function persistPair(mascotText){
+      var plain=String(mascotText||'').replace(/<[^>]+>/g,'').trim();if(!plain)return;
+      histPush('mascot',plain);
+      if(pendingUser&&!chatIsGuest()&&typeof window._aiCall==='function'){
+        window._aiCall('saveAiRecord',{qkey:'mascot-chat',kind:'ask',context:{stem:'吉祥物聊天'},turn:{q:pendingUser.slice(0,500),a:plain.slice(0,8000),model:'',ts:Date.now()}},30000).catch(function(){});
+      }
+      pendingUser='';
+    }
+    function histRender(){
+      var h=histLoad();if(!h.length)return false;
+      h.forEach(function(m){ if(m.role==='me')addText(m.text); else addMascot(esc(m.text)); });
+      return true;
+    }
+    function histCloudMerge(){
+      if(chatIsGuest()||typeof window._aiCall!=='function')return;
+      window._aiCall('listAiRecords',{qkey:'mascot-chat'},30000).then(function(r){
+        if(!r||!r.ok||!r.records||!r.records.length)return;
+        var turns=(r.records[0].turns||[]),h=histLoad(),seen={};
+        h.forEach(function(m){seen[m.ts+'|'+m.text]=1});
+        var added=0;
+        turns.forEach(function(t){
+          if(t.q&&!seen[(t.ts||0)+'|'+t.q]){h.push({role:'me',text:t.q,ts:t.ts||Date.now()});added++}
+          if(t.a&&!seen[(t.ts||0)+'|'+t.a]){h.push({role:'mascot',text:t.a,ts:(t.ts||Date.now())+1});added++}
+        });
+        if(added){h.sort(function(a,b){return a.ts-b.ts});histSave(h);
+          body.innerHTML='';histRender();}
+      }).catch(function(){});
+    }
+    window.__mascotChatClear=function(){
+      try{localStorage.removeItem(HIST_KEY)}catch(e){}
+      body.innerHTML='';pendingUser='';
+      if(!chatIsGuest()&&typeof window._aiCall==='function')window._aiCall('deleteAiRecord',{qkey:'mascot-chat'},30000).catch(function(){});
+    };
     function reply(text){
+      pendingUser=text;histPush('me',text);
       var guest=chatIsGuest();
       var j=(window.MascotRagEngine&&window.MascotRagEngine.judgeRag)
         ? window.MascotRagEngine.judgeRag(text,{isGuest:guest,aiOn:aiOn,mascotName:window.__mascotName||'Tomás'})
@@ -64178,19 +64226,20 @@ window.__dashStampRows();
         var packed=j.packed||{system:'',user:text};
         var done=function(html){ var b=wait.querySelector('.cp-bub'); if(b)b.innerHTML=html; scroll(); };
         if(typeof window._aiCall!=='function'){ done('AI 通道暂不可用，先用本地版找功能，或稍后再问。'); return {kind:'ai_unavailable'}; }
-        window._aiCall('ask',{context:packed.system,question:packed.user,history:[],scene:'mascot-chat'},90000)
+        window._aiCall('ask',{context:{stem:String(packed.system||'').slice(0,2000)},question:String(packed.user||text).slice(0,500),history:[],scene:'mascot-chat'},90000)
           .then(function(r){
             if(r&&r.ok&&r.answer){
               done(esc(r.answer)+'<div class="cp-cost">AI 参考 · '+esc(j.billingNotice||'识别方式影响积分消耗，短句更省，以实际扣分为准')+'</div>');
+              persistPair(r.answer);
             }else{
-              done('AI 暂时答不了（失败不扣积分），先用本地版找功能，或稍后再问。');
+              done('AI 暂时答不了（失败不扣积分），先用本地版找功能，或稍后再问。');persistPair('AI 暂时答不了（失败不扣积分）');
             }
-          }).catch(function(){ done('AI 暂时答不了（失败不扣积分），先用本地版找功能，或稍后再问。'); });
+          }).catch(function(){ done('AI 暂时答不了（失败不扣积分），先用本地版找功能，或稍后再问。');persistPair('AI 暂时答不了（失败不扣积分）'); });
         return {kind:'ask_api',hitIds:(j.ragHits||[]).map(function(h){return h.id})};
       }
       var html=esc(j.reply||'');
       if(j.id) html+='<button class="cp-jump" type="button" data-go="'+j.id+'" data-kind="'+j.kind+'"><span>➜ 去'+esc(j.label||j.id)+'<small>'+(j.kind==='resume'?'接续上次进度':'本地直达 · 不花积分')+'</small></span><span class="arr">›</span></button>';
-      var r=addMascot(html);
+      var r=addMascot(html);persistPair(j.reply||'');
       var btn=r.querySelector('.cp-jump');
       if(btn) btn.addEventListener('click',function(){
         if(j.kind==='scroll'){ toggle(false); var els=[...document.querySelectorAll('#main .card,#main section')];
@@ -64242,12 +64291,15 @@ window.__dashStampRows();
     hold.addEventListener('pointerup',endRec);
     hold.addEventListener('pointercancel',endRec);
     hold.addEventListener('pointerleave',function(e){ if(recording) endRec(e); });
+    var clearBtn=p.querySelector('.cp-clear');
+    if(clearBtn)clearBtn.addEventListener('click',function(){ if(confirm('清空和吉祥物的聊天记录？')){window.__mascotChatClear();addMascot('记录已清空。¡Hola! 重新开始聊吧。');} });
+    var hadHist=histRender();histCloudMerge();
     if(chatIsGuest()){
       var holdBtn=p.querySelector('#cpHold'); holdBtn.disabled=true; holdBtn.classList.add('guest-lock');
       holdBtn.textContent='🔒 登录后发语音'; holdBtn.title='游客不能发语音，登录后可用（语音扣积分）';
-      addMascot('¡Hola! 游客不能发语音，先打字或点快捷句，我带你去；登录后就能按住说话发语音（语音扣积分）。');
+      if(!hadHist)addMascot('¡Hola! 游客不能发语音，先打字或点快捷句，我带你去；登录后就能按住说话发语音（语音扣积分）。');
     }else{
-      addMascot('¡Hola! 按住下面「按住说话」发语音给我（语音扣积分，短句更省），说「继续上次」我带你接上，说功能名我直接带你去。');
+      if(!hadHist)addMascot('¡Hola! 按住下面「按住说话」发语音给我（语音扣积分，短句更省），说「继续上次」我带你接上，说功能名我直接带你去。');
     }
     return true;
   }
@@ -64294,6 +64346,9 @@ window.__dashStampRows();
   new MutationObserver(function(){wire()}).observe(document.body,{childList:true,subtree:false});
 })();
 
+window.__mascotSetName=function(nm){ if(!nm)return; window.__mascotName=nm;
+  var g=document.getElementById('glbName'); if(g)g.textContent=nm;
+  document.querySelectorAll('.cp-name').forEach(function(el){el.textContent=nm+' · 你的吉祥物'}); };
 /* Blender GLB 吉祥物植入候选：单只按需加载；身体拖转360，把手拖位置，点弹跳。
    低端/无WebGL降级：保留原SVG animo-mascot显示。正式版领取状态落服务端。 */
 (function(){
@@ -64307,6 +64362,7 @@ function isGuestNow(){if(window.__guestActive)return true;var s=sess();return !(
 function claim(){return (serverState&&serverState.claimed)?serverState:null}
 function cachedVariant(){try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');return c&&c.variant}catch(e){return null}}
 var cur=cachedVariant()||'toro', candidate=cur;
+try{var _cc=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');if(_cc&&_cc.claimed&&_cc.customName)window.__mascotName=_cc.customName}catch(e){}
 var mclient=null;
 function getClient(){
   if(mclient)return mclient;
@@ -64325,6 +64381,7 @@ async function refreshState(){
     var st=await c.refresh(sess().sessionToken);
     if(st){serverState=st;serverGuest=!!st.guest;
       if(st.claimed&&st.variant&&candidate===cur){cur=st.variant;candidate=st.variant;if(loadFn)loadFn(cur)}
+      if(st.claimed&&st.customName&&window.__mascotSetName)window.__mascotSetName(st.customName);
     }
   }catch(e){}
   stateLoaded=true;if(refreshFn)refreshFn();maybeOnboard();return serverState;
@@ -64475,7 +64532,7 @@ function build(){
  requestAnimationFrame(draw);
  async function load(id){
    candidate=id;name.textContent=(claim()&&claim().customName&&claim().variant===id)?claim().customName:NAMES[id];
-   window.__mascotName=name.textContent;
+   window.__mascotSetName(name.textContent);
    picker.querySelectorAll('button[data-id]').forEach(function(b){b.classList.toggle('sel',b.dataset.id===id)});
    onboard.querySelectorAll('button[data-id]').forEach(function(b){b.classList.toggle('sel',b.dataset.id===id)});
    var t0=performance.now();
@@ -64527,6 +64584,8 @@ function build(){
    if(r&&r.state){serverState=r.state;serverGuest=!!r.state.guest}
    if(r&&r.ok){
      cur=candidate;picker.classList.remove('open');onboard.classList.remove('open');
+     if(serverState&&serverState.customName&&window.__mascotSetName)window.__mascotSetName(serverState.customName);
+     else if(custom&&window.__mascotSetName)window.__mascotSetName(custom);
      load(candidate);refresh();return true;
    }
    var note=document.getElementById('glbPickNote');
@@ -64562,6 +64621,23 @@ build();setInterval(function(){build();
 },1000); /* 基线重渲染冲掉节点时补注；正式版写进renderMain模板不用观察器 */
 })();
 
+
+/* 非仪表盘小吉祥物头像：底栏左侧上方，点召唤聊天；仪表盘内自由放置不重复出现；答题页小只贴边不遮选项 */
+(function(){
+  var b=document.createElement('button');b.id='mascotMini';b.type='button';b.textContent='🐮';
+  b.title='召唤吉祥物聊天';b.setAttribute('aria-label','召唤吉祥物聊天');
+  b.style.cssText='position:fixed;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9997;width:44px;height:44px;border-radius:50%;border:1px solid rgba(219,112,147,.45);background:rgba(255,253,249,.94);font-size:23px;box-shadow:0 6px 18px rgba(90,60,40,.18);cursor:pointer;display:none;padding:0';
+  document.body.appendChild(b);
+  b.addEventListener('click',function(){ if(window.__dashChatBuild)window.__dashChatBuild(); if(window.__chatOpen)window.__chatOpen(); });
+  function sync(){
+    var page=document.body.getAttribute('data-page')||'';
+    var onDash=page==='dash'||!!document.querySelector('#main .home-b-greet #dashMascotDrag');
+    b.style.display=onDash?'none':'block';
+    b.title='召唤「'+(window.__mascotName||'Tomás')+'」聊天';
+  }
+  window.__mascotMiniSync=sync;sync();setInterval(sync,800);
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-page']});
+})();
 
 /* 加载 Ñ：页面加载遮罩统一 Ñ 图标（吉祥物模型加载同款，见 #glbLoading） */
 (function(){'use strict';
