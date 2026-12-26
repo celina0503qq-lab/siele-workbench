@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.111-20261227043922',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.112-20261227044220',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.111-20261227043922';
+window.swVer = 'v104.112-20261227044220';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7498,7 +7498,7 @@ window.__sndPanel = function(){
   var eng = (typeof window._wbAsrPick === 'function') ? window._wbAsrPick() : 'google';
   var engLabel = { google:'谷歌', tencent:'腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'火山流式', volcFile:'火山录音' };
   /* 倍速标注（她 2026-12-20 定，只标声音设置+用量页；谷歌不标） */
-  var engSpeed = { tencent:'0.90x', volcStream:'0.60x', volcFile:'0.50x' };
+  var engSpeed = { tencent:'0.90x', tencentStream:'1.80x', volcStream:'0.60x', volcFile:'0.50x' };
   var sw = function(id, on){ return '<button type="button" class="snd3-switch' + (on ? '' : ' off') + '" id="' + id + '" aria-label="开关"></button>'; };
   var pick = function(id, items, cur){
     return '<span class="snd3-pick snd3-grow" id="' + id + '">' + items.map(function(it){
@@ -7559,7 +7559,9 @@ window.__sndPanel = function(){
     + '</div><div class="snd3-col">'
     + '<div class="snd3-sec"><p class="snd3-h">录音识别</p>'
     + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">默认识别引擎</span><div class="snd3-sub">' + ((function(){ try{ var _gs=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); return !!(_gs&&(_gs.sessionToken||_gs.username)); }catch(e){ return false; } })() ? '全局默认在这里改；各子菜单可单独选其他引擎，只影响那个菜单' : '游客仅谷歌浏览器识别；注册后按档位开放腾讯云与火山') + '</div></span></div>'
-    + '<div class="snd3-row">' + pick('sndEng', ['google','tencent','tencentStream','volcStream','volcFile'].map(function(k){ return [k, engLabel[k] + (engSpeed[k] ? '<small class="snd3-spd">' + engSpeed[k] + '</small>' : ''), !en[k]]; }), eng) + '</div></div>'
+    + '<div class="snd3-row"><label class="ai-modelpick" style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#8A6D4A;flex:none">识别引擎 <select id="sndEngSel" aria-label="选择默认识别引擎" style="' + (window._wbAsrSelectStyle || '') + '">'
+    + ['google','tencent','tencentStream','volcStream','volcFile'].map(function(k){ return '<option value="' + k + '"' + (k === eng ? ' selected' : '') + (en[k] ? '' : ' disabled') + '>' + engLabel[k] + (engSpeed[k] ? ' ' + engSpeed[k] : '') + '</option>'; }).join('')
+    + '</select></label></div></div>'
     + '<div class="snd3-sec"><p class="snd3-h">播放习惯</p>'
     + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">打开生词自动朗读</span></span>' + sw('sndAutoWord', c.autoWord) + '</div>'
     + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">听力题自动播放</span><div class="snd3-sub">整卷模拟不受此项影响</div></span>' + sw('sndAutoListen', c.autoListen) + '</div>'
@@ -7606,11 +7608,12 @@ window.__sndPanel = function(){
     if(window.toast) toast(v === 'es' ? '已切换西班牙口音' : '已切换拉美口音', 'ok');
   });
   bindPick('sndRate', function(v){ window.__wbSoundSet({ rate: parseFloat(v) }); $('sndStRate').textContent = v + '×'; });
-  bindPick('sndEng', function(v){
+  (function(){ var sel = $('sndEngSel'); if(sel) sel.addEventListener('change', function(){
+    var v = sel.value;
     if(typeof window._wbAsrSetPick === 'function') window._wbAsrSetPick(v);
     $('sndStEng').textContent = engLabel[v];
     if(window.toast) toast('默认识别引擎：' + engLabel[v], 'ok');
-  });
+  }); })();
   var tryTts = function(){ if(typeof speak === 'function') speak('Hola, bienvenido a Ánimo', null); };
   if($('sndTryTts')) $('sndTryTts').addEventListener('click', tryTts);
   if($('sndTryHola')) $('sndTryHola').addEventListener('click', tryTts);
@@ -7623,7 +7626,7 @@ window.__sndPanel = function(){
   });
   /* 引擎开放范围未拉到时先拉, 回来若还停在本页就重渲染置灰状态 */
   if(typeof window._wbAsrEnsurePolicy === 'function' && !window.__asrPolicy){
-    window._wbAsrEnsurePolicy(function(){ if(document.getElementById('sndEng')) window.__sndPanel(); });
+    window._wbAsrEnsurePolicy(function(){ if(document.getElementById('sndEngSel')) window.__sndPanel(); });
   }
 };
 
@@ -12248,7 +12251,7 @@ function renderShadow(){
         <button class="btn gh" onclick="speak('${cur.es.replace(/'/g,"\\'")}',this,null,0.6)" title="超慢速 0.6x 逐音节">${icf('snail')} 逐音节 0.6x</button>
         <button class="rb idle" id="recBtn" onclick="toggleRecord()">${icf('microphone')} 开始录音</button><span style="font-size:11px;color:#8a7f72;margin-left:6px">短句更省积分 · 以实际扣分为准</span>
         <button class="btn gh" onclick="speak('${cur.es.replace(/'/g,"\\'")}',this)">🔁 再听一次</button>
-        <button class="btn ol" id="shAsrSrcBtn" onclick="_toggleShadowAsrSrc()" style="font-size:11px;padding:4px 10px" title="切换跟读识别引擎：谷歌／腾讯云／火山流式／火山录音（管理员开放范围内循环）">${_shadowAsrSrcBtnLabel()}</button>
+        ${window._wbAsrPickerHtml?window._wbAsrPickerHtml('shadow'):''}
       </div>
     </div>
     <div class="sh-res" id="shadowRes">
@@ -16928,7 +16931,7 @@ function renderSpeaking(){
         <div class="sh-ctrls">
           <button class="btn gh" onclick="speak(document.getElementById('speakTarget').textContent,this)">${icf('speaker-high-volume')} 听题目</button>
           <button class="rb idle" id="speakRecBtn" onclick="toggleSpeakRecord()">🎤 录音回答</button><span style="font-size:11px;color:#8a7f72;margin-left:6px">短句更省积分 · 以实际扣分为准</span>
-          <button class="btn ol" id="spkAsrSrcBtn" onclick="_toggleSpeakAsrSrc()" style="font-size:11px;padding:4px 10px" title="切换录音识别引擎：谷歌／腾讯云／火山流式／火山录音（管理员开放范围内循环）">${_speakAsrSrcBtnLabel()}</button>
+          ${window._wbAsrPickerHtml?window._wbAsrPickerHtml('speak'):''}
         </div>
         <div id="speakLive" style="display:none;margin-top:8px;font-size:13px;line-height:1.6;color:#1e293b;min-height:20px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px"></div>
       </div>
@@ -17325,6 +17328,15 @@ window._wbAsrEngineName = function(scope){
   var e = window._wbAsrScopeKeys[scope] ? window._wbAsrPick(scope) : (scope || window._wbAsrDefaultPick());
   return ({tencent:'腾讯云',tencentStream:'腾讯实时',volcStream:'火山流式',volcFile:'火山录音',google:'谷歌'}[e] || '云');
 };
+/* 倍速标注（她 2026-12-20 定，2026-12-27 扩到全部引擎选项：只显倍速不显实际扣积分，谷歌不标） */
+window._wbAsrEngineSpeed = { tencent:'0.90x', tencentStream:'1.80x', volcStream:'0.60x', volcFile:'0.50x' };
+window._wbAsrEngineOptLabel = function(e){
+  var nm = { google:'🎤 谷歌（浏览器）', tencent:'☁️ 腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'🌋 火山流式', volcFile:'🌋 火山录音' }[e] || e;
+  var sp = window._wbAsrEngineSpeed[e];
+  return sp ? nm + ' ' + sp : nm;
+};
+/* 模型切换同款下拉样式（.ai-modelpick 内联版，AI 面板 CSS 未注入的入口也成立） */
+window._wbAsrSelectStyle = 'font:inherit;font-size:12px;max-width:196px;border:1px solid rgba(226,164,120,.45);border-radius:999px;background:linear-gradient(135deg,rgba(255,253,248,.92),rgba(249,203,133,.22));color:var(--ink,#3d2b1f);padding:4px 8px;cursor:pointer';
 window._wbAsrSourceLabel = function(scope){
   var i = window._wbAsrScopeInfo(scope);
   return window._wbAsrEngineName(i.engine) + ' · ' + (i.source === 'local' ? '本菜单' : (i.source === 'fallback' ? '默认（本菜单选择超权益已回落）' : '默认'));
@@ -17363,17 +17375,15 @@ window._wbAsrPickerHtml = function(scope){
   var open = ['google','tencent','tencentStream','volcStream','volcFile'].filter(function(k){ return en[k]; });
   if(open.length <= 1) return '';
   var info = window._wbAsrScopeInfo(scope);
-  var _adm=false; try{var _ss=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');_adm=!!(_ss&&(_ss.role==='admin'||_ss.role==='owner'));}catch(e){}
-  var labels = _adm ? { google: '🎤 谷歌（浏览器·0积分）', tencent: '☁️ 腾讯云（每次扣12积分）', volcStream: '🌋 火山流式（每4秒2积分）', tencentStream: '⚡腾讯实时（边说边出字·每4秒6积分）', volcFile: '🌋 火山录音（每4秒2积分）' } : { google: '🎤 谷歌（浏览器）', tencent: '☁️ 腾讯云', tencentStream: '⚡腾讯实时（边说边出字）', volcStream: '🌋 火山流式', volcFile: '🌋 火山录音' };
-  var chip = function(val, text, on){
-    return '<button class="btn sm ' + (on ? 't' : 'ol') + '" style="font-size:10px;padding:3px 10px" onclick="_wbAsrSetScopePick(\'' + scope + '\',\'' + val + '\')">' + text + '</button>';
-  };
-  var chips = chip('', '跟随默认（' + window._wbAsrEngineName(info.def) + '）', info.source !== 'local')
-    + open.map(function(val){ return chip(val, labels[val], info.source === 'local' && info.local === val); }).join('');
+  var cur = info.source === 'local' ? info.local : '';
+  var opts = '<option value=""' + (cur === '' ? ' selected' : '') + '>跟随默认（' + window._wbAsrEngineOptLabel(info.def) + '）</option>'
+    + open.map(function(val){ return '<option value="' + val + '"' + (val === cur ? ' selected' : '') + '>' + window._wbAsrEngineOptLabel(val) + '</option>'; }).join('');
   var note = info.source === 'fallback'
     ? '<span style="font-size:11px;color:#c2410c">本菜单原选' + window._wbAsrEngineName(info.local) + '超当前权益，已回落默认</span>' : '';
-  return '<div class="_wb-asr-picker" data-asr-scope="' + scope + '" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0"><span style="font-size:11px;color:var(--soft)">识别引擎（本菜单）：</span>' + chips
-    + '<span style="font-size:11px;color:var(--soft)">当前：' + window._wbAsrSourceLabel(scope) + '</span>' + note + '</div>';
+  return '<span class="_wb-asr-picker" data-asr-scope="' + scope + '" style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0">'
+    + '<label class="ai-modelpick" style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#8A6D4A;flex:none">识别引擎 '
+    + '<select data-asr-pick="' + scope + '" aria-label="选择识别引擎（本菜单）" style="' + window._wbAsrSelectStyle + '" onchange="_wbAsrSetScopePick(\'' + scope + '\',this.value)">' + opts + '</select></label>'
+    + note + '</span>';
 };
 window._wbAsrRefreshPickers = function(){ try{ renderMain(); }catch(e){} if(window._wbRtFillPickers)window._wbRtFillPickers(); };
 window._wbAsrBlobToB64 = function(bytes){
@@ -25329,7 +25339,7 @@ async function renderRefineBody(force){
         <span class="lbl">🎧 跟读模式：</span>
         <button class="play-all-btn" data-play-all="${lvKey}">▶ 通读全文</button>
         <button class="score-btn" data-score="${lvKey}">🎲 随机跟读</button>
-        <button class="asr-src-btn" data-asr-src="${lvKey}" title="切换跟读识别引擎：谷歌／腾讯云／火山流式／火山录音（管理员开放范围内循环）">${_refineAsrSrcBtnLabel()}</button>
+        ${window._wbAsrPickerHtml?window._wbAsrPickerHtml('refine'):''}
         <span class="lbl" style="margin-left:8px">语速：</span>
         <button class="rate-btn on" data-rate="0.92" data-target="${lvKey}">1.0x</button>
         <button class="rate-btn" data-rate="0.7" data-target="${lvKey}">0.7x 慢速</button>
@@ -41728,15 +41738,21 @@ window._mockRetranscribeControls=function(created,slot,blob,seconds){
   var tip=document.createElement('span');tip.style.cssText='font-size:11px;color:#96857A;width:100%';
   tip.textContent=longAudio?'选择重新转录引擎（长音频默认推荐火山录音，整段识别）：':'选择重新转录引擎：';
   panel.appendChild(tip);
+  var _reSel=document.createElement('select');
+  _reSel.setAttribute('aria-label','选择重新转录引擎');
+  _reSel.style.cssText=window._wbAsrSelectStyle||'';
   [['google','谷歌（不支持录音文件）'],['tencent','腾讯云'],['volcStream','火山流式'],['volcFile','火山录音']].forEach(function(o){
-    var ob=document.createElement('button');ob.type='button';
-    ob.textContent=o[1]+(o[0]===pick?' · 推荐':'');
-    ob.setAttribute('data-engine',o[0]);
-    if(o[0]==='google'||!en[o[0]]){ob.disabled=true;ob.title=o[0]==='google'?'谷歌为浏览器实时识别，不支持录音文件重新转录':'当前档位不可用';ob.style.opacity='.45';}
-    if(o[0]===pick)ob.style.fontWeight='700';
-    ob.onclick=function(){panel.style.display='none';btn.setAttribute('aria-expanded','false');window._mockRetranscribe(created,slot,blob,seconds,o[0],btn,st);};
-    panel.appendChild(ob);
+    var op=document.createElement('option');op.value=o[0];
+    var _sp=(window._wbAsrEngineSpeed||{})[o[0]];
+    op.textContent=o[1]+(_sp?' '+_sp:'')+(o[0]===pick?' · 推荐':'');
+    if(o[0]==='google'||!en[o[0]]){op.disabled=true;op.title=o[0]==='google'?'谷歌为浏览器实时识别，不支持录音文件重新转录':'当前档位不可用';}
+    if(o[0]===pick)op.selected=true;
+    _reSel.appendChild(op);
   });
+  panel.appendChild(_reSel);
+  var _reGo=document.createElement('button');_reGo.type='button';_reGo.textContent='开始重新转录';
+  _reGo.onclick=function(){panel.style.display='none';btn.setAttribute('aria-expanded','false');window._mockRetranscribe(created,slot,blob,seconds,_reSel.value,btn,st);};
+  panel.appendChild(_reGo);
   var cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
   cancel.onclick=function(){panel.style.display='none';btn.setAttribute('aria-expanded','false');};
   panel.appendChild(cancel);
@@ -58278,9 +58294,9 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function pick(t,n,filter){var b=bank(t);if(filter){var f=b.filter(filter);if(f.length>=n)b=f;}return shuffle(b).slice(0,n);}
 function byId(t,id){return bank(t).filter(function(q){return q.id===id;})[0]||null;}
 function ensureBanks(cb){var ps=[1,2,3,4,5].map(function(t){return window.__oralEnsure?Promise.resolve(window.__oralEnsure(t)):Promise.resolve();});Promise.all(ps).then(cb).catch(cb);}
-function engineHtml(){var en={google:true};try{en=window._wbAsrEngines?window._wbAsrEngines():en;}catch(e){}var cur='google';try{cur=window._wbAsrPick?window._wbAsrPick('oralMock'):'google';}catch(e){}var labels=[['google','谷歌'],['tencent','腾讯云'],['tencentStream','⚡腾讯实时'],['volcStream','火山流式'],['volcFile','火山录音']];return '<div class="em-engines"><b>识别引擎</b>'+labels.map(function(e){return '<button type="button" data-eng="'+e[0]+'" class="'+(e[0]===cur?'on':'')+'" '+(en[e[0]]?'':'disabled title="No disponible en su nivel"')+'>'+e[1]+'</button>';}).join('')+'<span>识别失败不扣积分</span></div>';}
+function engineHtml(){var en={google:true};try{en=window._wbAsrEngines?window._wbAsrEngines():en;}catch(e){}var info=null;try{info=window._wbAsrScopeInfo?window._wbAsrScopeInfo('oralMock'):null;}catch(e){}var cur=info&&info.source==='local'?info.local:'';var def=info?info.def:'google';var lbl=function(k){return window._wbAsrEngineOptLabel?window._wbAsrEngineOptLabel(k):k;};var opts='<option value=""'+(cur===''?' selected':'')+'>跟随默认（'+lbl(def)+'）</option>'+['google','tencent','tencentStream','volcStream','volcFile'].map(function(k){return '<option value="'+k+'"'+(k===cur?' selected':'')+(en[k]?'':' disabled')+'>'+lbl(k)+'</option>';}).join('');return '<div class="em-engines"><label class="ai-modelpick" style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#8A6D4A;flex:none">识别引擎 <select data-eng-sel="oralMock" aria-label="选择识别引擎（口语模考）" style="'+(window._wbAsrSelectStyle||'')+'">'+opts+'</select></label><span>识别失败不扣积分</span></div>';}
 function shell(title,sub,body){return '<div class="em-wrap"><div class="em-engines" style="margin:0 0 14px;padding:0;background:transparent">'+[1,2,3,4,5].map(function(n){return '<button type="button" class="'+(M&&M.stage===n?'on':'')+'" disabled>Tarea '+n+'</button>';}).join('')+'</div><div class="em-top"><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div><span class="em-actions"><button type="button" id="emTr" class="wb-mock-tr-toggle" aria-pressed="true">转录 '+(window.__wbMockTrOn&&!window.__wbMockTrOn()?'关':'开')+'</button> <button type="button" id="emZh">中文 '+(M&&M.zh===false?'关':'开')+'</button> <button type="button" id="emExit">Salir'+(M&&M.zh===false?'':' · 退出')+'</button></span></div><div id="emStage" class="em-stage">'+(M&&M.stage===6?'Informe listo'+(M.zh===false?'':' · 报告已生成'):'Preparación'+(M&&M.zh===false?'':' · 准备中'))+'</div>'+engineHtml()+body+'</div>';}
-function bindShell(){var trb=document.getElementById('emTr');if(trb)trb.onclick=function(){if(window.__wbMockTrToggle)window.__wbMockTrToggle();};var z=document.getElementById('emZh');if(z)z.onclick=function(){M.zh=M.zh===false?true:false;try{localStorage.setItem('wb_eio_mock_zh',M.zh?'1':'0');}catch(e){}render();};var x=document.getElementById('emExit');if(x){x.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(M&&M.stage===6){closeMock(false);return;}var old=document.getElementById('emSalirModal');if(old)old.remove();var d=document.createElement('div');d.id='emSalirModal';d.style.cssText='position:fixed;inset:0;z-index:3000000;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:18px';var zhOn=!(M&&M.zh===false);d.innerHTML='<div style="background:#FFFDF8;border:1px solid #E9DFCC;border-radius:14px;box-shadow:0 12px 34px rgba(120,60,40,.18);max-width:430px;width:100%;padding:20px 20px 16px;color:#2b2118"><div style="font-size:13.5px;line-height:1.65;white-space:pre-line;word-break:break-word">'+(zhOn?'退出考试？暂停保存后计时和录音停止，下次从原题位续考；放弃本场不保存、不进历史。':'¿Salir del examen? Si guarda y sale, el temporizador y la grabación se detienen y podrá continuar desde la misma pregunta; si abandona, esta prueba no se guarda ni entra en el historial.')+'</div><div style="display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap"><button type="button" id="emSalirStay" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'继续考试':'Seguir')+'</button><button type="button" id="emSalirPause" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'暂停保存':'Guardar y salir')+'</button><button type="button" id="emSalirDrop" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #C0392B;background:#C0392B;color:#fff;font-family:inherit">'+(zhOn?'放弃本场':'Abandonar')+'</button></div></div>';document.body.appendChild(d);document.getElementById('emSalirStay').onclick=function(){d.remove();};document.getElementById('emSalirPause').onclick=function(){d.remove();closeMock(true);};document.getElementById('emSalirDrop').onclick=function(){d.remove();closeMock(false);};};}document.querySelectorAll('#eioMock [data-eng]').forEach(function(b){b.onclick=function(){if(window._wbAsrSetScopePick)window._wbAsrSetScopePick('oralMock',b.getAttribute('data-eng'));render();};});}
+function bindShell(){var trb=document.getElementById('emTr');if(trb)trb.onclick=function(){if(window.__wbMockTrToggle)window.__wbMockTrToggle();};var z=document.getElementById('emZh');if(z)z.onclick=function(){M.zh=M.zh===false?true:false;try{localStorage.setItem('wb_eio_mock_zh',M.zh?'1':'0');}catch(e){}render();};var x=document.getElementById('emExit');if(x){x.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(M&&M.stage===6){closeMock(false);return;}var old=document.getElementById('emSalirModal');if(old)old.remove();var d=document.createElement('div');d.id='emSalirModal';d.style.cssText='position:fixed;inset:0;z-index:3000000;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:18px';var zhOn=!(M&&M.zh===false);d.innerHTML='<div style="background:#FFFDF8;border:1px solid #E9DFCC;border-radius:14px;box-shadow:0 12px 34px rgba(120,60,40,.18);max-width:430px;width:100%;padding:20px 20px 16px;color:#2b2118"><div style="font-size:13.5px;line-height:1.65;white-space:pre-line;word-break:break-word">'+(zhOn?'退出考试？暂停保存后计时和录音停止，下次从原题位续考；放弃本场不保存、不进历史。':'¿Salir del examen? Si guarda y sale, el temporizador y la grabación se detienen y podrá continuar desde la misma pregunta; si abandona, esta prueba no se guarda ni entra en el historial.')+'</div><div style="display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap"><button type="button" id="emSalirStay" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'继续考试':'Seguir')+'</button><button type="button" id="emSalirPause" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'暂停保存':'Guardar y salir')+'</button><button type="button" id="emSalirDrop" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #C0392B;background:#C0392B;color:#fff;font-family:inherit">'+(zhOn?'放弃本场':'Abandonar')+'</button></div></div>';document.body.appendChild(d);document.getElementById('emSalirStay').onclick=function(){d.remove();};document.getElementById('emSalirPause').onclick=function(){d.remove();closeMock(true);};document.getElementById('emSalirDrop').onclick=function(){d.remove();closeMock(false);};};}document.querySelectorAll('#eioMock [data-eng-sel]').forEach(function(sel){sel.onchange=function(){if(window._wbAsrSetScopePick)window._wbAsrSetScopePick('oralMock',sel.value);render();};});}
 function root(){var r=document.getElementById('eioMock');if(!r){r=document.createElement('div');r.id='eioMock';document.body.appendChild(r);}return r;}
 function saveState(){try{var ids={1:M.items[1].map(function(q){return q.id;}),2:M.items[2].map(function(q){return q.id;}),3:M.items[3].map(function(q){return q.id;}),4:M.items[4].map(function(q){return q.id;})};var ch={};if(M.chosen[2])ch[2]=M.chosen[2].id;if(M.chosen['3_0'])ch['3_0']=M.chosen['3_0'].id;if(M.chosen['3_1'])ch['3_1']=M.chosen['3_1'].id;if(M.chosen[4])ch[4]=M.chosen[4].id;if(M.items[5])ch[5]=M.items[5].id;if(typeof M.chosen[5]==='string')ch.stance=M.chosen[5];var snap={};[1,2,3,4].forEach(function(t){snap[t]=(M.items[t]||[]).map(function(q){return{id:q.id,q:q.q||'',qZh:q.qZh||q.zh||'',topic:q.topic||'',passage:q.passage||'',_singleIdx:(typeof q._singleIdx==='number'?q._singleIdx:null)};});});localStorage.setItem(window.__mockKey('wb_eio_mock_v1'),JSON.stringify({stage:M.stage,active:M.active||0,sub:M.sub||0,ids:ids,chosen:ch,notes:M.notes,created:M.created,snap:snap}));}catch(e){}}
 function closeMock(keep){try{if(M&&keep)saveState();}catch(e){}try{window.__eioT1SingleMap=null;}catch(e){}try{clearInterval(M&&M.timer);}catch(e){}try{if(M&&M._qAudio){M._qAudio.pause();M._qAudio.removeAttribute('src');}}catch(e){}try{window.__eioMockStopRec&&window.__eioMockStopRec();}catch(e){}M=null;try{stopSieleOral(true);}catch(e){}try{speechSynthesis.cancel();}catch(e){}var r=document.getElementById('eioMock');if(r)r.remove();var mp=document.getElementById('mockPage');if(mp){mp.dataset.mockClosed='1';mp.style.display='none';}if(!keep){try{localStorage.removeItem(window.__mockKey('wb_eio_mock_v1'));}catch(e){}try{if(typeof ST!=='undefined'&&ST.sieleMock){ST.sieleMock.on=false;ST.sieleMock.paused=false;save();}}catch(e){}}try{if(typeof renderMain==='function')renderMain();}catch(e){}try{toast(keep?'已暂停保存，计时录音已停，下次原题位续考':'已放弃本场，未保存不进历史','ok');}catch(e){}}window.__eioMockClose=function(){closeMock(true);};
