@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.114-20261227045403',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.115-20261227045856',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.114-20261227045403';
+window.swVer = 'v104.115-20261227045856';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -66600,7 +66600,7 @@ function buildCall(){
       onError:function(e){if(!rtSess)return;var s=rtSess;rtSess=null;s.discard();
         var _c=e&&e.code?String(e.code):'';
         sub('Un momento, por favor.','腾讯实时连接失败'+(_c?'（错误码 '+_c+'）':'')+'（未扣积分），已切回原引擎继续聆听。'
-          +(_c==='6001'?'跨境流量未开通，需站长在腾讯云语音识别控制台开通跨境后付费。':''),null,null);
+          +(_c==='6001'?'境外IP/代理被腾讯拦截：关掉代理/VPN再试，或换识别引擎；海外使用需站长开通跨境流量。':''),null,null);
         if(state==='incall'&&listening)listener.start().catch(function(){});}
     });
     rtSess.ready.then(function(){listening=true;micLabel();setAnim('listening');
@@ -67372,7 +67372,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
             if (opts.onSegment) { try { opts.onSegment(e); } catch (err) {} }
           },
           onError: function (e) {
-            if (!lastFull) { failed = true; failMsg = (e && e.message) || '实时识别连接失败'; }
+            if (!lastFull) { failed = true; failMsg = ((e && e.code) ? '[' + e.code + '] ' : '') + ((e && e.message) || '实时识别连接失败'); }
             if (opts.onError) { try { opts.onError(e); } catch (err) {} }
           }
         });
@@ -67487,7 +67487,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
         engine: engine, session: sess,
         stop: function () {
           return sess.stop(false).then(function (r) {
-            if (r.failed) throw new Error('腾讯实时识别失败（未扣积分），请切回原引擎重试');
+            if (r.failed) throw new Error('腾讯实时识别失败（未扣积分）' + (r.message ? '：' + r.message : '') + '，请切回原引擎重试');
             return r.fullText || '';
           });
         },
