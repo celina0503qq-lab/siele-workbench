@@ -40774,7 +40774,94 @@ am.addEventListener('pointerup',function(){drag=false});
 am.addEventListener('dblclick',function(){am.classList.remove('dragging');am.style.left='';am.style.top=''});}
 new MutationObserver(bind).observe(document.body,{childList:true,subtree:true});bind();})();
 
-</script></body></html>';
+</script>
+<script>
+/* preview-fix-20261227 confirm-collapse */
+(function(){
+var css=document.createElement('style');css.textContent=[
+"#main animo-mascot{position:relative;z-index:6;max-width:100%;overflow:hidden;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}",
+"#main animo-mascot .am-card{overflow:hidden;max-width:100%;box-sizing:border-box}",
+"#main animo-mascot .am-stage{overflow:hidden}",
+"#main animo-mascot .am-sprite svg{overflow:hidden!important;max-width:100%;max-height:100%}",
+"#main animo-mascot .am-copy,#main animo-mascot .am-controls{min-width:0;max-width:100%}",
+"#main animo-mascot .am-phrase{height:auto!important;min-height:35px;flex-wrap:wrap;overflow:visible}",
+"#main animo-mascot .am-name,#main animo-mascot .am-kicker{flex-wrap:wrap;overflow-wrap:anywhere}",
+"#main animo-mascot .am-controls .am-choice{white-space:normal;overflow-wrap:anywhere;line-height:1.15}",
+"@media(max-width:600px){#main animo-mascot .am-groupbox{grid-template-columns:repeat(3,minmax(0,1fr))!important}#main animo-mascot .am-choicebox{grid-template-columns:repeat(3,minmax(0,1fr))!important}}",
+".am-confirm-row{display:flex;gap:8px;align-items:center;margin-top:6px}",
+".am-confirm{flex:1;min-height:44px;border:0;border-radius:12px;background:linear-gradient(90deg,#f3c3d3,#dfc6ec,#bfcfee);color:#4a1f2b;font:700 15px system-ui,sans-serif;cursor:pointer}",
+".am-reopen{display:none;min-height:36px;border:1px solid #E9DFCC;border-radius:999px;background:#fff;color:#624630;font:600 12px system-ui,sans-serif;padding:4px 12px;cursor:pointer}",
+"animo-mascot.am-collapsed .am-controls,animo-mascot.am-collapsed .am-hint{display:none!important}",
+"animo-mascot.am-collapsed .am-reopen{display:inline-flex;align-items:center}",
+"animo-mascot.am-collapsed .am-stage{height:118px}",
+".dash-wordrain{pointer-events:none;overflow:hidden;max-width:46%}",
+"#main animo-mascot{margin-left:auto!important;margin-right:auto!important}"
+].join("\n");document.head.appendChild(css);
+function bind(am){
+ if(!am||am.__confirmBound)return;am.__confirmBound=1;
+ function ensure(){
+  var controls=am.querySelector('.am-controls');if(!controls)return false;
+  if(!am.querySelector('.am-confirm')){
+   var row=document.createElement('div');row.className='am-confirm-row';
+   var btn=document.createElement('button');btn.type='button';btn.className='am-confirm';btn.textContent='确定，就选它';
+   btn.addEventListener('pointerdown',function(e){e.stopPropagation()});
+   btn.addEventListener('click',function(e){e.stopPropagation();am.classList.add('am-collapsed');var c=am.querySelector('.am-card');if(c)c.dataset.confirmed=c.dataset.variant||'';});
+   row.appendChild(btn);controls.appendChild(row);
+  }
+  if(!am.querySelector('.am-reopen')){
+   var copy=am.querySelector('.am-copy')||am;
+   var re=document.createElement('button');re.type='button';re.className='am-reopen';re.textContent='换吉祥物';
+   re.addEventListener('pointerdown',function(e){e.stopPropagation()});
+   re.addEventListener('click',function(e){e.stopPropagation();am.classList.remove('am-collapsed')});
+   copy.appendChild(re);
+  }
+  return true;
+ }
+ if(!ensure()){var n=0;var iv=setInterval(function(){if(ensure()||++n>40)clearInterval(iv)},250)}
+}
+
+function makeDrag(am){
+ if(!am||am.__drag2)return;am.__drag2=1;am.style.touchAction='none';
+ if(window.__amPos){am.classList.add('am-dragging');am.style.position='fixed';am.style.zIndex='999';am.style.width=window.__amPos.w+'px';am.style.margin='0';am.style.left=window.__amPos.x+'px';am.style.top=window.__amPos.y+'px'}
+ var sx,sy,ox,oy,drag=false,moved=false,pid=null;
+ am.addEventListener('pointerdown',function(e){
+  if(e.target.closest('.am-confirm,.am-reopen,.am-choice'))return;
+  var r=am.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;drag=true;moved=false;pid=e.pointerId;
+ },true);
+ am.addEventListener('pointermove',function(e){
+  if(!drag||e.pointerId!==pid)return;var dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!moved&&Math.abs(dx)+Math.abs(dy)>8){moved=true;am.classList.add('am-dragging');
+   am.style.position='fixed';am.style.zIndex='999';am.style.width=Math.min(am.getBoundingClientRect().width,innerWidth-16)+'px';am.style.margin='0';}
+  if(moved){var nx=Math.max(4,Math.min(innerWidth-am.offsetWidth-4,ox+dx)),ny=Math.max(4,Math.min(innerHeight-90,oy+dy));am.style.left=nx+'px';am.style.top=ny+'px';window.__amPos={x:nx,y:ny,w:am.offsetWidth};e.preventDefault();}
+ },true);
+ function end(e){if(e.pointerId!==pid)return;drag=false;
+  if(moved){var s=function(ev){ev.stopPropagation();ev.preventDefault();document.removeEventListener('click',s,true)};document.addEventListener('click',s,true);setTimeout(function(){document.removeEventListener('click',s,true)},350);}}
+ am.addEventListener('pointerup',end,true);am.addEventListener('pointercancel',end,true);
+ am.addEventListener('dblclick',function(){window.__amPos=null;am.classList.remove('am-dragging');am.style.position='';am.style.left='';am.style.top='';am.style.width='';am.style.zIndex='';am.style.margin=''});
+}
+
+var tries=0,evaled=false,guestTried=0;
+var iv=setInterval(function(){
+ tries++;
+ try{
+  if(!window.__guestActive&&window.GuestMode&&Date.now()-guestTried>2000){guestTried=Date.now();window.GuestMode.enter(false)}
+  var greet=document.querySelector('#main .home-b-greet');
+  var am=document.querySelector('#main animo-mascot');
+  if(greet&&!am&&!evaled&&typeof window.__dashInject==='string'){evaled=true;try{eval(window.__dashInject)}catch(e){}}
+  greet=document.querySelector('#main .home-b-greet');am=document.querySelector('#main animo-mascot');
+  if(!am&&customElements.get('animo-mascot')&&(greet||tries>6)){
+   am=document.createElement('animo-mascot');am.style.maxWidth='780px';am.style.margin='12px auto';
+   if(greet)greet.after(am);else{var m=document.getElementById('main');if(m)m.prepend(am)}
+  }
+  if(am){bind(am);makeDrag(am)}
+  if(am&&am.querySelector('.am-confirm')&&tries>8)clearInterval(iv);
+ }catch(e){}
+ if(tries>120)clearInterval(iv);
+},250);
+new MutationObserver(function(){var am=document.querySelector('#main animo-mascot');if(am){bind(am);makeDrag(am)}}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body></html>';
 };
 window._mockReportExportHtml = function(btn, created){
   try{
