@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.90-20261226173815',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.91-20261226183737',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -5162,7 +5162,7 @@ window._wbStorageGuard = (function(){
   function usageKB(){ var t = 0; try{ for(var i = 0; i < localStorage.length; i++) t += kbOf(localStorage.key(i)); }catch(e){} return t; }
   function isProtected(k){
     if(!k) return true;
-    if(k === 'dele_siele_wb_v3' || k === 'dele_siele_wb_v3_bak' ||
+    if(k === 'dele_siele_wb_v3' || k === 'dele_siele_wb_v3_bak' || k === 'dele_siele_wb_v3_owner' ||
        k === 'dele_siele_wb_v3_guest' || k === 'dele_siele_wb_v3_guest_bak') return true;
     if(/^dele_siele_wb_v3_(isobak_|backup_)/.test(k)) return true;
     if(k.indexOf('swa_data_v1_') === 0 || k.indexOf('swa_wb_mirror_v1_') === 0) return true;
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.90-20261226173815';
+window.swVer = 'v104.91-20261226183737';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -35249,8 +35249,8 @@ function hydrate(){
     /* v98.40 假刷新修复：WB 分支改内容实质判定——合并前后对本分支可写字段集做内容签名，
        只有真变了才置 changed（进而 renderMain）并推进 MIR.wbTs；仅时间戳变（cloudSync 每轮
        都把 ADB.wb.ts 打成当前时间）不再整页重画。合并动作与顺序一字未改。 */
-    var _wbWL=['examDate','examType','targetLevel','examDateTs','examTypeTs','targetLevelTs','weeklyPlan','weeklyGoals','weeklyPlanTs','weeklyGoalsTs','flashPronunciation','globalAccent','vocabReviewCount','vocabDictation','flashReviewSession','recentlyStudiedWords','dictationLog','grammarDone','tasks','plannerStart','streak','lastStudy','totalStudy','shadowScores','refineShadowScores','sieleOralProgress','errors','readingProgress','errorFilter','dailyTasks','dictationErrorBank','sieleOralProgressTs'];
-    var _wbSigKeys=_wbWL.concat(['flashLevel','flashCurrentWord','flashIdx','flashIdxByLevel','flashAnchorByLevel','flashProgressByLevel','flashLastPositionTs','flashPraStats','flashPraIdxByLevel','flashPraIdxTs','flashPraResetAt','sieleOralScores','writingScores','speakScores','quizResults','quizResultsTs','pomodoro','wexamLast','sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory','zhuan4','vocabErrorBank','conjErrorBank','vocabErrorBankDel','conjErrorBankDel','mockHistDel','sieleMockDrafts','sieleFullMock','sieleMockProgress','sieleQuizBackPos']);
+    var _wbWL=['examDate','examType','targetLevel','examDateTs','examTypeTs','targetLevelTs','weeklyPlan','weeklyGoals','weeklyPlanTs','weeklyGoalsTs','flashPronunciation','globalAccent','vocabReviewCount','vocabDictation','flashReviewSession','recentlyStudiedWords','dictationLog','grammarDone','tasks','plannerStart','streak','lastStudy','totalStudy','shadowScores','refineShadowScores','sieleOralProgress','readingProgress','errorFilter','dailyTasks','dictationErrorBank','sieleOralProgressTs'];
+    var _wbSigKeys=_wbWL.concat(['errors','errorDeleted','flashLevel','flashCurrentWord','flashIdx','flashIdxByLevel','flashAnchorByLevel','flashProgressByLevel','flashLastPositionTs','flashPraStats','flashPraIdxByLevel','flashPraIdxTs','flashPraResetAt','sieleOralScores','writingScores','speakScores','quizResults','quizResultsTs','pomodoro','wexamLast','sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory','zhuan4','vocabErrorBank','conjErrorBank','vocabErrorBankDel','conjErrorBankDel','mockHistDel','sieleMockDrafts','sieleFullMock','sieleMockProgress','sieleQuizBackPos']);
     var _wbSig=function(){var o={};for(var _si=0;_si<_wbSigKeys.length;_si++)o[_wbSigKeys[_si]]=ST[_wbSigKeys[_si]];try{return JSON.stringify(o);}catch(e){return null;}};
     var _wbBefore=_wbSig();
     _wbWL.forEach(function(k){
@@ -35289,6 +35289,8 @@ function hydrate(){
     })();
     /* v94.8: 错题本精细合并（不在白名单，防整体覆盖；与 mergeWbSnapshot 同语义） */
     try{ if(typeof _mergeErrorBanks==='function') _mergeErrorBanks(rm); }catch(e){}
+    /* v104.91 错题找回：errors 移出白名单改并集+墓碑（与 mergeWbSnapshot 同语义，防小快照整表覆盖丢错题） */
+    try{ if(typeof mergeErrorsFromRemote==='function') mergeErrorsFromRemote(rm); }catch(e){}
     /* v95.67 批次 B：模考回忆库下行合并（此前两条路径都缺这个键 ⇒ 手机永远看不到回忆库） */
     try{ if(typeof _mergeMockHistory==='function') _mergeMockHistory(rm); }catch(e){} try{ if(window._mergeMockDrafts)window._mergeMockDrafts(rm); }catch(e){ try{console.warn('[mock] hydrate 合并入口异常',e);}catch(_e){} }
     /* v95.69 批次 D：中西对应练习游标跨设备合并 */
@@ -35595,6 +35597,15 @@ function doPush(){
     MIR.errReviewEvents[e.reviewEventId] = now;
     dirty = true;
   });
+  /* v104.91 错题找回防缩水闸：错题骤降过半多为小快照覆盖事故，先把上份快照并集并回（墓碑剔除已删项）再上行，防小数据污染云端 */
+  try{
+    var _prevErr=(ADB.wb&&ADB.wb.data&&Array.isArray(ADB.wb.data.errors))?ADB.wb.data.errors:[];
+    var _curErr=Array.isArray(ST.errors)?ST.errors.length:0;
+    if(_prevErr.length>=10&&_curErr<_prevErr.length/2&&typeof mergeErrorsFromRemote==='function'){
+      mergeErrorsFromRemote(ADB.wb.data);
+      try{console.warn('[sync] 错题防缩水闸：本机 '+_curErr+' 条 vs 上份快照 '+_prevErr.length+' 条，已并集并回至 '+(ST.errors||[]).length+' 条');}catch(_e){}
+    }
+  }catch(_e2){}
   var _wbSnapNow=wbSnap();
   ADB.wb={ts:now,data:_wbSnapNow};
   /* 空壳快照不推进 MIR.wbTs：它只代表「本地尚无内容」，不能冒充已水合的最新云端版本，
@@ -41774,7 +41785,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.90-20261226173815"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.91-20261226183737"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -60141,7 +60152,7 @@ section:has(.hist-whole){min-width:0!important}
        if(!/dele_siele_wb_v3_(isobak_|backup_)|_bak$|guest/.test(k))continue;
        var raw=localStorage.getItem(k); if(!raw||raw.length<20)continue;
        var o; try{o=JSON.parse(raw);}catch(e){continue;}
-       var src=(o&&o.zhuan4)?o:(o&&o.wb&&o.wb.data)?o.wb.data:(o&&o.data&&o.data.zhuan4)?o.data:null;
+       var src=(o&&(o.zhuan4||o.errors))?o:(o&&o.wb&&o.wb.data)?o.wb.data:(o&&o.data&&(o.data.zhuan4||o.data.errors))?o.data:null;
        if(!src)continue;
        var bk=(src.zhuan4&&src.zhuan4.book)||{};
        Object.keys(bk).forEach(function(w){ if(!S.zhuan4.book[w]){S.zhuan4.book[w]=bk[w];added++;} });
@@ -60152,6 +60163,17 @@ section:has(.hist-whole){min-width:0!important}
          arr.forEach(function(h){ var _t=(S.mockHistDel&&S.mockHistDel[hk])||{}; if(h&&h.created&&!seen[h.created]&&!_t[h.created]){S[hk].push(h);added++;} }); /* v104.28 存量恢复查墓碑，已删0分场不复活 */
        });
        if(src.vocabMastery){S.vocabMastery=S.vocabMastery||{};Object.keys(src.vocabMastery).forEach(function(w){S.vocabMastery[w]=Math.max(S.vocabMastery[w]||0,src.vocabMastery[w]||0);});}
+       /* v104.91 错题找回：备份键里的练习错题并集找回（此前恢复只扫生词/历史/掌握度，漏 errors） */
+       try{
+         var _au=''; try{_au=(typeof AU!=='undefined'&&AU)||localStorage.getItem('dele_siele_wb_v3_owner')||'';}catch(_e){}
+         var _m=k.match(/dele_siele_wb_v3_(?:isobak|backup)_(.+)$/);
+         var _ownerOk=!_m||_m[1]==='unknown'||(_au&&(_m[1]===_au||_m[1].indexOf(_au+'_')===0));
+         if(_ownerOk&&(Array.isArray(src.errors)||src.errorDeleted)){
+           var _before=(S.errors||[]).length;
+           if(typeof mergeErrorsFromRemote==='function')mergeErrorsFromRemote(src);
+           if((S.errors||[]).length>_before)added+=(S.errors.length-_before);
+         }
+       }catch(_e2){}
      }
    }catch(e){}
    if(added){S.zhuan4._ts=Date.now();persist();}
