@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.83-20261226155421',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.84-20261226161225',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6471,7 +6471,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.83-20261226155421';
+window.swVer = 'v104.84-20261226161225';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41687,7 +41687,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.83-20261226155421"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.84-20261226161225"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -48383,7 +48383,17 @@ setInterval(function(){
   // 四格真数据（v104.41 启动先拉云合并再显示：已登录且首轮云同步未完成时
   // 显加载态不显本机 0，触发一次同步，合并完成由 cloudSync 回调重渲本页）
   const _mpLoading=!!sess&&!window._wbSyncReady;
-  if(_mpLoading&&typeof window.cloudSync==='function'){ try{ var _mpP=window.cloudSync(true); if(_mpP&&_mpP.catch)_mpP.catch(function(){}); }catch(e){} }
+  /* v104.84 我的页云同步触发修复:8秒兜底/失败会把_wbSyncReady置真冒充同步完成,此后进我的页不再拉云、四数停在本机旧值。
+     改为打开我的页时按真实拉取状态判断:从未成功拉取、或上次拉取超60秒,就节流补拉一次(60秒内至多一次);
+     cloudSync内部仍守资格/熔断/令牌门,无资格零云调用;合并后四数变化由v104.73签名检查自动重渲。 */
+  try{
+    var _mpNow=Date.now();
+    var _mpStale=!!sess&&(!window.__wbCloudPulledOnce||(_mpNow-(window.__wbLastPullAt||0)>60000));
+    if(_mpStale&&typeof window.cloudSync==='function'&&_mpNow-(window.__mpSyncKickAt||0)>60000){
+      window.__mpSyncKickAt=_mpNow;
+      var _mpP=window.cloudSync(true); if(_mpP&&_mpP.catch)_mpP.catch(function(){});
+    }
+  }catch(e){}
   const stats=_mpLoading?['…','…','…','…']:[ST.streak||0,Object.values(ST.vocabMastery||{}).filter(v=>v>=1).length,ST.totalStudy||0,(ST.checkIns||[]).length]; /* v104.73 已学口径与仪表盘一致(mastery>=1),旧数键数含0星虚高 */ try{window.__mpStatsSig=stats.join('|');}catch(e){}
   const dots=['#E7A8B8','#A8CDB8','#F0C49A','#C4B3E2'];
   mp.querySelectorAll('.mp-stats .n').forEach((e,i)=>{e.textContent=stats[i]; e.style.setProperty('--dot',dots[i]); e.style.color=['#B06A7E','#5F8A6D','#B07A4E','#7D6A96'][i];});
@@ -49129,24 +49139,46 @@ setInterval(function(){
  }
  /* v104.7 存储清理合并：我的页「清理缓存」开统一存储空间面板（所有用户），
     页面缓存与本机存储一处看、一处清；安全瘦身只删可重拉缓存，不动账号/主数据/登录态。 */
+ /* 存储页隐私简化：键名（含用户名后缀）永不渲染，只按类别聚合大小 */
+ window.__mpStorageCats=function(items){
+   var defs=[
+     ['媒体与音频缓存',/media|sign|audio|tts|voice/i],
+     ['学习包缓存',/bundle|vocab|grammar|content|refine|zhuan4|listening|reading/i],
+     ['登录与账号缓存',/token|session|auth|acct|account|login|credential/i],
+     ['设置与偏好',/setting|pref|theme|lang|mode|_ui/i],
+     ['学习数据与备份',/dele_siele_wb|swa_data|isobak|backup|_bak|quiz|mock|error|study|progress|mastery|favorite|wordbook|checkin/i]
+   ];
+   var sums={};defs.forEach(function(d){sums[d[0]]=0;});sums['其他缓存']=0;
+   (items||[]).forEach(function(it){
+     var k=String((it&&it.k)||''),kb=(it&&it.kb)||0,label='其他缓存';
+     for(var i=0;i<defs.length;i++){if(defs[i][1].test(k)){label=defs[i][0];break;}}
+     sums[label]+=kb;
+   });
+   return Object.keys(sums).filter(function(n){return sums[n]>0;})
+     .map(function(n){return {name:n,kb:sums[n]};})
+     .sort(function(a,b){return b.kb-a.kb;});
+ };
  function storagePanel(){
    var items=[];var total=0;
    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);var v=localStorage.getItem(k)||'';var kb=Math.round((k.length+v.length)*2/1024);items.push({k:k,kb:kb});total+=kb;}
-   items.sort(function(a,b){return b.kb-a.kb;});
     var slimKeys=items.filter(function(it){var k=it.k;
       return (window._wbStorageGuard&&window._wbStorageGuard.isReclaimable(k,1))
        ||(k==='dele_siele_wb_v2'&&localStorage.getItem('dele_siele_wb_v3'));});
    var slimKB=window._wbStorageGuard?window._wbStorageGuard.reclaimableKB():slimKeys.reduce(function(s,x){return s+x.kb;},0);
    var fmt=window.__mpFmtBytes||function(b){return Math.round(b/1024)+' KB';};
-   var body='<div class="mp-card"><p style="line-height:1.8;margin:0">本机存储共 <b>'+items.length+' 项 · 约 '+total+' KB</b>（含学习数据与登录状态）；页面缓存单独计算、只含可重新下载的页面文件。清理只动缓存，不删学习数据、登录状态与学习包。</p>'
-     +"<p style=\"line-height:1.8;margin:8px 0 0\">本机保留最近 <b>50 份模考历史</b>与 <b>400 条错题</b>，超出部分只从本机副本淘汰、云端记录完整保留，换设备或重新同步仍可拉回；未同步的记录不会被淘汰。</p>"
-     +'<p style="line-height:1.8;margin:8px 0 0">页面缓存：<b id="mpStorageCacheSize">计算中…</b> · 可安全瘦身：<b>约 '+slimKB+' KB</b></p></div>'
+   var fmtKB=function(kb){return kb>=1024?('约 '+(kb/1024).toFixed(1)+' MB'):('约 '+kb+' KB');};
+   var cats=window.__mpStorageCats(items);
+   var body='<div class="mp-card"><p style="line-height:1.8;margin:0">本机占用 <b>'+fmtKB(total)+'</b></p>'
+     +'<p style="line-height:1.8;margin:8px 0 0;color:#A08B84">页面缓存：<b id="mpStorageCacheSize">计算中…</b> · 可安全瘦身：<b>'+fmtKB(slimKB)+'</b></p></div>'
+     +'<div class="mp-card"><p style="font-weight:700;margin:0 0 8px">占用分类</p>'
+     +cats.map(function(c){var pct=total>0?Math.max(2,Math.round(c.kb/total*100)):0;
+       return '<div style="font-size:13px;line-height:1.9"><div style="display:flex;justify-content:space-between;gap:12px"><span>'+c.name+'</span><b style="white-space:nowrap">'+fmtKB(c.kb)+'</b></div>'
+       +'<div style="height:5px;border-radius:3px;background:#F3ECE6;margin:2px 0 8px"><div style="height:5px;border-radius:3px;width:'+pct+'%;background:linear-gradient(90deg,#F3A8B8,#C9B8E8)"></div></div></div>';}).join('')
+     +'</div>'
      +'<div class="mp-card mp-list">'
      +'<div class="row" data-act="storage-clear-cache"><span class="e" style="background:#F6E8DE;color:#B06A4E">🧹</span>清理页面缓存<span class="c">›</span></div>'
-     +'<div class="row" data-act="storage-slim"><span class="e" style="background:#E9EFE4;color:#6D8A5F">✨</span>一键安全瘦身本机存储<span class="v">约 '+slimKB+' KB</span><span class="c">›</span></div></div>'
-     +'<div class="mp-card"><p style="font-weight:700;margin:0 0 8px">本机存储大项</p>'
-     +items.slice(0,12).map(function(it){return '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12.5px;line-height:1.9"><span style="word-break:break-all">'+it.k+'</span><b style="white-space:nowrap">'+it.kb+' KB</b></div>';}).join('')
-     +'</div>';
+     +'<div class="row" data-act="storage-slim"><span class="e" style="background:#E9EFE4;color:#6D8A5F">✨</span>一键安全瘦身<span class="v">'+fmtKB(slimKB)+'</span><span class="c">›</span></div></div>'
+     +'<p style="line-height:1.8;margin:0 4px;color:#A08B84;font-size:12.5px">清理只动可重新下载的缓存，不删学习数据。</p>';
    if(typeof window.__mpPanel==='function')window.__mpPanel('存储空间',body);
    if(window.__mpPageCacheBytes)window.__mpPageCacheBytes().then(function(b){var e=document.getElementById('mpStorageCacheSize');if(e)e.textContent=b==null?'不可用':'约 '+fmt(b);});
  }
