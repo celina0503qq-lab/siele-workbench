@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.107-20261227040745',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.108-20261227042737',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.107-20261227040745';
+window.swVer = 'v104.108-20261227042737';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7496,7 +7496,7 @@ window.__sndPanel = function(){
   var acc = (typeof ST !== 'undefined' && ST.globalAccent) || 'la';
   var en = (typeof window._wbAsrEngines === 'function') ? window._wbAsrEngines() : { google:true };
   var eng = (typeof window._wbAsrPick === 'function') ? window._wbAsrPick() : 'google';
-  var engLabel = { google:'谷歌', tencent:'腾讯云', volcStream:'火山流式', volcFile:'火山录音' };
+  var engLabel = { google:'谷歌', tencent:'腾讯云', tencentStream:'⚡腾讯实时（边说边出字）', volcStream:'火山流式', volcFile:'火山录音' };
   /* 倍速标注（她 2026-12-20 定，只标声音设置+用量页；谷歌不标） */
   var engSpeed = { tencent:'0.90x', volcStream:'0.60x', volcFile:'0.50x' };
   var sw = function(id, on){ return '<button type="button" class="snd3-switch' + (on ? '' : ' off') + '" id="' + id + '" aria-label="开关"></button>'; };
@@ -7559,7 +7559,7 @@ window.__sndPanel = function(){
     + '</div><div class="snd3-col">'
     + '<div class="snd3-sec"><p class="snd3-h">录音识别</p>'
     + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">默认识别引擎</span><div class="snd3-sub">' + ((function(){ try{ var _gs=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); return !!(_gs&&(_gs.sessionToken||_gs.username)); }catch(e){ return false; } })() ? '全局默认在这里改；各子菜单可单独选其他引擎，只影响那个菜单' : '游客仅谷歌浏览器识别；注册后按档位开放腾讯云与火山') + '</div></span></div>'
-    + '<div class="snd3-row">' + pick('sndEng', ['google','tencent','volcStream','volcFile'].map(function(k){ return [k, engLabel[k] + (engSpeed[k] ? '<small class="snd3-spd">' + engSpeed[k] + '</small>' : ''), !en[k]]; }), eng) + '</div></div>'
+    + '<div class="snd3-row">' + pick('sndEng', ['google','tencent','tencentStream','volcStream','volcFile'].map(function(k){ return [k, engLabel[k] + (engSpeed[k] ? '<small class="snd3-spd">' + engSpeed[k] + '</small>' : ''), !en[k]]; }), eng) + '</div></div>'
     + '<div class="snd3-sec"><p class="snd3-h">播放习惯</p>'
     + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">打开生词自动朗读</span></span>' + sw('sndAutoWord', c.autoWord) + '</div>'
     + '<div class="snd3-row"><span class="snd3-grow"><span class="snd3-nm">听力题自动播放</span><div class="snd3-sub">整卷模拟不受此项影响</div></span>' + sw('sndAutoListen', c.autoListen) + '</div>'
@@ -12403,7 +12403,7 @@ function startRecordCloud(btn){
       });
     }, function(sec){
       btn.textContent = '⏹ 停止录音（云识别 ' + sec + 's）';
-    }, 60);
+    }, 60, {scope:'shadow'});
   }catch(e){
     _recording = false;
     btn.className = 'rb idle';
@@ -17070,7 +17070,7 @@ function toggleSpeakRecordCloud(btn){
       });
     }, function(sec){
       btn.textContent = '⏹ 停止录音（云识别 ' + sec + 's）';
-    }, 90);
+    }, 90, {scope:'speak'});
   }catch(e){
     _speakRec = false; btn.className = 'rb idle'; btn.textContent = '录音回答';
     alert('云识别启动失败：' + String(e && e.message || e));
@@ -17179,15 +17179,15 @@ window.__asrPolicy = null;
 window._wbAsrEngines = function(){
   /* v102.52 游客仅谷歌; 登录用户=管理员开放范围 ∩ 档位权益引擎集, 两边都开才可用 */
   var ses = null; try{ ses = JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); }catch(e){}
-  if(!ses || !(ses.sessionToken || ses.username)) return { google:true, tencent:false, volcStream:false, volcFile:false };
+  if(!ses || !(ses.sessionToken || ses.username)) return { google:true, tencent:false, tencentStream:false, volcStream:false, volcFile:false };
   var _role160 = String(ses.role || (ses.user&&ses.user.role) || (ses.me&&ses.me.role) || '').toLowerCase();
   if(_role160==='owner' || _role160==='admin' || _role160.indexOf('站长')>=0 || _role160.indexOf('管理员')>=0)
-    return { google:true, tencent:true, volcStream:true, volcFile:true };
+    return { google:true, tencent:true, tencentStream:true, volcStream:true, volcFile:true };
   var pol = (window.__asrPolicy && window.__asrPolicy.engines) || null;
   var ent = window._wbEntEngines;
-  var base = ent ? { google:true, tencent:ent.indexOf('tencent')>=0, volcStream:ent.indexOf('volcStream')>=0, volcFile:ent.indexOf('volcFile')>=0 }
-                 : { google:true, tencent:window._wbAsrCloudOn(), volcStream:false, volcFile:false };
-  if(pol){ ['tencent','volcStream','volcFile'].forEach(function(k){ base[k] = !!(base[k] && pol[k]); }); }
+  var base = ent ? { google:true, tencent:ent.indexOf('tencent')>=0, tencentStream:(ent.indexOf('tencentStream')>=0||ent.indexOf('tencent')>=0), volcStream:ent.indexOf('volcStream')>=0, volcFile:ent.indexOf('volcFile')>=0 }
+                 : { google:true, tencent:window._wbAsrCloudOn(), tencentStream:window._wbAsrCloudOn(), volcStream:false, volcFile:false };
+  if(pol){ var _rtPol = (pol.tencentStream!=null ? pol.tencentStream : pol.tencent); ['tencent','volcStream','volcFile'].forEach(function(k){ base[k] = !!(base[k] && pol[k]); }); base.tencentStream = !!(base.tencentStream && _rtPol); }
   return base;
 };
 window._wbConsumeEntitlement = function(kind){
@@ -17207,9 +17207,9 @@ window._wbAsrQuotaMsg = function(r){
   var who = r.role === 'admin' ? '管理员' : (planName || '你');
   var pair = function(u,l){ return (u!=null && l!=null) ? ('已用 '+u+'/'+l+' 次') : '次数已达上限'; };
   if(code === 'ASR_DAILY_LIMIT')
-    return '先卡个人每日次数：'+who+'今日四引擎（谷歌/腾讯/火山流式/火山录音）合计'+pair(r.dailyUsed!=null?r.dailyUsed:r.used, r.dailyLimit!=null?r.dailyLimit:r.limit)+'，明天恢复；换引擎不绕过。';
+    return '先卡个人每日次数：'+who+'今日五引擎（谷歌/腾讯/腾讯实时/火山流式/火山录音）合计'+pair(r.dailyUsed!=null?r.dailyUsed:r.used, r.dailyLimit!=null?r.dailyLimit:r.limit)+'，明天恢复；换引擎不绕过。';
   if(code === 'ASR_MONTHLY_LIMIT')
-    return '先卡个人每月次数：'+who+'本月四引擎（谷歌/腾讯/火山流式/火山录音）合计'+pair(r.monthlyUsed!=null?r.monthlyUsed:r.used, r.monthlyLimit!=null?r.monthlyLimit:r.limit)+'，下月恢复；换引擎不绕过。';
+    return '先卡个人每月次数：'+who+'本月五引擎（谷歌/腾讯/腾讯实时/火山流式/火山录音）合计'+pair(r.monthlyUsed!=null?r.monthlyUsed:r.used, r.monthlyLimit!=null?r.monthlyLimit:r.limit)+'，下月恢复；换引擎不绕过。';
   if(code === 'ASR_GLOBAL_CAP')
     return '先卡全站普通池：今日普通注册用户四引擎合计'+pair(r.used, r.limit)+'（管理员不占池、站长不计），你的个人额度未必用完，明天恢复；换引擎不绕过。';
   if(code === 'ASR_COST_CAP')
@@ -17287,15 +17287,15 @@ window._wbAsrEnsurePolicy = function(cb){
 };
 /* 引擎作用域（2026-12-19 她定）：全局默认只能在「我的 › 声音设置」改（wb_asr_engine_v1）；
    子菜单只存本菜单偏好（ST.*AsrSrc），未选跟随默认，选了只影响本菜单，不写全局。 */
-window._wbAsrScopeKeys = { shadow:'shadowAsrSrc', speak:'speakAsrSrc', refine:'refineAsrSrc', flash:'flashAsrSrc', sieleOral:'sieleOralAsrSrc', deleOral:'deleOralAsrSrc' };
-window._wbAsrScopeNames = { shadow:'跟读训练', speak:'口语话题', refine:'外刊跟读', flash:'单词卡', sieleOral:'SIELE 口语', deleOral:'DELE 口语' };
+window._wbAsrScopeKeys = { shadow:'shadowAsrSrc', speak:'speakAsrSrc', refine:'refineAsrSrc', flash:'flashAsrSrc', sieleOral:'sieleOralAsrSrc', deleOral:'deleOralAsrSrc', mascot:'mascotAsrSrc', cafe:'cafeAsrSrc', daily:'dailyAsrSrc', zhuan4:'zhuan4AsrSrc', oralMock:'oralMockAsrSrc' };
+window._wbAsrScopeNames = { shadow:'跟读训练', speak:'口语话题', refine:'外刊跟读', flash:'单词卡', sieleOral:'SIELE 口语', deleOral:'DELE 口语', mascot:'吉祥物', cafe:'咖啡店', daily:'每日造句', zhuan4:'专四', oralMock:'口语模考' };
 window._wbAsrNormEngine = function(e){ return e === 'cloud' ? 'tencent' : e; };
 window._wbAsrDefaultPick = function(){
   var e = 'google';
   try{ e = localStorage.getItem('wb_asr_engine_v1') || 'google'; }catch(_e){}
   e = window._wbAsrNormEngine(e);
   var en = window._wbAsrEngines();
-  if(!en[e]){ e = en.google ? 'google' : (en.tencent ? 'tencent' : (en.volcStream ? 'volcStream' : (en.volcFile ? 'volcFile' : 'google'))); }
+  if(!en[e]){ e = en.google ? 'google' : (en.tencent ? 'tencent' : (en.tencentStream ? 'tencentStream' : (en.volcStream ? 'volcStream' : (en.volcFile ? 'volcFile' : 'google')))); }
   return e;
 };
 window._wbAsrScopeLocal = function(scope){
@@ -17322,7 +17322,7 @@ window._wbAsrSetScope = function(scope, e){
 };
 window._wbAsrEngineName = function(scope){
   var e = window._wbAsrScopeKeys[scope] ? window._wbAsrPick(scope) : (scope || window._wbAsrDefaultPick());
-  return ({tencent:'腾讯云',volcStream:'火山流式',volcFile:'火山录音',google:'谷歌'}[e] || '云');
+  return ({tencent:'腾讯云',tencentStream:'腾讯实时',volcStream:'火山流式',volcFile:'火山录音',google:'谷歌'}[e] || '云');
 };
 window._wbAsrSourceLabel = function(scope){
   var i = window._wbAsrScopeInfo(scope);
@@ -17331,13 +17331,13 @@ window._wbAsrSourceLabel = function(scope){
 /* 子菜单循环切换：跟随默认 → 各开放引擎 → 跟随默认；只写本菜单偏好 */
 window._wbAsrCycleScope = function(scope){
   var en = window._wbAsrEngines();
-  var open = ['google','tencent','volcStream','volcFile'].filter(function(k){ return en[k]; });
+  var open = ['google','tencent','tencentStream','volcStream','volcFile'].filter(function(k){ return en[k]; });
   if(open.length <= 1) return null;
   var local = window._wbAsrScopeLocal(scope);
   var seq = [''].concat(open);
   var idx = seq.indexOf(local); if(idx < 0) idx = 0;
   var next = seq[(idx + 1) % seq.length];
-  if(next === 'tencent' && !(window._wbAsrCloudOn && window._wbAsrCloudOn())) return 'tencent-off';
+  if((next === 'tencent' || next === 'tencentStream') && !(window._wbAsrCloudOn && window._wbAsrCloudOn())) return 'tencent-off';
   window._wbAsrSetScope(scope, next);
   return next;
 };
@@ -17359,11 +17359,11 @@ window._wbAsrSetScopePick = function(scope, e){
 window._wbAsrPickerHtml = function(scope){
   window._wbAsrFetchPolicy();
   var en = window._wbAsrEngines();
-  var open = ['google','tencent','volcStream','volcFile'].filter(function(k){ return en[k]; });
+  var open = ['google','tencent','tencentStream','volcStream','volcFile'].filter(function(k){ return en[k]; });
   if(open.length <= 1) return '';
   var info = window._wbAsrScopeInfo(scope);
   var _adm=false; try{var _ss=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');_adm=!!(_ss&&(_ss.role==='admin'||_ss.role==='owner'));}catch(e){}
-  var labels = _adm ? { google: '🎤 谷歌（浏览器·0积分）', tencent: '☁️ 腾讯云（每次扣12积分）', volcStream: '🌋 火山流式（每4秒2积分）', volcFile: '🌋 火山录音（每4秒2积分）' } : { google: '🎤 谷歌（浏览器）', tencent: '☁️ 腾讯云', volcStream: '🌋 火山流式', volcFile: '🌋 火山录音' };
+  var labels = _adm ? { google: '🎤 谷歌（浏览器·0积分）', tencent: '☁️ 腾讯云（每次扣12积分）', volcStream: '🌋 火山流式（每4秒2积分）', tencentStream: '⚡腾讯实时（边说边出字·每4秒6积分）', volcFile: '🌋 火山录音（每4秒2积分）' } : { google: '🎤 谷歌（浏览器）', tencent: '☁️ 腾讯云', tencentStream: '⚡腾讯实时（边说边出字）', volcStream: '🌋 火山流式', volcFile: '🌋 火山录音' };
   var chip = function(val, text, on){
     return '<button class="btn sm ' + (on ? 't' : 'ol') + '" style="font-size:10px;padding:3px 10px" onclick="_wbAsrSetScopePick(\'' + scope + '\',\'' + val + '\')">' + text + '</button>';
   };
@@ -17374,7 +17374,7 @@ window._wbAsrPickerHtml = function(scope){
   return '<div class="_wb-asr-picker" data-asr-scope="' + scope + '" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:4px 0"><span style="font-size:11px;color:var(--soft)">识别引擎（本菜单）：</span>' + chips
     + '<span style="font-size:11px;color:var(--soft)">当前：' + window._wbAsrSourceLabel(scope) + '</span>' + note + '</div>';
 };
-window._wbAsrRefreshPickers = function(){ try{ renderMain(); }catch(e){} };
+window._wbAsrRefreshPickers = function(){ try{ renderMain(); }catch(e){} if(window._wbRtFillPickers)window._wbRtFillPickers(); };
 window._wbAsrBlobToB64 = function(bytes){
   /* v94.20: FileReader 异步编码——替代主线程 String.fromCharCode 大循环（卡顿根因） */
   return new Promise(function(resolve, reject){
@@ -17421,9 +17421,20 @@ window._wbAsrDecode16k = async function(blob){
 };
 window._wbCloudAsrRun = async function(blob, opts){
   opts = opts || {}; var onP = opts.onProgress || function(){}; window._wbAsrLastBilledSec=0;
+  /* 腾讯实时：录音期已推流定稿，此处直接取定稿全文走原评分/发送链，不再整段识别；失败不扣、提示切回原引擎 */
+  var _rtEng = window.__wbRtEffectiveEngine ? window.__wbRtEffectiveEngine(opts.scope, opts.engine) : (opts.engine || window._wbAsrPick(opts.scope));
+  if(_rtEng === 'tencentStream'){
+    var _rtLast = (window.__wbRtLast && window.__wbRtLast[opts.scope]) || null;
+    if(window.__wbRtLast) delete window.__wbRtLast[opts.scope];
+    if(!_rtLast || _rtLast.failed) throw new Error('腾讯实时识别失败（未扣积分），请切回原引擎重试');
+    if(_rtLast.session && _rtLast.deferred) await _rtLast.session.settle(false, _rtLast.text);
+    window._wbAsrLastMeta = { durSec:_rtLast.seconds || 0, words:String(_rtLast.text || '').split(/\s+/).filter(Boolean).length, mode:'tencent-realtime', engine:'tencentStream' };
+    window._wbAsrLastMode = 'tencent-realtime';
+    return String(_rtLast.text || '').trim();
+  }
   var f32 = await window._wbAsrDecode16k(blob);
 
-  var _pick0 = opts.engine || window._wbAsrPick(opts.scope);
+  var _pick0 = opts.engine || (window.__wbRtMockEngineFor ? window.__wbRtMockEngineFor(opts.scope) : '') || window._wbAsrPick(opts.scope);
   var _durSec = f32.length / 16000;
   /* 火山流式/录音整段上限240秒（T3 90/T4 60/T5 240秒整段送，不54秒切段）；整段失败自动回退下方54秒分段，超240秒直接分段。腾讯仍分段。 */
   var _volcWholeMaxSec=120; /* v103.161 T5长录音(>120s)直接分段,整段易失败且重复计费 */
@@ -17544,7 +17555,31 @@ window._wbAsrCloudRecordStart = async function(onStop, onTick, maxSec){
    onStop 永不触发（既不出分也不出范文），只能等 maxSec 上限自动停。
    本包装器同步返回一个可安全调用的停止函数：真句柄就绪前被调用则挂起，就绪后立即执行，
    保证「点了就一定停」。原有录音实现不加改动，避免破坏已验证链路。 */
-window._wbAsrCloudRecordStartSafe = function(onStop, onTick, maxSec){
+window._wbAsrCloudRecordStartSafe = function(onStop, onTick, maxSec, rtOpts){
+  /* 腾讯实时并行推流：选 tencentStream 时录音开始即签名直连、partial 出字；
+     停止时等定稿再回调 onStop，定稿存 __wbRtLast[scope] 供 _wbCloudAsrRun 取用。
+     未选实时（或无 rtOpts.scope）时本段零参与，原链路零改动。 */
+  var _rtSess = null;
+  if(rtOpts && rtOpts.scope && window._wbRtAsrStart){
+    var _rtPick = window.__wbRtEffectiveEngine ? window.__wbRtEffectiveEngine(rtOpts.scope, rtOpts.engine) : rtOpts.engine;
+    if(_rtPick === 'tencentStream'){
+      var _billingScope = (rtOpts.scope === 'sieleOral' && window.__wbRtMockEngineFor && window.__wbRtMockEngineFor('sieleOral')) ? 'oralMock' : rtOpts.scope;
+      _rtSess = window._wbRtAsrStart({ scope:_billingScope, maxSec:maxSec || 60, silent:!!rtOpts.silent || _billingScope === 'oralMock', noOverlay:!!rtOpts.noOverlay,
+        onPartial:rtOpts.onPartial, onLevel:rtOpts.onLevel,
+        onSegment:function(e){ if(_billingScope === 'oralMock' && window.__wbRtMockSink) window.__wbRtMockSink(e.fullText || ''); if(rtOpts.onSegment) rtOpts.onSegment(e); },
+        onPartialFull:function(e){ if(_billingScope === 'oralMock' && window.__wbRtMockSink) window.__wbRtMockSink(e.fullText || ''); } });
+      _rtSess.ready.catch(function(){}); /* 失败在 stop 时以 failed 定稿呈现，不打断录音 */
+      var _origOnStop = onStop;
+      onStop = function(err, blob){
+        if(err){ _rtSess.discard(); _origOnStop(err, blob); return; }
+        _rtSess.stop(!!rtOpts.deferSettle).then(function(r){
+          window.__wbRtLast = window.__wbRtLast || {};
+          window.__wbRtLast[rtOpts.scope] = { text:r.fullText || '', failed:!!r.failed, seconds:r.seconds || 0, session:_rtSess, deferred:!!rtOpts.deferSettle, ts:Date.now() };
+          _origOnStop(null, blob);
+        }).catch(function(){ window.__wbRtLast = window.__wbRtLast || {}; window.__wbRtLast[rtOpts.scope] = { text:'', failed:true, ts:Date.now() }; _origOnStop(null, blob); });
+      };
+    }
+  }
   var _real = null, _pending = false, _stopped = false, _failed = false;
   var _runReal = function(){
     if(typeof _real !== 'function') return;
@@ -17592,7 +17627,7 @@ window._wbAsrFlashCloud = function(target){
       else if(window._flashRecMsg)window._flashRecMsg('没听清这一遍，请靠近麦克风再读一次。','warn');
     }catch(e){ if(window._flashRecMsg)window._flashRecMsg(e.message||'云识别失败，请重试。','err'); }
     var b2=gb(); if(b2){ b2.textContent = '开始跟读'; b2.className = 'btn sm'; b2.disabled=false; }
-  }, function(sec){ var bb=document.getElementById('flashRecBtn'); if(bb) bb.textContent = '停止录音 ' + sec + 's'; }, 55);
+  }, function(sec){ var bb=document.getElementById('flashRecBtn'); if(bb) bb.textContent = '停止录音 ' + sec + 's'; }, 55, {scope:'flash'});
 };
 window._wbAsrSieleOralCloud = function(x){
   _sieleOralCloudMode = true; _sieleOralTranscript = ''; _sieleOralRecording = true;
@@ -17632,7 +17667,7 @@ window._wbAsrSieleOralCloud = function(x){
       if(r3) r3.textContent = '❌ ' + e.message;
       if(b3){ b3.className = 'rb idle'; b3.textContent = '重新录音'; }
     }
-  }, function(sec){ var rr=document.getElementById('soRecognized'); if(rr) rr.textContent = '● 录音中 ' + sec + 's —— 点上方按钮停止并评分'; }, x.sec || 60);
+  }, function(sec){ var rr=document.getElementById('soRecognized'); if(rr && !(window.__wbRtPartial && window.__wbRtPartial.scope === 'sieleOral' && window.__wbRtPartial.text)) rr.textContent = '● 录音中 ' + sec + 's —— 点上方按钮停止并评分'; }, x.sec || 60, {scope:'sieleOral'});
 };
 function scoreSpeaking(text){
   const res = document.getElementById('speakRes');
@@ -20754,7 +20789,7 @@ function _sieleOralResetRecUI(msg){
 function toggleSieleOralRecord(){if(_sieleOralRecording)stopSieleOral();else startSieleOral();}
 function startSieleOral(_gate){
   var x=getSieleOralItem(); if(!x)return;
-  if(window._wbAsrPick&&window._wbAsrPick('sieleOral')!=='google'){window._wbAsrSieleOralCloud(x);return;}
+  var _soEng=window.__wbRtEffectiveEngine?window.__wbRtEffectiveEngine('sieleOral'):((window._wbAsrPick&&window._wbAsrPick('sieleOral'))||'google');if(_soEng!=='google'){window._wbAsrSieleOralCloud(x);return;}
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){alert('当前浏览器不支持语音识别，请使用 Chrome 或 Edge 并允许麦克风。');return;}
   if(!_gate){ window._wbGoogleGate('sieleOral', function(g){ startSieleOral(g); }, function(msg){ _sieleOralResetRecUI(msg); alert(msg); }); return; }
@@ -26615,8 +26650,8 @@ function startScoringCloud(lvKey, expectedText, btn, panel, card, status, selIdx
         status.innerHTML = '<span style="color:#dc2626">❌ 云识别失败：' + esc(String(e && e.message || e)) + '。可切回「🌐 在线识别」重试。</span>';
       });
     }, function(sec){
-      status.innerHTML = '<span style="color:#ef4444">🔴 正在录音 ' + sec + 's（' + window._wbAsrEngineName('refine') + '识别）—— 请朗读上方段落，说完点「停止并评分」</span>';
-    }, 90);
+      if(!(window.__wbRtPartial && window.__wbRtPartial.scope === 'refine' && window.__wbRtPartial.text)) status.innerHTML = '<span style="color:#ef4444">🔴 正在录音 ' + sec + 's（' + window._wbAsrEngineName('refine') + '识别）—— 请朗读上方段落，说完点「停止并评分」</span>';
+    }, 90, {scope:'refine', onPartial:function(t){ status.innerHTML = '<span style="color:#7c3aed">⚡ ' + esc(t) + '</span>'; }});
   }catch(e){
     btn.classList.remove('recording'); btn.textContent = '🎲 随机跟读';
     status.innerHTML = '<span style="color:#dc2626">❌ 云识别启动失败：' + esc(String(e && e.message || e)) + '</span>';
@@ -31264,7 +31299,7 @@ window.startSpeakingRecording = function(btn,_gate){
     if(stC) stC.innerHTML = '<span style="color:var(--ok,#10b981)">● 云识别录音中（'+lvlC+'，最长 3 分钟）…</span>';
     if(liveC){ liveC.style.display='block'; liveC.innerHTML='<span style="color:var(--soft)">🎙 请开始用西语作答…</span>'; }
     if(fbC) fbC.innerHTML = '';
-    window._wbAsrCloudRecordStart(function(err, blob){
+    window._wbAsrCloudRecordStartSafe(function(err, blob){
       _deleSpeakRec = false;
       if(err){
         if(stC) stC.innerHTML = '<span style="color:var(--bad,#ef4444)">录音失败：'+(err.message||err)+'</span>';
@@ -31282,8 +31317,8 @@ window.startSpeakingRecording = function(btn,_gate){
           try{ window._deleSpeakingAnswer(btn); }catch(e2){}
         });
     }, function(sec){
-      if(stC) stC.innerHTML = '<span style="color:var(--ok,#10b981)">● 云识别录音中 ' + sec + 's … 点「停止并评分」结束</span>';
-    }, 180);
+      if(stC && !(window.__wbRtPartial && window.__wbRtPartial.scope === 'deleOral' && window.__wbRtPartial.text)) stC.innerHTML = '<span style="color:var(--ok,#10b981)">● 云识别录音中 ' + sec + 's … 点「停止并评分」结束</span>';
+    }, 180, {scope:'deleOral', onPartial:function(t){ if(liveC){ liveC.style.display = 'block'; liveC.textContent = t; } }});
     return;
   }
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -41682,7 +41717,7 @@ window._mockRetranscribeControls=function(created,slot,blob,seconds){
   var longAudio=secs>=60;
   var pick=window._wbAsrPick?window._wbAsrPick('sieleOral'):'volcStream';
   if(longAudio&&en.volcFile)pick='volcFile';
-  if(pick==='google'||!en[pick])pick=en.volcFile&&longAudio?'volcFile':(en.volcStream?'volcStream':(en.tencent?'tencent':(en.volcFile?'volcFile':'google')));
+  if(pick==='google'||pick==='tencentStream'||!en[pick])pick=en.volcFile&&longAudio?'volcFile':(en.volcStream?'volcStream':(en.tencent?'tencent':(en.volcFile?'volcFile':'google')));
   var btn=document.createElement('button');btn.type='button';btn.textContent='重新转录';
   btn.setAttribute('aria-haspopup','true');btn.setAttribute('aria-expanded','false');
   var st=document.createElement('span');st.style.cssText='font-size:11px;color:#96857A';
@@ -44271,7 +44306,7 @@ window.renderZhuan4=function(){
   var _bookMe=(Z4_TAB==='book'&&window.__z4FromMe);
   var _bookFrom=Z4_TAB==='book'?(window.__wbBookFrom||(_bookMe?'me':'zhuan4')):'';
   var _bookBack={me:'← 返回我的',siele:'← 返回 SIELE',dele:'← 返回 DELE',zhuan4:'← 返回专四主页'}[_bookFrom]||'← 返回专四主页';
-  return '<div id="z4page"><div class="z4wrap">'
+  return '<div id="z4page"><div class="z4wrap">'+(Z4_TAB!=='book'?(window._wbAsrPickerHtml?window._wbAsrPickerHtml('zhuan4'):'')+'<div style="font-size:11px;color:var(--soft,#888);margin:0 0 8px">专四听写/翻译为打字作答，暂无录音识别入口；此处引擎选择为预留，后续语音功能跟随此选择。</div>':'')
   +'<div class="z4head"><div><div class="z4h">'+(Z4_TAB==='book'?'生词本':'西语专四')+'</div><div class="z4sub">'+(Z4_TAB==='book'?'专四 / DELE / SIELE / 我的同一本 · 每词标来源':'2025 / 2019 两套套卷')+'</div></div>'+z4SyncHtml()+'</div>'
   +(Z4_TAB==='book'?'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__wbBookBack()">'+_bookBack+'</button></div>'
     :(Z4_TAB==='papers'||Z4_TAB==='modules'?'':'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__z4Tab(\'papers\')">← 返回专四主页</button></div>'))+body+'</div></div>';
@@ -56831,7 +56866,7 @@ function renderPanel(suggest){
  '<div class="cg-row"><button class="cg-btn ghost" id="cgMic">🎙️ 说</button>'+
  '<input class="cg-input" id="cgInput" maxlength="160" placeholder="自由打字，或点🎙️说话，狐狸本地接…" autocomplete="off">'+
  '<button class="cg-btn" id="cgSend">发送</button></div>'+
- '<div class="cg-hint" id="cgHint">'+quotaLine()+' · 语音识别用浏览器谷歌识别（0 积分），声音发送给谷歌识别，不保存录音。</div>';
+ '<div data-rt-picker="cafe"></div><div class="cg-hint" id="cgHint">'+quotaLine()+' · 语音识别用浏览器谷歌识别（0 积分），声音发送给谷歌识别，不保存录音。</div>';
  panel.querySelector('#cgSend').onclick=function(){
   var v=panel.querySelector('#cgInput').value.trim();if(v)submit(v,'text');
  };
@@ -56839,6 +56874,7 @@ function renderPanel(suggest){
   if(e.key==='Enter')panel.querySelector('#cgSend').click();
  });
  panel.querySelector('#cgMic').onclick=toggleMic;
+ if(window._wbRtFillPickers)window._wbRtFillPickers();
  renderChips(suggest||['Buenos días. Quisiera un café, por favor.','Quisiera un té, por favor.','Quisiera un zumo, por favor.']);
 }
 function renderChips(list){
@@ -56877,6 +56913,15 @@ function startGame(){
 }
 function toggleMic(_gate){
  var btn=document.getElementById('cgMic');
+ var _cgPick='google';try{_cgPick=window._wbAsrPick?window._wbAsrPick('cafe'):'google';}catch(e){}
+ if(_cgPick&&_cgPick!=='google'){
+  if(window.__cgRtSess){var _s=window.__cgRtSess;window.__cgRtSess=null;btn.textContent='🎙️ 说';btn.classList.remove('rec');
+   _s.stop().then(function(t){t=String(t||'').trim();if(t)submit(t,'voice',0,(Date.now()-recStart)/1000);else alert('没听清，再说一次，或打字。');})
+   .catch(function(e){alert(String(e&&e.message||e));});return;}
+  recStart=Date.now();btn.textContent='⏹ 停';btn.classList.add('rec');
+  try{window.__cgRtSess=window._wbVoiceOnceStart('cafe',{maxSec:60,onPartial:function(t){var inp=document.getElementById('cgInput');if(inp)inp.value=t;}});}
+  catch(e){btn.textContent='🎙️ 说';btn.classList.remove('rec');alert(String(e&&e.message||e));}
+  return;}
  if(rec){try{rec.stop();}catch(e){}return;}
  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){alert('当前浏览器不支持语音识别，可以打字，或换 Chrome / Edge。');return;}
@@ -56970,7 +57015,7 @@ function submit(input,mode,confidence,dur){
 function open(){build();document.getElementById('cafeGame').classList.add('on');
  if(!state||state.finished)startGame();else startIdle();
  setTimeout(placeBubble,80);}
-function close(){var d=document.getElementById('cafeGame');if(d)d.classList.remove('on');
+function close(){if(window.__cgRtSess){window.__cgRtSess.discard();window.__cgRtSess=null;}var d=document.getElementById('cafeGame');if(d)d.classList.remove('on');
  audioSeq++;if(audioEl)audioEl.pause();try{speechSynthesis.cancel();}catch(e){}
  stopTalk('fox');stopIdle();if(rec){try{rec.stop();}catch(e){}}}
 window.openCafeGame=open;window.closeCafeGame=close;
@@ -57423,11 +57468,13 @@ window.renderFrases=function(){
           var total=sess.bank.filter(function(p){return p===w;}).length;
           var dis=sess.checked||used>=total;
           return '<button type="button" class="fr-word" '+(dis?'disabled':'')+' onclick="window.__frPick('+idx+')">'+esc(w)+'</button>';}).join('')+'</div>'
+      +(window._wbAsrPickerHtml?window._wbAsrPickerHtml('daily'):'')
       +'<div class="fr-herofoot"><div class="fr-prog"><i style="width:'+Math.round((sess.i+(sess.checked?1:0))/sess.set.length*100)+'%"></i></div>'
       +'<span style="font-weight:800;color:#C2410C;font-size:13px">第 '+(sess.i+1)+' / '+sess.set.length+' 句</span>'
       +(sess.checked
         ?'<button type="button" class="fr-btn" onclick="window.__frNext()">'+(sess.i+1>=sess.set.length?'看结果':'下一句')+'</button>'
         :'<button type="button" class="fr-btn" '+(sess.picked.length?'':'disabled')+' onclick="window.__frCheck()">检查</button>')
+      +'<button type="button" class="fr-btn ghost" onclick="window._wbRtDailySay&&window._wbRtDailySay(this)">🎙 说出这句</button>'
       +'<button type="button" class="fr-btn ghost" onclick="window.__frListen()">听一遍</button>'
       +'<button type="button" class="fr-btn ghost" onclick="window.__frClear()">重拼</button>'
       +'<button type="button" class="fr-btn ghost" '+(sess.i<=0?'disabled':'')+' onclick="window.__frPrev()">上一题</button>'
@@ -58218,9 +58265,9 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function pick(t,n,filter){var b=bank(t);if(filter){var f=b.filter(filter);if(f.length>=n)b=f;}return shuffle(b).slice(0,n);}
 function byId(t,id){return bank(t).filter(function(q){return q.id===id;})[0]||null;}
 function ensureBanks(cb){var ps=[1,2,3,4,5].map(function(t){return window.__oralEnsure?Promise.resolve(window.__oralEnsure(t)):Promise.resolve();});Promise.all(ps).then(cb).catch(cb);}
-function engineHtml(){var en={google:true};try{en=window._wbAsrEngines?window._wbAsrEngines():en;}catch(e){}var cur='google';try{cur=window._wbAsrPick?window._wbAsrPick('sieleOral'):'google';}catch(e){}var labels=[['google','谷歌'],['tencent','腾讯云'],['volcStream','火山流式'],['volcFile','火山录音']];return '<div class="em-engines"><b>识别引擎</b>'+labels.map(function(e){return '<button type="button" data-eng="'+e[0]+'" class="'+(e[0]===cur?'on':'')+'" '+(en[e[0]]?'':'disabled title="No disponible en su nivel"')+'>'+e[1]+'</button>';}).join('')+'<span>识别失败不扣积分</span></div>';}
+function engineHtml(){var en={google:true};try{en=window._wbAsrEngines?window._wbAsrEngines():en;}catch(e){}var cur='google';try{cur=window._wbAsrPick?window._wbAsrPick('oralMock'):'google';}catch(e){}var labels=[['google','谷歌'],['tencent','腾讯云'],['tencentStream','⚡腾讯实时'],['volcStream','火山流式'],['volcFile','火山录音']];return '<div class="em-engines"><b>识别引擎</b>'+labels.map(function(e){return '<button type="button" data-eng="'+e[0]+'" class="'+(e[0]===cur?'on':'')+'" '+(en[e[0]]?'':'disabled title="No disponible en su nivel"')+'>'+e[1]+'</button>';}).join('')+'<span>识别失败不扣积分</span></div>';}
 function shell(title,sub,body){return '<div class="em-wrap"><div class="em-engines" style="margin:0 0 14px;padding:0;background:transparent">'+[1,2,3,4,5].map(function(n){return '<button type="button" class="'+(M&&M.stage===n?'on':'')+'" disabled>Tarea '+n+'</button>';}).join('')+'</div><div class="em-top"><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div><span class="em-actions"><button type="button" id="emZh">中文 '+(M&&M.zh===false?'关':'开')+'</button> <button type="button" id="emExit">Salir'+(M&&M.zh===false?'':' · 退出')+'</button></span></div><div id="emStage" class="em-stage">'+(M&&M.stage===6?'Informe listo'+(M.zh===false?'':' · 报告已生成'):'Preparación'+(M&&M.zh===false?'':' · 准备中'))+'</div>'+engineHtml()+body+'</div>';}
-function bindShell(){var z=document.getElementById('emZh');if(z)z.onclick=function(){M.zh=M.zh===false?true:false;try{localStorage.setItem('wb_eio_mock_zh',M.zh?'1':'0');}catch(e){}render();};var x=document.getElementById('emExit');if(x){x.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(M&&M.stage===6){closeMock(false);return;}var old=document.getElementById('emSalirModal');if(old)old.remove();var d=document.createElement('div');d.id='emSalirModal';d.style.cssText='position:fixed;inset:0;z-index:3000000;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:18px';var zhOn=!(M&&M.zh===false);d.innerHTML='<div style="background:#FFFDF8;border:1px solid #E9DFCC;border-radius:14px;box-shadow:0 12px 34px rgba(120,60,40,.18);max-width:430px;width:100%;padding:20px 20px 16px;color:#2b2118"><div style="font-size:13.5px;line-height:1.65;white-space:pre-line;word-break:break-word">'+(zhOn?'退出考试？暂停保存后计时和录音停止，下次从原题位续考；放弃本场不保存、不进历史。':'¿Salir del examen? Si guarda y sale, el temporizador y la grabación se detienen y podrá continuar desde la misma pregunta; si abandona, esta prueba no se guarda ni entra en el historial.')+'</div><div style="display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap"><button type="button" id="emSalirStay" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'继续考试':'Seguir')+'</button><button type="button" id="emSalirPause" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'暂停保存':'Guardar y salir')+'</button><button type="button" id="emSalirDrop" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #C0392B;background:#C0392B;color:#fff;font-family:inherit">'+(zhOn?'放弃本场':'Abandonar')+'</button></div></div>';document.body.appendChild(d);document.getElementById('emSalirStay').onclick=function(){d.remove();};document.getElementById('emSalirPause').onclick=function(){d.remove();closeMock(true);};document.getElementById('emSalirDrop').onclick=function(){d.remove();closeMock(false);};};}document.querySelectorAll('#eioMock [data-eng]').forEach(function(b){b.onclick=function(){if(window._wbAsrSetScopePick)window._wbAsrSetScopePick('sieleOral',b.getAttribute('data-eng'));render();};});}
+function bindShell(){var z=document.getElementById('emZh');if(z)z.onclick=function(){M.zh=M.zh===false?true:false;try{localStorage.setItem('wb_eio_mock_zh',M.zh?'1':'0');}catch(e){}render();};var x=document.getElementById('emExit');if(x){x.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(M&&M.stage===6){closeMock(false);return;}var old=document.getElementById('emSalirModal');if(old)old.remove();var d=document.createElement('div');d.id='emSalirModal';d.style.cssText='position:fixed;inset:0;z-index:3000000;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:18px';var zhOn=!(M&&M.zh===false);d.innerHTML='<div style="background:#FFFDF8;border:1px solid #E9DFCC;border-radius:14px;box-shadow:0 12px 34px rgba(120,60,40,.18);max-width:430px;width:100%;padding:20px 20px 16px;color:#2b2118"><div style="font-size:13.5px;line-height:1.65;white-space:pre-line;word-break:break-word">'+(zhOn?'退出考试？暂停保存后计时和录音停止，下次从原题位续考；放弃本场不保存、不进历史。':'¿Salir del examen? Si guarda y sale, el temporizador y la grabación se detienen y podrá continuar desde la misma pregunta; si abandona, esta prueba no se guarda ni entra en el historial.')+'</div><div style="display:flex;gap:9px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap"><button type="button" id="emSalirStay" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'继续考试':'Seguir')+'</button><button type="button" id="emSalirPause" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #E9DFCC;background:#FFFDF8;color:#2b2118;font-family:inherit">'+(zhOn?'暂停保存':'Guardar y salir')+'</button><button type="button" id="emSalirDrop" style="padding:8px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #C0392B;background:#C0392B;color:#fff;font-family:inherit">'+(zhOn?'放弃本场':'Abandonar')+'</button></div></div>';document.body.appendChild(d);document.getElementById('emSalirStay').onclick=function(){d.remove();};document.getElementById('emSalirPause').onclick=function(){d.remove();closeMock(true);};document.getElementById('emSalirDrop').onclick=function(){d.remove();closeMock(false);};};}document.querySelectorAll('#eioMock [data-eng]').forEach(function(b){b.onclick=function(){if(window._wbAsrSetScopePick)window._wbAsrSetScopePick('oralMock',b.getAttribute('data-eng'));render();};});}
 function root(){var r=document.getElementById('eioMock');if(!r){r=document.createElement('div');r.id='eioMock';document.body.appendChild(r);}return r;}
 function saveState(){try{var ids={1:M.items[1].map(function(q){return q.id;}),2:M.items[2].map(function(q){return q.id;}),3:M.items[3].map(function(q){return q.id;}),4:M.items[4].map(function(q){return q.id;})};var ch={};if(M.chosen[2])ch[2]=M.chosen[2].id;if(M.chosen['3_0'])ch['3_0']=M.chosen['3_0'].id;if(M.chosen['3_1'])ch['3_1']=M.chosen['3_1'].id;if(M.chosen[4])ch[4]=M.chosen[4].id;if(M.items[5])ch[5]=M.items[5].id;if(typeof M.chosen[5]==='string')ch.stance=M.chosen[5];var snap={};[1,2,3,4].forEach(function(t){snap[t]=(M.items[t]||[]).map(function(q){return{id:q.id,q:q.q||'',qZh:q.qZh||q.zh||'',topic:q.topic||'',passage:q.passage||'',_singleIdx:(typeof q._singleIdx==='number'?q._singleIdx:null)};});});localStorage.setItem(window.__mockKey('wb_eio_mock_v1'),JSON.stringify({stage:M.stage,active:M.active||0,sub:M.sub||0,ids:ids,chosen:ch,notes:M.notes,created:M.created,snap:snap}));}catch(e){}}
 function closeMock(keep){try{if(M&&keep)saveState();}catch(e){}try{window.__eioT1SingleMap=null;}catch(e){}try{clearInterval(M&&M.timer);}catch(e){}try{if(M&&M._qAudio){M._qAudio.pause();M._qAudio.removeAttribute('src');}}catch(e){}try{window.__eioMockStopRec&&window.__eioMockStopRec();}catch(e){}M=null;try{stopSieleOral(true);}catch(e){}try{speechSynthesis.cancel();}catch(e){}var r=document.getElementById('eioMock');if(r)r.remove();var mp=document.getElementById('mockPage');if(mp){mp.dataset.mockClosed='1';mp.style.display='none';}if(!keep){try{localStorage.removeItem(window.__mockKey('wb_eio_mock_v1'));}catch(e){}try{if(typeof ST!=='undefined'&&ST.sieleMock){ST.sieleMock.on=false;ST.sieleMock.paused=false;save();}}catch(e){}}try{if(typeof renderMain==='function')renderMain();}catch(e){}try{toast(keep?'已暂停保存，计时录音已停，下次原题位续考':'已放弃本场，未保存不进历史','ok');}catch(e){}}window.__eioMockClose=function(){closeMock(true);};
@@ -58289,7 +58336,7 @@ try{mr.start(1000);}catch(e){settle(null);}}).catch(function(e){window.__eioRecF
 function stopLocalRec(){try{if(M&&M._localRec&&M._localRec.mr&&M._localRec.mr.state!=='inactive')M._localRec.mr.stop();}catch(e){}}
 window.__eioMockStopRec=function(){try{stopLocalRec();}catch(e){}try{if(M)clearInterval(M.timer);}catch(e){}};window.__eioRecFail=function(msg){try{if(!M)return;M._recFail=M._recFail||{};M._recFail[slotOf()]=msg;try{stopSieleOral(true);}catch(e){}M.phase='prep';M.deadline=Date.now()+3600000;render();var host=document.getElementById('eioMock');if(host){var d=document.createElement('div');d.style.cssText='position:sticky;top:8px;z-index:99;margin:8px;padding:14px 16px;border-radius:14px;background:#fff1f2;border:1px solid #fda4af;color:#881337;font-size:15px;line-height:1.6';d.innerHTML='<b>录音失败，未计分。</b> '+msg+' <button type="button" style="margin-left:8px;padding:6px 14px;border-radius:999px;border:0;background:#be123c;color:#fff;cursor:pointer">重试录音</button>';d.querySelector('button').onclick=function(){d.remove();M.phase='prep';beginRec();};host.prepend(d);}if(typeof toast==='function')toast(msg,'err');}catch(e){}};
 /* 交卷后逐题 API：考试进行中零 API 调用；逐题队列见 window._mockPerQQueue，报告页 stage6 自动逐题+总评语，历史回看/补生成见 _mockHistPerQ。 */
-function beginRec(){if(!M||M.phase!=='prep')return;M.listening=false;try{speechSynthesis.cancel();}catch(e){}try{if(M._qAudio)M._qAudio.pause();}catch(e){}M.phase='rec';M.deadline=Date.now()+M.dur*1000;setCurrent(M.tarea,M.item);var old=M.item.sec;M.item.sec=M.dur;startLocalRec();try{startSieleOral();}catch(e){}setTimeout(function(){M.item.sec=old;},300);render();}
+function beginRec(){if(!M||M.phase!=='prep')return;M.listening=false;try{speechSynthesis.cancel();}catch(e){}try{if(M._qAudio)M._qAudio.pause();}catch(e){}M.phase='rec';M.deadline=Date.now()+M.dur*1000;setCurrent(M.tarea,M.item);try{window.__wbRtMockEngine=window._wbAsrPick?window._wbAsrPick('oralMock'):'google';var _rtSlot=slotOf();window.__wbRtMockSink=function(t){if(M&&t){M._rtTextBySlot=M._rtTextBySlot||{};M._rtTextBySlot[_rtSlot]=t;}};}catch(e){}var old=M.item.sec;M.item.sec=M.dur;startLocalRec();try{startSieleOral();}catch(e){}setTimeout(function(){M.item.sec=old;},300);render();}
 function endRec(advance){if(!M)return;var created=M.created,nextFn=M.next,doneP=M._localRecDone;stopLocalRec();try{stopSieleOral();}catch(e){}M.phase='done';clearInterval(M.timer);if(advance!==false){var went=false;var go=function(){if(M&&M.phase==='prep')return;if(!went&&M&&M.created===created){went=true;nextFn();}};setTimeout(go,8000);if(doneP&&doneP.then)doneP.then(function(v){if(v&&v.size)setTimeout(go,500);});else setTimeout(go,900);}render();}
 function arm(tarea,item,dur,prep,next){M.tarea=tarea;M.item=item;M.dur=dur;M.phase='prep';M.deadline=Date.now()+prep*1000;M.next=next;clearInterval(M.timer);M.timer=setInterval(tick,250);render();}
 function tick(){if(!M)return;if((M.stage===1||M.stage===4)&&M.phase==='prep'&&(M.listening||!(M.heard&&M.heard[M.stage+'_'+M.active]))){M.deadline=Date.now()+3600000;setStage('',M.listening?'Escuchando la pregunta'+(M.zh===false?'':' · 正在听问题，播完短倒计时后自动录音；可点一次 Reproducir 重听，重听暂停倒计时'):'La pregunta se reproducirá automáticamente'+(M.zh===false?'':' · 题目音频自动播放'));var c=document.getElementById('emClock');if(c)c.textContent=M.listening&&M._prepLeft!=null?fmt(M._prepLeft/1000):'--:--';return;}var left=(M.deadline-Date.now())/1000;renderClock(left);if(left>0)return;if(M.phase==='choose'){var b=document.querySelector('#eioMock [data-choice]');if(b)b.click();}else if(M.phase==='prep')beginRec();else if(M.phase==='rec')endRec(true);}
@@ -58345,7 +58392,7 @@ D.push({tarea:2,sub:1,slot:4,label:'Tarea 2 · 描述照片',question:(M.chosen[
 [['3_0','私人情境 Parte primera'],['3_1','公共情境 Parte segunda']].forEach(function(x,i){var q=M.chosen[x[0]];D.push({tarea:3,sub:i+1,slot:5+i,label:'Tarea 3 · '+x[1]+'（共两题第'+(i+1)+'题）',question:(q.esTitle||q.title||'')+' '+(q.q||''),range:'二选一答一题，约1分30秒：问候、说明来意、请求/提供信息、恰当告别',attempt:lastAttempt(q.id),seconds:90,qid:q.id||''});});
 M.t4qs.forEach(function(q,i){D.push({tarea:4,sub:i+1,slot:7+i,label:'Tarea 4 · Pregunta '+(i+1),question:q,range:'围绕主题短文回答1分钟：观点+理由+例子',attempt:lastAttempt(M.chosen[4].id+'#s'+i)||attempts(M.chosen[4].id)[i]||null,seconds:60,qid:M.chosen[4].id||''});});
 D.push({tarea:5,sub:1,slot:10,label:'Tarea 5 · 立场论证',question:M.chosen[5]||'',range:'准备2分钟，论证3–4分钟：表明立场、理由、例子、回应反方、结论',attempt:lastAttempt(M.items[5].id+'#a')||lastAttempt(M.items[5].id+'#b')||lastAttempt(M.items[5].id),seconds:240,qid:M.items[5].id||'',draft:String((M.notes&&M.notes.t5)||'').slice(0,4000)});
-D.forEach(function(d){d.text=(d.attempt&&d.attempt.text)||'';d.rae=window._raeCheck?window._raeCheck(d.text):null;d.pauseStats=(M._pauseBySlot&&M._pauseBySlot[d.slot])||null;try{var r=(window.scoreOralLocalSegments||window.scoreOralLocal)({text:d.text,seconds:d.seconds,targetWords:Math.max(20,Math.round(d.seconds*1.6)),tarea:d.tarea,prompt:d.question+' '+d.range,rae:d.rae,pauseStats:d.pauseStats});d.dims=r.dims;d.tips=r.tips;d.words=r.words;d.segments=r.segments||[];d.uso=r.uso;d.cumplimiento=r.cumplimiento;d.score50=r.score50;}catch(e){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.tips=[];d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;}});
+D.forEach(function(d){d.text=((M._rtTextBySlot&&M._rtTextBySlot[d.slot])||(d.attempt&&d.attempt.text)||'');d.rae=window._raeCheck?window._raeCheck(d.text):null;d.pauseStats=(M._pauseBySlot&&M._pauseBySlot[d.slot])||null;try{var r=(window.scoreOralLocalSegments||window.scoreOralLocal)({text:d.text,seconds:d.seconds,targetWords:Math.max(20,Math.round(d.seconds*1.6)),tarea:d.tarea,prompt:d.question+' '+d.range,rae:d.rae,pauseStats:d.pauseStats});d.dims=r.dims;d.tips=r.tips;d.words=r.words;d.segments=r.segments||[];d.uso=r.uso;d.cumplimiento=r.cumplimiento;d.score50=r.score50;}catch(e){d.dims={fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};d.tips=[];d.words=0;d.uso=0;d.cumplimiento=0;d.score50=0;}});
 return D;}
 function saveReportHistory(rep,D){try{if(typeof ST==='undefined')return; if(ST.mockHistDel&&ST.mockHistDel.sieleMockHistory&&ST.mockHistDel.sieleMockHistory[M.created])return; /* v104.28 已删场次不重写回 */ST.sieleMockHistory=ST.sieleMockHistory||[];var entry={created:M.created,ts:Date.now(),tag:'eio',date:new Date().toLocaleDateString('zh-CN'),avg:Math.round(rep.total/250*100),total250:rep.total,level:rep.info.level,done:D.filter(function(d){return d.text;}).length,total:11,byTarea:{},rows:rep.rows,sessionId:'eio-'+M.created,draftNotes:{t2:String((M.notes&&M.notes.t2)||'').slice(0,4000),t5:String((M.notes&&M.notes.t5)||'').slice(0,4000)},detail:D.map(function(d){return{tarea:d.tarea,sub:d.sub,slot:d.slot,label:d.label,question:String(d.question).slice(0,800),range:d.range,text:String(d.text).slice(0,4000),dims:d.dims,tips:d.tips,words:d.words,segments:d.segments||[],aiComment:d.aiComment||'',aiUso:(d.aiUso==null?null:d.aiUso),aiCumplimiento:(d.aiCumplimiento==null?null:d.aiCumplimiento),aiScore50:(d.aiScore50==null?null:d.aiScore50),aiRefMissing:d.aiRefMissing||0,aiModel:d.aiModel||'',aiTs:Number(d.aiTs||0)||0,aiStale:d.aiStale||0,seconds:d.seconds||null,retranscribed:d.retranscribed||null,localRescored:d.localRescored||null,redoCounts:(window._mockRedoCounts?window._mockRedoCounts(d):(d.redoCounts||null)),qid:d.qid||'',photo:(d.photo!==undefined?d.photo:null),imgTitle:d.imgTitle||'',overview:d.overview||'',object:d.object||'',hintCn:d.hintCn||'',pauseStats:d.pauseStats||null,rae:d.rae||null,engine:d.engine||'v5.5',draft:String(d.draft||'').slice(0,4000),uso:d.uso,cumplimiento:d.cumplimiento,score50:d.score50};})};rep.rows.forEach(function(r,i){entry.byTarea[i+1]=Math.round(r[2]/50*100);});var ix=-1;ST.sieleMockHistory.forEach(function(h,i){if(h.created===M.created)ix=i;});if(ix>=0){var _old=ST.sieleMockHistory[ix];entry.aiTotalComment=_old.aiTotalComment||'';entry.aiTotalModel=_old.aiTotalModel||'';entry.aiTotalTs=_old.aiTotalTs||0;entry.aiTotalStale=_old.aiTotalStale||0;entry.aiTotalRedoCount=Number(_old.aiTotalRedoCount)||0;entry.batchLocalCount=Number(_old.batchLocalCount)||0;entry.batchApiCount=Number(_old.batchApiCount)||0;entry.detail.forEach(function(_d){var _od=(_old.detail||[]).filter(function(y){return y&&Number(y.slot)===Number(_d.slot);})[0];if(_od){if(!String(_d.draft||'').trim()&&String(_od.draft||'').trim())_d.draft=_od.draft;var _oc=_od.redoCounts||{},_nc=_d.redoCounts||{};_d.redoCounts={retranscribe:Math.max(Number(_oc.retranscribe)||0,Number(_nc.retranscribe)||0),api:Math.max(Number(_oc.api)||0,Number(_nc.api)||0),local:Math.max(Number(_oc.local)||0,Number(_nc.local)||0)};_d.apiCount=Math.max(Number(_od.apiCount)||0,Number(_d.apiCount)||0);if(typeof _aiDetailMergePair==='function')_aiDetailMergePair(_od,_d);}});try{if(window._redoFloorApplyEntry)window._redoFloorApplyEntry(entry,'eio');}catch(_e){}if(!String(entry.draftNotes.t2||'').trim()&&_old.draftNotes)entry.draftNotes.t2=_old.draftNotes.t2||'';if(!String(entry.draftNotes.t5||'').trim()&&_old.draftNotes)entry.draftNotes.t5=_old.draftNotes.t5||'';ST.sieleMockHistory[ix]=entry;}else ST.sieleMockHistory.push(entry);if(ST.sieleMockHistory.length>20)ST.sieleMockHistory=ST.sieleMockHistory.slice(-20);if(typeof save==='function')save();if(typeof cloudSync==='function'){var _p=cloudSync(true);if(_p&&_p.catch)_p.catch(function(){});}}catch(e){}}
 function detailHtml(D){var names={fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务完成'};
@@ -64173,9 +64220,11 @@ window.__dashStampRows();
       '<div class="cp-quick">'+['继续上次','去错题集','练口语','背单词','每日造句'].map(function(s){return '<button class="cp-chip" type="button" data-say="'+s+'">'+s+'</button>';}).join('')+'</div>'+
       '<div class="cp-rec" id="cpRec"><span class="dot"></span><div class="wave2">'+wave(22)+'</div><span class="tm" id="cpTm">00:00</span><span class="hint">松开后点确定发送 / 叉掉取消</span></div>'+
       '<div class="cp-review" id="cpReview" style="display:none;gap:10px;margin:0 14px 10px"><button class="cp-confirm" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#3d8361;color:#fff;cursor:pointer">✓ 确定发送</button><button class="cp-cancel" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#f3e3d3;color:#42332e;cursor:pointer">✕ 叉掉取消</button></div>'+
+      '<div data-rt-picker="mascot" style="padding:0 14px"></div>'+
       '<div class="cp-foot"><button class="cp-hold" id="cpHold" type="button" title="按住说话" aria-label="按住说话">🎙️</button><input class="cp-input" id="cpInput" placeholder="也可以打字…"><button class="cp-send" id="cpSend" type="button">➤</button><button id="cpCallBtn" type="button" title="语音通话练习" aria-label="语音通话练习" style="flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#3d8361;color:#fff;font-size:19px;cursor:pointer">📞</button></div>'+
       ''+'<div class="cp-cost"><strong>🎙️ 发语音扣积分</strong> · 识别方式影响积分消耗，短句更省，以实际扣分为准<br>打字 / 快捷句 / 跳转不扣积分'+(chatIsGuest()?' · <strong>游客不能发语音，登录后可用</strong>':'')+'</div>';
     document.body.appendChild(p);
+    if(window._wbRtFillPickers)window._wbRtFillPickers();
     var body=p.querySelector('#cpBody');
     function scroll(){ body.scrollTop=body.scrollHeight; }
     /* AI 开关(上方) -> 开了下方选模型(她2026-12-27定版);默认关=本地省钱 */
@@ -64334,7 +64383,7 @@ window.__dashStampRows();
         if(err||!blob){ addMascot('录音失败（未授权麦克风或设备不支持，未扣积分）。点上面快捷句，或打字发我。'); return; }
         pendingBlob=blob; pendingSec=sec; showReview(true);
         addMascot('录好了（'+sec+'秒），点「✓ 确定发送」我再识别发送；点「✕ 叉掉取消」就不发、未扣积分。');
-      },null,60);
+      },null,60,{scope:'mascot',engine:pendingPick,deferSettle:true,noOverlay:true,onPartial:function(t){var i=p.querySelector('#cpInput');if(i)i.value=t;}});
     }
     function endRec(e){ if(!recording) return; recording=false;
       if(timer){clearInterval(timer);timer=null;} window.__chatRec(false);
@@ -64355,7 +64404,7 @@ window.__dashStampRows();
       }).catch(function(){ addMascot('语音识别失败（失败不扣积分），稍后再试，或先打字发我。'); });
     });
     p.querySelector('.cp-cancel').addEventListener('click',function(){
-      pendingBlob=null; showReview(false); addMascot('已取消，未发送、未扣积分。');
+      pendingBlob=null; showReview(false); if(window._wbRtDiscard)window._wbRtDiscard('mascot'); var _ci=p.querySelector('#cpInput'); if(_ci)_ci.value=''; addMascot('已取消，未发送、未扣积分。');
     });
     var clearBtn=p.querySelector('.cp-clear');
     if(clearBtn)clearBtn.addEventListener('click',function(){ if(confirm('清空和吉祥物的聊天记录？')){window.__mascotChatClear();addMascot('记录已清空。¡Hola! 重新开始聊吧。');} });
@@ -66319,7 +66368,15 @@ var CSS='.dc-wrap{position:fixed;inset:0;height:100dvh;z-index:9999;display:none
  +'.dc-face.talking .dc-mouth{opacity:.9}'
  +'.dc-face.listening{box-shadow:0 16px 44px rgba(126,83,154,.22),0 0 0 4px rgba(190,170,225,.28)}'
  +'.dc-face.listening .dc-mouth{opacity:.32}'
- +'.dc-wrap.mini .dc-mouth{width:19%;height:12%}';
+ +'.dc-wrap.mini .dc-mouth{width:19%;height:12%}'
+ +'/* __DC_DOT_UI_V2__ dot图还原 */'
+ +'.dc-controls{grid-template-columns:repeat(3,1fr);width:min(100%,380px);margin:0 auto}'
+ +'.dc-namesel{display:flex;align-items:center;gap:4px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.88);color:#51345e;font:600 15px Georgia,serif;border-radius:999px;height:38px;padding:0 12px;cursor:pointer;box-shadow:0 3px 14px rgba(90,53,102,.14)}'
+ +'.dc-namesel .chev{font-size:11px;color:#9678a2}'
+ +'.dc-mic{background:linear-gradient(120deg,#a06fc0,#7e57a8);min-height:54px;font-size:17px;letter-spacing:.04em}'
+ +'.dc-subs{background:rgba(255,255,255,.72)}'
+ +'.dc-wave{height:30px}'
+ +'.dc-wrap.mini .dc-namesel,.dc-wrap.mini .dc-brand{display:none}';
 
 function buildCall(){
   if(document.getElementById('dcWrap'))return;
@@ -66327,24 +66384,30 @@ function buildCall(){
   var w=document.createElement('div');w.className='dc-wrap';w.id='dcWrap';
   var bars='';for(var i=0;i<42;i++)bars+='<i></i>';
   w.innerHTML=
-   '<button class="dc-corner" id="dcMini" style="left:12px" aria-label="小窗">⧉ 小窗</button>'
-  +'<button class="dc-corner" id="dcX" style="right:12px" aria-label="关闭">✕</button>'
-  +'<div class="dc-name" id="dcName"></div>'
-  +'<div class="dc-state" id="dcState"></div>'
-  +'<div class="dc-face" id="dcFace" title="点弹跳"><canvas id="dcCanvas" width="560" height="560"></canvas><span class="dc-emoji" id="dcEmoji" style="display:none"></span><span class="dc-mouth" id="dcMouth" aria-hidden="true"></span></div>'
-  +'<div class="dc-subs"><div class="dc-user" id="dcUser"><div class="dc-es" id="dcUserEs">Quiero practicar el subjuntivo.</div><div class="dc-zh" id="dcUserZh">我想练习虚拟式。</div></div>'
+   '<div class="dc-topbar"><div class="dc-brand"><span class="dc-brandmark">Ñ</span><span>Ánimo<small>LLAMADA</small></span></div>'
+  +'<div class="dc-topbtns"><button class="dc-namesel" id="dcNameSel" aria-label="选择吉祥物"><span id="dcNameSelTx">Tomás</span><span class="chev">▾</span></button>'
+  +'<button class="dc-corner" id="dcMini" aria-label="小窗">⧉</button>'
+  +'<button class="dc-corner" id="dcFull" aria-label="全屏">⛶</button>'
+  +'<button class="dc-corner" id="dcX" aria-label="关闭">✕</button></div></div>'
+  +'<div class="dc-body"><div class="dc-profile"><p class="dc-eyebrow">TU COMPAÑERO DE ESPAÑOL</p>'
+  +'<div class="dc-name" id="dcName"></div><div class="dc-state" id="dcState"></div></div>'
+  +'<div class="dc-face" id="dcFace" title="点弹跳"><canvas id="dcCanvas" width="560" height="560"></canvas><span class="dc-emoji" id="dcEmoji" style="display:none"></span><span class="dc-mouth" id="dcMouth" aria-hidden="true"></span><span class="dc-presence" id="dcPresence">● 正在聆听</span></div>'
+  +'<div class="dc-subs"><div class="dc-subhead"><span>字幕</span><span>ES / 中文</span></div>'
+  +'<div class="dc-user" id="dcUser"><div class="dc-es" id="dcUserEs">Quiero practicar el subjuntivo.</div><div class="dc-zh" id="dcUserZh">我想练习虚拟式。</div></div>'
   +'<div class="dc-reply" id="dcReply"><div class="dc-es" id="dcReplyEs">¡Perfecto! Di: «Espero que tengas un buen día».</div><div class="dc-zh" id="dcReplyZh">太好了！跟我说：希望你今天过得愉快。</div></div></div>'
-  +'<div class="dc-wave" id="dcWave">'+bars+'</div>'
-  +'<div class="dc-controls">'
+  +'<div class="dc-wave" id="dcWave" aria-label="通话声波">'+bars+'</div></div>'
+  +'<div class="dc-dock"><div class="dc-controls">'
   +'<button class="dc-round" id="dcMute"><span class="ic">🔇</span>静音</button>'
-  +'<button class="dc-dial" id="dcDial" aria-label="拨打">📞</button>'
-  +'<button class="dc-hang" id="dcHang" style="display:none" aria-label="挂断"><span class="ph">📞</span></button>'
+  +'<button class="dc-dial" id="dcDial" aria-label="拨打"><span class="ic">📞</span>拨打</button>'
+  +'<button class="dc-hang" id="dcHang" style="display:none" aria-label="挂断"><span class="ic"><span class="ph">📞</span></span>挂断</button>'
   +'<button class="dc-round" id="dcSpk"><span class="ic">🔊</span>扬声器</button></div>'
   +'<div class="dc-microw"><button class="dc-minibtn" id="dcMini2" aria-label="小窗">⧉ 小窗</button><button class="dc-seg ok" id="dcConfirm" title="确定发送本段">✓</button>'
-  +'<button class="dc-mic" id="dcHold" title="聆听开关" aria-label="聆听开关">🎙️ 点我拨打</button>'
+  +'<button class="dc-mic" id="dcHold" title="按住说话" aria-label="按住说话">🎙️ 按住说话</button>'
   +'<button class="dc-seg" id="dcCancel" title="叉掉本段">✕</button></div>'
-  +'<div class="dc-note">语音识别与 AI 回复扣积分 · 识别方式影响积分消耗，短句更省，以实际扣分为准</div>';
+  +'<div data-rt-picker="mascot" style="display:flex;justify-content:center"></div>'
+  +'<div class="dc-note">语音识别与 AI 回复扣积分 · 识别方式影响积分消耗，短句更省，以实际扣分为准</div></div>';
   document.body.appendChild(w);
+  if(root._wbRtFillPickers)root._wbRtFillPickers();
   var $=function(id){return document.getElementById(id);};
   var state='idle',t0=0,timer=null,mirrorTimer=null,listening=false,busy=false;
   var queue=[];
@@ -66352,10 +66415,10 @@ function buildCall(){
   function setState(s){
     state=s;
     var el=$('dcState');
-    if(s==='idle')el.innerHTML='● 待机 · 语音练习';
+    if(s==='idle')el.innerHTML='● 待机 · AI 西语陪练';
     else if(s==='dialing')el.innerHTML='● 拨打中… · 语音练习';
     else if(s==='connecting')el.innerHTML='● 连接中… · 语音练习';
-    else if(s==='incall')el.innerHTML='<span class="dc-dot">●</span> 已接通 · 语音练习 · <b id="dcClock">00:00</b>';
+    else if(s==='incall')el.innerHTML='<span class="dc-dot">●</span> 已接通 · AI 西语陪练 · <b id="dcClock">00:00</b>';
     else if(s==='ended')el.innerHTML='● 已挂断 · 今日已用'+usedToday()+'秒/600秒';
     $('dcDial').style.display=(s==='idle'||s==='ended')?'':'none';
     $('dcHang').style.display=(s==='idle'||s==='ended')?'none':'';
@@ -66365,7 +66428,7 @@ function buildCall(){
     var b=$('dcHold');if(!b)return;
     b.classList.toggle('live',state==='incall'&&listening);
     b.classList.toggle('paused',state==='incall'&&!listening);
-    b.textContent=state==='incall'?(listening?'🎙️ 聆听中·点暂停':'⏸️ 已暂停·点继续'):(state==='dialing'||state==='connecting')?'📞 连接中…':'🎙️ 点我拨打';
+    b.textContent=state==='incall'?(listening?'🎙️ 正在聆听 · 按住说话':'⏸️ 已暂停 · 点继续说话'):(state==='dialing'||state==='connecting')?'📞 连接中…':'🎙️ 按住说话';var pr=$('dcPresence');if(pr)pr.textContent=state==='incall'?(listening?'● 正在聆听':'● 已暂停'):'● AI 西语陪练';
   }
   function sub(user,userZh,es,zh){
     if(user!=null){$('dcUserEs').textContent=user;$('dcUserZh').textContent=userZh||'';}
@@ -66453,6 +66516,11 @@ function buildCall(){
     busy=true;setAnim('listening');/* 识别/思考时轻晃 */
     var item=queue.shift();
     listener.pause();/* 回复期间暂停聆听防回声 */
+    if(rtSess)rtSess.pause();/* 腾讯实时朗读期间静音保活防回声 */
+    if(item.rtText!=null){var _rtT=String(item.rtText||'').trim();
+      if(!_rtT){busy=false;resumeListen();return;}
+      pipeline(_rtT,item.sec,function(r){sub(r.user,'',r.es,r.zh);},function(){busy=false;resumeListen();pump();});
+      return;}
     sub('Un momento…','识别中…',null,null);
     var pick=pickEngine();
     if(!root._wbCloudAsrRun||!pick||pick==='google'){
@@ -66472,9 +66540,40 @@ function buildCall(){
     });
   }
   function resumeListen(){
-    if(state==='incall'&&listening)listener.resume();
+    if(state!=='incall'||!listening)return;
+    if(rtSess){rtBase=rtSess.fullText();rtPartial='';rtSess.resume();}
+    else listener.resume();
+  }
+  /* 腾讯实时通话：partial 覆盖用户字幕，segment 定稿后静默2秒判停触发既有 pipeline；
+     朗读期间 pause 静音保活防回声，朗读完 resume；失败切回原 VAD 引擎不扣分。 */
+  var rtSess=null,rtBase='',rtPartial='',rtTimer=null,rtTracker=null;
+  function rtUtterance(){var full=rtSess?rtSess.fullText():'';var t=full.slice(rtBase.length).trim();return t||rtPartial.trim();}
+  function rtFlush(){
+    if(!rtSess||busy)return;var t=rtUtterance();if(!t)return;
+    rtBase=rtSess.fullText();rtPartial='';if(rtTracker)rtTracker.reset();
+    $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
+    queue.push({rtText:t,sec:Math.max(1,Math.round(rtSess.seconds()))});pump();
+  }
+  function rtSchedule(){if(rtTimer)clearTimeout(rtTimer);rtTimer=setTimeout(rtFlush,SILENCE_MS);}
+  function startRtListen(){
+    rtBase='';rtPartial='';rtTracker=root._wbRtSilence?root._wbRtSilence({silenceMs:SILENCE_MS}):null;
+    rtSess=root._wbRtAsrStart({scope:'mascot',maxSec:Math.max(60,CAP-usedToday()),noOverlay:true,
+      onLevel:function(rms){wave(rms);if(rtTracker&&rtTracker.feed(rms,Date.now(),!!rtUtterance())&&!busy)rtFlush();},
+      onPartial:function(t){rtPartial=String(t||'').slice(rtBase.length).trim();
+        sub(rtUtterance()||'Escuchando…','在听你说，停顿2秒我就回复。',null,null);
+        $('dcConfirm').classList.add('on');$('dcCancel').classList.add('on');
+        if(rtTracker)rtTracker.noteText();rtSchedule();},
+      onSegment:function(){sub(rtUtterance(),'在听你说，停顿2秒我就回复。',null,null);rtSchedule();},
+      onError:function(){if(!rtSess)return;var s=rtSess;rtSess=null;s.discard();
+        sub('Un momento, por favor.','腾讯实时连接失败（未扣积分），已切回原引擎继续聆听。',null,null);
+        if(state==='incall'&&listening)listener.start().catch(function(){});}
+    });
+    rtSess.ready.then(function(){listening=true;micLabel();setAnim('listening');
+      sub('¡Hola! ¿De qué hablamos hoy?','你好！⚡腾讯实时边说边出字，停顿2秒我就回复。',null,null);
+    }).catch(function(){listening=true;micLabel();setAnim('listening');});
   }
   function startListen(){
+    if(pickEngine()==='tencentStream'&&root._wbRtAsrStart){startRtListen();return;}
     listener.start().then(function(){
       listening=true;micLabel();setAnim('listening');
       sub('¡Hola! ¿De qué hablamos hoy?','你好！直接说话，停顿2秒我就回复。',null,null);
@@ -66483,7 +66582,10 @@ function buildCall(){
       sub('Un momento, por favor.','录音失败（未授权麦克风或设备不支持），未扣积分。',null,null);
     });
   }
-  function stopListen(){listening=false;listener.stop();micLabel();if(animMode!=='talking')setAnim('idle');}
+  function stopListen(){listening=false;listener.stop();
+    if(rtTimer)clearTimeout(rtTimer);
+    if(rtSess){var s=rtSess;rtSess=null;addUsed(Math.round(s.seconds()));s.stop(false);}
+    micLabel();if(animMode!=='talking')setAnim('idle');}
   $('dcFace').addEventListener('click',function(){this.classList.add('bounce');var f=this;
     setTimeout(function(){f.classList.remove('bounce');},220);});
   function dial(){
@@ -66517,8 +66619,11 @@ function buildCall(){
     else{sub('Escuchando…','继续聆听，直接说话。',null,null);startListen();}
     micLabel();
   });
-  $('dcConfirm').addEventListener('click',function(){listener.sendNow();});
+  $('dcConfirm').addEventListener('click',function(){if(rtSess){rtFlush();return;}listener.sendNow();});
   $('dcCancel').addEventListener('click',function(){
+    if(rtSess){rtBase=rtSess.fullText();rtPartial='';if(rtTimer)clearTimeout(rtTimer);if(rtTracker)rtTracker.reset();
+      $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
+      sub('¿Hablamos?','已叉掉本段，未发送。',null,null);return;}
     listener.discard();
     $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
     sub('¿Hablamos?','已叉掉本段，未发送、未扣积分。',null,null);
@@ -66549,8 +66654,12 @@ function buildCall(){
     setState('idle');
   }
   $('dcX').addEventListener('click',closeAll);
+  var _dcVariants=Object.keys(NAMES);
+  function syncNameSel(){var t=$('dcNameSelTx');if(t)t.textContent=mascotName();}
+  $('dcNameSel').addEventListener('click',function(){var i=_dcVariants.indexOf(variant());var nx=_dcVariants[(i+1)%_dcVariants.length];try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'{}');c.variant=nx;localStorage.setItem('animo_mascot_state_cache_v1',JSON.stringify(c));}catch(e){}root.__mascotName=NAMES[nx];$('dcName').textContent=NAMES[nx];syncNameSel();mirror();});
+  $('dcFull').addEventListener('click',function(){try{if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen();}catch(e){}});
   root.__mascotCallOpen=function(){
-    $('dcName').textContent=mascotName();
+    $('dcName').textContent=mascotName();syncNameSel();
     w.classList.remove('mini');$('dcMini').textContent='⧉ 小窗';$('dcMini2').textContent='⧉ 小窗';
     w.classList.add('on');setState('idle');mirror();setAnim('idle');
     if(mirrorTimer)clearInterval(mirrorTimer);
@@ -66579,6 +66688,818 @@ root.MascotDotCall={pipeline:pipeline,judge:judge,createListener:createListener,
   SILENCE_MS:SILENCE_MS,SEG_MAX:SEG_MAX,splitBilingual:splitBilingual,mascotName:mascotName};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall;
 })(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+/* __WB_RT_TENCENT_STREAM_V1__ 腾讯实时识别：内嵌模块 + 统一会话层（2026-12-27，未推版） */
+/* mascot-realtime-asr.js — Ánimo 前端实时出字双通道模块（2026-12-27，未推版）
+ *
+ * 背景：火山 bigmodel_async 只有长效 X-Api-Key 放 WS 请求头，浏览器 WebSocket
+ * 不能设自定义头、火山无短令牌 => 浏览器直连火山不可行。双通道：
+ *   channel 'relay'   : 自建中继 WSS（中继持火山 Key 连 bigmodel_async）
+ *   channel 'tencent' : 腾讯实时 ASR 签名 URL 直连（engine_model_type=16k_es，
+ *                       签名由云函数用 SecretKey 生成，前端只拿签名 URL，密钥不下发）
+ *   channel 'mock'    : 本地脚本化假流（预览/测试，无麦克风无网络）
+ * 两通道统一事件：onPartial（中间字幕，覆盖）/ onSegment（分句定稿，累积）/
+ * onDone（完整转录）/ onError / onState / onLevel。
+ *
+ * 采音：AudioWorklet（Blob 内联，无独立文件）重采样到 16kHz 单声道 s16le PCM，
+ * 每 200ms 一帧 6400 字节（腾讯官方建议 1:1 实时率）；无 Worklet 时回退
+ * ScriptProcessor。opts.stream 可传入已有 MediaStream 与 MediaRecorder 共用
+ * 同一麦克风（如口语模考 startLocalRec 的 stream），此时不接管轨道生命周期。
+ *
+ * 用法：
+ *   var rt = _wbRealtimeAsr.create({
+ *     channel: 'tencent',                 // 或 'relay' / 'mock'，可 setChannel 切换（start 前）
+ *     fallback: 'relay',                  // 连接失败自动切另一通道（可选）
+ *     scope: 'mascot',                    // mascot | sieleOral | eioMock
+ *     getTencentUrl: function(){ return cloudFn('rtAsrToken',{scope:'mascot'})
+ *                                  .then(function(r){ return r.tencentUrl; }); },
+ *     getRelayUrl:   function(){ return cloudFn('rtAsrToken',{scope:'mascot'})
+ *                                  .then(function(r){ return r.relayUrl; }); },
+ *     onPartial: function(e){ sub(e.fullText); },        // e.text 本句中间结果
+ *     onSegment: function(e){ saveSeg(e); },             // e.text 定稿句
+ *     onDone:    function(e){ report(e.fullText); },     // e.segments[]
+ *     onError:   function(e){ ... }, onLevel: function(rms){}
+ *   });
+ *   rt.start(); ... rt.pause(); rt.resume(); rt.stop(); // stop 返回 Promise<doneEvent>
+ */
+(function (root) {
+  'use strict';
+
+  var SAMPLE_RATE = 16000;
+  var FRAME_MS = 200;
+  var FRAME_SAMPLES = SAMPLE_RATE * FRAME_MS / 1000; // 3200
+  var CHANNELS = ['tencent', 'relay', 'mock'];
+
+  /* ---------- 纯函数（可单测） ---------- */
+
+  function floatTo16(f32) {
+    var out = new Int16Array(f32.length);
+    for (var i = 0; i < f32.length; i++) {
+      var s = Math.max(-1, Math.min(1, f32[i]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+    }
+    return out;
+  }
+
+  /* 线性重采样（带跨帧相位状态由调用方持有 pos） */
+  function resampleLinear(input, inRate, outRate, state) {
+    if (inRate === outRate) return input;
+    var ratio = inRate / outRate;
+    var outLen = Math.floor((input.length - (state.pos || 0)) / ratio);
+    if (outLen <= 0) { state.pos = (state.pos || 0) + input.length; return new Float32Array(0); }
+    var out = new Float32Array(outLen);
+    var pos = state.pos || 0;
+    for (var i = 0; i < outLen; i++) {
+      var idx = Math.floor(pos), frac = pos - idx;
+      var a = input[idx] || 0, b = (idx + 1 < input.length) ? input[idx + 1] : a;
+      out[i] = a + (b - a) * frac;
+      pos += ratio;
+    }
+    state.pos = pos - input.length;
+    return out;
+  }
+
+  /* 转录累积器：partial 按 index 覆盖，segment 按 index 定稿，fullText 拼接 */
+  function createAccumulator() {
+    var segs = [];        // index -> 定稿文本
+    var partialIndex = -1, partialText = '';
+    function join() {
+      var parts = [];
+      for (var i = 0; i < segs.length; i++) if (segs[i]) parts.push(segs[i]);
+      if (partialText) parts.push(partialText);
+      return parts.join(' ').replace(/\s+/g, ' ').trim();
+    }
+    return {
+      partial: function (index, text) {
+        index = (typeof index === 'number') ? index : segs.length;
+        if (segs[index]) return join(); // 已定稿的 index 不再被中间结果覆盖
+        partialIndex = index; partialText = String(text || '').trim();
+        return join();
+      },
+      segment: function (index, text) {
+        index = (typeof index === 'number') ? index : segs.length;
+        segs[index] = String(text || '').trim();
+        if (partialIndex === index) { partialIndex = -1; partialText = ''; }
+        return join();
+      },
+      fullText: join,
+      segments: function () {
+        var out = [];
+        for (var i = 0; i < segs.length; i++) if (segs[i]) out.push({ index: i, text: segs[i] });
+        return out;
+      },
+      reset: function () { segs = []; partialIndex = -1; partialText = ''; }
+    };
+  }
+
+  /* 腾讯消息归一化：{code,result:{slice_type,index,voice_text_str,start_time,end_time},final}
+     slice_type 0/1=中间（覆盖），2=定稿；final=1 全流结束。返回事件数组。 */
+  function normalizeTencentMessage(msg) {
+    var evs = [];
+    if (!msg || typeof msg !== 'object') return evs;
+    if (msg.code && msg.code !== 0) {
+      evs.push({ type: 'error', code: msg.code, message: msg.message || ('tencent code ' + msg.code) });
+      return evs;
+    }
+    var r = msg.result;
+    if (r && typeof r.voice_text_str === 'string') {
+      var text = r.voice_text_str.trim();
+      if (r.slice_type === 2) {
+        if (text) evs.push({ type: 'segment', index: r.index, text: text, startMs: r.start_time, endMs: r.end_time });
+      } else if (text) {
+        evs.push({ type: 'partial', index: r.index, text: text, startMs: r.start_time, endMs: r.end_time });
+      }
+    }
+    if (msg.final === 1) evs.push({ type: 'done' });
+    return evs;
+  }
+
+  /* 中继消息归一化。中继协议（我方定义，见接入点说明）：
+     {type:'partial'|'segment', index, text, startMs, endMs}
+     {type:'done', seconds} / {type:'error', code, message} / {type:'ready'}
+     兼容火山原生透传：{result:{text, utterances:[{text,definite,start_time,end_time}]}} */
+  function normalizeRelayMessage(msg) {
+    var evs = [];
+    if (!msg || typeof msg !== 'object') return evs;
+    if (msg.type === 'partial' || msg.type === 'segment') {
+      var t = String(msg.text || '').trim();
+      if (t) evs.push({ type: msg.type, index: msg.index, text: t, startMs: msg.startMs, endMs: msg.endMs });
+      return evs;
+    }
+    if (msg.type === 'done') { evs.push({ type: 'done', seconds: msg.seconds }); return evs; }
+    if (msg.type === 'error') { evs.push({ type: 'error', code: msg.code, message: msg.message || 'relay error' }); return evs; }
+    if (msg.type === 'ready') { evs.push({ type: 'ready' }); return evs; }
+    var utts = msg.result && msg.result.utterances;
+    if (Array.isArray(utts)) {
+      utts.forEach(function (u, i) {
+        var text = String((u && u.text) || '').trim();
+        if (!text) return;
+        evs.push({
+          type: u.definite ? 'segment' : 'partial',
+          index: (typeof u.index === 'number') ? u.index : i,
+          text: text, startMs: u.start_time, endMs: u.end_time
+        });
+      });
+    }
+    return evs;
+  }
+
+  /* 腾讯签名原文（云函数侧用；前端仅供联调核对，不放 SecretKey）：
+     参数除 signature 外字典序拼接 "asr.cloud.tencent.com/asr/v2/<appid>?k=v&..."
+     再 HMAC-SHA1(SecretKey) -> base64 -> urlencode 拼 &signature= */
+  function tencentSignPlaintext(appid, params) {
+    var keys = Object.keys(params).filter(function (k) { return k !== 'signature'; }).sort();
+    var qs = keys.map(function (k) { return k + '=' + params[k]; }).join('&');
+    return 'asr.cloud.tencent.com/asr/v2/' + appid + '?' + qs;
+  }
+  function tencentDefaultParams(o) {
+    o = o || {};
+    return {
+      engine_model_type: o.engine || '16k_es',
+      voice_format: 1,          // pcm
+      needvad: 1,               // 人声检测切分，>60s 不被强制断句毁掉
+      filter_empty_result: 1,
+      // vad_silence_time 官方仅支持 16k_zh/en 等列明引擎，16k_es 不传
+      voice_id: o.voiceId || ('rt-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10))
+    };
+  }
+
+  function resolveChannel(opts) {
+    opts = opts || {};
+    if (CHANNELS.indexOf(opts.channel) >= 0) return opts.channel;
+    try {
+      var saved = root.localStorage && root.localStorage.getItem('animo_rt_asr_channel');
+      if (CHANNELS.indexOf(saved) >= 0) return saved;
+    } catch (e) {}
+    return 'tencent'; // 中继未部署前默认腾讯直连
+  }
+
+  /* ---------- AudioWorklet 处理器源码（Blob 内联） ---------- */
+  var WORKLET_SRC = [
+    'class RtPcm extends AudioWorkletProcessor {',
+    '  constructor(){ super(); this.buf=[]; this.pos=0; this.ratio=sampleRate/16000; }',
+    '  process(inputs){',
+    '    var ch = inputs[0] && inputs[0][0]; if(!ch) return true;',
+    '    var sq=0; for(var i=0;i<ch.length;i++) sq+=ch[i]*ch[i];',
+    '    var rms=Math.sqrt(sq/ch.length);',
+    '    var outLen=Math.floor((ch.length-this.pos)/this.ratio);',
+    '    if(outLen>0){',
+    '      var p=this.pos;',
+    '      for(var j=0;j<outLen;j++){',
+    '        var idx=Math.floor(p), frac=p-idx;',
+    '        var a=ch[idx]||0, b=(idx+1<ch.length)?ch[idx+1]:a;',
+    '        var s=a+(b-a)*frac; s=Math.max(-1,Math.min(1,s));',
+    '        this.buf.push(s<0?s*0x8000:s*0x7FFF); p+=this.ratio;',
+    '      }',
+    '      this.pos=p-ch.length;',
+    '    } else { this.pos+=ch.length; }',
+    '    while(this.buf.length>=3200){',
+    '      var frame=new Int16Array(this.buf.splice(0,3200));',
+    '      this.port.postMessage({pcm:frame.buffer,rms:rms},[frame.buffer]);',
+    '    }',
+    '    return true;',
+    '  }',
+    '}',
+    'registerProcessor("animo-rt-pcm",RtPcm);'
+  ].join('\n');
+
+  var MOCK_SCRIPT = [
+    { at: 300, type: 'partial', index: 0, text: 'Quiero practicar' },
+    { at: 700, type: 'partial', index: 0, text: 'Quiero practicar el subjuntivo' },
+    { at: 1200, type: 'segment', index: 0, text: 'Quiero practicar el subjuntivo.' },
+    { at: 1700, type: 'partial', index: 1, text: 'Espero que tengas' },
+    { at: 2200, type: 'partial', index: 1, text: 'Espero que tengas un buen día' },
+    { at: 2800, type: 'segment', index: 1, text: 'Espero que tengas un buen día.' }
+  ];
+
+  /* ---------- 主工厂 ---------- */
+  function create(opts) {
+    opts = opts || {};
+    var channel = resolveChannel(opts);
+    var acc = createAccumulator();
+    var ws = null, stream = null, ownStream = false, ac = null, node = null, srcNode = null;
+    var state = 'idle'; // idle|connecting|live|paused|stopping|done|error
+    var startedAt = 0, sentFrames = 0, droppedFrames = 0, triedFallback = false;
+    var mockTimers = [], doneResolve = null, doneFired = false;
+
+    function emitState(s) { state = s; if (opts.onState) opts.onState(s, channel); }
+    function emitError(code, message) {
+      if (opts.onError) opts.onError({ code: code, message: message, channel: channel });
+    }
+    function dispatch(evs) {
+      evs.forEach(function (ev) {
+        if (ev.type === 'partial') {
+          var full = acc.partial(ev.index, ev.text);
+          if (state !== 'paused' && opts.onPartial)
+            opts.onPartial({ text: ev.text, fullText: full, index: ev.index, channel: channel });
+        } else if (ev.type === 'segment') {
+          var f2 = acc.segment(ev.index, ev.text);
+          if (opts.onSegment)
+            opts.onSegment({ text: ev.text, fullText: f2, index: ev.index, startMs: ev.startMs, endMs: ev.endMs, channel: channel });
+        } else if (ev.type === 'done') {
+          finishDone(ev.seconds);
+        } else if (ev.type === 'error') {
+          emitError(ev.code, ev.message);
+        } else if (ev.type === 'ready') {
+          if (state === 'connecting') emitState('live');
+        }
+      });
+    }
+    function finishDone(serverSeconds) {
+      if (doneFired) return; doneFired = true;
+      var ev = {
+        fullText: acc.fullText(), segments: acc.segments(), channel: channel,
+        seconds: (typeof serverSeconds === 'number') ? serverSeconds
+          : Math.round((Date.now() - startedAt) / 100) / 10,
+        sentFrames: sentFrames, droppedFrames: droppedFrames
+      };
+      cleanupAudio(); closeWs();
+      emitState('done');
+      if (opts.onDone) opts.onDone(ev);
+      if (doneResolve) { doneResolve(ev); doneResolve = null; }
+    }
+    function closeWs() {
+      if (ws) { try { ws.onmessage = ws.onclose = ws.onerror = null; ws.close(); } catch (e) {} ws = null; }
+    }
+    function cleanupAudio() {
+      mockTimers.forEach(clearTimeout); mockTimers = [];
+      try { if (node) node.disconnect(); } catch (e) {}
+      try { if (srcNode) srcNode.disconnect(); } catch (e) {}
+      try { if (ac && ac.state !== 'closed') ac.close(); } catch (e) {}
+      if (ownStream && stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      node = srcNode = ac = null; stream = null; ownStream = false;
+    }
+
+    function sendFrame(buf) {
+      if (!ws || ws.readyState !== 1) return;
+      if (ws.bufferedAmount > 512 * 1024) { droppedFrames++; return; } // 背压：丢帧保实时
+      ws.send(buf); sentFrames++;
+    }
+    var SILENCE = new Int16Array(FRAME_SAMPLES).buffer;
+    function onPcm(buf, rms) {
+      if (opts.onLevel) opts.onLevel(rms || 0);
+      if (state === 'paused') { sendFrame(SILENCE); return; } // 静音保活，防腾讯 >6s 间隔断连；结果在 dispatch 侧已抑制 partial
+      if (state === 'live' || state === 'connecting') sendFrame(buf);
+    }
+
+    function startAudio() {
+      var getStream = opts.stream ? Promise.resolve(opts.stream)
+        : navigator.mediaDevices.getUserMedia({
+            audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+      return getStream.then(function (s) {
+        stream = s; ownStream = !opts.stream;
+        ac = new (root.AudioContext || root.webkitAudioContext)();
+        srcNode = ac.createMediaStreamSource(stream);
+        if (ac.audioWorklet && root.Blob && root.URL && URL.createObjectURL) {
+          var url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'application/javascript' }));
+          return ac.audioWorklet.addModule(url).then(function () {
+            URL.revokeObjectURL(url);
+            node = new root.AudioWorkletNode(ac, 'animo-rt-pcm');
+            node.port.onmessage = function (e) { onPcm(e.data.pcm, e.data.rms); };
+            srcNode.connect(node); // 不接 destination，防回声
+          }).catch(function () { startScriptProcessor(); });
+        }
+        startScriptProcessor();
+      });
+      function startScriptProcessor() {
+        var st = { pos: 0 }, pending = [];
+        node = ac.createScriptProcessor(4096, 1, 1);
+        node.onaudioprocess = function (e) {
+          var ch = e.inputBuffer.getChannelData(0);
+          var sq = 0; for (var i = 0; i < ch.length; i++) sq += ch[i] * ch[i];
+          var rs = resampleLinear(ch, ac.sampleRate, SAMPLE_RATE, st);
+          var pcm = floatTo16(rs);
+          for (var j = 0; j < pcm.length; j++) pending.push(pcm[j]);
+          while (pending.length >= FRAME_SAMPLES) {
+            onPcm(new Int16Array(pending.splice(0, FRAME_SAMPLES)).buffer, Math.sqrt(sq / ch.length));
+          }
+        };
+        var mute = ac.createGain(); mute.gain.value = 0;
+        srcNode.connect(node); node.connect(mute); mute.connect(ac.destination); // ScriptProcessor 须接 destination 才跑，增益0防回声
+      }
+    }
+
+    function connect() {
+      if (channel === 'mock') {
+        emitState('live');
+        MOCK_SCRIPT.forEach(function (step) {
+          mockTimers.push(setTimeout(function () {
+            if (opts.onLevel) opts.onLevel(0.05 + Math.random() * 0.08);
+            dispatch([{ type: step.type, index: step.index, text: step.text }]);
+          }, step.at));
+        });
+        return Promise.resolve();
+      }
+      var getUrl = channel === 'tencent' ? opts.getTencentUrl : opts.getRelayUrl;
+      if (typeof getUrl !== 'function')
+        return Promise.reject(new Error('missing get' + (channel === 'tencent' ? 'Tencent' : 'Relay') + 'Url'));
+      return Promise.resolve().then(getUrl).then(function (url) {
+        if (!url || !/^wss?:\/\//.test(url)) throw new Error('bad ws url');
+        return new Promise(function (resolve, reject) {
+          var settled = false;
+          ws = new root.WebSocket(url);
+          ws.binaryType = 'arraybuffer';
+          ws.onopen = function () {
+            if (channel === 'relay') {
+              ws.send(JSON.stringify({
+                type: 'start', scope: opts.scope || 'mascot', lang: 'es-ES',
+                sampleRate: SAMPLE_RATE, format: 'pcm_s16le', frameMs: FRAME_MS
+              }));
+            }
+            if (!settled) { settled = true; emitState('live'); resolve(); }
+          };
+          ws.onmessage = function (e) {
+            if (typeof e.data !== 'string') return;
+            var msg; try { msg = JSON.parse(e.data); } catch (err) { return; }
+            dispatch(channel === 'tencent' ? normalizeTencentMessage(msg) : normalizeRelayMessage(msg));
+          };
+          ws.onerror = function () {
+            if (!settled) { settled = true; reject(new Error(channel + ' ws error')); }
+            else emitError('ws', channel + ' 连接异常');
+          };
+          ws.onclose = function () {
+            if (!settled) { settled = true; reject(new Error(channel + ' ws closed')); }
+            else if (state === 'live' || state === 'paused') finishDone();
+          };
+          setTimeout(function () {
+            if (!settled) { settled = true; reject(new Error(channel + ' ws timeout')); }
+          }, opts.connectTimeoutMs || 8000);
+        });
+      });
+    }
+
+    return {
+      get channel() { return channel; },
+      get state() { return state; },
+      setChannel: function (ch) {
+        if (state !== 'idle' && state !== 'done' && state !== 'error')
+          throw new Error('setChannel only before start');
+        if (CHANNELS.indexOf(ch) < 0) throw new Error('unknown channel ' + ch);
+        channel = ch;
+        try { root.localStorage && root.localStorage.setItem('animo_rt_asr_channel', ch); } catch (e) {}
+      },
+      start: function () {
+        if (state === 'live' || state === 'connecting') return Promise.resolve();
+        acc.reset(); doneFired = false; sentFrames = 0; droppedFrames = 0; triedFallback = false;
+        startedAt = Date.now(); emitState('connecting');
+        var self = this;
+        function attempt() {
+          return connect().then(function () {
+            if (channel !== 'mock') return startAudio();
+          });
+        }
+        return attempt().catch(function (err) {
+          var fb = opts.fallback;
+          if (fb && fb !== channel && CHANNELS.indexOf(fb) >= 0 && !triedFallback) {
+            triedFallback = true;
+            emitError('fallback', channel + ' 连接失败，切 ' + fb + '：' + err.message);
+            channel = fb; closeWs(); cleanupAudio();
+            return attempt();
+          }
+          emitState('error'); emitError('connect', err.message);
+          cleanupAudio(); closeWs();
+          throw err;
+        });
+      },
+      pause: function () { if (state === 'live') emitState('paused'); },
+      resume: function () { if (state === 'paused') emitState('live'); },
+      /* 挂断/交卷：发 end，等 done（超时 3s 用本地累积兜底），返回完整转录 */
+      stop: function () {
+        if (state === 'idle' || state === 'done') {
+          return Promise.resolve({ fullText: acc.fullText(), segments: acc.segments(), channel: channel, seconds: 0 });
+        }
+        emitState('stopping');
+        var p = new Promise(function (res) { doneResolve = res; });
+        mockTimers.forEach(clearTimeout); mockTimers = [];
+        if (channel === 'mock') { finishDone(); return p; }
+        try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'end' })); } catch (e) {}
+        setTimeout(function () { finishDone(); }, opts.doneTimeoutMs || 3000);
+        return p;
+      },
+      fullText: function () { return acc.fullText(); },
+      segments: function () { return acc.segments(); }
+    };
+  }
+
+  var api = {
+    create: create,
+    resolveChannel: resolveChannel,
+    createAccumulator: createAccumulator,
+    normalizeTencentMessage: normalizeTencentMessage,
+    normalizeRelayMessage: normalizeRelayMessage,
+    tencentSignPlaintext: tencentSignPlaintext,
+    tencentDefaultParams: tencentDefaultParams,
+    floatTo16: floatTo16,
+    resampleLinear: resampleLinear,
+    SAMPLE_RATE: SAMPLE_RATE, FRAME_MS: FRAME_MS, FRAME_SAMPLES: FRAME_SAMPLES,
+    CHANNELS: CHANNELS, MOCK_SCRIPT: MOCK_SCRIPT
+  };
+  root._wbRealtimeAsr = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== 腾讯实时识别统一层（2026-12-27，未推版）=====
+   引擎 tencentStream：签名 asrTencentStreamSign -> 浏览器直连腾讯 16k_es 推流
+   -> partial 边说边出字 -> stop 定稿 -> asrTencentStreamSettle 幂等结算
+   （每4秒6积分，后端执法；失败 failed=true 不扣）。
+   依赖：window._wbRealtimeAsr（内嵌模块，改名自 mascot-realtime-asr.js）、
+   window._deleCloudCall。未选实时时本层零参与，原链路零改动。 */
+(function (root) {
+  'use strict';
+  if (root.__wbRtLayer) return;
+  root.__wbRtLayer = true;
+
+  function esc(x) {
+    return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  /* 每4秒6积分（站长拍板）：前端仅预估展示，实扣以后端结算为准 */
+  function creditsFor(seconds) {
+    var s = Math.max(0, Number(seconds) || 0);
+    return s <= 0 ? 0 : Math.ceil(s / 4) * 6;
+  }
+  root._wbRtCredits = creditsFor;
+
+  /* 静默判停跟踪器（纯函数，可单测）：有人声后静默满 silenceMs 且有文本 -> flush。
+     feed(rms, now, hasText) 返回 true 表示应判停触发回复。 */
+  function createSilenceTracker(opts) {
+    opts = opts || {};
+    var silenceMs = opts.silenceMs || 2000;
+    var thresh = opts.threshold || 0.018;
+    var speechAt = 0, lastLoud = 0, hasSpeech = false, lastTextAt = 0;
+    return {
+      feed: function (rms, now, hasText) {
+        now = now || Date.now();
+        if (rms > thresh) {
+          if (!hasSpeech) { hasSpeech = true; speechAt = now; }
+          lastLoud = now;
+        }
+        if (hasText) lastTextAt = now;
+        if (!hasSpeech) return false;
+        var quietSince = Math.max(lastLoud, speechAt);
+        return now - quietSince >= silenceMs;
+      },
+      noteText: function (now) { lastTextAt = now || Date.now(); if (!hasSpeech) { hasSpeech = true; speechAt = lastTextAt; lastLoud = lastTextAt; } },
+      reset: function () { speechAt = 0; lastLoud = 0; hasSpeech = false; lastTextAt = 0; },
+      hasSpeech: function () { return hasSpeech; }
+    };
+  }
+  root._wbRtSilence = createSilenceTracker;
+
+  /* partial 显示区映射（各入口现有识别文本区；找不到只走悬浮字幕条） */
+  var PARTIAL_EL = {
+    shadow: 'recogText', speak: 'speakLive', flash: 'flashPronResult',
+    sieleOral: 'soRecognized', mascot: 'cpInput', cafe: 'cgInput', daily: 'frFb'
+  };
+  function overlay(text, show) {
+    try {
+      var el = document.getElementById('wbRtSub');
+      if (!show) { if (el) el.style.display = 'none'; return; }
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'wbRtSub';
+        el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:99995;max-width:min(680px,92vw);background:rgba(38,28,44,.88);color:#fff;border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:none;text-align:center';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = '<span style="opacity:.65;font-size:11px;display:block">⚡ 腾讯实时 · 边说边出字</span>' + esc(text || '在听你说…');
+      el.style.display = 'block';
+    } catch (e) {}
+  }
+  root._wbRtOverlay = overlay;
+
+  function showPartial(scope, text, opts) {
+    root.__wbRtPartial = { scope: scope, text: text || '', ts: Date.now() };
+    if (opts && opts.silent) return;
+    if (opts && typeof opts.onPartial === 'function') {
+      try { opts.onPartial(text); } catch (e) {}
+    } else {
+      var id = PARTIAL_EL[scope];
+      var el = id && document.getElementById(id);
+      if (el) {
+        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = text || '';
+        else { el.style.display = 'block'; el.textContent = text || ''; }
+      }
+    }
+    if (!opts || !opts.noOverlay) overlay(text, true);
+  }
+
+  function cloudCall(action, payload) {
+    if (typeof root._deleCloudCall !== 'function') return Promise.reject(new Error('云通道未就绪'));
+    return Promise.resolve(root._deleCloudCall(action, payload || {})).then(function (r) {
+      var d = (r && r.data && typeof r.data === 'object') ? Object.assign({}, r, r.data) : r;
+      return d || {};
+    });
+  }
+
+  /* 统一实时会话：_wbRtAsrStart({scope,maxSec,onPartial,onSegment,onLevel,silent,noOverlay,stream})
+     返回 session {ready, stop(deferSettle)->Promise<result>, discard(), pause(), resume(),
+     settle(failed), fullText(), sid()}。
+     result {fullText,segments,seconds,sid,failed,credits(预估)} */
+  root._wbRtAsrStart = function (opts) {
+    opts = opts || {};
+    var scope = opts.scope || 'mascot';
+    var maxSec = Math.max(5, Math.min(900, Number(opts.maxSec) || 60));
+    var sid = '', signInfo = null, rt = null, failed = false, failMsg = '';
+    var settled = false, settlePromise = null, stopped = false;
+    var activeMs = 0, activeSince = 0, paused = false;
+    var lastFull = '', lastSegs = [];
+    var maxTimer = null;
+
+    function activeSeconds() {
+      var ms = activeMs + (activeSince ? Date.now() - activeSince : 0);
+      return Math.round(ms / 100) / 10;
+    }
+    function settle(isFailed, finalText) {
+      if (settled) return settlePromise || Promise.resolve({ ok: true, dup: true });
+      settled = true;
+      if (!sid) { settlePromise = Promise.resolve({ ok: false, code: 'NO_SID' }); return settlePromise; }
+      var secs = activeSeconds();
+      settlePromise = cloudCall('asrTencentStreamSettle', {
+        sid: sid, seconds: secs,
+        transcriptFinal: String(finalText != null ? finalText : lastFull || ''),
+        segments: lastSegs, failed: !!isFailed
+      }).catch(function (e) { return { ok: false, code: 'SETTLE_NET', message: String(e && e.message || e) }; });
+      return settlePromise;
+    }
+
+    var ready = cloudCall('asrTencentStreamSign', { scope: scope, purpose: scope, maxSec: maxSec })
+      .then(function (r) {
+        if (!r || r.ok === false || !r.tencentUrl) {
+          throw new Error((r && (r.message || r.code)) || '腾讯实时签名失败');
+        }
+        signInfo = r; sid = r.sid || '';
+        if (!root._wbRealtimeAsr) throw new Error('实时模块未加载');
+        rt = root._wbRealtimeAsr.create({
+          channel: 'tencent', scope: scope, stream: opts.stream || null,
+          getTencentUrl: function () { return Promise.resolve(r.tencentUrl); },
+          onLevel: function (rms) { if (opts.onLevel) { try { opts.onLevel(rms); } catch (e) {} } },
+          onPartial: function (e) {
+            lastFull = e.fullText || lastFull;
+            showPartial(scope, e.fullText || e.text || '', opts);
+            if (opts.onPartialFull) { try { opts.onPartialFull(e); } catch (err) {} }
+          },
+          onSegment: function (e) {
+            lastFull = e.fullText || lastFull;
+            lastSegs = rt ? rt.segments() : lastSegs;
+            if (!opts.silent) showPartial(scope, e.fullText || e.text || '', opts);
+            if (opts.onSegment) { try { opts.onSegment(e); } catch (err) {} }
+          },
+          onError: function (e) {
+            if (!lastFull) { failed = true; failMsg = (e && e.message) || '实时识别连接失败'; }
+            if (opts.onError) { try { opts.onError(e); } catch (err) {} }
+          }
+        });
+        return rt.start();
+      })
+      .then(function () {
+        activeSince = Date.now();
+        maxTimer = setTimeout(function () {
+          if (opts.onMaxSec) { try { opts.onMaxSec(); } catch (e) {} }
+          session.stop(false);
+        }, maxSec * 1000);
+        return session;
+      })
+      .catch(function (e) {
+        failed = true; failMsg = String(e && e.message || e);
+        if (opts.onError) { try { opts.onError({ code: 'RT_START', message: failMsg }); } catch (err) {} }
+        throw e;
+      });
+
+    var session = {
+      scope: scope, ready: ready,
+      sid: function () { return sid; },
+      signInfo: function () { return signInfo; },
+      fullText: function () { return rt ? rt.fullText() : lastFull; },
+      segments: function () { return rt ? rt.segments() : lastSegs; },
+      seconds: activeSeconds,
+      pause: function () {
+        if (paused) return; paused = true;
+        if (activeSince) { activeMs += Date.now() - activeSince; activeSince = 0; }
+        if (rt) rt.pause();
+      },
+      resume: function () {
+        if (!paused || stopped) return; paused = false;
+        activeSince = Date.now();
+        if (rt) rt.resume();
+      },
+      settle: settle,
+      /* deferSettle=true：只定稿不结算（吉祥物聊天确定/叉掉时再 settle/discard） */
+      stop: function (deferSettle) {
+        if (stopped && session._stopPromise) return session._stopPromise;
+        stopped = true;
+        if (maxTimer) clearTimeout(maxTimer);
+        if (activeSince) { activeMs += Date.now() - activeSince; activeSince = 0; }
+        overlay('', false);
+        session._stopPromise = ready.catch(function () { return null; }).then(function () {
+          if (!rt) return { fullText: '', segments: [], seconds: activeSeconds(), sid: sid, failed: true, message: failMsg };
+          return rt.stop().then(function (done) {
+            lastFull = done.fullText || lastFull;
+            lastSegs = done.segments || lastSegs;
+            var isFailed = failed && !String(lastFull || '').trim();
+            var result = {
+              fullText: lastFull, segments: lastSegs, seconds: activeSeconds(),
+              sid: sid, failed: isFailed, message: failMsg,
+              credits: isFailed ? 0 : creditsFor(activeSeconds())
+            };
+            if (!deferSettle) {
+              return settle(isFailed, lastFull).then(function (sr) { result.settle = sr; return result; });
+            }
+            result.deferred = true;
+            return result;
+          });
+        });
+        return session._stopPromise;
+      },
+      discard: function () {
+        /* 叉掉丢弃：结算 failed 不扣 */
+        return session.stop(true).then(function (r) {
+          return settle(true, '').then(function (sr) { r.failed = true; r.settle = sr; return r; });
+        });
+      }
+    };
+    return session;
+  };
+
+  /* 模考引擎覆盖：模考进行中 sieleOral 链跟随 oralMock 选择 */
+  root.__wbRtMockEngineFor = function (scope) {
+    if (scope !== 'sieleOral') return '';
+    if (!root.__wbRtMockEngine) return '';
+    try { if (!document.getElementById('eioMock')) return ''; } catch (e) { return ''; }
+    return root.__wbRtMockEngine;
+  };
+  root.__wbRtEffectiveEngine = function (scope, engine) {
+    if (engine) return engine;
+    var mock = root.__wbRtMockEngineFor(scope);
+    if (mock) return mock;
+    try { return root._wbAsrPick ? root._wbAsrPick(scope) : 'google'; } catch (e) { return 'google'; }
+  };
+
+  root.__wbRtLast = root.__wbRtLast || {};
+  /* 聊天叉掉等：丢弃待结算实时会话（failed 不扣） */
+  root._wbRtDiscard = function (scope) {
+    var last = root.__wbRtLast[scope];
+    delete root.__wbRtLast[scope];
+    overlay('', false);
+    if (last && last.session) return last.session.discard();
+    return Promise.resolve(null);
+  };
+
+  /* 一次性语音（咖啡店/每日造句等无云录音链入口）：
+     按 scope 引擎分流：tencentStream 实时 / google 浏览器 / 其他云引擎整段。
+     返回 {stop()->Promise<text>, discard()}；stop 失败抛错（失败不扣口径由各链执法） */
+  root._wbVoiceOnceStart = function (scope, opts) {
+    opts = opts || {};
+    var engine = root.__wbRtEffectiveEngine(scope, opts.engine);
+    var maxSec = opts.maxSec || 60;
+    if (engine === 'tencentStream') {
+      var sess = root._wbRtAsrStart({
+        scope: scope, maxSec: maxSec, silent: opts.silent, noOverlay: opts.noOverlay,
+        onPartial: opts.onPartial, onLevel: opts.onLevel, onSegment: opts.onSegment
+      });
+      return {
+        engine: engine, session: sess,
+        stop: function () {
+          return sess.stop(false).then(function (r) {
+            if (r.failed) throw new Error('腾讯实时识别失败（未扣积分），请切回原引擎重试');
+            return r.fullText || '';
+          });
+        },
+        discard: function () { return sess.discard(); }
+      };
+    }
+    if (engine !== 'google' && root._wbAsrCloudRecordStartSafe && root._wbCloudAsrRun) {
+      var resolveStop, rejectStop;
+      var doneP = new Promise(function (res, rej) { resolveStop = res; rejectStop = rej; });
+      var stopFn = root._wbAsrCloudRecordStartSafe(function (err, blob) {
+        if (err || !blob) { rejectStop(err || new Error('录音失败')); return; }
+        root._wbCloudAsrRun(blob, { scope: scope, engine: engine }).then(resolveStop, rejectStop);
+      }, null, maxSec, { scope: scope, engine: engine });
+      return {
+        engine: engine,
+        stop: function () { if (stopFn) stopFn(); return doneP; },
+        discard: function () { if (stopFn) stopFn(); return Promise.resolve(null); }
+      };
+    }
+    /* google 浏览器识别（走既有个人矩阵闸门） */
+    var SR = root.SpeechRecognition || root.webkitSpeechRecognition;
+    if (!SR) throw new Error('当前浏览器不支持语音识别，请换 Chrome / Edge 或切换识别引擎');
+    var rec = null, finalText = '', interimText = '', gate = null, started = false;
+    var resolveG, rejectG;
+    var doneG = new Promise(function (res, rej) { resolveG = res; rejectG = rej; });
+    function begin(g) {
+      gate = g; started = true;
+      rec = new SR(); rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = function (e) {
+        interimText = '';
+        for (var i = 0; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+          else interimText += e.results[i][0].transcript;
+        }
+        if (opts.onPartial) { try { opts.onPartial((finalText + interimText).trim()); } catch (err) {} }
+      };
+      rec.onerror = function (e) { if (e && e.error && e.error !== 'no-speech' && e.error !== 'aborted') rejectG(new Error('语音识别失败：' + e.error)); };
+      rec.onend = function () {
+        var t = (finalText + interimText).trim();
+        if (t && root._wbGoogleSuccess) root._wbGoogleSuccess(gate);
+        resolveG(t);
+      };
+      try { rec.start(); } catch (e) { rejectG(e); }
+    }
+    if (root._wbGoogleGate) root._wbGoogleGate(scope, begin, function (msg) { rejectG(new Error(msg)); });
+    else begin(null);
+    return {
+      engine: 'google',
+      stop: function () {
+        if (rec) { try { rec.stop(); } catch (e) {} }
+        else if (!started) resolveG('');
+        return doneG;
+      },
+      discard: function () { if (rec) { try { rec.abort(); } catch (e) {} } resolveG(''); return Promise.resolve(null); }
+    };
+  };
+
+  /* 覆盖层 picker 容器填充（聊天窗/通话/咖啡店等非 renderMain 区域） */
+  root._wbRtFillPickers = function () {
+    try {
+      document.querySelectorAll('[data-rt-picker]').forEach(function (el) {
+        var scope = el.getAttribute('data-rt-picker');
+        el.innerHTML = root._wbAsrPickerHtml ? root._wbAsrPickerHtml(scope) : '';
+      });
+    } catch (e) {}
+  };
+
+  /* 每日造句语音：说出本句，partial 进 frFb，定稿与原句对照（不计拼句成绩，待拍板） */
+  root._wbRtDailySay = function (btn) {
+    var fb = document.getElementById('frFb');
+    if (root.__wbRtDailySess) {
+      var s = root.__wbRtDailySess; root.__wbRtDailySess = null;
+      if (btn) btn.textContent = '🎙 说出这句';
+      s.stop().then(function (t) {
+        t = String(t || '').trim();
+        var sess = root.__frSess, item = sess && sess.set && sess.set[sess.i];
+        var target = item ? item.es : '';
+        var norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zñü\s]/g, '').replace(/\s+/g, ' ').trim(); };
+        if (!fb) return;
+        if (!t) { fb.innerHTML = '没听清，再说一次。'; return; }
+        fb.innerHTML = (norm(t) === norm(target) ? '✓ 说对了：' : '你说的：') + esc(t) +
+          (target ? '<br>原句：' + esc(target) : '');
+      }).catch(function (e) { if (fb) fb.textContent = String(e && e.message || e); });
+      return;
+    }
+    try {
+      root.__wbRtDailySess = root._wbVoiceOnceStart('daily', {
+        maxSec: 30,
+        onPartial: function (t) { if (fb) fb.textContent = '⚡ ' + t; }
+      });
+      if (btn) btn.textContent = '⏹ 说完点我';
+      if (fb) fb.textContent = '在听你说…说完点「⏹ 说完点我」';
+    } catch (e) { if (fb) fb.textContent = String(e && e.message || e); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
 </script>
 </body>
 </html>

@@ -1454,6 +1454,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
         <div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:4px">
           <label style="font-weight:400"><input type="checkbox" id="asrEngGoogle" style="width:auto"> 🎤 谷歌</label>
           <label style="font-weight:400"><input type="checkbox" id="asrEngTencent" style="width:auto"> ☁️ 腾讯云</label>
+          <label style="font-weight:400"><input type="checkbox" id="asrEngTencentStream" style="width:auto"> ⚡ 腾讯实时（边说边出字·每4秒6积分）</label>
           <label style="font-weight:400"><input type="checkbox" id="asrEngVolcStream" style="width:auto"> 🌋 火山流式</label>
           <label style="font-weight:400"><input type="checkbox" id="asrEngVolcFile" style="width:auto"> 🌋 火山录音</label>
         </div>
@@ -3962,7 +3963,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode','redeemInboxList','redeemInboxAck',
-               'getOralGuideHigh','mascotGet','mascotClaim','mascotCallUse','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
+               'getOralGuideHigh','mascotGet','mascotClaim','mascotCallUse','asrTencentStreamSign','asrTencentStreamSettle','mascotCallTencentSign','mascotCallTencentSettle','mascotCallToken','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
           // 讨论页恒「暂时没通」、语音按钮因 me 为空禁用、DELE 包与 CDN 清单同源受阻）。
           // v101.68 再补：社区语音三件（communityVoiceInit/Commit/Transcript）与回复相关动作
@@ -8785,7 +8786,7 @@ async function renderAsrPane(force){
 }
 var _asrUserOpen = {};
 function asrUserToggle(k){ _asrUserOpen[k] = !_asrUserOpen[k]; asrRenderStats(); }
-var ASR_ENGINE_LABEL = { tencent:'腾讯云', volcStream:'火山流式', volcFile:'火山录音', google:'谷歌', unknown:'未知引擎（旧账）' };
+var ASR_ENGINE_LABEL = { tencent:'腾讯云', tencentStream:'⚡腾讯实时', volcStream:'火山流式', volcFile:'火山录音', google:'谷歌', unknown:'未知引擎（旧账）' };
 function asrRenderStats(){
   var r = _asrStats; if(!r) return;
   var t = r.totals || { calls:0, audioSec:0, costYuan:0 };
@@ -8912,20 +8913,20 @@ function asrScopeTab(k){
 function asrScopeRender(){
   var o = _asrScopeObj(); if(!o) return;
   var e = o.engines || {};
-  $('asrEngGoogle').checked = !!e.google; $('asrEngTencent').checked = !!e.tencent;
+  $('asrEngGoogle').checked = !!e.google; $('asrEngTencent').checked = !!e.tencent; $('asrEngTencentStream').checked = (e.tencentStream!=null?!!e.tencentStream:!!e.tencent);
   $('asrEngVolcStream').checked = !!e.volcStream; $('asrEngVolcFile').checked = !!e.volcFile;
   asrEngWarnCheck();
 }
 function asrEngWarnCheck(){
-  var n = ['asrEngGoogle','asrEngTencent','asrEngVolcStream','asrEngVolcFile'].filter(function(id){ return $(id).checked; }).length;
+  var n = ['asrEngGoogle','asrEngTencent','asrEngTencentStream','asrEngVolcStream','asrEngVolcFile'].filter(function(id){ return $(id).checked; }).length;
   $('asrEngWarn').style.display = n === 0 ? '' : 'none';
 }
-['asrEngGoogle','asrEngTencent','asrEngVolcStream','asrEngVolcFile'].forEach(function(id){
+['asrEngGoogle','asrEngTencent','asrEngTencentStream','asrEngVolcStream','asrEngVolcFile'].forEach(function(id){
   document.addEventListener('change', function(ev){ if(ev.target && ev.target.id === id) asrEngWarnCheck(); });
 });
 async function asrScopeSave(){
   if(!aiuIsOwner()){ toast('只有站长（owner）能修改配置', 'err'); return; }
-  var obj = { engines: { google: $('asrEngGoogle').checked, tencent: $('asrEngTencent').checked, volcStream: $('asrEngVolcStream').checked, volcFile: $('asrEngVolcFile').checked } };
+  var obj = { engines: { google: $('asrEngGoogle').checked, tencent: $('asrEngTencent').checked, tencentStream: $('asrEngTencentStream').checked, volcStream: $('asrEngVolcStream').checked, volcFile: $('asrEngVolcFile').checked } };
   var sc = JSON.parse(JSON.stringify(_asrScopes()));
   /* 旧 capsSec 一律剥离不写回（火山时长只归 fuse 合计闸） */
   ['all','guest','registered'].forEach(function(k){ if(sc[k]) delete sc[k].capsSec; });
