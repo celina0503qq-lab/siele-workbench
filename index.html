@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.104-20261227034449',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.105-20261227035447',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.104-20261227034449';
+window.swVer = 'v104.105-20261227035447';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -66118,31 +66118,34 @@ root.MascotLocalEngineV2=api;
 })(typeof window!=='undefined'?window:globalThis);
 
 /* mascot-dotcall-real.js */
-/* mascot-dotcall-real.js — dot通话UI接真功能候选 2026-12-27（未推版）
-   界面/状态机沿用 dot 20261227-0216（待机→拨打→连接中→通话中→挂断结算，
-   来电/拒接/未接保留）；底层真留言：录完✓确定发送/✕叉掉取消（不上滑，站长定版）。
-   真通道复用现站：ASR _wbAsrCloudRecordStartSafe+_wbCloudAsrRun(scope mascot，
-   积分执法云函数侧)；本地引擎v2 MascotLocalEngineV2 判意图，命中只扣ASR；
+/* 吉祥物通话全屏 dot 图原样重建 2026-12-27（dot 无原代码、只有图，照图重建）
+   布局：淡粉紫底色 / 名字+●已接通·语音练习·计时 / 大图圆框（镜像仪表盘
+   GLB canvas，自动适配12款+自定义名，无GLB时emoji兜底）/ 中西字幕气泡 /
+   波形 / 静音·挂断·扬声器圆钮 / 小话筒🎙️（无字眼）/ 小窗·关闭·✓确定·✕叉掉。
+   伪实时：接通后连续聆听，静默2秒自动切段识别回复，单段60秒自动切段续录；
+   回复朗读期间暂停聆听防回声，朗读完自动续听。✓立即发送本段，✕丢弃本段。
+   真通道：自建 MediaRecorder+VAD 产 blob → _wbCloudAsrRun(scope mascot，
+   积分执法云函数侧，失败不扣)；本地引擎v2判意图命中只扣ASR；
    讲解走 _aiCall('ask',scene mascot-chat) 按token扣、失败不扣；
-   TTS 现站 speak() 浏览器朗读西语（零成本；火山TTS后端action+牌价实测后替换，
-   计费预估含TTS占位，见说明）。游客不开；日上限600秒本机闸+服务端执法待推版补。
-   聊天语音发送同改：克隆 cpHold 去旧监听，录完出确定/叉掉。 */
+   TTS 浏览器朗读西语（零成本）。游客不开；日上限600秒本机闸。 */
 (function(root){'use strict';
-var DAY_KEY='mascot-call-day-v1',CAP=600;
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var DAY_KEY='mascot-call-day-v1',CAP=600,SILENCE_MS=2000,SEG_MAX=60;
+var EMOJI={toro:'🐮',toro2:'🐮',toro3:'🐮',loro:'🦜',loro2:'🦜',loro3:'🦜',
+  gaviota:'🕊️',gaviota2:'🕊️',gaviota3:'🕊️',gato:'🐱',conejo:'🐰',llama:'🦙'};
+var NAMES={toro:'Tomás',toro2:'Nube',toro3:'Bruno',loro:'Paco',loro2:'Sol',loro3:'Milo',
+  gaviota:'Brisa',gaviota2:'Mar',gaviota3:'Nerea',gato:'Luna',conejo:'Pipo',llama:'Lola'};
 function sessionUser(){try{var v=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
   return (v&&(v.sessionToken||v.username))?v:null;}catch(e){return null;}}
 function isGuest(){try{if(sessionUser()&&!root.__guestActive)return false;
   if(root.__mascotChatForceLogin)return false;if(root.__guestActive)return true;
   if(root.GuestMode&&typeof root.GuestMode.isGuest==='function')return !!root.GuestMode.isGuest();
   return !sessionUser();}catch(e){return !sessionUser();}}
-function mascotName(){return root.__mascotName||'Tomás';}
+function variant(){try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');
+  return (c&&c.variant)||'toro';}catch(e){return 'toro';}}
+function mascotName(){return root.__mascotName||NAMES[variant()]||'Tomás';}
 function usedToday(){try{var d=JSON.parse(localStorage.getItem(DAY_KEY)||'null');
   var today=new Date().toDateString();return(d&&d.day===today)?(d.sec||0):0;}catch(e){return 0;}}
 function addUsed(sec){try{localStorage.setItem(DAY_KEY,JSON.stringify({day:new Date().toDateString(),sec:usedToday()+sec}));}catch(e){}}
-function points(){try{var q=(typeof root.aiQuotaLoad==='function')?root.aiQuotaLoad():null;
-  if(q&&typeof q.points==='number')return q.points;if(q&&typeof q.balance==='number')return q.balance;}catch(e){}
-  return 9999;/* 余额读不到时不前端误拦，服务端执法 */}
 function judge(text){
   if(root.MascotLocalEngineV2&&typeof root.MascotLocalEngineV2.judge==='function')
     return root.MascotLocalEngineV2.judge(text,{mascotName:mascotName(),aiOn:true,isGuest:isGuest()});
@@ -66150,132 +66153,350 @@ function judge(text){
     return root.MascotRagEngine.judgeRag(text,{mascotName:mascotName(),aiOn:true,isGuest:isGuest()});
   return {kind:'fallback',reply:'没听懂这一句，换个说法试试。'};
 }
-function speakEs(text){try{if(typeof root.speak==='function'){root.speak(text,null,'es',0.95);return true;}}catch(e){}
-  try{var u=new SpeechSynthesisUtterance(text);u.lang='es-ES';speechSynthesis.speak(u);return true;}catch(e){return false;}}
-/* 一条留言真管线：ASR文本→本地判→(API)→字幕{es,zh}+朗读。失败不扣由后端执法，前端只报状态 */
-function pipeline(text,sec,onSub){
+function extractEs(t){var m=String(t||'').match(/[¡¿A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^。！？\n]{3,}[.!?]?/);return m?m[0].trim():'';}
+function splitBilingual(t){var lines=String(t||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+  var es='',zh='';lines.forEach(function(l){if(/[一-鿿]/.test(l))zh+=(zh?' ':'')+l;else es+=(es?' ':'')+l;});
+  return {es:es,zh:zh};}
+/* 朗读西语，回调朗读结束（伪实时续听靠它防回声） */
+var spkOn=true,muted=false;
+function speakEs(text,done){
+  if(!spkOn||muted||!text){if(done)done();return;}
+  try{
+    var u=new SpeechSynthesisUtterance(text);u.lang='es-ES';u.rate=0.95;
+    var fired=false,fin=function(){if(!fired){fired=true;if(done)done();}};
+    u.onend=fin;u.onerror=fin;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+    setTimeout(fin,Math.max(2500,text.length*180));/* 兜底：onend不触发也续听 */
+  }catch(e){if(done)done();}
+}
+/* 一段话真管线：ASR文本→本地判→(API)→字幕{user,es,zh}+朗读。失败不扣由后端执法 */
+function pipeline(text,sec,onSub,done){
   var j=judge(text);
   if(j.kind!=='ask_api'&&j.kind!=='fallback'&&j.reply){
-    onSub({es:text,zh:j.reply,note:'本地答 · 只扣语音识别',localHit:true});speakEs(extractEs(j.reply)||'¡Muy bien!');return Promise.resolve(j);}
-  if(typeof root._aiCall!=='function'){onSub({es:text,zh:'AI通道暂不可用（失败不扣积分）。',note:'失败不扣'});return Promise.resolve({kind:'ai_unavailable'});}
+    var es1=extractEs(j.reply)||'¡Muy bien!';
+    onSub({user:text,es:es1,zh:j.reply,localHit:true});
+    speakEs(es1,done);return Promise.resolve(j);}
+  if(typeof root._aiCall!=='function'){
+    onSub({user:text,es:'Un momento, por favor.',zh:'AI通道暂不可用（失败不扣积分）。'});
+    if(done)done();return Promise.resolve({kind:'ai_unavailable'});}
   var packed=j.packed||{};
   return root._aiCall('ask',{context:{stem:String(packed.system||'你是吉祥物'+mascotName()+'，用西语一句+中文一句双语回答，简短。').slice(0,2000)},
     question:String(packed.user||text).slice(0,500),history:[],scene:'mascot-chat'},90000).then(function(r){
     if(r&&r.ok&&r.answer){var sp=splitBilingual(r.answer);
-      onSub({es:sp.es||text,zh:sp.zh||r.answer,note:'AI参考 · 识别+AI+朗读，失败不扣',localHit:false});
-      speakEs(sp.es||extractEs(r.answer)||'');return {kind:'ai_reply',reply:r.answer};}
-    onSub({es:text,zh:'AI暂时答不了（失败不扣积分），稍后再问。',note:'失败不扣'});return {kind:'api_degraded'};
-  }).catch(function(){onSub({es:text,zh:'AI暂时答不了（失败不扣积分），稍后再问。',note:'失败不扣'});return {kind:'api_degraded'};});
+      var es2=sp.es||extractEs(r.answer)||'¡Perfecto!';
+      onSub({user:text,es:es2,zh:sp.zh||r.answer,localHit:false});
+      speakEs(es2,done);return {kind:'ai_reply',reply:r.answer};}
+    onSub({user:text,es:'Un momento, por favor.',zh:'AI暂时答不了（失败不扣积分），稍后再问。'});
+    if(done)done();return {kind:'api_degraded'};
+  }).catch(function(){onSub({user:text,es:'Un momento, por favor.',zh:'AI暂时答不了（失败不扣积分），稍后再问。'});
+    if(done)done();return {kind:'api_degraded'};});
 }
-function extractEs(t){var m=String(t||'').match(/[¡¿A-Za-zÁÉÍÓÚÜÑáéíóúüñ][^。！？\n]{3,}[.!?]?/);return m?m[0].trim():'';}
-function splitBilingual(t){var lines=String(t||'').split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
-  var es='',zh='';lines.forEach(function(l){if(/[\u4e00-\u9fff]/.test(l))zh+=(zh?' ':'')+l;else es+=(es?' ':'')+l;});
-  return {es:es,zh:zh};}
-/* 录音真通道：松开不发送，出确定/叉掉；确定才ASR */
-function recordFlow(opts){
-  var stop=null,t0=0,blob=null,sec=0,pick='';
-  function start(){
-    if(isGuest()){opts.onMsg('游客不开通话/语音，登录后可用（语音扣积分）。');return false;}
-    if(usedToday()>=CAP){opts.onMsg('今日通话已达10分钟上限，明天再来。');return false;}
-    pick='';try{pick=root._wbAsrPick?root._wbAsrPick('mascot'):'';}catch(e){}
-    if(!pick||pick==='google'){try{var en=root._wbAsrEngines?root._wbAsrEngines():{};
-      pick=en.tencent?'tencent':(en.volcStream?'volcStream':(en.volcFile?'volcFile':pick));}catch(e){}}
-    if(!root._wbAsrCloudRecordStartSafe||!root._wbCloudAsrRun||!pick||pick==='google'){
-      opts.onMsg('语音识别暂不可用（没有可用云识别引擎），先打字。');return false;}
-    t0=Date.now();blob=null;
-    stop=root._wbAsrCloudRecordStartSafe(function(err,b){
-      sec=Math.max(1,Math.round((Date.now()-t0)/1000));
-      if(err||!b){opts.onMsg('录音失败（未授权麦克风或设备不支持），未扣积分。');opts.onState('idle');return;}
-      blob=b;opts.onState('review',sec);/* 等确定/叉掉，不自动发送 */
-    },null,60);
-    opts.onState('recording');return true;
-  }
-  function release(){if(stop){try{stop();}catch(e){}stop=null;}}
-  function confirm(){
-    if(!blob)return;var b=blob,s=sec;blob=null;opts.onState('asr',s);
-    root._wbCloudAsrRun(b,{scope:'mascot',engine:pick}).then(function(t){
-      t=String(t||'').trim();addUsed(s);
-      if(!t){opts.onMsg('没听清这一句，靠近麦克风再说一次。');opts.onState('idle');return;}
-      opts.onText(t,s);
-    }).catch(function(){opts.onMsg('语音识别失败（失败不扣积分），稍后再试。');opts.onState('idle');});
-  }
-  function cancel(){blob=null;opts.onMsg('已取消，未发送、未扣积分。');opts.onState('idle');}
-  return {start:start,release:release,confirm:confirm,cancel:cancel};
+function pickEngine(){
+  var pick='';try{pick=root._wbAsrPick?root._wbAsrPick('mascot'):'';}catch(e){}
+  if(!pick||pick==='google'){try{var en=root._wbAsrEngines?root._wbAsrEngines():{};
+    pick=en.tencent?'tencent':(en.volcStream?'volcStream':(en.volcFile?'volcFile':pick));}catch(e){}}
+  return pick;
 }
-/* dot界面overlay（状态机沿用dot：idle/dialing/connecting/incall/ended/incoming） */
-var CSS='.dc-wrap{position:fixed;inset:0;z-index:9999;display:none;background:linear-gradient(180deg,#F6E8F5,#FFF3EC 55%,#FFF9F4);font-family:system-ui,"Microsoft YaHei",sans-serif;color:#42332e}'
-+'.dc-wrap.on{display:flex;flex-direction:column;align-items:center;padding:18px;box-sizing:border-box}'
-+'.dc-wrap.mini{inset:auto;right:12px;bottom:86px;width:190px;height:auto;border-radius:22px;box-shadow:0 12px 40px rgba(120,70,40,.25);padding:12px}'
-+'.dc-wrap.mini .dc-subs{display:none}'
-+'.dc-face{font-size:190px;line-height:1.15;width:min(72vw,330px);height:min(72vw,330px);border:2px solid rgba(190,150,200,.35);border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.75),rgba(246,232,245,.25));margin:10px 0 18px;cursor:pointer;transition:transform .18s}.dc-face.bounce{transform:translateY(-14px) scale(1.06)}'
-+'.dc-wrap.mini .dc-face{font-size:44px}.dc-name{font-size:30px;font-weight:800;margin-top:8px}.dc-state{color:#826b60;margin:4px 0 10px}'
-+'.dc-subs{width:min(640px,94vw);background:transparent;border:0;padding:0;min-height:86px;box-sizing:border-box}.dc-es{background:#fff;border-radius:18px;padding:12px 16px;margin-left:18%;box-shadow:0 4px 16px rgba(120,70,40,.08)}.dc-zh{background:linear-gradient(90deg,#E8A0B4,#B8A0E8);color:#fff!important;border-radius:18px;padding:12px 16px;margin:10px 18% 0 0}'
-+'.dc-es{font-size:19px;font-weight:700}.dc-zh{color:#826b60;margin-top:6px}.dc-note{color:#a74835;font-size:12px;margin-top:8px}'
-+'.dc-actions{display:flex;gap:14px;margin-top:16px;flex-wrap:wrap;justify-content:center}'
-+'.dc-btn{border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;background:#f3e3d3;color:#42332e}'
-+'.dc-btn.call{background:#3d8361;color:#fff}.dc-btn.hang{background:#F04E5E;color:#fff;border-radius:50%;width:76px;height:76px;padding:0;font-size:26px}.dc-btn.hold{background:linear-gradient(90deg,#e88ca0,#8aa8e8);color:#fff;width:52px;height:52px;padding:0;border-radius:50%;font-size:22px;flex:none}'
-+'.dc-btn:disabled{opacity:.45}.dc-tools{margin-top:10px;display:flex;gap:8px}.dc-tools button{border:0;background:#fff;color:#42332e;font-size:12px;border-radius:50%;width:64px;height:64px;cursor:pointer;box-shadow:0 4px 14px rgba(120,70,40,.12)}'
-+'.dc-review{display:none;gap:12px;margin-top:14px}.dc-review.on{display:flex}';
+/* 伪实时聆听引擎：连续录音+VAD。静默2秒切段，60秒切段续录。
+   onSegment(blob,sec) 每段回调；onLevel(rms) 波形；onSpeech(bool) 有人声。 */
+function createListener(opts){
+  var stream=null,mr=null,chunks=[],ac=null,an=null,vadTimer=null;
+  var segStart=0,speechAt=0,lastLoud=0,hasSpeech=false,running=false,paused=false,floor=0.01;
+  function mime(){var cands=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+    for(var i=0;i<cands.length;i++){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(cands[i]))return cands[i];}catch(e){}}
+    return '';}
+  function startSegment(){
+    chunks=[];segStart=Date.now();hasSpeech=false;speechAt=0;lastLoud=0;
+    var m=mime();mr=m?new MediaRecorder(stream,{mimeType:m}):new MediaRecorder(stream);
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+    mr.onstop=function(){
+      var blob=new Blob(chunks,{type:(mr&&mr.mimeType)||'audio/webm'});
+      var sec=Math.max(1,Math.round((Date.now()-segStart)/1000));
+      var send=pendingSend;pendingSend=false;
+      if(running&&!paused)startSegment();/* 立刻续录下一段，用户无感 */
+      if(send&&blob.size>800)opts.onSegment(blob,sec);
+      else if(send)opts.onEmpty&&opts.onEmpty();
+    };
+    mr.start(250);
+  }
+  var pendingSend=false;
+  function cut(send){
+    if(!mr||mr.state==='inactive')return;
+    pendingSend=!!send;
+    try{mr.stop();}catch(e){}
+  }
+  function vad(){
+    if(!an)return;
+    var buf=new Float32Array(an.fftSize);
+    try{an.getFloatTimeDomainData(buf);}catch(e){return;}
+    var sq=0;for(var i=0;i<buf.length;i++)sq+=buf[i]*buf[i];
+    var rms=Math.sqrt(sq/buf.length),now=Date.now();
+    if(opts.onLevel)opts.onLevel(rms);
+    if(paused)return;
+    if(rms<floor)floor=Math.max(0.004,floor*0.95+rms*0.05);
+    var thresh=Math.max(0.018,floor*3.2);
+    if(rms>thresh){
+      if(!hasSpeech){hasSpeech=true;speechAt=now;if(opts.onSpeech)opts.onSpeech(true);}
+      lastLoud=now;
+    }
+    var segSec=(now-segStart)/1000;
+    if(hasSpeech&&now-lastLoud>=SILENCE_MS){cut(true);return;}/* 静默2秒自动识别回复 */
+    if(segSec>=SEG_MAX){cut(hasSpeech);return;}/* 60秒自动切段续录 */
+  }
+  return {
+    start:function(){
+      if(running)return Promise.resolve(true);
+      if(!navigator.mediaDevices||!window.MediaRecorder)return Promise.reject(new Error('no-mic'));
+      return navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+        stream=s;running=true;paused=false;
+        try{ac=new (window.AudioContext||window.webkitAudioContext)();
+          var src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+        }catch(e){an=null;}
+        startSegment();
+        vadTimer=setInterval(vad,100);
+        return true;
+      });
+    },
+    pause:function(){paused=true;cut(false);},
+    resume:function(){if(!running)return;paused=false;if(!mr||mr.state==='inactive')startSegment();},
+    sendNow:function(){if(hasSpeech)cut(true);},
+    discard:function(){cut(false);hasSpeech=false;if(opts.onSpeech)opts.onSpeech(false);},
+    stop:function(){
+      running=false;paused=false;clearInterval(vadTimer);
+      try{if(mr&&mr.state!=='inactive')mr.stop();}catch(e){}
+      try{if(stream)stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+      try{if(ac&&ac.state!=='closed')ac.close();}catch(e){}
+      stream=null;mr=null;an=null;
+    },
+    isRunning:function(){return running;},
+    hasSpeech:function(){return hasSpeech;}
+  };
+}
+/* dot 图原样界面 */
+var CSS='.dc-wrap{position:fixed;inset:0;z-index:9999;display:none;overflow:auto;'
+ +'background:linear-gradient(180deg,#f8eaf6 0%,#f4eafb 30%,#edeafd 58%,#f6eef6 82%,#fdf1e9 100%);'
+ +'font-family:system-ui,"Microsoft YaHei",sans-serif;color:#3a2e35}'
+ +'.dc-wrap.on{display:flex;flex-direction:column;align-items:center;padding:26px 18px 20px;box-sizing:border-box}'
+ +'.dc-wrap.mini{inset:auto;right:12px;bottom:86px;width:200px;height:auto;border-radius:24px;box-shadow:0 14px 44px rgba(120,80,140,.28);padding:14px 12px;overflow:hidden}'
+ +'.dc-wrap.mini .dc-subs,.dc-wrap.mini .dc-wave,.dc-wrap.mini .dc-note{display:none}'
+ +'.dc-wrap.mini .dc-face{width:84px;height:84px;margin:4px 0 6px}.dc-wrap.mini .dc-name{font-size:17px}'
+ +'.dc-corner{position:absolute;top:12px;border:0;background:rgba(255,255,255,.92);color:#6b5a68;'
+ +'border-radius:999px;height:34px;min-width:34px;padding:0 10px;font-size:13px;cursor:pointer;z-index:3;box-shadow:0 3px 12px rgba(140,100,160,.15)}'
+ +'.dc-name{font-size:34px;font-weight:800;letter-spacing:.5px;text-align:center}'
+ +'.dc-state{color:#8a7a88;font-size:14px;margin:5px 0 8px;text-align:center}'
+ +'.dc-state b{color:#3a2e35;font-weight:700}.dc-dot{color:#2fbf71;font-size:11px;vertical-align:2px}'
+ +'.dc-face{width:min(76vw,336px);height:min(76vw,336px);border:1.5px solid rgba(178,158,214,.38);border-radius:50%;'
+ +'display:flex;align-items:center;justify-content:center;margin:8px 0 20px;cursor:pointer;position:relative;'
+ +'background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.55),rgba(255,255,255,0) 68%);transition:transform .18s}'
+ +'.dc-face.bounce{transform:translateY(-12px) scale(1.05)}'
+ +'.dc-face canvas{width:88%;height:88%;object-fit:contain;pointer-events:none}'
+ +'.dc-face .dc-emoji{font-size:150px;line-height:1;pointer-events:none}'
+ +'.dc-subs{width:min(560px,94vw);box-sizing:border-box}'
+ +'.dc-user{background:#fff;border-radius:16px;padding:11px 16px;margin:0 0 10px 16%;box-shadow:0 4px 16px rgba(140,100,160,.10)}'
+ +'.dc-reply{background:linear-gradient(90deg,#e8a0b8,#b9a3e8);color:#fff;border-radius:16px;padding:11px 16px;margin:0 16% 0 0;box-shadow:0 4px 16px rgba(180,130,200,.22)}'
+ +'.dc-es{font-size:16.5px;font-weight:600;line-height:1.45}.dc-zh{font-size:13px;opacity:.82;margin-top:3px;line-height:1.45}'
+ +'.dc-wave{display:flex;align-items:center;gap:2.5px;height:34px;margin:18px 0 8px}'
+ +'.dc-wave i{display:block;width:3px;border-radius:2px;background:linear-gradient(180deg,#e8a0b8,#a58fe0);height:6px;transition:height .12s}'
+ +'.dc-controls{display:flex;align-items:center;gap:26px;margin-top:8px}'
+ +'.dc-round{border:0;background:#fff;color:#5b4a58;width:66px;height:66px;border-radius:50%;cursor:pointer;'
+ +'font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 18px rgba(140,100,160,.16)}'
+ +'.dc-round .ic{font-size:21px;line-height:1}.dc-round.off{opacity:.45}'
+ +'.dc-hang{border:0;background:#f4536a;color:#fff;width:78px;height:78px;border-radius:50%;cursor:pointer;'
+ +'font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(244,83,106,.38)}'
+ +'.dc-hang .ph{display:inline-block;transform:rotate(135deg)}'
+ +'.dc-dial{border:0;background:#3d8361;color:#fff;width:78px;height:78px;border-radius:50%;cursor:pointer;'
+ +'font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(61,131,97,.35)}'
+ +'.dc-microw{display:flex;align-items:center;gap:14px;margin-top:20px}'
+ +'.dc-mic{border:0;width:172px;height:50px;border-radius:999px;cursor:pointer;font-size:21px;color:#fff;'
+ +'background:linear-gradient(90deg,#f0a8c0,#c4a6e8 55%,#93b8e8);box-shadow:0 10px 26px rgba(196,132,220,.34)}'
+ +'.dc-mic.live{animation:dcPulse 1.6s ease-in-out infinite}'
+ +'.dc-mic:disabled{opacity:.45;animation:none}'
+ +'@keyframes dcPulse{0%,100%{box-shadow:0 10px 26px rgba(196,132,220,.34)}50%{box-shadow:0 10px 34px rgba(244,83,106,.55)}}'
+ +'.dc-seg{border:0;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:17px;background:#fff;color:#5b4a58;'
+ +'box-shadow:0 4px 14px rgba(140,100,160,.18);display:none}'
+ +'.dc-seg.on{display:block}.dc-seg.ok{background:#3d8361;color:#fff}'
+ +'.dc-note{color:#9a8a98;font-size:12.5px;text-align:center;margin-top:16px;line-height:1.6;max-width:520px}';
 function buildCall(){
   if(document.getElementById('dcWrap'))return;
   var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   var w=document.createElement('div');w.className='dc-wrap';w.id='dcWrap';
-  w.innerHTML='<button id="dcX" style="position:absolute;top:10px;right:12px;border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:18px;cursor:pointer;z-index:2">✕</button><div class="dc-name" id="dcName"></div>'
-   +'<div class="dc-state" id="dcState">● 待机 · Disponible</div><div class="dc-face" id="dcFace" title="点弹跳">🐮</div>'
-   +'<div class="dc-subs"><div class="dc-es" id="dcEs">¿Hablamos?</div><div class="dc-zh" id="dcZh">语音练习：按住说话，录完点确定发送。</div>'
-   +'<div class="dc-note" id="dcNote">发语音扣积分 · 识别方式影响积分消耗，短句更省，以实际扣分为准 · 失败不扣 · 日上限10分钟</div></div>'
-   +'<div class="dc-review" id="dcReview"><button class="dc-btn call" id="dcConfirm">✓ 确定发送</button><button class="dc-btn" id="dcCancel">✕ 叉掉取消</button></div>'
-   +'<div class="dc-actions"><button class="dc-btn call" id="dcDial">📞 拨打</button>'
-   +'<button class="dc-btn hold" id="dcHold" title="按住说话" aria-label="按住说话">🎙️</button>'
-   +'<button class="dc-btn hang" id="dcHang" style="display:none">挂断</button></div>'
-   +'<div style="color:#C9A0C8;letter-spacing:3px;margin:14px 0 4px">▂▅▃▇▅▂▆▃▅▇▂▅▃▆</div><div class="dc-tools"><button id="dcMute">🔇<br>静音</button><button id="dcSpk">🔊<br>扬声器</button><button id="dcMini">小窗</button><button id="dcClose">关闭</button></div>';
+  var bars='';for(var i=0;i<42;i++)bars+='<i></i>';
+  w.innerHTML=
+   '<button class="dc-corner" id="dcMini" style="left:12px">小窗</button>'
+  +'<button class="dc-corner" id="dcX" style="right:12px" aria-label="关闭">✕</button>'
+  +'<div class="dc-name" id="dcName"></div>'
+  +'<div class="dc-state" id="dcState"></div>'
+  +'<div class="dc-face" id="dcFace" title="点弹跳"><canvas id="dcCanvas" width="560" height="560"></canvas><span class="dc-emoji" id="dcEmoji" style="display:none"></span></div>'
+  +'<div class="dc-subs"><div class="dc-user" id="dcUser"><div class="dc-es" id="dcUserEs">Quiero practicar el subjuntivo.</div><div class="dc-zh" id="dcUserZh">我想练习虚拟式。</div></div>'
+  +'<div class="dc-reply" id="dcReply"><div class="dc-es" id="dcReplyEs">¡Perfecto! Di: «Espero que tengas un buen día».</div><div class="dc-zh" id="dcReplyZh">太好了！跟我说：希望你今天过得愉快。</div></div></div>'
+  +'<div class="dc-wave" id="dcWave">'+bars+'</div>'
+  +'<div class="dc-controls">'
+  +'<button class="dc-round" id="dcMute"><span class="ic">🔇</span>静音</button>'
+  +'<button class="dc-dial" id="dcDial" aria-label="拨打">📞</button>'
+  +'<button class="dc-hang" id="dcHang" style="display:none" aria-label="挂断"><span class="ph">📞</span></button>'
+  +'<button class="dc-round" id="dcSpk"><span class="ic">🔊</span>扬声器</button></div>'
+  +'<div class="dc-microw"><button class="dc-seg ok" id="dcConfirm" title="确定发送本段">✓</button>'
+  +'<button class="dc-mic" id="dcHold" title="聆听开关" aria-label="聆听开关" disabled>🎙️</button>'
+  +'<button class="dc-seg" id="dcCancel" title="叉掉本段">✕</button></div>'
+  +'<div class="dc-note">语音识别与 AI 回复扣积分 · 识别方式影响积分消耗，短句更省，以实际扣分为准</div>';
   document.body.appendChild(w);
-  root.__mascotCallOpen=function(){var n=document.getElementById('dcName');if(n)n.textContent=mascotName()+' · 语音练习';w.classList.remove('mini');w.classList.add('on');};
-  var state='idle',t0=0,timer=null;
   var $=function(id){return document.getElementById(id);};
-  function setState(s,txt){state=s;$('dcState').textContent=txt;
+  var state='idle',t0=0,timer=null,mirrorTimer=null,listening=false,busy=false;
+  var queue=[];
+  function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+  function setState(s){
+    state=s;
+    var el=$('dcState');
+    if(s==='idle')el.innerHTML='● 待机 · 语音练习';
+    else if(s==='dialing')el.innerHTML='● 拨打中… · 语音练习';
+    else if(s==='connecting')el.innerHTML='● 连接中… · 语音练习';
+    else if(s==='incall')el.innerHTML='<span class="dc-dot">●</span> 已接通 · 语音练习 · <b id="dcClock">00:00</b>';
+    else if(s==='ended')el.innerHTML='● 已挂断 · 今日已用'+usedToday()+'秒/600秒';
     $('dcDial').style.display=(s==='idle'||s==='ended')?'':'none';
-    $('dcHang').style.display='';
-    $('dcHold').disabled=false;}
-  function sub(es,zh,note){$('dcEs').textContent=es;$('dcZh').textContent=zh;if(note)$('dcNote').textContent=note;}
-  var flow=recordFlow({onMsg:function(m){sub('¿Hablamos?',m);},
-    onState:function(s,sec){$('dcReview').classList.toggle('on',s==='review');
-      if(s==='recording')sub('Escuchando…','录音中，松开后点确定发送或叉掉取消。');
-      if(s==='review')sub('¿Lo envío?','录好了（'+sec+'秒），✓确定发送 / ✕叉掉取消。');
-      if(s==='asr')sub('Un momento…','识别中…');},
-    onText:function(t,sec){pipeline(t,sec,function(r){sub(r.es,r.zh,r.note);});}});
-  $('dcFace').addEventListener('click',function(){this.classList.add('bounce');var f=this;setTimeout(function(){f.classList.remove('bounce');},220);});
+    $('dcHang').style.display=(s==='idle'||s==='ended')?'none':'';
+    $('dcHold').disabled=(s!=='incall');
+    $('dcHold').classList.toggle('live',s==='incall'&&listening);
+  }
+  function sub(user,userZh,es,zh){
+    if(user!=null){$('dcUserEs').textContent=user;$('dcUserZh').textContent=userZh||'';}
+    if(es!=null){$('dcReplyEs').textContent=es;$('dcReplyZh').textContent=zh||'';}
+  }
+  /* 大图圆框：镜像仪表盘 GLB canvas（12款自动适配），无则 emoji 兜底 */
+  function mirror(){
+    var src=document.getElementById('glbMascot'),cv=$('dcCanvas'),em=$('dcEmoji');
+    if(src&&src.width>0){
+      try{var ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
+        ctx.drawImage(src,0,0,cv.width,cv.height);
+        cv.style.display='';em.style.display='none';return;}catch(e){}
+    }
+    cv.style.display='none';em.style.display='';em.textContent=EMOJI[variant()]||'🐮';
+  }
+  function wave(rms){
+    var barsEl=$('dcWave').children;
+    for(var i=0;i<barsEl.length;i++){
+      var base=5+Math.abs(Math.sin(i*0.55))*9;
+      var h=base+Math.min(20,(rms||0)*260*Math.abs(Math.sin(i*0.9+Date.now()/180)));
+      barsEl[i].style.height=h.toFixed(0)+'px';
+    }
+  }
+  wave(0);
+  var listener=createListener({
+    onLevel:wave,
+    onSpeech:function(on){
+      $('dcConfirm').classList.toggle('on',on&&state==='incall');
+      $('dcCancel').classList.toggle('on',on&&state==='incall');
+      if(on)sub('Escuchando…','在听你说，停顿2秒我就回复。',null,null);
+    },
+    onEmpty:function(){sub('¿Hablamos?','没听清，靠近麦克风再说一次。',null,null);},
+    onSegment:function(blob,sec){
+      $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
+      queue.push({blob:blob,sec:sec});pump();
+    }
+  });
+  function pump(){
+    if(busy||!queue.length)return;
+    busy=true;
+    var item=queue.shift();
+    listener.pause();/* 回复期间暂停聆听防回声 */
+    sub('Un momento…','识别中…',null,null);
+    var pick=pickEngine();
+    if(!root._wbCloudAsrRun||!pick||pick==='google'){
+      sub('Un momento, por favor.','语音识别暂不可用（没有可用云识别引擎），失败不扣积分。',null,null);
+      busy=false;resumeListen();return;
+    }
+    root._wbCloudAsrRun(item.blob,{scope:'mascot',engine:pick}).then(function(t){
+      t=String(t||'').trim();addUsed(item.sec);
+      if(!t){sub('¿Hablamos?','没听清这一句，靠近麦克风再说一次。',null,null);
+        busy=false;resumeListen();return;}
+      pipeline(t,item.sec,function(r){sub(r.user,'',r.es,r.zh);},function(){
+        busy=false;resumeListen();pump();
+      });
+    }).catch(function(){
+      sub('Un momento, por favor.','语音识别失败（失败不扣积分），稍后再试。',null,null);
+      busy=false;resumeListen();
+    });
+  }
+  function resumeListen(){
+    if(state==='incall'&&listening)listener.resume();
+  }
+  function startListen(){
+    listener.start().then(function(){
+      listening=true;$('dcHold').classList.add('live');
+      sub('¡Hola! ¿De qué hablamos hoy?','你好！直接说话，停顿2秒我就回复。',null,null);
+    }).catch(function(){
+      listening=false;
+      sub('Un momento, por favor.','录音失败（未授权麦克风或设备不支持），未扣积分。',null,null);
+    });
+  }
+  function stopListen(){listening=false;listener.stop();$('dcHold').classList.remove('live');}
+  $('dcFace').addEventListener('click',function(){this.classList.add('bounce');var f=this;
+    setTimeout(function(){f.classList.remove('bounce');},220);});
   $('dcDial').addEventListener('click',function(){
-    if(isGuest()){sub('Hola','游客不开通话，登录后可用（语音扣积分）。');return;}
-    if(usedToday()>=CAP){sub('Hasta mañana','今日通话已达10分钟上限。');return;}
-    setState('dialing','拨打中…');setTimeout(function(){if(state!=='dialing')return;
-      setState('connecting','连接中…');setTimeout(function(){if(state!=='connecting')return;
-        t0=Date.now();setState('incall','已接通 00:00');
-        timer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);
-          $('dcState').textContent='已接通 '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);
-        sub('¡Hola! ¿De qué hablamos hoy?','你好！今天聊什么？按住说话。');
-      },700);},700);});
-  $('dcHang').addEventListener('click',function(){if(timer)clearInterval(timer);flow.release();
+    if(isGuest()){sub('Hola','游客不开通话，登录后可用（语音扣积分）。',null,null);return;}
+    if(usedToday()>=CAP){sub('Hasta mañana','今日通话已达10分钟上限，明天再来。',null,null);return;}
+    setState('dialing');
+    setTimeout(function(){if(state!=='dialing')return;setState('connecting');
+      setTimeout(function(){if(state!=='connecting')return;
+        t0=Date.now();setState('incall');
+        timer=setInterval(function(){var c=$('dcClock');
+          if(c)c.textContent=fmt(Math.floor((Date.now()-t0)/1000));},500);
+        startListen();/* 接通即伪实时聆听 */
+      },700);},700);
+  });
+  function hangup(){
+    if(timer)clearInterval(timer);
+    stopListen();queue=[];busy=false;
+    try{speechSynthesis.cancel();}catch(e){}
     if(state==='idle'||state==='ended'){closeAll();return;}
-    setState('ended','已挂断 · 今日已用'+usedToday()+'秒/600秒');sub('¡Hasta luego!','结算完成，点✕关闭。');});
-  var hold=$('dcHold');
-  hold.addEventListener('pointerdown',function(e){e.preventDefault();if(state!=='incall'){$('dcDial').click();sub('Un momento…','先拨打接通，再按住说话。');return;}flow.start();});
-  hold.addEventListener('pointerup',function(){flow.release();});
-  hold.addEventListener('pointercancel',function(){flow.release();});
-  $('dcConfirm').addEventListener('click',flow.confirm);
-  $('dcCancel').addEventListener('click',flow.cancel);
-  var muted=false; if($('dcMute'))$('dcMute').addEventListener('click',function(){muted=!muted;this.textContent=muted?'取消静音':'静音';if(muted&&window.speechSynthesis)speechSynthesis.cancel();});
-  if($('dcSpk'))$('dcSpk').addEventListener('click',function(){sub('¡Hola!','扬声器已开，字幕中西双语。');});
-  $('dcMini').addEventListener('click',function(){w.classList.toggle('mini');this.textContent=w.classList.contains('mini')?'展开':'小窗';});
-  function closeAll(){if(timer)clearInterval(timer);flow.release();w.classList.remove('on');w.classList.remove('mini');setState('idle','待机 · Disponible');}
-  $('dcClose').addEventListener('click',closeAll);
+    setState('ended');
+    sub('¡Hasta luego!','结算完成，点✕关闭。',null,null);
+  }
+  $('dcHang').addEventListener('click',hangup);
+  $('dcHold').addEventListener('click',function(){
+    if(state!=='incall')return;
+    if(listening){stopListen();sub('Pausa','已暂停聆听，点🎙️继续。',null,null);}
+    else startListen();
+  });
+  $('dcConfirm').addEventListener('click',function(){listener.sendNow();});
+  $('dcCancel').addEventListener('click',function(){
+    listener.discard();
+    $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
+    sub('¿Hablamos?','已叉掉本段，未发送、未扣积分。',null,null);
+  });
+  $('dcMute').addEventListener('click',function(){
+    muted=!muted;this.classList.toggle('off',muted);
+    this.innerHTML='<span class="ic">'+(muted?'🔈':'🔇')+'</span>'+(muted?'取消静音':'静音');
+    if(muted)try{speechSynthesis.cancel();}catch(e){}
+  });
+  $('dcSpk').addEventListener('click',function(){
+    spkOn=!spkOn;this.classList.toggle('off',!spkOn);
+    if(!spkOn)try{speechSynthesis.cancel();}catch(e){}
+  });
+  $('dcMini').addEventListener('click',function(){
+    w.classList.toggle('mini');
+    this.textContent=w.classList.contains('mini')?'展开':'小窗';
+  });
+  function closeAll(){
+    if(timer)clearInterval(timer);
+    if(mirrorTimer)clearInterval(mirrorTimer);
+    stopListen();queue=[];busy=false;
+    try{speechSynthesis.cancel();}catch(e){}
+    w.classList.remove('on');w.classList.remove('mini');
+    $('dcMini').textContent='小窗';
+    setState('idle');
+  }
   $('dcX').addEventListener('click',closeAll);
-  root.__mascotCallOpen=function(){$('dcName').textContent=mascotName()+' · 语音练习';w.classList.remove('mini');w.classList.add('on');setState('idle','待机 · Disponible');};
+  root.__mascotCallOpen=function(){
+    $('dcName').textContent=mascotName();
+    w.classList.remove('mini');$('dcMini').textContent='小窗';
+    w.classList.add('on');setState('idle');mirror();
+    if(mirrorTimer)clearInterval(mirrorTimer);
+    mirrorTimer=setInterval(mirror,120);
+  };
+  setState('idle');
 }
-/* 聊天语音同改 + 聊天窗通话按钮 */
+/* 聊天窗通话按钮 + 吉祥物身边快捷电话入口📞 */
 function patchChat(){
-  /* 聊天语音确定/叉掉已在聊天窗源头实现，不再克隆 cpHold */
-  /* 吉祥物身边快捷电话入口📞（站长加）：💬气泡对侧小圆钮直达通话 */
   var drag=document.getElementById('dashMascotDrag');
   if(drag&&!document.getElementById('dashCallBtn')){
     var pb=document.createElement('button');pb.id='dashCallBtn';pb.type='button';pb.textContent='📞';
@@ -66291,10 +66512,10 @@ function patchChat(){
 function init(){buildCall();patchChat();
   new MutationObserver(function(){patchChat();}).observe(document.body,{childList:true,subtree:true});}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();}
-root.MascotDotCall={pipeline:pipeline,judge:judge,recordFlow:recordFlow,usedToday:usedToday,CAP:CAP,splitBilingual:splitBilingual};
+root.MascotDotCall={pipeline:pipeline,judge:judge,createListener:createListener,usedToday:usedToday,CAP:CAP,
+  SILENCE_MS:SILENCE_MS,SEG_MAX:SEG_MAX,splitBilingual:splitBilingual,mascotName:mascotName};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall;
 })(typeof window!=='undefined'?window:globalThis);
-
 </script>
 </body>
 </html>
