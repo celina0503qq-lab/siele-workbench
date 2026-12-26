@@ -6082,7 +6082,7 @@ function aqRange(r){_aqState.range=r;aqPaint();}
 function aqRangeDate(v){_aqState.range='date';_aqState.rangeDate=v;aqPaint();}
 function aqDetailHtml(){
   var d=_aqState.detail;if(!d)return '';
-  var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',volcTranscript:'语音条转写（不扣积分）',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类'};
+  var engName={tencent:'腾讯一句话 0.90x',tencentStream:'⚡腾讯实时（边说边出字·每4秒6积分）',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',volcTranscript:'语音条转写（不扣积分）',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类'};
   var upd=new Date(_aqState.detailAt);
   var updTxt=String(upd.getHours()).padStart(2,'0')+':'+String(upd.getMinutes()).padStart(2,'0')+':'+String(upd.getSeconds()).padStart(2,'0');
   var head=d.voiceExempt
@@ -6098,8 +6098,8 @@ function aqDetailHtml(){
   if(grp==='engine'){
     var er=(d.byEngine||[]).map(function(x){
       /* v103.21：AI 按次数+真实价格(6位)+积分不套秒；语音按真实秒+积分+次数（v103.23 撤折算秒）；旧账未分类明示 */
-      var cr=x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.billedSec||0)/6);
-      if(x.engine==='ai'&&x.wouldCredits!=null)cr=x.wouldCredits; /* r137 站长AI记账不显0 */
+      var cr=x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.engine==='tencentStream'?Math.max(6*(x.calls||1),Math.ceil((x.rawSec||0)/4)*6):(x.billedSec||0)/6));
+      if(x.wouldCredits!=null&&x.wouldCredits>cr)cr=x.wouldCredits; /* r137/r176 站长记账应扣不显0（AI+语音含腾讯实时） */
       var label=engName[x.engine]||('旧账 · 未分类'+(x.engine?'（'+x.engine+'）':''));
       var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条已按新口径重算':'';
       var mid;
@@ -6111,7 +6111,7 @@ function aqDetailHtml(){
           +(x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':'')
           +' · 成本 '+aqFmtYuan(x.costYuan)+' · '+aqProfitTxt(d.plan,cr,x.costYuan,aqIsExempt(d))+early;
       }else{
-        var _rate={tencent:1.75,volcStream:1.0,volcFile:0.8,google:0}[x.engine];
+        var _rate={tencent:1.75,tencentStream:3.2,volcStream:1.0,volcFile:0.8,google:0}[x.engine];
         var _cost=(x.costYuan!=null?x.costYuan:(_rate!=null?(Number(x.rawSec)||0)/3600*_rate:null));
         mid=x.calls+' 次 · 真实 '+Math.round(x.rawSec||0)+' 秒'
           +' · 成本(最高价) '+aqFmtYuan(_cost)+' · '+aqProfitTxt(d.plan,cr,_cost,aqIsExempt(d))+early;

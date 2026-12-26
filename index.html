@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.110-20261227043624',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.111-20261227043922',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.110-20261227043624';
+window.swVer = 'v104.111-20261227043922';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -50974,7 +50974,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +(sum.exempt?'<span>'+esc(sum.reset)+'</span>':'')+'</div>'
       +'<div class="ac-qmeta ac-expiry" style="margin-top:8px"><span><b>'+sum.expiry+'</b></span></div>'
       +timelineHtml(s,sum)
-      +'<div class="ac-status"><span>● 额度保护已开启</span><span>'+((s&&(s.role==='admin'||s.role==='owner'))?'腾讯每次12积分（0.90x） · 火山每4秒2积分（流式0.60x · 录音0.50x） · 谷歌0积分':'腾讯云 0.90x · 火山流式 0.60x · 火山录音 0.50x · 短句更省，以实际扣分为准')+'</span><span>更新于 '+upd+'</span></div></section>'
+      +'<div class="ac-status"><span>● 额度保护已开启</span><span>'+((s&&(s.role==='admin'||s.role==='owner'))?'腾讯每次12积分（0.90x） · 腾讯实时每4秒6积分（边说边出字） · 火山每4秒2积分（流式0.60x · 录音0.50x） · 谷歌0积分':'腾讯云 0.90x · 腾讯实时边说边出字 · 火山流式 0.60x · 火山录音 0.50x · 短句更省，以实际扣分为准')+'</span><span>更新于 '+upd+'</span></div></section>'
       +'<div class="ac-actions"><button class="ac-btn" type="button" data-ac-act="member">管理会员</button>'
       +'<button class="ac-btn ghost" type="button" data-ac-act="member">加量包 +1800 积分</button></div>'
       +'<section class="ac-list">'
@@ -50991,7 +50991,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
          语音管理员按真实秒+积分+次数（v103.23 她定撤折算秒：积分制后 1分≠6秒真实换算，折算秒误导），
          普通用户只显次数+积分；无引擎记录的旧账显「旧账 · 未分类」不冒充识别方式。
          AI 真实价格只在后端回传 costYuan 时显示（getMyAccount 现行未回传，见备包缺字段清单），不反推假价格。 */
-      var engName={tencent:'腾讯一句话 0.90x',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类',voiceAll:'语音识别（各引擎合计）'};
+      var engName={tencent:'腾讯一句话 0.90x',tencentStream:'⚡腾讯实时（边说边出字）',volcStream:'火山流式 0.60x',volcFile:'火山录音文件 0.50x',google:'谷歌识别',ai:'AI 对话与精批',unknown:'旧账 · 未分类',voiceAll:'语音识别（各引擎合计）'};
       var isAdm=!!(s&&(s.role==='admin'||s.role==='owner'));
       var fmtYuan6=function(y){return '¥'+(Math.round(Number(y||0)*1000000)/1000000).toFixed(6);};
       var engLabel=function(x){
@@ -50999,12 +50999,12 @@ run(); setTimeout(run,800); setTimeout(run,2000);
         if(!x.engine)return '旧账 · 未分类';
         return '旧账 · 未分类（'+x.engine+'）';
       };
-      var creditsOf=function(x){return x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.billedSec||0)/6);};
-      var asrCostOf=function(x){if(x.costYuan!=null)return Number(x.costYuan);var rate={tencent:1.75,volcStream:1.0,volcFile:0.8,google:0}[x.engine];if(rate==null)return null;return (Number(x.rawSec)||0)/3600*rate;};
+      var creditsOf=function(x){if((s&&s.role==='owner')&&x.wouldCredits!=null&&x.wouldCredits>x.credits)return x.wouldCredits;return x.credits!=null?x.credits:(x.engine==='tencent'?x.calls*12:(x.engine==='tencentStream'?Math.max(6*(x.calls||1),Math.ceil((x.rawSec||0)/4)*6):(x.billedSec||0)/6));};
+      var asrCostOf=function(x){if(x.costYuan!=null)return Number(x.costYuan);var rate={tencent:1.75,tencentStream:3.2,volcStream:1.0,volcFile:0.8,google:0}[x.engine];if(rate==null)return null;return (Number(x.rawSec)||0)/3600*rate;};
       var asrCostTxt=function(x){var c=asrCostOf(x);return c==null?'':' · 真实成本(最高价) '+fmtYuan6(c)+(x.costYuan==null?'':'');};
       var head='<div class="ac-sec-title">积分明细</div><p class="ac-sec-sub">这是你自己的积分账本，语音测评与 AI 共用同一积分池；本周期已用 '
         +(sum.usedCredits==null?(sum.loading?'读取中…':'暂时读不到'):fmtCreditsVal(sum.usedCredits))
-        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。'+(sum.loading?'正在拉取最新账本…':(sum.error?'最新账本拉取失败（'+esc(sum.error)+'），以下为本机缓存，点开本页会自动重试。':(sum.acctAt?'账本数据更新于 '+fmtFullDTTM(sum.acctAt)+'，点开本页自动拉最新。':'')))+'识别倍速：腾讯云 0.90x、火山流式 0.60x、火山录音 0.50x，短句更省，以实际扣分为准。含早期记录已按新口径重算；积分为虚拟积分，不可提现、不可转让。'+((s&&(s.role==='admin'||s.role==='owner'))?'（管理员完整扣法：腾讯每次扣12积分、单次≤60秒；火山每4秒2积分向上取整；谷歌0积分；旧账全部按新口径重算（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改、只改读时换算。AI 按真实成本扣分：每花费0.001元扣3积分，向上取整，单次最低扣3积分，语音与 AI 共用同一积分池；游客无积分池走次数与金额封顶。明细显示：AI 只显次数/真实价格/积分不套秒，语音显真实秒/积分，无引擎记录显旧账未分类。）':'')+'</p>';
+        +(sum.calls!=null?' · '+sum.calls+' 次':'')+'。'+(sum.loading?'正在拉取最新账本…':(sum.error?'最新账本拉取失败（'+esc(sum.error)+'），以下为本机缓存，点开本页会自动重试。':(sum.acctAt?'账本数据更新于 '+fmtFullDTTM(sum.acctAt)+'，点开本页自动拉最新。':'')))+'识别倍速：腾讯云 0.90x、腾讯实时边说边出字、火山流式 0.60x、火山录音 0.50x，短句更省，以实际扣分为准。含早期记录已按新口径重算；积分为虚拟积分，不可提现、不可转让。'+((s&&(s.role==='admin'||s.role==='owner'))?'（管理员完整扣法：腾讯每次扣12积分、单次≤60秒；腾讯实时每4秒6积分向上取整最低6分（成本3.2元/小时）；火山每4秒2积分向上取整；谷歌0积分；旧账全部按新口径重算（腾讯每条12积分、火山逐条按真实秒每4秒2积分向上取整最低2分、AI按真实成本每0.001元扣3积分最低3分），原始账本不改、只改读时换算。AI 按真实成本扣分：每花费0.001元扣3积分，向上取整，单次最低扣3积分，语音与 AI 共用同一积分池；游客无积分池走次数与金额封顶。明细显示：AI 只显次数/真实价格/积分不套秒，语音显真实秒/积分，无引擎记录显旧账未分类。）':'')+'</p>';
       if(!sum.server)return head+'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">'
         +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
         +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本周期积分 '+fmtCreditsVal(sum.totalCredits)+' · 未用完不结转，加量池结转')+'</p>';
@@ -51028,7 +51028,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       }
       var _fmtDay=function(day){var p=String(day||'').split('-');return p.length===3?((+p[1])+'月'+(+p[2])+'日'):String(day||'');};
       var _rangeLabel='近 '+_rangeDays+' 天（'+_fmtDay(_rangeFrom)+'–'+_fmtDay(_rangeTo)+'）';
-      var _dayCreditsOf=function(x){return (x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)?((x.voiceCredits||0)+(x.otherCredits||0)+(((s&&s.role==='owner'))?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0))):(x.credits||0);};
+      var _dayCreditsOf=function(x){return (x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)?((((s&&s.role==='owner')&&x.voiceWouldCredits!=null)?x.voiceWouldCredits:(x.voiceCredits||0))+(x.otherCredits||0)+(((s&&s.role==='owner'))?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0))):(x.credits||0);};
       var _detailTotal=sum.detailCredits!=null?sum.detailCredits:(sum.byDay||[]).reduce(function(a,x){return a+_dayCreditsOf(x);},0);
       var _detailCost=sum.detailCostYuan;
       var _totalNote=function(other){
@@ -51046,7 +51046,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
             unknown:{engine:'unknown',calls:0,rawSec:0,credits:0,wouldCredits:0,costYuan:null,earlyCalls:0}};
           (sum.byDay||[]).forEach(function(x){
             _agg.voice.calls+=x.voiceCalls||0;_agg.voice.rawSec+=x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0);
-            _agg.voice.credits+=x.voiceCredits||0;_agg.voice.earlyCalls+=x.earlyCalls||0;
+            _agg.voice.credits+=x.voiceCredits||0;_agg.voice.wouldCredits+=x.voiceWouldCredits!=null?x.voiceWouldCredits:(x.voiceCredits||0);_agg.voice.earlyCalls+=x.earlyCalls||0;
             if(x.voiceCostYuan!=null)_agg.voice.costYuan=(_agg.voice.costYuan||0)+x.voiceCostYuan;
             _agg.ai.calls+=x.aiCalls||0;_agg.ai.credits+=x.aiCredits||0;
             _agg.ai.wouldCredits+=x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0);
@@ -51067,7 +51067,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
             d='近 '+_rangeDays+' 天 '+x.calls+' 次 · 无引擎记录的旧账，未拆分到语音/AI'
               +(isAdm&&x.rawSec?' · 真实 '+Math.round(x.rawSec)+' 秒':'')+early;
           }else{
-            d='近 '+_rangeDays+' 天 '+x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒'+(x.engine==='voiceAll'?(x.costYuan!=null?' · 真实成本(最高价) '+fmtYuan6(x.costYuan):' · 真实成本待后端回传'):asrCostTxt(x))+((s&&s.role==='owner')?' · 站长纯亏损':'')):'')+early;
+            d='近 '+_rangeDays+' 天 '+x.calls+' 次'+(isAdm?(' · 真实 '+Math.round(x.rawSec||0)+' 秒'+(x.engine==='voiceAll'?(x.costYuan!=null?' · 真实成本(最高价) '+fmtYuan6(x.costYuan):' · 真实成本待后端回传'):asrCostTxt(x))+((s&&s.role==='owner')?' · 站长不限额记账应扣不扣池 · 纯亏损':'')):'')+early;
           }
           return '<div class="ac-row"><span class="ic">◷</span><div><div class="t">'+esc(engLabel(x))
             +'</div><div class="d">'+d+'</div></div>'
@@ -51094,14 +51094,14 @@ run(); setTimeout(run,800); setTimeout(run,2000);
              未补前不把含 AI 的 billedSec 套成秒，只标语音真实秒（AI 真实秒恒为0）并明示未拆分。 */
           var cr=x.credits!=null?x.credits:(x.billedSec||0)/6;
           /* 站长AI记账不扣池但计入本周期已用：逐日右侧须含aiWouldCredits与647对平（语音459+AI188），按分项算防后端修正后重复加 */
-          if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)cr=(x.voiceCredits||0)+(x.otherCredits||0)+(((s&&s.role==='owner'))?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0));
+          if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null)cr=(((s&&s.role==='owner')&&x.voiceWouldCredits!=null)?x.voiceWouldCredits:(x.voiceCredits||0))+(x.otherCredits||0)+((s&&s.role==='owner')?(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0)):(x.aiCredits||0));
           var early=x.earlyCalls?' · 含早期'+x.earlyCalls+'条已按新口径重算':'';
           var d;
           if(x.aiCalls!=null||x.voiceCalls!=null||x.otherCalls!=null){
             var parts=[];
             parts.push('语音ASR '+(x.voiceCalls||0)+' 次'
               +(isAdm?(' · 真实 '+Math.round(x.voiceRawSec!=null?x.voiceRawSec:(x.rawSec||0))+' 秒'):'')
-              +(isAdm?(x.voiceCostYuan!=null?(' · 真实成本(最高价) '+fmtYuan6(x.voiceCostYuan)+((s&&s.role==='owner')?'（站长纯亏损）':'')):' · 真实成本待后端回传'):'')+' · 扣 '+fmtCreditsVal(x.voiceCredits||0));
+              +(isAdm?(x.voiceCostYuan!=null?(' · 真实成本(最高价) '+fmtYuan6(x.voiceCostYuan)+((s&&s.role==='owner')?'（站长纯亏损）':'')):' · 真实成本待后端回传'):'')+' · 扣 '+fmtCreditsVal(((s&&s.role==='owner')&&x.voiceWouldCredits!=null)?x.voiceWouldCredits:(x.voiceCredits||0))+((s&&s.role==='owner')?'（应扣不扣池）':''));
             parts.push('AI '+(x.aiCalls||0)+' 次'
               +(isAdm&&x.aiCostYuan!=null?' · 真实价格 '+fmtYuan6(x.aiCostYuan):'')
               +' · 记账扣 '+fmtCreditsVal(x.aiWouldCredits!=null?x.aiWouldCredits:(x.aiCredits||0))

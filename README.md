@@ -14,7 +14,7 @@
 **SIELE · DELE · EEE4（西语专四） · A1 – B2**
 
 [![进入 Ánimo](assets/brand/badge-online.svg)](https://celina0503qq-lab.github.io/siele-workbench/)
-[![version-v104.110-20261227043624](assets/brand/badge-version.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt)
+[![version-v104.111-20261227043922](assets/brand/badge-version.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt)
 [![Web / PWA](assets/brand/badge-platform.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/manifest.webmanifest)
 [![A1–B2](assets/brand/badge-level.svg)](#learning)
 [![All rights reserved](assets/brand/badge-license.svg)](https://github.com/celina0503qq-lab/siele-workbench/blob/main/LICENSE)
@@ -28,7 +28,7 @@
   </tr>
 </table>
 
-<sub>内容规模为站内题库口径（6,000 道分级题目、580 道口语题目，含分 Tarea 练习）；版本快照 v104.110-20261227043624 · 点击版本标识查看最新版本。</sub>
+<sub>内容规模为站内题库口径（6,000 道分级题目、580 道口语题目，含分 Tarea 练习）；版本快照 v104.111-20261227043922 · 点击版本标识查看最新版本。</sub>
 
 </div>
 
@@ -270,7 +270,7 @@
 
 ### 版本与路线
 
-当前版本快照：**v104.110-20261227043624**（2026-12-27 北京时间）。查看 [版本文件](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt) 与 [更新记录](https://github.com/celina0503qq-lab/siele-workbench/blob/main/CHANGELOG.md)，了解项目更新。
+当前版本快照：**v104.111-20261227043922**（2026-12-27 北京时间）。查看 [版本文件](https://github.com/celina0503qq-lab/siele-workbench/blob/main/version.txt) 与 [更新记录](https://github.com/celina0503qq-lab/siele-workbench/blob/main/CHANGELOG.md)，了解项目更新。
 
 - [x] 🎯 四模块模考与联动全考
 - [x] 🤖 AI 双版写作批改与单题追问
