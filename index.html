@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.93-20261226195436',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.94-20261226195956',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.93-20261226195436';
+window.swVer = 'v104.94-20261226195956';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -41785,7 +41785,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.93-20261226195436"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.94-20261226195956"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -60859,7 +60859,7 @@ var css=''
 +'.aso-checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:12px 0 0;padding:0;list-style:none;font-size:12px;color:#97839a}.aso-checks li::before{content:"○ "}.aso-checks li.ok{color:#7d6783}.aso-checks li.ok::before{content:"✓ ";color:#b583b5}'
 +'@media(max-width:820px){.aso-grid{grid-template-columns:1fr}.aso-wrap{padding:14px 14px 36px}.aso-head{margin:10px 0 15px}.aso-mark{width:46px;height:46px;border-radius:14px}.aso-card{border-radius:20px}.aso-card h2{font-size:19px}.aso-full{margin-top:16px}}';
 var MSG={INVALID_EMAIL:'请输入有效邮箱。',EMAIL_ALREADY_BOUND:'新邮箱与当前邮箱相同，请更换。',EMAIL_TAKEN:'该邮箱已被其他账号占用，请使用其他邮箱。',INVALID_CODE:'请输入6位数字验证码。',CODE_MISMATCH:'验证码不正确，请核对后重试。',CODE_EXPIRED:'验证码已过期或尝试次数过多，请重新发送。',NO_PENDING_CODE:'验证码已失效，请重新发送。',RESEND_TOO_SOON:'发送过频，请等待倒计时结束。',EMAIL_DAILY_LIMIT:'今日发送次数已达上限，请明天再试。',RATE_LIMITED:'尝试次数过多，请稍后再试。',EMAIL_SEND_FAILED:'暂时无法发送邮件，请稍后重试。',EMAIL_VERIFY_FAILED:'暂时无法校验验证码，请稍后重试。',REBIND_PASSWORD_MISMATCH:'当前密码不正确，身份确认失败。',PWD_OLD_MISMATCH:'原密码不正确，请重新输入。',REBIND_IDENTITY_REQUIRED:'身份确认已失效，请重新验证当前密码。',EMAIL_NOT_BOUND:'尚未绑定邮箱，请重新读取状态。',UNAUTHORIZED:'登录状态已失效，请重新登录。',SESSION_REVOKED:'登录状态已撤销，请重新登录。',USER_DISABLED:'账号不可用，请联系站长。',WEAK_PASSWORD:'新密码需为8–32位且同时含字母和数字。',PWD_SAME_AS_OLD:'新密码不能与原密码相同。',SERVER_ERROR:'账号服务暂不可用，请稍后重试。',UNKNOWN_BRIDGE_ACTION:'账号通道未接通，请刷新后重试。',BRIDGE_ERROR:'账号通道暂时不可用，请刷新后重试。',BRIDGE_TIMEOUT:'账号通道超时，请重试。'};
-var bound=null,mask='',busy=false,done=false,grant='',grantUntil=0,requestId='',sentEmail='',endAt=0,timer=null,identity='';
+var bound=null,mask='',busy=false,done=false,grant='',grantUntil=0,requestId='',sentEmail='',endAt=0,timer=null,identity='',pwdMode='old',pwdEndAt=0;
 function $(id){return document.getElementById(id);}
 function ses(){try{if(window.__guestActive)return null;var x=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return x&&x.username&&x.sessionToken?x:null;}catch(e){return null;}}
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -60868,10 +60868,11 @@ function status(id,text,kind){var n=$(id);if(!n)return;n.textContent=text||'';n.
 function emailValid(e){return e.length<=120&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
 function strong(p){return p.length>=8&&p.length<=32&&/[A-Za-z]/.test(p)&&/\d/.test(p);}
 function tick(){var left=Math.max(0,Math.ceil((endAt-Date.now())/1000));var b=$('asoSend');if(b){b.disabled=busy||done||left>0||bound===null;b.textContent=left>0?left+' 秒后重发':'发送验证码';}
+ var pb=$('asoPwdSend');if(pb){var pl=Math.max(0,Math.ceil((pwdEndAt-Date.now())/1000));pb.disabled=busy||done||pl>0||bound!==true;pb.textContent=pl>0?pl+' 秒后重发':'发送验证码';}
  ['asoBindSubmit','asoPwdSubmit'].forEach(function(id){var n=$(id);if(n)n.disabled=busy||done;});
  if(left<=0&&timer){clearInterval(timer);timer=null;}}
 function countdown(ms){endAt=Date.now()+Math.max(60000,Number(ms)||60000);if(timer)clearInterval(timer);timer=setInterval(tick,1000);tick();}
-function clearSensitive(){['asoIdPwd','asoCode','asoOldPwd','asoNewPwd','asoCfmPwd'].forEach(function(id){var n=$(id);if(n){n.value='';n.type='password';}});grant='';grantUntil=0;requestId='';sentEmail='';meter();}
+function clearSensitive(){['asoIdPwd','asoCode','asoOldPwd','asoPwdCode','asoNewPwd','asoCfmPwd'].forEach(function(id){var n=$(id);if(n){n.value='';n.type='password';}});grant='';grantUntil=0;requestId='';sentEmail='';meter();}
 function renderBound(){
  $('asoMasked').textContent=bound===null?'正在读取…':bound?(mask||'已绑定邮箱'):'尚未绑定邮箱';
  $('asoBadge').textContent=bound===null?'读取中':bound?'已绑定':'未绑定';
@@ -60879,6 +60880,7 @@ function renderBound(){
  $('asoSteps').style.display=bound?'':'none';
  $('asoEmailLabel').textContent=bound?'新邮箱':'邮箱';
  $('asoBindSubmit').textContent=bound?'确认换绑':'确认绑定';
+ var ph=$('asoPwdEmailHint');if(ph)ph.textContent=bound===null?'正在读取绑定状态…':bound?('验证码将发送到绑定邮箱 '+(mask||'')):'尚未绑定邮箱，请先在左侧绑定邮箱后再用验证码改密。';
  $('asoEmailNote').textContent=bound?'换绑成功后旧登录会话失效，需要用新邮箱重新登录。':'绑定后可用邮箱找回密码，绑定成功当前会话继续有效。';
  tick();
 }
@@ -60935,15 +60937,25 @@ async function confirmBind(){if(busy||done||bound===null)return;
   else fail('asoEmailStatus',r);
  }catch(e){status('asoEmailStatus','连接中断，结果未知。请重新打开本页读取绑定状态。','error');}
  finally{busy=false;tick();}}
+async function sendPwdCode(){if(busy||done||bound!==true||Date.now()<pwdEndAt)return;busy=true;tick();status('asoPwdStatus','正在请求验证码…');
+ try{var r=await call('requestPasswordResetCodeAuth',{});
+  if(r&&r.ok){pwdEndAt=Date.now()+60000;if(timer)clearInterval(timer);timer=setInterval(tick,1000);status('asoPwdStatus','验证码已发送到绑定邮箱，10 分钟内有效。','success');$('asoPwdCode').focus();}
+  else fail('asoPwdStatus',r);
+ }catch(e){pwdEndAt=Date.now()+60000;status('asoPwdStatus','发送结果未知，请先检查邮箱，60秒后再试。','error');}
+ finally{busy=false;tick();}}
+function setPwdMode(m){pwdMode=m;$('asoModeOld').classList.toggle('on',m==='old');$('asoModeEmail').classList.toggle('on',m==='email');$('asoOldField').style.display=m==='old'?'':'none';$('asoPwdEmailField').style.display=m==='email'?'':'none';status('asoPwdStatus','');tick();}
 async function changePwd(){if(busy||done)return;
  var old=$('asoOldPwd').value,n=$('asoNewPwd').value,c=$('asoCfmPwd').value;
- if(!old){status('asoPwdStatus','请输入原密码。','error');return;}
+ if(pwdMode==='old'&&!old){status('asoPwdStatus','请输入原密码。','error');return;}
+ if(pwdMode==='email'&&bound!==true){status('asoPwdStatus','尚未绑定邮箱，请先绑定邮箱。','error');return;}
+ var pcode=$('asoPwdCode').value.trim();
+ if(pwdMode==='email'&&!/^\d{6}$/.test(pcode)){status('asoPwdStatus',MSG.INVALID_CODE,'error');return;}
  if(!strong(n)){status('asoPwdStatus',MSG.WEAK_PASSWORD,'error');return;}
- if(old===n){status('asoPwdStatus',MSG.PWD_SAME_AS_OLD,'error');return;}
+ if(pwdMode==='old'&&old===n){status('asoPwdStatus',MSG.PWD_SAME_AS_OLD,'error');return;}
  if(n!==c){status('asoPwdStatus','两次输入的密码不一致。','error');return;}
- busy=true;tick();status('asoPwdStatus','正在验证原密码并修改…');
- try{var r=await call('changePasswordWithOld',{oldPassword:old,newPassword:n});
-  if(r&&r.ok&&r.code==='PASSWORD_CHANGED'&&r.requiresRelogin===true)success('登录密码修改成功');
+ busy=true;tick();status('asoPwdStatus',pwdMode==='email'?'正在验码并修改…':'正在验证原密码并修改…');
+ try{var r=pwdMode==='email'?await call('confirmPasswordResetAuth',{code:pcode,newPassword:n}):await call('changePasswordWithOld',{oldPassword:old,newPassword:n});
+  if(r&&r.ok&&(r.code==='PASSWORD_CHANGED'||r.code==='PASSWORD_RESET'))success('登录密码修改成功');
   else fail('asoPwdStatus',r);
  }catch(e){status('asoPwdStatus','连接中断，改密结果未知。请先尝试使用新密码登录。','error');}
  finally{busy=false;tick();}}
@@ -60951,7 +60963,7 @@ function closePage(){clearSensitive();if(timer){clearInterval(timer);timer=null;
 window.openAccountSecurity=function(){
  var s=ses();
  if(!s){if(window.toast)toast('请先登录','err');return;}
- closePage();done=false;busy=false;bound=null;mask='';identity=s.username;
+ closePage();done=false;busy=false;bound=null;mask='';identity=s.username;pwdMode='old';pwdEndAt=0;
  var st=document.createElement('style');st.id='asoStyle';st.textContent=css;document.head.appendChild(st);
  var page=document.createElement('div');page.id='asoPage';page.setAttribute('role','dialog');page.setAttribute('aria-label','账号与安全');
  page.innerHTML='<div class="aso-wrap">'
@@ -60966,9 +60978,10 @@ window.openAccountSecurity=function(){
  +'<div class="aso-field"><label for="asoCode">邮箱验证码</label><div class="aso-row"><input id="asoCode" inputmode="numeric" placeholder="6 位数字" autocomplete="one-time-code"><button class="aso-secondary" id="asoSend" type="button">发送验证码</button></div><p class="aso-caption">验证码 10 分钟内有效，60 秒后可重发。</p></div></div>'
  +'<div class="aso-note" id="asoEmailNote">换绑成功后旧登录会话失效，需要用新邮箱重新登录。</div><p class="aso-status" id="asoEmailStatus" hidden aria-live="polite"></p><div class="aso-spacer"></div>'
  +'<button class="aso-primary aso-full" id="asoBindSubmit" type="button">确认换绑</button></section>'
- +'<section class="aso-card" aria-label="修改密码"><h2>修改密码</h2><p class="aso-sub">凭原密码修改。改密成功后旧登录会话失效，需要用新密码重新登录。</p>'
+ +'<section class="aso-card" aria-label="修改密码"><h2>修改密码</h2><p class="aso-sub">凭原密码或绑定邮箱验证码修改。改密成功后旧登录会话失效，需要用新密码重新登录。</p>'
+ +'<div class="aso-steps"><button class="aso-step on" id="asoModeOld" type="button">原密码改密</button><button class="aso-step" id="asoModeEmail" type="button">邮箱验证码改密</button></div>'
  +'<div class="aso-account"><div><small>当前账号</small><strong>'+esc(s.username)+'</strong></div><span class="aso-badge">已登录</span></div>'
- +'<div class="aso-form"><div class="aso-field"><label for="asoOldPwd">原密码</label><div class="aso-row"><input id="asoOldPwd" type="password" autocomplete="current-password"><button class="aso-eye" type="button" data-eye="asoOldPwd">显示</button></div></div>'
+ +'<div class="aso-form"><div class="aso-field" id="asoPwdEmailField" style="display:none"><label for="asoPwdCode">绑定邮箱验证码</label><div class="aso-row"><input id="asoPwdCode" inputmode="numeric" placeholder="6 位数字" autocomplete="one-time-code"><button class="aso-secondary" id="asoPwdSend" type="button">发送验证码</button></div><p class="aso-caption" id="asoPwdEmailHint">正在读取绑定状态…</p></div><div class="aso-field" id="asoOldField"><label for="asoOldPwd">原密码</label><div class="aso-row"><input id="asoOldPwd" type="password" autocomplete="current-password"><button class="aso-eye" type="button" data-eye="asoOldPwd">显示</button></div></div>'
  +'<div class="aso-field"><label for="asoNewPwd">新密码</label><div class="aso-row"><input id="asoNewPwd" type="password" autocomplete="new-password"><button class="aso-eye" type="button" data-eye="asoNewPwd">显示</button></div>'
  +'<div class="aso-meter"><span id="asoStrengthText">密码强度：未填写</span><span class="aso-bars" id="asoBars"><i></i><i></i><i></i><i></i></span></div>'
  +'<ul class="aso-checks" id="asoChecks"><li>8–32 位</li><li>含字母和数字</li><li>与原密码不同</li><li>两次输入一致</li></ul></div>'
@@ -60981,6 +60994,9 @@ window.openAccountSecurity=function(){
  $('asoSend').onclick=sendCode;
  $('asoBindSubmit').onclick=confirmBind;
  $('asoPwdSubmit').onclick=changePwd;
+ $('asoModeOld').onclick=function(){setPwdMode('old');};
+ $('asoModeEmail').onclick=function(){setPwdMode('email');};
+ $('asoPwdSend').onclick=sendPwdCode;
  page.querySelectorAll('[data-eye]').forEach(function(b){b.onclick=function(){var n=$(b.dataset.eye);var on=n.type==='password';n.type=on?'text':'password';b.textContent=on?'隐藏':'显示';};});
  ['asoOldPwd','asoNewPwd','asoCfmPwd'].forEach(function(id){$(id).addEventListener('input',meter);});
  $('asoNewEmail').addEventListener('input',function(){requestId='';sentEmail='';$('asoCode').value='';});
