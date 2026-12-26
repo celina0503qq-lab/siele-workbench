@@ -10298,9 +10298,9 @@ async function renderAdminCostByUser(){
     var r=await _auCall({action:'adminCostByUser',days:_auState.costDays});
     var rows=(r.users||[]).map(function(x){
       return '<tr><td style="padding:7px 10px;font-weight:600">'+_auEsc(x.username||x.uid)+'<div style="font-size:10px;color:var(--soft);font-weight:400">'+_auEsc(x.role)+' · '+_auEsc(x.plan)+'</div></td>'
-        +'<td style="padding:7px 10px">'+Math.ceil(x.creditsDeducted||0)+'</td>'
-        +'<td style="padding:7px 10px">'+Math.ceil(x.asrCredits||0)+'（'+x.asrCalls+'次）</td>'
-        +'<td style="padding:7px 10px">'+Math.ceil(x.aiCredits||0)+'（'+x.aiCalls+'次）</td>'
+        +'<td style="padding:7px 10px">'+_auWouldCell(x.wouldCredits,x.creditsDeducted)+'</td>'
+        +'<td style="padding:7px 10px">'+_auWouldCell(x.asrWouldCredits,x.asrCredits)+'（'+x.asrCalls+'次）</td>'
+        +'<td style="padding:7px 10px">'+_auWouldCell(x.aiWouldCredits,x.aiCredits)+'（'+x.aiCalls+'次）</td>'
         +'<td style="padding:7px 10px">'+Math.ceil(x.bonusDeductedCredits||0)+'</td>'
         +'<td style="padding:7px 10px">'+Math.ceil(x.adjustCredits||0)+'</td>'
         +'<td style="padding:7px 10px;text-align:right;font-weight:700">'+_auYuan(x.costYuan)+'</td></tr>';
@@ -10308,16 +10308,26 @@ async function renderAdminCostByUser(){
     el.innerHTML='<div class="card" style="padding:15px 17px"><h3 style="margin:0 0 6px">🧾 积分抵扣 / 成本按用户拆</h3>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
       +[7,30,90].map(function(d){return '<button class="btn sm '+(_auState.costDays===d?'':'gh')+'" onclick="_auState.costDays='+d+';renderAdminCostByUser()">近 '+d+' 天</button>';}).join('')
-      +(cloudIsOwnerSes(ses)?'<button class="btn sm gh" onclick="auRunSnapshot()">手动跑昨日日结</button>':'')
+      +(cloudIsOwnerSes(ses)?'<button class="btn sm gh" onclick="auRunSnapshot()">手动跑昨日日结</button><button class="btn sm gh" onclick="auBackfillSnapshot()">回填近 '+_auState.costDays+' 天日结</button>':'')
       +'<span style="font-size:11.5px;color:var(--soft)">日结快照口径：'+_auEsc(r.fromDay)+' → '+_auEsc(r.toDay)+'（默认截至昨日）；当日实时账看用户详情。加量抵扣=相邻日结累计差。</span></div>'
       +((r.snapshotDays||[]).length
-        ?'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px">已有日结：'+r.snapshotDays.map(_auEsc).join('、')+'；合计扣分 '+Math.ceil(r.totals.creditsDeducted||0)+' · 成本 '+_auYuan(r.totals.costYuan)+'</div>'
+        ?'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px">已有日结 '+r.snapshotDays.length+'/'+r.days+' 天'+(r.missingDayCount>0?'（缺 '+r.missingDayCount+' 天，点「回填」补齐；选近90天也只统计已有日结的天）':'')+'：'+r.snapshotDays.map(_auEsc).join('、')+'；合计扣分 '+Math.ceil(r.totals.creditsDeducted||0)+' · 成本 '+_auYuan(r.totals.costYuan)+'</div>'
         :'<div class="note" style="margin-bottom:10px">尚无日结快照：站长点「手动跑昨日日结」或等定时日结后显示。</div>')
       +(rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:2px solid var(--line)"><th style="text-align:left;padding:7px 10px">用户</th><th style="text-align:left;padding:7px 10px">扣分合计</th><th style="text-align:left;padding:7px 10px">ASR 积分</th><th style="text-align:left;padding:7px 10px">AI 积分</th><th style="text-align:left;padding:7px 10px">加量抵扣</th><th style="text-align:left;padding:7px 10px">纠错调整</th><th style="text-align:right;padding:7px 10px">成本</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
         :'<div class="empty">该范围暂无按用户成本数据</div>')
       +(r.truncated?'<div class="hint" style="color:var(--warn);margin-top:8px">快照超封顶已截断。</div>':'')
       +'</div>';
   }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
+}
+function _auWouldCell(would,real){ would=Math.ceil(would||0); real=Math.ceil(real||0);
+  return would>real ? would+'应扣（实扣'+real+'）' : String(real); }
+async function auBackfillSnapshot(){
+  try{
+    toast('回填日结中…','ok');
+    var r=await _auCall({action:'adminDailySnapshotRun',days:_auState.costDays});
+    toast('回填完成：跑 '+(r.ranDays||[]).length+' 天，跳过已有 '+(r.skippedDays||[]).length+' 天','ok');
+    renderAdminCostByUser();
+  }catch(e){toast('回填失败：'+(e.message||e),'err');}
 }
 async function auRunSnapshot(){
   try{

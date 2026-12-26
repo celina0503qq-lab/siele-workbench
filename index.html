@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.101-20261227032401',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.102-20261227033151',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.101-20261227032401';
+window.swVer = 'v104.102-20261227033151';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -64179,8 +64179,9 @@ window.__dashStampRows();
       '<div class="cp-model" id="cpModelRow" hidden><label for="cpModel">选模型</label><select id="cpModel" data-ai-model-pick="1"></select><small>站长 / 管理员 / Pro+ 可自选，其余自动（默认链）</small></div>'+
       '<div class="cp-body" id="cpBody"></div>'+
       '<div class="cp-quick">'+['继续上次','去错题集','练口语','背单词','每日造句'].map(function(s){return '<button class="cp-chip" type="button" data-say="'+s+'">'+s+'</button>';}).join('')+'</div>'+
-      '<div class="cp-rec" id="cpRec"><span class="dot"></span><div class="wave2">'+wave(22)+'</div><span class="tm" id="cpTm">00:00</span><span class="hint">松开发送 · 上滑取消</span></div>'+
-      '<div class="cp-foot"><button class="cp-hold" id="cpHold" type="button" title="按住说话" aria-label="按住说话">🎙️</button><input class="cp-input" id="cpInput" placeholder="也可以打字…"><button class="cp-send" id="cpSend" type="button">➤</button></div>'+
+      '<div class="cp-rec" id="cpRec"><span class="dot"></span><div class="wave2">'+wave(22)+'</div><span class="tm" id="cpTm">00:00</span><span class="hint">松开后点确定发送 / 叉掉取消</span></div>'+
+      '<div class="cp-review" id="cpReview" style="display:none;gap:10px;margin:0 14px 10px"><button class="cp-confirm" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#3d8361;color:#fff;cursor:pointer">✓ 确定发送</button><button class="cp-cancel" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#f3e3d3;color:#42332e;cursor:pointer">✕ 叉掉取消</button></div>'+
+      '<div class="cp-foot"><button class="cp-hold" id="cpHold" type="button" title="按住说话" aria-label="按住说话">🎙️</button><input class="cp-input" id="cpInput" placeholder="也可以打字…"><button class="cp-send" id="cpSend" type="button">➤</button><button id="cpCallBtn" type="button" title="语音通话练习" aria-label="语音通话练习" style="flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#3d8361;color:#fff;font-size:19px;cursor:pointer">📞</button></div>'+
       ''+'<div class="cp-cost"><strong>🎙️ 发语音扣积分</strong> · 识别方式影响积分消耗，短句更省，以实际扣分为准<br>打字 / 快捷句 / 跳转不扣积分'+(chatIsGuest()?' · <strong>游客不能发语音，登录后可用</strong>':'')+'</div>';
     document.body.appendChild(p);
     var body=p.querySelector('#cpBody');
@@ -64212,7 +64213,12 @@ window.__dashStampRows();
       paintAi();
     });
     paintAi();
-    function addMascot(html){ var r=document.createElement('div'); r.className='cp-row';
+    var _lastMascotPlain='', _lastMascotAt=0;
+    function addMascot(html){ var plain=String(html||'').replace(/<[^>]+>/g,'').trim();
+      var nowMs=Date.now();
+      if(plain&&plain===_lastMascotPlain&&nowMs-_lastMascotAt<5000) return null; /* 游客提示等重复条去重 */
+      _lastMascotPlain=plain; _lastMascotAt=nowMs;
+      var r=document.createElement('div'); r.className='cp-row';
       r.innerHTML='<div class="cp-mini">🐮</div><div class="cp-bub">'+html+'</div>'; body.appendChild(r); scroll(); return r; }
     function addVoice(text,dur){ var r=document.createElement('div'); r.className='cp-row me';
       r.innerHTML='<div class="cp-bub"><div class="cp-voice"><span class="cp-play">▶</span><span class="cp-wave">'+wave(14)+'</span><span class="cp-dur">'+dur+'</span></div><div class="cp-trans">转写：'+esc(text)+'</div></div>';
@@ -64311,27 +64317,31 @@ window.__dashStampRows();
     var input=p.querySelector('#cpInput');
     function sendText(){ var v=input.value.trim(); if(!v) return; input.value=''; window.__chatTextSend(v); }
     p.querySelector('#cpSend').addEventListener('click',sendText);
+    p.querySelector('#cpCallBtn').addEventListener('click',function(){
+      if(window.__mascotCallOpen){ toggle(false); window.__mascotCallOpen(); }
+      else addMascot('通话界面还没加载好，稍等一下再点📞。');
+    });
     input.addEventListener('keydown',function(e){ if(e.key==='Enter') sendText(); });
     /* 按住说话: 现站云 ASR（录音走 _wbAsrCloudRecordStartSafe，识别走 _wbCloudAsrRun，
        积分执法在云函数侧；无云识别引擎时明示暂不可用，不假装） */
     var hold=p.querySelector('#cpHold'), stopRec=null, t0=0, timer=null, recording=false;
+    var pendingBlob=null, pendingSec=0, pendingPick='';
+    function showReview(show){ var r=p.querySelector('#cpReview'); if(r) r.style.display=show?'flex':'none'; }
     function startRec(e){ e.preventDefault();
       if(chatIsGuest()){ addMascot('游客不能发语音哦。登录后按住说话就能发（语音扣积分）；现在可以打字，或点上面快捷句。'); return; }
       var pick=''; try{ pick=window._wbAsrPick?window._wbAsrPick('mascot'):''; }catch(err){}
+      if(!pick||pick==='google'){ try{ var en=window._wbAsrEngines?window._wbAsrEngines():{};
+        pick=en.tencent?'tencent':(en.volcStream?'volcStream':(en.volcFile?'volcFile':pick)); }catch(err){} }
       if(!window._wbAsrCloudRecordStartSafe||!window._wbCloudAsrRun||!pick||pick==='google'){
         addMascot('语音识别暂不可用（当前没有可用的云识别引擎）。先打字或点快捷句，我一样带你去。'); return;
       }
-      recording=true; t0=Date.now(); window.__chatRec(true,0);
+      recording=true; t0=Date.now(); pendingBlob=null; pendingPick=pick; showReview(false); window.__chatRec(true,0);
       timer=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); p.querySelector('#cpTm').textContent='00:'+String(s).padStart(2,'0'); },250);
       stopRec=window._wbAsrCloudRecordStartSafe(function(err,blob){
         var sec=Math.max(1,Math.round((Date.now()-t0)/1000));
-        if(err||!blob){ addMascot('录音失败（未授权麦克风或设备不支持）。点上面快捷句，或打字发我。'); return; }
-        addMascot('识别中…');
-        window._wbCloudAsrRun(blob,{scope:'mascot'}).then(function(t){
-          t=String(t||'').trim();
-          if(t) window.__chatVoiceSend(t,'0:'+String(sec).padStart(2,'0'));
-          else addMascot('没听清这一句。靠近麦克风再说一次，或打字发我。');
-        }).catch(function(){ addMascot('语音识别暂不可用，稍后再试，或先打字发我。'); });
+        if(err||!blob){ addMascot('录音失败（未授权麦克风或设备不支持，未扣积分）。点上面快捷句，或打字发我。'); return; }
+        pendingBlob=blob; pendingSec=sec; showReview(true);
+        addMascot('录好了（'+sec+'秒），点「✓ 确定发送」我再识别发送；点「✕ 叉掉取消」就不发、未扣积分。');
       },null,60);
     }
     function endRec(e){ if(!recording) return; recording=false;
@@ -64341,7 +64351,20 @@ window.__dashStampRows();
     hold.addEventListener('pointerdown',startRec);
     hold.addEventListener('pointerup',endRec);
     hold.addEventListener('pointercancel',endRec);
-    hold.addEventListener('pointerleave',function(e){ if(recording) endRec(e); });
+    /* 松开只停录出确定/叉掉（站长定版），不再松开即发送、无上滑取消 */
+    p.querySelector('.cp-confirm').addEventListener('click',function(){
+      if(!pendingBlob){ showReview(false); return; }
+      var blob=pendingBlob, sec=pendingSec; pendingBlob=null; showReview(false);
+      addMascot('识别中…');
+      window._wbCloudAsrRun(blob,{scope:'mascot',engine:pendingPick}).then(function(t){
+        t=String(t||'').trim();
+        if(t) window.__chatVoiceSend(t,'0:'+String(sec).padStart(2,'0'));
+        else addMascot('没听清这一句。靠近麦克风再说一次，或打字发我。');
+      }).catch(function(){ addMascot('语音识别失败（失败不扣积分），稍后再试，或先打字发我。'); });
+    });
+    p.querySelector('.cp-cancel').addEventListener('click',function(){
+      pendingBlob=null; showReview(false); addMascot('已取消，未发送、未扣积分。');
+    });
     var clearBtn=p.querySelector('.cp-clear');
     if(clearBtn)clearBtn.addEventListener('click',function(){ if(confirm('清空和吉祥物的聊天记录？')){window.__mascotChatClear();addMascot('记录已清空。¡Hola! 重新开始聊吧。');} });
     var hadHist=histRender();histCloudMerge();
@@ -66250,28 +66273,18 @@ function buildCall(){
 }
 /* 聊天语音同改 + 聊天窗通话按钮 */
 function patchChat(){
-  var hold=document.getElementById('cpHold');
-  if(hold&&!hold.dataset.dcPatched){
-    var clone=hold.cloneNode(true);clone.dataset.dcPatched='1';hold.parentNode.replaceChild(clone,hold);hold=clone;
-    var hint=document.querySelector('.cp-rec .hint');if(hint)hint.textContent='松开后确定发送 / 叉掉取消';
-    var review=document.createElement('div');review.className='dc-review';review.id='cpReview';
-    review.innerHTML='<button class="dc-btn call" type="button">✓ 确定发送</button><button class="dc-btn" type="button">✕ 叉掉取消</button>';
-    hold.parentNode.parentNode.insertBefore(review,hold.parentNode);
-    var flow=recordFlow({onMsg:function(m){if(root.__chatTextSend)root.__chatTextSend(m);},
-      onState:function(s){review.classList.toggle('on',s==='review');
-        if(root.__chatRec)root.__chatRec(s==='recording');},
-      onText:function(t,sec){if(root.__chatVoiceSend)root.__chatVoiceSend(t,'0:'+String(sec).padStart(2,'0'));}});
-    hold.addEventListener('pointerdown',function(e){e.preventDefault();if(state!=='incall'){$('dcDial').click();sub('Un momento…','先拨打接通，再按住说话。');return;}flow.start();});
-    hold.addEventListener('pointerup',function(){flow.release();});
-    hold.addEventListener('pointercancel',function(){flow.release();});
-    review.children[0].addEventListener('click',flow.confirm);
-    review.children[1].addEventListener('click',flow.cancel);
-  }
-  var foot=document.querySelector('.cp-foot');
-  if(foot&&!document.getElementById('cpCallBtn')){
-    var b=document.createElement('button');b.id='cpCallBtn';b.type='button';b.className='dc-btn call';b.textContent='📞 通话';
-    b.addEventListener('click',function(){buildCall();root.__mascotCallOpen();});
-    foot.appendChild(b);
+  /* 聊天语音确定/叉掉已在聊天窗源头实现，不再克隆 cpHold */
+  /* 吉祥物身边快捷电话入口📞（站长加）：💬气泡对侧小圆钮直达通话 */
+  var drag=document.getElementById('dashMascotDrag');
+  if(drag&&!document.getElementById('dashCallBtn')){
+    var pb=document.createElement('button');pb.id='dashCallBtn';pb.type='button';pb.textContent='📞';
+    pb.title='和吉祥物语音通话练习';pb.setAttribute('aria-label','和吉祥物语音通话练习');
+    pb.style.cssText='position:absolute;right:-6px;bottom:-6px;width:38px;height:38px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#3d8361,#57a773);box-shadow:0 6px 18px rgba(61,131,97,.35);font-size:17px;cursor:pointer;z-index:6;display:flex;align-items:center;justify-content:center';
+    pb.addEventListener('pointerdown',function(e){e.stopPropagation();});
+    pb.addEventListener('click',function(e){e.stopPropagation();
+      if(root.__mascotCallOpen)root.__mascotCallOpen();
+      else if(root.__chatOpen)root.__chatOpen();});
+    drag.appendChild(pb);
   }
 }
 function init(){buildCall();patchChat();
