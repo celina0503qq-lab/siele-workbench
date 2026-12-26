@@ -13,7 +13,7 @@
 **SIELE · DELE · 西语专四 · A1 – B2**
 
 [![在线体验](https://img.shields.io/badge/%E2%96%B6_%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-%C2%A1%C3%81nimo!-C96A9B?style=flat-square&labelColor=3A3448)](https://celina0503qq-lab.github.io/siele-workbench/)
-[![Version](https://img.shields.io/badge/version-v104.94-8B7FC7?style=flat-square&labelColor=3A3448)](version.txt)
+[![Version](https://img.shields.io/badge/version-v104.95-8B7FC7?style=flat-square&labelColor=3A3448)](version.txt)
 [![Platform](https://img.shields.io/badge/platform-Web%20%2F%20PWA-7A9CC6?style=flat-square&labelColor=3A3448)](manifest.webmanifest)
 [![Levels](https://img.shields.io/badge/levels-A1%20%E2%80%93%20B2-6FA287?style=flat-square&labelColor=3A3448)](#learning)
 [![License](https://img.shields.io/badge/license-All%20Rights%20Reserved-C49A5C?style=flat-square&labelColor=3A3448)](LICENSE)
