@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.106-20261227040127',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.107-20261227040745',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.106-20261227040127';
+window.swVer = 'v104.107-20261227040745';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -66155,8 +66155,10 @@ function speakEs(text,done){
   if(!spkOn||muted||!text){if(done)done();return;}
   try{
     var u=new SpeechSynthesisUtterance(text);u.lang='es-ES';u.rate=0.95;
-    var fired=false,fin=function(){if(!fired){fired=true;if(done)done();}};
+    var fired=false,fin=function(){if(!fired){fired=true;if(root.__dcAnim)root.__dcAnim.talking(false);if(done)done();}};
     u.onend=fin;u.onerror=fin;
+    u.onboundary=function(){if(root.__dcAnim)root.__dcAnim.syllable();};
+    if(root.__dcAnim)root.__dcAnim.talking(true,text);
     speechSynthesis.cancel();speechSynthesis.speak(u);
     setTimeout(fin,Math.max(2500,text.length*180));/* 兜底：onend不触发也续听 */
   }catch(e){if(done)done();}
@@ -66310,7 +66312,14 @@ var CSS='.dc-wrap{position:fixed;inset:0;height:100dvh;z-index:9999;display:none
  +'.dc-wrap.mini .dc-topbar{height:40px;justify-content:flex-end}.dc-wrap.mini .dc-body{gap:4px}.dc-wrap.mini .dc-face{--size:72px;padding:4px}.dc-wrap.mini .dc-face .dc-emoji{font-size:42px}'
  +'.dc-wrap.mini .dc-name{font-size:17px}.dc-wrap.mini .dc-state{font-size:12px}.dc-wrap.mini .dc-controls{gap:4px;margin:0}.dc-wrap.mini .dc-round,.dc-wrap.mini .dc-hang,.dc-wrap.mini .dc-dial{font-size:9px;gap:3px}'
  +'.dc-wrap.mini .dc-round .ic{width:40px;height:40px;font-size:16px}.dc-wrap.mini .dc-hang .ic,.dc-wrap.mini .dc-dial .ic{width:46px;height:46px;font-size:18px}'
- +'.dc-wrap.mini .dc-mic{min-height:42px;font-size:13px;padding:6px 8px}.dc-wrap.mini .dc-minibtn{height:42px;padding:0 9px;font-size:12px}.dc-wrap.mini .dc-seg{width:36px;height:36px}';
+ +'.dc-wrap.mini .dc-mic{min-height:42px;font-size:13px;padding:6px 8px}.dc-wrap.mini .dc-minibtn{height:42px;padding:0 9px;font-size:12px}.dc-wrap.mini .dc-seg{width:36px;height:36px}'
+ +'.dc-face{will-change:transform}'
+ +'.dc-mouth{position:absolute;left:50%;top:54%;width:16%;height:10%;transform:translate(-50%,-50%) scaleY(.18);transform-origin:center;background:radial-gradient(ellipse at 50% 32%,#9a5568,#5e2f42 74%);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .16s;box-shadow:inset 0 -3px 5px rgba(255,183,196,.55);z-index:2}'
+ +'.dc-face.talking{box-shadow:0 18px 48px rgba(214,120,165,.38),0 0 0 5px rgba(244,183,214,.35)}'
+ +'.dc-face.talking .dc-mouth{opacity:.9}'
+ +'.dc-face.listening{box-shadow:0 16px 44px rgba(126,83,154,.22),0 0 0 4px rgba(190,170,225,.28)}'
+ +'.dc-face.listening .dc-mouth{opacity:.32}'
+ +'.dc-wrap.mini .dc-mouth{width:19%;height:12%}';
 
 function buildCall(){
   if(document.getElementById('dcWrap'))return;
@@ -66322,7 +66331,7 @@ function buildCall(){
   +'<button class="dc-corner" id="dcX" style="right:12px" aria-label="关闭">✕</button>'
   +'<div class="dc-name" id="dcName"></div>'
   +'<div class="dc-state" id="dcState"></div>'
-  +'<div class="dc-face" id="dcFace" title="点弹跳"><canvas id="dcCanvas" width="560" height="560"></canvas><span class="dc-emoji" id="dcEmoji" style="display:none"></span></div>'
+  +'<div class="dc-face" id="dcFace" title="点弹跳"><canvas id="dcCanvas" width="560" height="560"></canvas><span class="dc-emoji" id="dcEmoji" style="display:none"></span><span class="dc-mouth" id="dcMouth" aria-hidden="true"></span></div>'
   +'<div class="dc-subs"><div class="dc-user" id="dcUser"><div class="dc-es" id="dcUserEs">Quiero practicar el subjuntivo.</div><div class="dc-zh" id="dcUserZh">我想练习虚拟式。</div></div>'
   +'<div class="dc-reply" id="dcReply"><div class="dc-es" id="dcReplyEs">¡Perfecto! Di: «Espero que tengas un buen día».</div><div class="dc-zh" id="dcReplyZh">太好了！跟我说：希望你今天过得愉快。</div></div></div>'
   +'<div class="dc-wave" id="dcWave">'+bars+'</div>'
@@ -66381,6 +66390,51 @@ function buildCall(){
     }
   }
   wave(0);
+  /* 口型动效：朗读时呼吸弹跳+口型开合+波形同步；聆听轻晃；待机微呼吸。
+     口型节奏=音节频率包络+onboundary 边界脉冲（无边界事件时包络兜底）。 */
+  var animMode='idle',animRaf=0,animT0=0,talkAmp=0,syllAt=0;
+  var reduceMotion=false;try{reduceMotion=!!window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  function animLoop(ts){
+    animRaf=0;
+    if(!w.classList.contains('on'))return;
+    if(!animT0)animT0=ts;
+    var t=(ts-animT0)/1000,face=$('dcFace'),mouth=$('dcMouth'),k=reduceMotion?0.3:1;
+    if(face&&mouth){
+      if(animMode==='talking'){
+        var env=Math.abs(Math.sin(t*13.2))*0.62+Math.abs(Math.sin(t*7.3+1.1))*0.38;
+        var boost=Math.max(0,1-(Date.now()-syllAt)/190);
+        var target=Math.min(1,0.14+env*(0.55+0.3*Math.sin(t*2.1))+boost*0.34);
+        talkAmp+=(target-talkAmp)*0.38;
+        mouth.style.transform='translate(-50%,-50%) scaleY('+(0.16+talkAmp*1.45).toFixed(3)+') scaleX('+(1-talkAmp*0.13).toFixed(3)+')';
+        face.style.transform='translateY('+(-talkAmp*7*k).toFixed(2)+'px) scale('+(1.008+talkAmp*0.026*k).toFixed(4)+') rotate('+(Math.sin(t*3.1)*1.15*k).toFixed(2)+'deg)';
+        wave(0.018+talkAmp*0.072);
+      }else if(animMode==='listening'){
+        talkAmp+=(0-talkAmp)*0.2;
+        mouth.style.transform='translate(-50%,-50%) scaleY(0.22)';
+        face.style.transform='translateY('+(Math.sin(t*2.6+1)*2.2*k).toFixed(2)+'px) scale('+(1.008+Math.sin(t*1.7)*0.007*k).toFixed(4)+') rotate('+(Math.sin(t*2.6)*1.4*k).toFixed(2)+'deg)';
+      }else{
+        talkAmp+=(0-talkAmp)*0.2;
+        mouth.style.transform='translate(-50%,-50%) scaleY(0.18)';
+        face.style.transform='translateY('+(Math.sin(t*1.4)*1.4*k).toFixed(2)+'px) scale('+(1+Math.sin(t*1.4)*0.006*k).toFixed(4)+')';
+      }
+    }
+    animRaf=requestAnimationFrame(animLoop);
+  }
+  function setAnim(mode){
+    animMode=mode;
+    var face=$('dcFace');
+    if(face){face.classList.toggle('talking',mode==='talking');
+      face.classList.toggle('listening',mode==='listening');}
+    if(mode!=='talking')wave(0);
+    if(!animRaf&&w.classList.contains('on')){animT0=0;animRaf=requestAnimationFrame(animLoop);}
+  }
+  root.__dcAnim={
+    talking:function(on){setAnim(on?'talking':((state==='incall'&&listening)?'listening':'idle'));},
+    syllable:function(){syllAt=Date.now();},
+    listening:function(){if(animMode!=='talking')setAnim('listening');},
+    idle:function(){setAnim('idle');},
+    mode:function(){return animMode;}
+  };
   var listener=createListener({
     onLevel:wave,
     onSpeech:function(on){
@@ -66396,7 +66450,7 @@ function buildCall(){
   });
   function pump(){
     if(busy||!queue.length)return;
-    busy=true;
+    busy=true;setAnim('listening');/* 识别/思考时轻晃 */
     var item=queue.shift();
     listener.pause();/* 回复期间暂停聆听防回声 */
     sub('Un momento…','识别中…',null,null);
@@ -66422,14 +66476,14 @@ function buildCall(){
   }
   function startListen(){
     listener.start().then(function(){
-      listening=true;micLabel();
+      listening=true;micLabel();setAnim('listening');
       sub('¡Hola! ¿De qué hablamos hoy?','你好！直接说话，停顿2秒我就回复。',null,null);
     }).catch(function(){
       listening=false;micLabel();
       sub('Un momento, por favor.','录音失败（未授权麦克风或设备不支持），未扣积分。',null,null);
     });
   }
-  function stopListen(){listening=false;listener.stop();micLabel();}
+  function stopListen(){listening=false;listener.stop();micLabel();if(animMode!=='talking')setAnim('idle');}
   $('dcFace').addEventListener('click',function(){this.classList.add('bounce');var f=this;
     setTimeout(function(){f.classList.remove('bounce');},220);});
   function dial(){
@@ -66450,7 +66504,7 @@ function buildCall(){
   function hangup(){
     if(timer)clearInterval(timer);
     stopListen();queue=[];busy=false;
-    try{speechSynthesis.cancel();}catch(e){}
+    try{speechSynthesis.cancel();}catch(e){}setAnim('idle');
     if(state==='idle'||state==='ended'){closeAll();return;}
     setState('ended');
     sub('¡Hasta luego!','结算完成，点✕关闭。',null,null);
@@ -66472,11 +66526,11 @@ function buildCall(){
   $('dcMute').addEventListener('click',function(){
     muted=!muted;this.classList.toggle('off',muted);
     this.innerHTML='<span class="ic">'+(muted?'🔈':'🔇')+'</span>'+(muted?'取消静音':'静音');
-    if(muted)try{speechSynthesis.cancel();}catch(e){}
+    if(muted){try{speechSynthesis.cancel();}catch(e){}setAnim(listening?'listening':'idle');}
   });
   $('dcSpk').addEventListener('click',function(){
     spkOn=!spkOn;this.classList.toggle('off',!spkOn);
-    if(!spkOn)try{speechSynthesis.cancel();}catch(e){}
+    if(!spkOn){try{speechSynthesis.cancel();}catch(e){}setAnim(listening?'listening':'idle');}
   });
   function toggleMini(){
     w.classList.toggle('mini');
@@ -66490,7 +66544,7 @@ function buildCall(){
     if(mirrorTimer)clearInterval(mirrorTimer);
     stopListen();queue=[];busy=false;
     try{speechSynthesis.cancel();}catch(e){}
-    w.classList.remove('on');w.classList.remove('mini');
+    setAnim('idle');w.classList.remove('on');w.classList.remove('mini');
     $('dcMini').textContent='⧉ 小窗';$('dcMini2').textContent='⧉ 小窗';
     setState('idle');
   }
@@ -66498,7 +66552,7 @@ function buildCall(){
   root.__mascotCallOpen=function(){
     $('dcName').textContent=mascotName();
     w.classList.remove('mini');$('dcMini').textContent='⧉ 小窗';$('dcMini2').textContent='⧉ 小窗';
-    w.classList.add('on');setState('idle');mirror();
+    w.classList.add('on');setState('idle');mirror();setAnim('idle');
     if(mirrorTimer)clearInterval(mirrorTimer);
     mirrorTimer=setInterval(mirror,120);
   };
