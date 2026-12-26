@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.81-20261226142921',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.82-20261226153317',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6471,7 +6471,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.81-20261226142921';
+window.swVer = 'v104.82-20261226153317';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -40305,13 +40305,68 @@ window._mockDimsEvidence=function(d){
     cohesion:'连接词命中 '+connHit.length+' 类'+(connHit.length?'：'+connHit.slice(0,8).join('、'):'（未检出 primero/después/finalmente/porque 等）')+'；'+sents.length+' 句衔接',
     task:'词数 '+wc+' 对说满区间 '+tw.lo+'-'+tw.hi+' 词'+(wc<tw.lo?'（未说满，差 '+(tw.lo-wc)+' 词）':(wc>tw.hi?'（超出 '+(wc-tw.hi)+' 词）':'（在区间内）'))+'；范围要求：'+String(d.range||'—')
   };
-  var imp={
-    fluency:'先说完整句再补细节，停顿处用连接词续上，不用重复句凑时。',
-    accuracy:'短句说对胜过长句说错，逐句改后示例朗读两遍再重录。',
-    vocabGrammar:'换具体词，加入过去时/将来时与 aunque、sin embargo 等结构。',
-    cohesion:'用 primero/después/finalmente 排顺序，porque/por eso 说清因果。',
-    task:'逐项回应题目要点，结尾补一句总结或请求确认，说满区间词数。'
-  };
+  /* 动态改进句(2026-12-26):按本答命中/缺口选句,已命中的不再建议补,带实数差距;纯本地零云调用,历史报告重开即按转录重算 */
+  var _tarea=Number(d.tarea)||0;
+  var _gapLo=Math.max(0,tw.lo-wc), _overHi=Math.max(0,wc-tw.hi);
+  var _avgSent=sents.length?Math.round(wc/sents.length*10)/10:0;
+  var _div=wc?Math.round(uniqN/wc*100):0;
+  var _groups=[['顺序',['primero','después','finalmente','luego','en primer lugar'],'primero/después/finalmente'],
+    ['因果',['porque','por eso','ya que','por lo tanto'],'porque/por eso'],
+    ['转折对比',['pero','sin embargo','en cambio','aunque','por otro lado'],'sin embargo/en cambio'],
+    ['举例',['por ejemplo'],'por ejemplo'],
+    ['结论',['en conclusión','en definitiva','en resumen','para concluir'],'en definitiva'],
+    ['递进',['además','también','asimismo'],'además/asimismo']];
+  var _hitG=[],_missG=[];
+  _groups.forEach(function(g){var h=g[1].some(function(c){return low.indexOf(c)>=0;});(h?_hitG:_missG).push(g);});
+  var _past=/(ayer|antes|cuando era|cuando tenía|fue|era |estaba|tenía|hice|pasó|ocurrió|empecé|solía)/.test(low);
+  var _fut=/(mañana|voy a|va a|en el futuro|será|haré|pasará|el año que viene)/.test(low);
+  var _subj=/(quiero que|espero que|es importante que|es necesario que|para que|ojalá)/.test(low);
+  var _cond=/(podría|sería|me gustaría|si pudiera|si tuviera)/.test(low);
+  var _stance=/(en mi opinión|creo que|pienso que|desde mi punto de vista|considero que|estoy a favor|estoy en contra)/.test(low);
+  var _polite=/(por favor|muchas gracias|perdón|disculpe|buenos días|buenas tardes|sería posible|podría|le llamo|me gustaría)/.test(low);
+  var _spatial=(low.match(/(a la izquierda|a la derecha|en primer plano|al fondo|detrás|delante|encima|debajo|al lado|en el centro)/g)||[]).length;
+  var _reasons=(low.match(/\b(porque|ya que|por eso|por ejemplo|sin embargo|aunque|por un lado|por otro lado)\b/g)||[]).length;
+  var _stop={para:1,como:1,pero:1,porque:1,tambien:1,también:1,esta:1,este:1,esto:1,cuando:1,donde:1,tiene:1,tienen:1,puede:1,muy:1,mas:1,más:1,con:1,una:1,uno:1,los:1,las:1,del:1,que:1,por:1,sin:1,sobre:1,entre:1,hasta:1,desde:1};
+  var _freq={};words.forEach(function(w){var k=w.toLowerCase().replace(/[^a-záéíóúñü]/g,'');if(k.length>3&&!_stop[k])_freq[k]=(_freq[k]||0)+1;});
+  var _repWords=Object.keys(_freq).filter(function(k){return _freq[k]>=3;}).sort(function(a,b){return _freq[b]-_freq[a];}).slice(0,3);
+  var _longest=sents.slice().sort(function(a,b){return b.split(/\s+/).length-a.split(/\s+/).length;})[0]||'';
+  var _longN=_longest?_longest.split(/\s+/).length:0;
+  var _frag=sents.filter(function(x){return !/(es|son|era|fue|está|hay|tiene|puede|quiero|creo|va|voy|hace|dice|podemos|pueden|quieres|quiere|tienen|están|somos|usan|habla|hablan|come|comen|vive|viven|trabaja|estudia|aprende|necesita|necesito|gusta|gustan|encanta|parece|resulta|queda|sigue|empieza|duermen|duerme|juega|mira|escucha|lee|escribe|sale|entra|llega|vuelve|amos|emos|áis|éis|aba|ía|ado|ido|ando|iendo|aron|aría|ería|aste)(\s|$)/.test(' '+x.toLowerCase()+' ');}).length;
+  var _dims=d.dims||{};
+  var imp={};
+  imp.fluency=_gapLo>0?('差 '+_gapLo+' 词到说满下限,约再补 '+Math.max(1,Math.ceil(_gapLo/12))+' 句(理由/例子/细节各一句),别靠重复凑时'+(ps.pauses>=5?';静音停顿 '+ps.pauses+' 次,先想好句首连接词再开口':'')+'。')
+    :(_overHi>0?('已超上限 '+_overHi+' 词,删重复例子保留最有力的一条,语速 '+wpm+' 词/分别再加速。')
+    :(ps.pauses>=5?('词数够了,主要卡在静音停顿 '+ps.pauses+' 次(最长 '+(ps.longestPause||0)+' 秒):停顿前先抛连接词续句,整句想好再说。')
+    :(fillers>=3?('填充词 '+fillers+' 个偏多,把 eh/este 换成停顿+连接词,语速 '+wpm+' 词/分保持住。')
+    :(wpm&&wpm<45?('语速约 '+wpm+' 词/分偏慢,先把已说句子连读提速,不必加新内容。')
+    :(wpm>155?('语速约 '+wpm+' 词/分偏快,句间留停顿让考官跟上,词数已够。')
+    :'流利度达标(语速 '+wpm+' 词/分、填充词 '+fillers+' 个),保持整句输出,冲刺只加例子密度。')))));
+  imp.accuracy=_frag>0?('有 '+_frag+' 句没检出完整动词,先把这几句补主谓说完整,再谈高级句式。')
+    :(_avgSent>22?('平均句长 '+_avgSent+' 词、最长一句 '+_longN+' 词偏长,长句在 porque/cuando 处拆开,变位错误率会降。')
+    :(_avgSent&&_avgSent<6&&sents.length>=3?('平均句长只有 '+_avgSent+' 词偏碎,用 porque/cuando/aunque 把相邻短句并成复合句。')
+    :(Number(_dims.accuracy)<70?('句长 '+_avgSent+' 词本身合适,扣分在变位/搭配:逐句对照下方 AI 修改,同类错误只改一类再重录。')
+    :'准确度达标('+sents.length+' 句、平均 '+_avgSent+' 词),下一步在长句里稳住时态一致。')));
+  var _tenseMiss=[];
+  if(_tarea===1&&!_past)_tenseMiss.push('过去时叙述(antes/cuando era…)');
+  if(_tarea===3&&!_cond)_tenseMiss.push('礼貌条件式(podría/sería posible…)');
+  if(_tarea>=4&&!_subj)_tenseMiss.push('虚拟式触发(es importante que/para que…)');
+  if(_tarea!==3&&!_past&&!_fut)_tenseMiss.push('时态对比(过去经历或将来计划各一句)');
+  imp.vocabGrammar=_repWords.length?('「'+_repWords.map(function(k){return k+'×'+_freq[k];}).join('、')+'」重复偏多,换同义具体词,多样度现 '+_div+'%。')
+    :(_div&&_div<55?('多样度 '+_div+'% 偏低,同一意思换词说,少用 cosa/muy/bueno 这类泛词。')
+    :(_tenseMiss.length?('词汇多样度 '+_div+'% 可以,缺的是'+_tenseMiss.slice(0,2).join('与')+',补进去比堆难词涨分。')
+    :(low.indexOf('aunque')<0&&low.indexOf('sin embargo')<0&&_tarea>=4?'时态已有,补 aunque/sin embargo 让步转折,论述层次立刻出来。'
+    :'词汇语法达标(多样度 '+_div+'%),保持具体词+时态对比'+(_subj&&_cond?',虚拟与条件式都已有。':(_subj?',冲刺加一处条件式。':',冲刺加一处虚拟式。')))));
+  imp.cohesion=_missG.length&&connHit.length<4?('已命中'+(_hitG.length?_hitG.map(function(g){return g[0];}).join('、'):'无')+',缺'+_missG.slice(0,2).map(function(g){return g[0]+'('+g[2]+')';}).join('与')+',各补一处即可。')
+    :(_missG.length?('连接已覆盖 '+_hitG.length+'/6 类,缺'+_missG.map(function(g){return g[0]+'('+g[2]+')';}).join('与')+',补上就完整。')
+    :'六类连接全覆盖('+connHit.slice(0,5).join('、')+'…),保持这个组织,别再堆连接词。');
+  imp.task=_tarea===5&&!_stance?'先表明立场(en mi opinión/estoy a favor…),再给理由,现在理由有了但立场没亮。'
+    :(_tarea===5&&_reasons<2?'立场有了,理由/例子只有 '+_reasons+' 处,补 por ejemplo 具体例子和 sin embargo 反方回应。'
+    :(_tarea===5&&_missG.some(function(g){return g[0]==='结论';})?'论证齐了,缺结论收尾,补 en definitiva 一句总结立场。'
+    :(_tarea===3&&!_polite?'缺礼貌开场/请求句,补 buenos días+podría…por favor,任务分立刻回。'
+    :(_tarea===2&&_spatial<2?'方位词只检出 '+_spatial+' 处,补 a la izquierda/al fondo/en primer plano 把画面说全。'
+    :(_gapLo>0?'要点方向对,但差 '+_gapLo+' 词未说满,按题目要点逐项再展开一句,结尾补总结/确认。'
+    :(_overHi>0?'超上限 '+_overHi+' 词,砍重复例子,要点本身已覆盖。'
+    :'任务完成达标(词数在区间内),保持逐项回应+收尾,冲刺把例子说具体。'))))));
   return dn.map(function(x){
     var v=Number((d.dims||{})[x[0]]);
     v=isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):0;
@@ -40953,11 +41008,18 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
 window._s4DetailExtraHtml=function(mod,r,d,idx){
   var esc=window._s4Esc,cnt=window._s4Counts(mod,r,d,idx),h='';
   if(mod==='eie'){
-    var dims=[['任务',d.parts&&d.parts.task,25,'要点覆盖与字数 '+(d.words||0)+' 词（建议 '+((d.target||[])[0]||'—')+'–'+((d.target||[])[1]||'—')+'）','每条要点展开两句并举例'],
-      ['词汇',d.parts&&d.parts.vocab,20,'连接词种类 '+(d.connectors||0)+' 种','换具体词，避免同词连用'],
-      ['衔接',d.parts&&d.parts.conn,20,'连接词种类 '+(d.connectors||0)+' 种','porque/sin embargo/además/por eso 写明关系'],
-      ['句构',d.parts&&d.parts.struct,20,'语法检查 '+(d.grammar||'—'),'长短句交替，条件句/虚拟式各来一句'],
-      ['准确',d.parts&&d.parts.acc,15,'语法检查 '+(d.grammar||'—'),'交卷前逐条核对性数一致与动词变位']];
+    var _wt=String(d.text||'').toLowerCase(),_ww=d.words||0,_lo=(d.target||[])[0]||0,_hi=(d.target||[])[1]||0;
+    var _wg=[['顺序',['primero','después','finalmente']],['因果',['porque','por eso','ya que']],['转折',['sin embargo','en cambio','aunque']],['举例',['por ejemplo']],['结论',['en definitiva','en conclusión','en resumen']],['递进',['además','asimismo']]];
+    var _wmiss=_wg.filter(function(g){return !g[1].some(function(c){return _wt.indexOf(c)>=0;});});
+    var _wsubj=/(quiero que|espero que|es importante que|para que|ojalá)/.test(_wt),_wcond=/(podría|sería|me gustaría|si pudiera)/.test(_wt);
+    var _wsents=_wt.split(/[.!?。！？]+/).filter(function(x){return x.trim();});
+    var _wavg=_wsents.length?Math.round(_ww/_wsents.length*10)/10:0;
+    var _wpara=String(d.text||'').split(String.fromCharCode(10)).filter(function(x){return x.trim();}).length;
+    var dims=[['任务',d.parts&&d.parts.task,25,'要点覆盖与字数 '+_ww+' 词（建议 '+(_lo||'—')+'–'+(_hi||'—')+'）',_lo&&_ww<_lo?('差 '+(_lo-_ww)+' 词到下限,每条要点再展开一句+一个例子'):_hi&&_ww>_hi?('超上限 '+(_ww-_hi)+' 词,删重复铺垫保要点主干'):'字数在区间内,要点逐条核对是否全覆盖'],
+      ['词汇',d.parts&&d.parts.vocab,20,'连接词种类 '+(d.connectors||0)+' 种',(d.connectors||0)<3?('连接词只有 '+(d.connectors||0)+' 种,先补'+_wmiss.slice(0,2).map(function(g){return g[0];}).join('与')):'连接词 '+(d.connectors||0)+' 种已够,换具体名词少用泛词'],
+      ['衔接',d.parts&&d.parts.conn,20,'连接词种类 '+(d.connectors||0)+' 种',_wmiss.length?('缺'+_wmiss.slice(0,2).map(function(g){return g[0]+'('+g[1][0]+')';}).join('与')+',段首各放一处'):'六类关系齐全,注意别同词连用'],
+      ['句构',d.parts&&d.parts.struct,20,'语法检查 '+(d.grammar||'—'),_wpara<2?'只有 '+_wpara+' 段,先分 2-3 段(开头/展开/收尾)':(!_wsubj&&!_wcond?'段落 '+_wpara+' 段可以,缺虚拟/条件式,补 es importante que…或 si pudiera…':_wavg>24?'平均句长 '+_wavg+' 词偏长,长句拆开保准确':'句构达标(均长 '+_wavg+' 词),保持长短交替')],
+      ['准确',d.parts&&d.parts.acc,15,'语法检查 '+(d.grammar||'—'),(d.parts&&d.parts.acc/15<0.6)?'准确率偏低,逐句核性数一致与变位,同类错误先改一类':'准确达标,交卷前只核重音与性数一致']];
     h+='<div style="margin:8px 0"><b>本地引擎五维（横向条形图）</b>'+dims.map(function(x){
       var v=Math.max(0,Math.min(100,Math.round((Number(x[1])||0)/x[2]*100)));
       var col=v>=70?'#7C9A6D':(v>=45?'#C9A24B':'#C46A5A');
@@ -41625,7 +41687,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.81-20261226142921"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.82-20261226153317"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -57188,7 +57250,7 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(wc<20)vocabGrammar=Math.min(vocabGrammar,50);else if(wc<40)vocabGrammar=Math.min(vocabGrammar,58); 
  
  var cats=0,kinds=0;
- Object.keys(CONNECTORS).forEach(function(k){var hit=_SL?_SL.detect(CONNECTORS[k],n,text.toLowerCase()).length:CONNECTORS[k].filter(function(c){return n.indexOf(c)>=0;}).length;if(hit)cats++;kinds+=Math.min(2,hit);});
+ var _catHit=[];Object.keys(CONNECTORS).forEach(function(k){var hit=_SL?_SL.detect(CONNECTORS[k],n,text.toLowerCase()).length:CONNECTORS[k].filter(function(c){return n.indexOf(c)>=0;}).length;if(hit){cats++;_catHit.push(k);}kinds+=Math.min(2,hit);});
  var cohesion=clamp((tarea===1?_O9.k[16]:_O9.k[17])+cats*_O9.k[18]+Math.min(_O9.k[19],kinds*_O9.k[20])-dupEff*25); 
  if(wc<25)cohesion=Math.min(cohesion,tarea===1?52:48);
  if(tarea===1&&wc>=10)cohesion=Math.max(cohesion,38); if(wc>=40&&sentences.length>=2)cohesion=Math.max(cohesion,41); else if(wc>=25&&sentences.length>=2)cohesion=Math.max(cohesion,36);  
@@ -57256,13 +57318,13 @@ function scoreOralLocal(input){input=(input&&typeof input==='object')?input:{};
  if(pauseStats&&num(pauseStats.pauses,0)>0)tips.push('停顿：静音超0.8秒 '+num(pauseStats.pauses,0)+' 次，最长 '+num(pauseStats.longestPause,0)+' 秒。');
  if(rae&&num(rae.unknownRatio,0)>0.15)tips.push('RAE词表：疑似生造/拼写异常词 '+((rae.unknown||[]).slice(0,6).join('、')));
  if(dupRatio>0.18)tips.push('别重复同一句刷长度：换例子、换理由，重复内容不加分。');
- if(fluency<60)tips.push('流利度：减少停顿和填充词（eh/este），先说完整句再补细节。');
- if(accuracy<65)tips.push('准确度：检查主谓一致和常用动词变位，短句说对胜过长句说错。');
- if(vocabGrammar<60)tips.push(tarea>=4?'高级连接句式：T4/T5重论述组织——补 asimismo、por otra parte、sin embargo、por lo tanto 等框架连接词与 aunque/para que/si+虚拟→条件式等句式，难词堆砌不救场。':'词汇语法：换用更具体的词，加入过去时/将来时和 aunque、sin embargo 等结构。');
+ if(fluency<60)tips.push('流利度：语速约 '+Math.round(wpm)+' 词/分、填充词 '+fillers+' 个'+(wc<targetWords?'、词数 '+wc+'/'+targetWords+' 未说满,先补理由和例子句':'')+(dupRatio>0.18?'、重复率 '+Math.round(dupRatio*100)+'% 偏高,换例子别复读':'')+'。');
+ if(accuracy<65)tips.push('准确度：'+(_hard.length?'本地检出 '+_hard.slice(0,3).map(function(x){return x.rule+'「'+x.evidence+'」';}).join('；')+'，先改这几处':(frag?'有 '+frag+' 句不完整,先补主谓':'平均句长 '+Math.round(avgSent*10)/10+' 词,逐句核时态与主谓一致'))+'。');
+ if(vocabGrammar<60){var _vm=[];if(tarea>=4&&n.indexOf('aunque')<0)_vm.push('aunque 让步');if(tarea>=4&&n.indexOf('sin embargo')<0&&n.indexOf('en cambio')<0)_vm.push('sin embargo 转折');if(tarea===3&&n.indexOf('podria')<0&&n.indexOf('seria posible')<0)_vm.push('礼貌条件式(podría)');if(tarea>=4&&_subjCount===0)_vm.push('虚拟式触发');if(tarea!==3&&_tenseCombos.length===0)_vm.push('时态对比');tips.push('词汇语法：多样度 '+Math.round(ttr*100)+'%、高级表达命中 '+adv+' 处'+(_vm.length?'，缺'+_vm.slice(0,2).join('与')+',补进去比堆难词有效':'，结构已齐,换具体词提多样度')+'。');}
  if(tarea>=4&&wc>=60&&typeof _advEvidence!=='undefined'&&(_advEvidence<4||cats<3))tips.push('封顶说明：高级连接/句式证据不足（多样性或功能覆盖不够），Uso 已封顶——先补连接词与复杂句式，再谈难词。');
- if(tarea<=3&&accuracy<70)tips.push('语法准确优先：T1-T3先把时态、性数、主谓一致说对，短句说对胜过长句堆高级词。');
- if(cohesion<60)tips.push('衔接：用 primero/después/finalmente 排顺序，用 porque、por eso 说清因果。');
- if(task<65&&!(relevance!=null&&relevance<0.25))tips.push('任务完成：逐项回应题目要点，结尾补一句总结或请求确认。');
+ if(tarea<=3&&accuracy<70&&accuracy>=65)tips.push('语法准确优先：T'+tarea+' 平均句长 '+Math.round(avgSent*10)/10+' 词,先稳时态与主谓一致再加长句。');
+ if(cohesion<60){var _cm=['order','cause','contrast','example','conclusion','addition'].filter(function(k){return _catHit.indexOf(k)<0;});var _cmZh={order:'顺序(primero/después)',cause:'因果(porque/por eso)',contrast:'转折(sin embargo)',example:'举例(por ejemplo)',conclusion:'结论(en definitiva)',addition:'递进(además)'};tips.push('衔接：已覆盖 '+cats+' 类连接'+(_cm.length?'，缺'+_cm.slice(0,2).map(function(k){return _cmZh[k];}).join('与')+',各补一处':'，类别齐但密度低,每句挂一个连接词')+'。');}
+ if(task<65&&!(relevance!=null&&relevance<0.25))tips.push('任务完成：'+(wc<targetWords?'词数 '+wc+'/'+targetWords+' 未说满,逐项要点各展开一句':(tarea===5&&!stance?'先亮立场再给理由':(tarea===5&&!conclusion?'论证后补 en definitiva 结论':(tarea===3&&!polite?'补礼貌请求句(podría…por favor)':(tarea===2&&!spatial?'补方位词(a la izquierda/al fondo)':'要点覆盖不足,结尾补总结或确认')))))+'。');
  if(_guide&&(_guide.skeletonHitCount||_guide.t3PhraseHits||_guide.topicVocabHits))tips.push('骨架/短语/话题证据：骨架命中 '+(_guide.skeletonHitCount||0)+'、T3短语 '+_guide.t3PhraseHits+'、话题词 '+_guide.topicVocabHits+(_guide.topics.length?'（'+_guide.topics.slice(0,3).join('、')+'）':'')+'，已按封顶计入本地分。');
  if(_soft.length)tips.push('语法提示（不扣分，语义由API评语判）：'+_soft.map(function(x){return x.rule+'「'+x.evidence+'」';}).join('；'));
  if(!tips.length)tips.push('五维均衡，保持现在的组织方式，冲更高等级可加反方观点和具体例子。');
