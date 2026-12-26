@@ -55,7 +55,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v104.88-20261226171002',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v104.89-20261226172026',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6477,7 +6477,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v104.88-20261226171002';
+window.swVer = 'v104.89-20261226172026';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -28847,8 +28847,85 @@ window.__guestAnonId = function(){
     return id;
   }catch(e){ return ''; }
 };
+/* ===== 云点降耗封顶去重缓存（v104.89，候选 cloudpoint-env1086-20261226 接线）=====
+   只拦只读后台/预览类调用：每小时上限 40 次（缓存命中/去重不计数），超限明示不静默；
+   只读缓存 TTL：getSiteConfig 5 分 / getAiStats 2 分 / getOralGuideHigh 7 天 / 内容类 5 分；
+   同参在途去重仅限只读 action；写操作/AI/语音不封顶、不缓存、不合并（同参写逐次真发，
+   AI/语音含计费与识别副作用亦不合并）。正常学习核心调用（同步/题包/心跳/登录）不封顶。
+   未登记 action 一律透传，宁可不省点也不误拦。 */
+(function(){
+  if(window.__cloudBudgetGuard) return;
+  var TTL={getSiteConfig:300000,getAiStats:120000,getOralGuideHigh:604800000,
+    getContentEdits:300000,getContentEditsBatch:300000,getAdminEdits:300000,
+    getBundleManifest:300000,miniVocab:300000,miniGrammar:300000};
+  var CAP={getAiStats:1,getAsrStats:1,getGuestStats:1,adminListUsers:1,adminUserDash:1,
+    adminGetCloudUsage:1,adminListInvites:1,adminListSecurityLogs:1,adminVoiceQuotaList:1,
+    adminVoiceQuotaDetail:1,adminGetShadowBoard:1,adminExportContentBundles:1,
+    adminGetAntibrushConfig:1,adminGetGlobalSwitches:1,adminGetImageWatermark:1,
+    adminGetRedDotPoll:1,getAiConfig:1,getAsrConfig:1,getGuestPolicy:1,
+    getBundleGateConfig:1,getMediaSignConfig:1,communityAdminListReports:1,
+    redeemAdminList:1,listMediaUserLimits:1,getAiUserLimit:1,getAsrUserLimit:1,
+    getMediaUserLimit:1};
+  var DEDUPE={getDataBundle:1,getGuestBundle:1,getDeleBundle:1,getMediaUrls:1,
+    getMyAccount:1,getMyEmail:1,getUserFlags:1,getPublicBoard:1,pull:1,
+    pullLearningSession:1,checkStatus:1,health:1,listSyncTokens:1,getLegacyRegister:1};
+  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
+  var cache={},inflight={},windowStart=Date.now(),used=0,blocked=0,deduped=0,cached=0;
+  function keyOf(action,params){
+    var p={},src=params||{},k;
+    for(k in src){ if(Object.prototype.hasOwnProperty.call(src,k)) p[k]=src[k]; }
+    if(action==='getOralGuideHigh'){
+      delete p.knownVersion; /* 版本探针不进键：7 天内直回已缓存全文，过期再探 */
+      if(!p.sessionToken){ try{ var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); p.__u=(s&&s.username)||''; }catch(e){ p.__u=''; } }
+    }
+    if(p.sessionToken){ var t=String(p.sessionToken),h=5381,i; for(i=0;i<t.length;i++){ h=((h<<5)+h+t.charCodeAt(i))|0; } p.sessionToken='h'+(h>>>0).toString(36)+':'+t.length; }
+    var str; try{ str=JSON.stringify(p); }catch(e){ str=''; }
+    return action+':'+str;
+  }
+  function capPayload(){
+    var msg='后台只读调用已达每小时上限（40 次），请稍后再试；学习功能不受影响。';
+    try{ if(typeof window.toast==='function') window.toast(msg,'info'); }catch(e){}
+    try{ console.warn('[cloud-budget] CLOUD_BUDGET_CAP used='+used); }catch(e){}
+    return {ok:false,code:'CLOUD_BUDGET_CAP',message:msg};
+  }
+  window.__cloudBudgetGuard={
+    call:function(action,params,fn){
+      action=String(action||'');
+      var ttl=TTL[action]||0,isCap=!!CAP[action],isDedupe=!!(ttl||isCap||DEDUPE[action]);
+      if(!isDedupe){
+        var r=fn();
+        if(BUST.test(action)&&r&&typeof r.then==='function'){
+          r.then(function(v){ if(v&&v.ok) cache={}; },function(){});
+        }
+        return r;
+      }
+      var now=Date.now(),k=keyOf(action,params);
+      if(ttl&&cache[k]&&now-cache[k].at<ttl){ cached++; return Promise.resolve(cache[k].v); }
+      if(inflight[k]){ deduped++; return inflight[k]; }
+      if(isCap){
+        if(now-windowStart>=3600000){ windowStart=now; used=0; }
+        if(used>=40){ blocked++; return Promise.resolve(capPayload()); }
+        used++;
+      }
+      var p;
+      try{ p=Promise.resolve(fn()); }catch(e){ p=Promise.reject(e); }
+      p=p.then(function(v){
+        delete inflight[k];
+        if(ttl&&v&&v.ok) cache[k]={at:Date.now(),v:v};
+        return v;
+      },function(e){ delete inflight[k]; throw e; });
+      inflight[k]=p;
+      return p;
+    },
+    shouldPoll:function(hidden,idleMs){ return !hidden&&idleMs<1800000; },
+    stats:function(){ return {used:used,cap:40,blocked:blocked,deduped:deduped,cached:cached}; },
+    _classify:function(action){ return {ttl:TTL[action]||0,cap:!!CAP[action],dedupe:!!(TTL[action]||CAP[action]||DEDUPE[action])}; }
+  };
+  window.__cloudBudgetStats=function(){ return window.__cloudBudgetGuard.stats(); };
+})();
+
 window.__guestBundleLimitHit = window.__guestBundleLimitHit || {};
-window._deleCloudCall = function(action, params){
+window._deleCloudCallRaw = function(action, params){
   if(action === 'getGuestBundle'){
     params = Object.assign({}, params || {});
     if(!params.anon){ try{ params.anon = window.__guestAnonId() || ''; }catch(e){ params.anon = ''; } }
@@ -28902,6 +28979,10 @@ window._deleCloudCall = function(action, params){
     window._deleCloudBridgeInit();
     window._delePostToBridge({type:'siele-learning-request', reqId: reqId, action: action, params: params || {}});
   });
+};
+/* v104.89 云点降耗：只读走 guard（缓存/去重/后台封顶），写/AI/语音/核心透传 */
+window._deleCloudCall = function(action, params){
+  return window.__cloudBudgetGuard.call(action, params || {}, function(){ return window._deleCloudCallRaw(action, params); });
 };
 
 /* ===== 云包拉取第一批纯前端修复（2026-12-14 预览，未推送）=====
@@ -41693,7 +41774,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v104.88-20261226171002"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v104.89-20261226172026"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
