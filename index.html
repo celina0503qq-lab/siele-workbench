@@ -36312,13 +36312,25 @@ function openAdminPanel(targetPage){
   }
   /* 登录注册直达覆盖页：无管理员会话或明确注册/找回时不露后台壳（藏横幅条、iframe 全屏）；
      管理员从我的页进后台/用户管理才显示后台壳。 */
-  var _authOverlay=(targetPage==='reg'||targetPage==='passwd'||targetPage==='email-passwd'||!isMainAdmin());
+  var _authOverlay=(targetPage==='reg'||targetPage==='passwd'||targetPage==='email-passwd'||targetPage==='account-security-email'||targetPage==='account-security-password'||!isMainAdmin());
   panel.classList.toggle('auth-overlay',_authOverlay);
   panel.classList.add('show');
   document.body.style.overflow='hidden';
   var frame=document.getElementById('wbAdminFrame');
   if(frame && _orphanPurged && frame.src) frame.src='admin.html?embed=panel&auth='+(window.swVer||''); /* v103.183 降耗：版本串代替时间戳，同版命中缓存 */
   else if(frame && !frame.src) frame.src='admin.html?embed=panel';
+  // 登录后独立账号安全视图，同一站内 iframe，禁止轮询式跳转。
+  if((targetPage==='account-security-email'||targetPage==='account-security-password')&&frame){
+    var securityGen=(window.__adminTargetGen=(window.__adminTargetGen||0)+1);
+    var enterSecurity=function(){
+      if(window.__adminTargetGen!==securityGen||!panel.classList.contains('show'))return;
+      try{var child=frame.contentWindow;if(child.AnimoAccountSecurity)child.AnimoAccountSecurity.open(targetPage==='account-security-password'?'password':'email');
+        else if(window.toast)toast('账号服务尚未更新，请刷新后重试','err');}catch(e){if(window.toast)toast('账号服务暂不可用','err');}
+    };
+    frame.onload=enterSecurity;
+    try{if(frame.contentDocument&&frame.contentDocument.readyState==='complete'&&frame.contentDocument.getElementById('accountSecurityView'))enterSecurity();}catch(e){}
+    return;
+  }
   // 明确使用认证视图，不走 go('passwd')；避免未登录时切隐藏后台、反复回跳。
   if((targetPage==='passwd'||targetPage==='email-passwd')&&frame){
     var resetGen=(window.__adminTargetGen=(window.__adminTargetGen||0)+1);
@@ -36377,7 +36389,13 @@ function openAdminPanel(targetPage){
 }
 /* v95.81: 暴露到 window（IIFE 私有作用域，跨作用域调用必须先挂载——铁律 3） */
 window.openAdminPanel = openAdminPanel;
-document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act="email-password"]')){e.preventDefault();e.target.click();}});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act="email-password"],[data-act="email-security"],[data-act="password-security"]')){e.preventDefault();e.target.click();}});
+window.openAccountSecurity=function(tab){
+  try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+    if(s&&s.sessionToken){openAdminPanel(tab==='password'?'account-security-password':'account-security-email');return;}
+  }catch(e){}
+  window._wbFromLanding=true;showLoginOverlay();
+};
 window.openEmailPasswordSettings=function(){
   try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
     if(s&&s.sessionToken){openAdminPanel('email-passwd');return;}
@@ -36385,6 +36403,7 @@ window.openEmailPasswordSettings=function(){
   window._wbFromLanding=true;showLoginOverlay();
 };
 function closeAdminPanel(){
+  try{var sf=document.getElementById('wbAdminFrame');if(!window.__holdAccountSecuritySuccess&&sf&&sf.contentWindow.AnimoAccountSecurity)sf.contentWindow.AnimoAccountSecurity.close();}catch(e){}
   window.__adminTargetGen=(window.__adminTargetGen||0)+1;
   try{var f=document.getElementById('wbAdminFrame');if(f&&f.contentWindow.AnimoEmailReset)f.contentWindow.AnimoEmailReset.close();}catch(e){}
   var panel=document.getElementById('wbAdminPanel');
@@ -36422,6 +36441,26 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-close-admin'){closeAdminPanel();activate();return;}
   // 2026-09-27 v37 会话打通：后台管理退出登录时联动清学苑会话并弹登录罩
   if(ev.data&&ev.data.type==='siele-workbench-logout'){wbLogout(true);return;}
+  if(ev.data&&(ev.data.type==='siele-account-security-revoke'||ev.data.type==='siele-account-security-return')){
+    var sf=document.getElementById('wbAdminFrame'),sp=document.getElementById('wbAdminPanel');
+    if(!sf||ev.source!==sf.contentWindow)return;
+    if(ev.data.type==='siele-account-security-return'){
+      closeAdminPanel();if(ev.data.relogin){window._wbFromLanding=true;showLoginOverlay();}return;
+    }
+    try{
+      var ss=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+      if(ss&&String(ss.uid||'')+'|'+String(ss.username||'')===ev.data.identity){
+        // Clear main session now via original logout routine; keep child success acknowledgement visible.
+        window.__holdAccountSecuritySuccess=ev.data.preserve===true;
+        try{wbLogout(true);
+          var rem=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');
+          if(rem&&rem.uid===ss.uid&&rem.username===ss.username){localStorage.removeItem('swa_cloud_session_v1');localStorage.removeItem(LSS);var aa=JSON.parse(localStorage.getItem('swa_admin_session_v1')||'null');if(aa&&aa.uid===ss.uid)localStorage.removeItem('swa_admin_session_v1');}
+        }finally{window.__holdAccountSecuritySuccess=false;}
+        if(sp&&ev.data.preserve===true){sp.classList.add('show','auth-overlay');document.body.style.overflow='hidden';}else{window._wbFromLanding=true;showLoginOverlay();}
+      }
+    }catch(e){window.__holdAccountSecuritySuccess=false;}
+    return;
+  }
   if(ev.data&&ev.data.type==='siele-email-reset-success'){
     var fr=document.getElementById('wbAdminFrame');
     if(!fr||ev.source!==fr.contentWindow)return;
@@ -48657,8 +48696,11 @@ setInterval(function(){
           +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>'+s.username+'<span class="v">'+window.__wbRoleLabel(s)+'</span></div>'
           +((s.role==='owner'||s.role==='admin')?'<div class="row" data-act="admin"><span class="e" style="background:#EFE9F4;color:#7D6A96">⚙</span>后台管理<span class="c">›</span></div>':'')
           +((s.role==='owner'||s.role==='admin')?'<div class="row" data-act="users"><span class="e" style="background:#E4F0ED;color:#4F857B">♟</span>用户管理<span class="c">›</span></div>':'')
-          +'<div class="row" data-act="email-password" role="button" tabindex="0"><span class="e" style="background:#F6E8DE;color:#B06A4E">✉</span>邮箱改密<span class="c">›</span></div>'
+          +'<div class="row" data-act="email-security" role="button" tabindex="0"><span class="e" style="background:#F6E8DE;color:#B06A4E">✉</span>邮箱绑定与换绑<span class="c">›</span></div>'
+          +'<div class="row" data-act="password-security" role="button" tabindex="0"><span class="e" style="background:#EFE9F4;color:#7D6A96">◉</span>修改登录密码<span class="c">›</span></div>'
           +'<div class="row danger" data-act="logout"><span class="e" style="background:#F7E6E2;color:#B4554D">↩</span>退出登录<span class="c">›</span></div></div>');}
+      else if(act==='email-security')window.openAccountSecurity('email');
+      else if(act==='password-security')window.openAccountSecurity('password');
       else if(act==='email-password')window.openEmailPasswordSettings();
       else if(act==='admin')go('admin');
       else if(act==='users')go('admin-users');
@@ -50816,7 +50858,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     if(sec==='security'){
       var role=window.__wbRoleLabel(s);
       return '<div class="ac-sec-title">账号与安全</div><p class="ac-sec-sub">账号 '+esc(s.username)+' · '+role+' · 已登录云端账号。</p>'
-      +'<section class="ac-list"><div class="ac-row" data-ac-act="email-password" role="button" tabindex="0"><span class="ic">✉</span><div><div class="t">邮箱改密</div><div class="d">使用已绑定邮箱验证身份并设置新密码</div></div><span class="c">›</span></div><div class="ac-row" data-ac-act="logout" role="button" tabindex="0"><span class="ic">↩</span><div><div class="t">退出登录</div><div class="d">本机学习数据保留，重新登录后可继续</div></div><span class="c">›</span></div></section>'
+      +'<section class="ac-list"><div class="ac-row" data-ac-act="email-security" role="button" tabindex="0"><span class="ic">✉</span><div><div class="t">邮箱绑定与换绑</div><div class="d">查看绑定状态、验证并更换邮箱</div></div><span class="c">›</span></div><div class="ac-row" data-ac-act="password-security" role="button" tabindex="0"><span class="ic">◉</span><div><div class="t">修改登录密码</div><div class="d">验证原密码，设置新密码；也可选择邮箱改密</div></div><span class="c">›</span></div><div class="ac-row" data-ac-act="logout" role="button" tabindex="0"><span class="ic">↩</span><div><div class="t">退出登录</div><div class="d">本机学习数据保留，重新登录后可继续</div></div><span class="c">›</span></div></section>'
       +'<p class="ac-note">改档位与调额度初期只由站长操作，普通用户与管理员在此页均不可自助更改。</p>';
     }
     if(sec==='privacy')return '<div class="ac-sec-title">隐私与数据</div><p class="ac-sec-sub">学习数据仅用于提供本站学习服务；云同步开启后跨设备同步进度。</p>'
@@ -50889,6 +50931,8 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       el.onclick=async function(){
         var act=el.getAttribute('data-ac-act');
         if(act==='member'){if(typeof window.openMemberPay==='function')window.openMemberPay();}
+        else if(act==='email-security'){window.openAccountSecurity('email');}
+        else if(act==='password-security'){window.openAccountSecurity('password');}
         else if(act==='email-password'){window.openEmailPasswordSettings();}
         else if(act==='logout'){page.style.display='none';if(typeof window.wbLogout==='function')window.wbLogout();}
         else if(act==='export-report'){if(window.__animoExport)window.__animoExport.downloadReport();}

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="stylesheet" href="email-reset.css?v=20261226-1">
+<link rel="stylesheet" href="account-security.css?v=20261226-2">
 <script>
 /* v98.68 M3 防套壳（外部安全审计 2026-12-05）：同 index 口径——被跨源页面内嵌时
  * 把顶层跳回本页地址；主站同源内嵌本页（管理面板／云桥／心跳框）读 top.location
@@ -677,6 +678,51 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 </div>
 
 <!-- ============ 未登录态的密码重置（独立视图，绕过登录） ============ -->
+<section class="hide" id="accountSecurityView" aria-labelledby="asTitle">
+ <div class="as-shell">
+  <button type="button" class="as-back" id="asBack">‹ 返回账号设置</button>
+  <header class="as-head"><div class="as-mark" aria-hidden="true">Ñ</div><div><div class="as-kicker">ÁNIMO · MI CUENTA</div><h1 id="asTitle" tabindex="-1">账号与安全</h1><p>保护你的账号与西语学习记录</p></div></header>
+  <div class="as-layout" id="asLayout">
+   <nav class="as-nav" role="tablist" aria-label="安全设置">
+    <button id="asEmailTab" type="button" role="tab" aria-controls="asEmailPanel" aria-selected="true">邮箱保护<small>绑定 / 更换邮箱</small></button>
+    <button id="asPasswordTab" type="button" role="tab" aria-controls="asPasswordPanel" aria-selected="false">登录密码<small>使用原密码修改</small></button>
+   </nav>
+   <section class="as-card" id="asEmailPanel" role="tabpanel" aria-labelledby="asEmailTab">
+    <h2>绑定邮箱</h2><p class="as-sub">绑定邮箱用于账号安全验证与找回密码。</p>
+    <div class="as-account" aria-live="polite"><div><small>当前邮箱</small><strong id="asEmailMasked">正在读取…</strong></div><span class="as-badge" id="asBoundBadge">读取中</span></div>
+    <div class="as-status" id="asEmailStatus" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <button type="button" class="as-secondary as-full" id="asRetry" hidden style="margin-top:12px">重新读取状态</button>
+    <button type="button" class="as-primary as-full" id="asRebind" hidden style="margin-top:16px">更换邮箱</button>
+    <div id="asRebindSteps" class="as-steps" hidden><span id="asStep1" class="as-step" data-current="true">1 · 确认身份</span><span aria-hidden="true">›</span><span id="asStep2" class="as-step">2 · 验证新邮箱</span></div>
+    <form id="asIdentityForm" class="as-form" novalidate hidden>
+     <div class="as-note">为防止他人盗用已登录设备，请先验证当前账号密码。通过后才能向新邮箱发送验证码。</div>
+     <div class="as-field"><label for="asIdentityPwd">当前密码</label><div class="as-inputrow"><input id="asIdentityPwd" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="asErrIdentity"><button type="button" class="as-eye" data-as-eye="asIdentityPwd" aria-label="显示当前密码" aria-pressed="false">显示</button></div><div id="asErrIdentity" class="as-error" hidden></div></div>
+     <button type="submit" class="as-primary as-full">验证身份</button>
+     <button type="button" class="as-secondary as-full" data-as-cancel>取消更换</button>
+    </form>
+    <form id="asBindForm" class="as-form" novalidate hidden>
+     <div class="as-field"><label for="asNewEmail" id="asEmailLabel">邮箱地址</label><input id="asNewEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="请输入邮箱地址" required aria-describedby="asErrEmail"><div id="asErrEmail" class="as-error" hidden></div></div>
+     <div class="as-field"><label for="asCode">邮箱验证码</label><div class="as-inputrow"><input id="asCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required aria-describedby="asErrCode"><button type="button" id="asSend" class="as-secondary">发送验证码</button></div><div class="as-caption">验证码10分钟内有效；60秒后可重发。</div><div id="asErrCode" class="as-error" hidden></div></div>
+     <button type="submit" class="as-primary as-full" id="asBindSubmit">确认绑定</button><button type="button" class="as-secondary as-full" id="asBindCancel" data-as-cancel hidden>取消更换</button>
+    </form>
+   </section>
+   <section class="as-card" id="asPasswordPanel" role="tabpanel" aria-labelledby="asPasswordTab" hidden>
+    <h2>修改登录密码</h2><p class="as-sub">通过原密码验证身份，设置新的登录密码。</p>
+    <div class="as-note">密码修改成功后需要重新登录。其他设备会在服务端会话版本校验时退出，学习记录保留。</div>
+    <form id="asPasswordForm" class="as-form" novalidate>
+     <div class="as-field"><label for="asOldPwd">原密码</label><div class="as-inputrow"><input id="asOldPwd" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="asErrOld"><button type="button" class="as-eye" data-as-eye="asOldPwd" aria-label="显示原密码" aria-pressed="false">显示</button></div><div id="asErrOld" class="as-error" hidden></div></div>
+     <div class="as-field"><label for="asNewPwd">新密码</label><div class="as-inputrow"><input id="asNewPwd" type="password" autocomplete="new-password" maxlength="32" placeholder="8–32 位，含字母和数字" required aria-describedby="asErrNew asStrength"><button type="button" class="as-eye" data-as-eye="asNewPwd" aria-label="显示新密码" aria-pressed="false">显示</button></div><div id="asStrength" class="as-meter" aria-live="polite"><span class="as-meter-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="asStrengthText">密码强度：未填写</span></div><div id="asErrNew" class="as-error" hidden></div></div>
+     <div class="as-field"><label for="asConfirmPwd">确认新密码</label><div class="as-inputrow"><input id="asConfirmPwd" type="password" autocomplete="new-password" maxlength="32" required aria-describedby="asErrConfirm"><button type="button" class="as-eye" data-as-eye="asConfirmPwd" aria-label="显示确认新密码" aria-pressed="false">显示</button></div><div id="asErrConfirm" class="as-error" hidden></div></div>
+     <div id="asPwdStatus" class="as-status" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+     <button type="submit" class="as-primary as-full" id="asPwdSubmit">确认修改密码</button>
+     <button type="button" class="as-secondary as-full" id="asAltReset">忘记原密码？使用已绑定邮箱改密</button>
+    </form>
+   </section>
+  </div>
+  <section id="asSuccess" class="as-card as-done" hidden aria-live="polite" aria-atomic="true"><h2 id="asSuccessTitle" tabindex="-1"></h2><strong id="asSuccessEmail" hidden></strong><p>账号安全操作已由服务端确认。旧会话已撤销，请使用站内账号名与当前有效密码重新登录。</p><button type="button" id="asRelogin" class="as-primary as-full">重新登录</button></section>
+ </div>
+</section>
+
 <div class="auth-wrap hide" id="authPasswdView">
   <div class="auth-card" style="max-width:520px">
     <div class="auth-logo">Ñ</div>
@@ -1914,6 +1960,7 @@ const CLOUD_AUTH_MESSAGES={
   // 平台迁移相关（阶段 C 第 3 步，2026-11-23）
   PLATFORM_NOT_CLAIMED:'该平台账号尚未认领站内账号',
   PLATFORM_TOKEN_INVALID:'平台登录已过期，请重新登录',
+  PLATFORM_EMAIL_CHANGED:'绑定邮箱已更换，请用站内账号名及密码登录；原平台邮箱不再签发站内会话。',
   PLATFORM_UID_TAKEN:'该平台账号已绑定其他站内账号，请直接登录',
   ALREADY_CLAIMED:'该站内账号已经认领过，请直接登录'
 };
@@ -3612,6 +3659,7 @@ function forceLogoutByCloud(reason){
 
 // ---- 路由 ----
 function go(p){
+  if(window.AnimoAccountSecurity&&(p==='emailbind'||p==='passwd')){window.AnimoAccountSecurity.open(p==='passwd'?'password':'email');return;}
   /* v98.90 hardening: second role check for admin-only pages (users/guest/aiusage/shadow, matching the .admin-only nav markup).
      Non admin/owner sessions (learner, guest) are rejected and fall back to the dashboard; no longer hidden-nav only.
      Check aligned with nav visibility: cloudIsAdminSes(cloudSession()). */
@@ -9865,5 +9913,6 @@ window.addEventListener('message', function(ev){
 });
 </script>
 <script src="email-reset.js?v=20261226-1"></script>
+<script src="account-security.js?v=20261226-2"></script>
 </body>
 </html>
