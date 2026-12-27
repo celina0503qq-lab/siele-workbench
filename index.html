@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.23-20261227131854',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.24-20261227132347',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6556,7 +6556,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.23-20261227131854';
+window.swVer = 'v105.24-20261227132347';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -15485,7 +15485,7 @@ function saveWriting(_opts){
     </div>`;
     _v65RollNums(gradeEl);
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
-    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ var _tg=(g&&g.target)||(tareaType===1?[100,150]:[250,300]); return { kind:'writing', scene:'siele-writing-comment', task:('SIELE写作练习单题 Tarea '+tareaType+'（本地五维引擎已判 '+(g?g.score:0)+'/100 '+(g?g.sieleBand:'')+'，五维 '+JSON.stringify((g&&g.parts)||{})+'，API只评语不改分；评分侧重：'+(tareaType===1?'T1重语法准确与书信任务完成':'T2重高级连接句式与论述组织')+'，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准）\n题目：'+((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType))+'\n'+(window._practiceVocabNote?window._practiceVocabNote(text,((r.task&&((r.task.title||'')+' '+(r.task.task||'')))||'')):'')+'\n第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。【写作双版·硬性】逐句修改后给【用户修改版】（保留原意与接近原文词数，段末标（用户修改版共X词））+【用户修改版中文翻译】，再给【达标版】（必须落在 '+_tg[0]+'-'+_tg[1]+' 词区间瞄准中段，段末标（达标版共Y词））+【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，译文不计词数。'), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ var _tg=(g&&g.target)||(tareaType===1?[100,150]:[250,300]); return { kind:'writing', scene:'siele-writing-comment', module:'eie', entry:'single', level:((r.task && r.task.lvl) || ''), item:{tarea:tareaType, mode:'practice', instruction:((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType)), parts:(g&&g.parts)||{}, score:(g?g.score:0), band:(g?g.sieleBand:''), target:_tg, vocabNote:(window._practiceVocabNote?window._practiceVocabNote(text,((r.task&&((r.task.title||'')+' '+(r.task.task||'')))||'')):''), answer:text} }; }); }catch(e){}
     // 自动滚动到批改区
     setTimeout(()=>gradeEl.scrollIntoView({behavior:'smooth',block:'center'}), 100);
   } else {
@@ -17949,7 +17949,7 @@ function scoreSpeaking(text){
         <b>改进建议：</b><br>${advice.map(a => '<div style="margin:3px 0">• ' + a + '</div>').join('')}
       </div>`;
     
-    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', scene:'siele-oral-comment', task:(((topic && (topic.title || topic.zh)) || '') + '（口语单题：文本为语音识别转录，成词不清或同音错词请标疑似识别误差并按上下文给最可能原意，不把识别噪声当语法错误）'), level:((topic && topic.lvl) || ''), text:text }; }); }catch(e){}
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotO'), function(){ return { kind:'oral', scene:'siele-oral-comment', module:'eio', entry:'single', level:((topic && topic.lvl) || ''), item:{style:'topic', title:((topic && (topic.title || topic.zh)) || ''), transcript:text} }; }); }catch(e){}
   }
   res.classList.add('show');
   updateStreak();
@@ -21062,17 +21062,16 @@ function _sieleOralLogLow(x,score,text,note){
 function _sieleOralAiPayload(r,x){
   r=r||{}; x=x||{};
   var tarea=Number(r.tarea||x.tarea||(typeof _sieleOralTarea!=='undefined'?_sieleOralTarea:1))||1;
-  var must=(r.must||[]).map(function(m){return (m&&m.label?m.label:'')+(m&&m.ok?'[已覆盖]':'[未覆盖]');}).filter(Boolean).join('；');
-  var task='SIELE口语单题练习精批：Tarea '+tarea+' '+(x.esTitle||x.title||x.topic||'')
-    +'\n题目：'+String(x.q||x.question||x.prompt||x.title||'').slice(0,1200)
-    +'\n关键词：'+((x.keys||[]).join('、')||'无')
-    +(must?'\n官方必答项：'+must:'')
-    +'\n规定时长约 '+(x.sec||60)+' 秒，识别转录 '+(r.words||0)+' 词；本地引擎 Uso '+(r.uso==null?'—':r.uso)+'/5、Cumplimiento '+(r.cumplimiento==null?'—':r.cumplimiento)+'/5、本题 '+(r.score50==null?'—':r.score50)+'/50（只作对照，你独立判）。'
-    +'\n'+(window._practiceVocabNote?window._practiceVocabNote(r.text||'',((x.esTitle||x.title||x.topic||x.q)||'')+' '+((x.keys||[]).join(' '))):'')
-    +'\n文本为语音识别转录：成词不清或同音错词标疑似识别误差并按上下文给最可能原意，不把识别噪声当语法错误。'
-    +'\n第一行只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}（两维独立判、只作参考不改本地分不给等级），第二行起再写评语：【对题判断】【逐句修改】【升级句】【下次提醒】。'
-    +'评分侧重：T1-T3重语法准确（时态/性数/主谓/搭配），短句说对胜堆难词；T4-T5重连接词多样与复杂句式，难词仅参考封顶约20%，o sea口语按B1衔接计不计高级。';
-  return {kind:'oral',scene:'siele-oral-comment',level:'',task:task,text:String(r.text||'')};
+  return {kind:'oral',scene:'siele-oral-comment',module:'eio',entry:'single',level:'',
+    item:{style:'practice',tarea:tarea,title:(x.esTitle||x.title||x.topic||''),
+      question:String(x.q||x.question||x.prompt||x.title||'').slice(0,1200),
+      keys:(x.keys||[]).slice(),
+      must:(r.must||[]).map(function(m){return {label:(m&&m.label)||'',ok:!!(m&&m.ok)};}),
+      limitSec:(x.sec||60),words:(r.words||0),
+      uso:(r.uso==null?null:r.uso),cumplimiento:(r.cumplimiento==null?null:r.cumplimiento),
+      score50:(r.score50==null?null:r.score50),
+      vocabNote:(window._practiceVocabNote?window._practiceVocabNote(r.text||'',((x.esTitle||x.title||x.topic||x.q)||'')+' '+((x.keys||[]).join(' '))):''),
+      transcript:String(r.text||'')}};
 }
 function _sieleOralAiMount(r,x){
   try{
@@ -23179,35 +23178,31 @@ function _md0EieCurOf(t){
 }
 function _md0EiePayload(tn){
   var t=_md0Tareas().filter(function(x){return x.n===tn;})[0]||(_md0Mod().tareas||[]).filter(function(x){return x.n===tn;})[0];
-  if(!t)return {kind:'writing',scene:'siele-writing-comment',task:'SIELE写作练习 Tarea '+tn,text:''};
+  if(!t)return {kind:'writing',scene:'siele-writing-comment',module:'eie',entry:'single',item:{tarea:tn,answer:''}};
   var c=_md0EieCurOf(t),gr=_md0EieGrade(t,c.cur,c.reqs,c.range,c.draft),tg=c.range||(tn===1?[100,150]:[250,300]);
-  var task='SIELE写作练习 Tarea '+tn+(_md0&&_md0.tarea===0?'（整模块逐题）':'（单题练习）')+'精批（评分侧重：T1重语法准确与书信任务完成，T2重高级连接句式与论述组织，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准a pesar de que+直陈/para que+虚拟）'
-    +'\n题目：'+((c.cur&&c.cur.instruction)||t.instruction||'')+'\n要点：'+c.reqs.join('；')
-    +'\n材料：'+String((c.cur&&c.cur.stimulus)||t.stimulus||'').slice(0,1200)
-    +'\n本地五维 '+JSON.stringify((gr.g&&gr.g.parts)||{})+'，本地分 '+gr.score+'/100（'+gr.band+'），'+gr.words+'词（建议'+tg[0]+'-'+tg[1]+'）。'
-    +'\n第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。'
-    +'【写作双版·硬性】逐句修改后给【用户修改版】（保留原意与接近原文词数，段末标（用户修改版共X词））+【用户修改版中文翻译】，再给【达标版】（必须落在 '+tg[0]+'-'+tg[1]+' 词区间瞄准中段，段末标（达标版共Y词））+【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，译文不计词数。';
-  return {kind:'writing',scene:'siele-writing-comment',level:gr.band,task:task,text:c.draft};
+  return {kind:'writing',scene:'siele-writing-comment',module:'eie',entry:'single',level:gr.band,
+    item:{tarea:tn,mode:(_md0&&_md0.tarea===0?'module':'practice'),
+      instruction:((c.cur&&c.cur.instruction)||t.instruction||''),requirements:c.reqs.slice(),
+      stimulus:String((c.cur&&c.cur.stimulus)||t.stimulus||'').slice(0,1200),
+      parts:(gr.g&&gr.g.parts)||{},score:gr.score,band:gr.band,words:gr.words,target:tg,answer:c.draft}};
 }
 function _md0EieTotalHtml(tareas){
-  var tot=0,rows=[],texts=[];
+  var tot=0,rows=[],texts=[],items=[];
   tareas.forEach(function(t){var c=_md0EieCurOf(t),gr=_md0EieGrade(t,c.cur,c.reqs,c.range,c.draft);
     tot+=gr.scaled125;rows.push('Tarea '+t.n+' 本地 '+gr.score+'/100（换算 '+gr.scaled125+'/125，'+gr.words+'词）');
-    texts.push('【Tarea '+t.n+'】\n'+(c.draft||'（未作答）'));});
+    texts.push('【Tarea '+t.n+'】\n'+(c.draft||'（未作答）'));items.push({tarea:t.n,score:gr.score,scaled125:gr.scaled125,words:gr.words,parts:(gr.g&&gr.g.parts)||{},answer:c.draft||''});});
   tot=Math.round(tot*10)/10;
   var lv='未达 A1';[['A1',34],['A2',69],['B1',104],['B2',167],['C1',215]].forEach(function(L){if(tot>=L[1])lv=L[0];});
-  window.__md0EieTotalCache={tot:tot,level:lv,rows:rows,text:texts.join('\n\n')};
+  window.__md0EieTotalCache={tot:tot,level:lv,rows:rows,items:items,text:texts.join('\n\n')};
   return '<div class="md0-eie-report" id="md0EieReportTotal" style="margin-top:16px;border:1px solid rgba(82,126,155,.45);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.8)">'
     +'<h3 style="margin:0 0 6px;font-size:16px">整模块交卷报告 · 本地总分 '+tot+' / 250 · '+esc(lv)+'</h3>'
     +'<p style="margin:4px 0;font-size:12.5px">'+esc(rows.join(' · '))+'。估分=两 Tarea 本地五维各换算/125相加（站内估算，非官方判分；写作 B1 线 104）。</p>'
     +'<h4 style="margin:10px 0 4px;font-size:13px">API 整卷总评（登录后手动生成）</h4><div id="md0EieAiTotalSlot"></div></div>';
 }
 function _md0EieTotalPayload(){
-  var c=window.__md0EieTotalCache||{tot:0,level:'',rows:[],text:''};
-  return {kind:'writing',scene:'siele-writing-comment',level:c.level,
-    task:'SIELE写作整模块总评（T1看语法准确与任务完成、T2看高级连接句式，难词封顶参考）：本地总分 '+c.tot+'/250（'+c.level+'），'+c.rows.join('；')
-      +'。请逐 Tarea 点评任务完成、衔接与准确度，并给下一步练习建议。第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}，第二行起再写总评。',
-    text:c.text};
+  var c=window.__md0EieTotalCache||{tot:0,level:'',rows:[],items:[]};
+  return {kind:'writing',scene:'siele-writing-comment',module:'eie',entry:'report',level:c.level,
+    summary:{scaled:c.tot,level:c.level,reportKind:'module-total'},items:c.items||[]};
 }
 function _md0EieMountAi(){
   if(!_md0||_md0.mod!=='eie'||!_md0.submitted||typeof window._aiCommentMount!=='function')return;
@@ -39916,9 +39911,18 @@ function aiRunAnalyze(infoArg){
    分数归内置引擎，评语只补语义；失败只在本卡内报错重试，
    绝不触碰分数与结算 DOM。游客不显示（写作/口语为登录板块）。 */
 function _aiCommentNorm(t){ return String(t||'').replace(/\s+/g,' ').trim(); }
+/* 批B 结构化 payload 的作答原文（缓存键/回显用，非提示词） */
+function _aiCommentStructText(p){
+  if(!p) return '';
+  if(p.module==='eie') return (p.item&&p.item.answer)||(p.items||[]).map(function(x){return x.answer||'';}).join('\n');
+  if(p.module==='eio') return p.transcript||(p.item&&p.item.transcript)||'';
+  if(p.module==='ca') return p.question?((p.question.prompt||'')+'|'+(p.question.my==null?'':p.question.my)):((p.items||[]).map(function(x){return x.tarea+'-'+x.n;}).join(','));
+  if(p.module==='cl') return p.question?((p.question.prompt||'')+'|'+(p.question.my==null?'':p.question.my)):'';
+  return p.text||'';
+}
 function _aiCommentKey(payload){
-  var s = (payload && payload.module === 'cl')
-    ? ('cl|' + (payload.entry || '') + '|' + (payload.reportId || ''))
+  var s = (payload && payload.module)
+    ? (payload.module + '|' + (payload.entry || '') + '|' + (payload.reportId || payload._mockCreated || '') + '|' + _aiCommentNorm(_aiCommentStructText(payload)).slice(0, 400))
     : (String((payload && payload.kind) || '') + '|' + _aiCommentNorm(payload && payload.text));
   var h1 = 5381; for(var i=0;i<s.length;i++){ h1 = ((h1<<5)+h1+s.charCodeAt(i)) >>> 0; }
   return 'c' + h1.toString(36) + '_' + s.length;
@@ -39933,7 +39937,7 @@ function _aiCommentSaved(payload){
   try{
     var all = _aiCommentStore();
     if(all[_aiCommentKey(payload)]) return all[_aiCommentKey(payload)];
-    if(payload && payload.module === 'cl') return null; /* 结构化无 text，禁空 normText 跨场命中 */
+    if(payload && payload.module) return null; /* 结构化无 text，禁空 normText 跨场命中 */
     var nt=_aiCommentNorm(payload&&payload.text); var ks=Object.keys(all);
     for(var i=0;i<ks.length;i++){ if(all[ks[i]]&&all[ks[i]].normText===nt) return all[ks[i]]; }
     return null;
@@ -39943,14 +39947,13 @@ function _aiCommentSave(payload, r){
   try{
     if(typeof ST === 'undefined') return;
     ST.aiComments = ST.aiComments || {};
-    ST.aiComments[_aiCommentKey(payload)] = { comment: String(r.comment || '').slice(0, 14000), /* v104.31 与detail同上限防翻译截尾 */
-      model: r.model || '', ts: Date.now(), kind: (payload && payload.kind) || '', normText: _aiCommentNorm(payload && payload.text) };
+    ST.aiComments[_aiCommentKey(payload)] = { comment: String(r.comment || '').slice(0, 14000),
+      model: r.model || '', ts: Date.now(), kind: (payload && payload.kind) || '', normText: _aiCommentNorm(_aiCommentStructText(payload)) };
     var keys = Object.keys(ST.aiComments);
     if(keys.length > 30){
       keys.sort(function(a,b){ return (ST.aiComments[a].ts||0) - (ST.aiComments[b].ts||0); });
       keys.slice(0, keys.length - 30).forEach(function(k){ delete ST.aiComments[k]; });
     }
-    /* 不再双写 wb_ai_comments_v1 重复键（ST.aiComments 为正本随 save 落盘，旧键由存储守卫合并后回收） */
     if(typeof save === 'function') save();
   }catch(e){}
 }
@@ -39980,51 +39983,36 @@ window._mockDurationInfo=function(d){
 
 /* v104.59 总评幂等哈希：组包文本+自选模型，同哈希同模型命中缓存不调用不扣 */
 window._mockTotalHash=function(payload){
-  var str=String((payload&&payload.text)||'')+'|'+((window._aiModelPickGet&&window._aiModelPickGet())||'');
+  var str=(payload&&payload.module?JSON.stringify({s:payload.summary||{},i:payload.items||[]}):String((payload&&payload.text)||''))+'|'+((window._aiModelPickGet&&window._aiModelPickGet())||'');
   var h1=5381,h2=52711;
   for(var i=0;i<str.length;i++){var c=str.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)-h2+c)>>>0;}
   return 'mt'+h1.toString(36)+'-'+h2.toString(36)+'-'+str.length;
 };
 window._mockAiPayload = function(detail, meta){
+  /* 批B 结构化：只传 summary+items 数据，整卷模板在后端组装 */
   var D = Array.isArray(detail) ? detail : [];
-  var names = {fluency:'流利',accuracy:'准确',vocabGrammar:'词汇语法',cohesion:'衔接',task:'任务完成'};
   var transcript = D.map(function(d){ return String((d && d.text) || '').trim(); }).filter(Boolean).join('\n');
-  var rows = (meta && meta.rows) || [];
-  var head = 'SIELE口语模考整卷：5个Tarea共11小题（T1四问/T2一题/T3私人+公共两题/T4三问/T5一题）'
-    + (meta && meta.total != null ? '，本地引擎总分 ' + meta.total + '/250' : '')
-    + (meta && meta.level ? '（' + meta.level + '）' : '')
-    + (rows.length ? '；各Tarea Uso/Cumplimiento/得分：' + rows.map(function(r,i){ return 'T'+(i+1)+' '+r[0]+'/'+r[1]+'/'+r[2]+'分'; }).join('，') : '')
-    + '。请写一份足够详细的整卷总评（目标2000-2800字，不要短评、不要空夸、不要只列优点），结构固定：①总览2-3句（最强/最弱Tarea及原因）；②逐Tarea点评T1-T5各一大段（每段250-400字），每段引用该Tarea小题转录原句作证据（11小题都要点到，空答明说未作答），指出对不对题、主要错误（时态/性数/搭配/衔接）并给可套用改法原句，并按每题规定作答时长（T1 15/15/30/30秒、T2 120秒、T3每题90秒、T4每问60秒、T5 240秒）结合词数评语速与完整度（没说满/停顿占时/过赶吞词都要点明）；③本地引擎与逐题API评价对照：两边一致与不一致处都要点明、不得只抄一边；④全卷最要紧3个共性问题，每条引用证据+改法；⑤下次练习计划（按优先级3步，每步练哪个Tarea、练什么句型/时长）。输入含每题题干要点、范围、转录全量、本地五维/两维、逐题API参考分与评语摘要，须综合全部输入写，不得声称没看到题干。只写评语与改进，不改分、不给新等级；可引用上文已给的本地总分、等级与各Tarea分作证据。不得输出【题目分析】、【字数统计】或API_REF_SCORE，不得逐题新评参考分。';
-  /* v104.59 瘦身组包：转录全保(按Tarea配额)，评语只带摘要，永不让冗余挤掉T4/T5 */
-  var _cap={1:350,2:1700,3:1250,4:750,5:2900};
-  function _build(sumLen,tipLen,qLen){
-    return D.map(function(d){
-      var dims = Object.keys(names).map(function(k){ return names[k] + Math.round(((d.dims||{})[k])||0); }).join('·');
-      var limit=(d.slot!=null&&window._mockSlotLimit[d.slot])||({1:30,2:120,3:90,4:60,5:240}[Number(d.tarea)]||60);
-      var words=window._mockWords?window._mockWords(d):(d.words||0);
-      var ps=d.pauseStats||null;
-      var dur='规定'+limit+'秒·'+words+'词·约'+(limit?Math.round(words/(limit/60)):0)+'词/分(说满约'+Math.round(limit*1.2)+'-'+Math.round(limit*2.0)+'词)'
-        +((ps&&(ps.count||ps.longest))?('·静音超0.8秒'+(ps.count||0)+'次最长'+(ps.longest||0)+'秒'):'');
-      var sum=d.aiComment?String(d.aiComment).replace(/API_REF_SCORE[\s\S]*$/,'').replace(/\s+/g,' ').trim().slice(0,sumLen):'';
-      return '【' + (d.label || ('Tarea ' + d.tarea)) + '】题目：' + String(d.question||'').slice(0,qLen)
-        + (qLen>80&&d.range?'\n范围：'+String(d.range).slice(0,60):'')
-        + '\n时长：' + dur
-        + (Number(d.tarea)===2 && typeof window._mockT2Desc==='function' ? '\n' + String(window._mockT2Desc(d)).slice(0,300) : '')
-        + '\n我的转录（' + words + '词）：' + (String(d.text||'').trim() ? String(d.text).slice(0,_cap[Number(d.tarea)]||1500) : '（未识别到文本）')
-        + '\n本地五维：' + dims + '；两维Uso ' + (d.uso==null?'—':d.uso) + '/5 Cumplimiento ' + (d.cumplimiento==null?'—':d.cumplimiento) + '/5 本题' + (d.score50==null?'—':d.score50) + '/50'
-        + (tipLen&&(d.tips||[]).length ? '\n本地解析：' + (d.tips||[]).join(' ').slice(0,tipLen) : '')
-        + '\n逐题API：' + ((d.aiUso!=null&&d.aiCumplimiento!=null) ? ('Uso ' + d.aiUso + '/5 Cumplimiento ' + d.aiCumplimiento + '/5 ' + (d.aiScore50==null?'—':d.aiScore50) + '/50') : '未生成')
-        + (sum ? '\n逐题API评语摘要：' + sum : '');
-    }).join('\n\n');
-  }
-  var body=_build(140,80,120), _trimmed=0;
-  if(body.length>13000){body=_build(0,0,120);_trimmed=1;}
-  if(body.length>13600){body=_build(0,0,80);_trimmed=2;}
-  var _t2d = D.filter(function(d){ return Number(d && d.tarea)===2; })[0];
-  return {scene:'siele-mock-total', kind:'oral', task:head, level:(meta && meta.level) || '', _mockCreated:(meta&&meta.created)||null, _isMockTotal:true, text:body,
-           _packChars:body.length, _packTrimmed:_trimmed,
-           transcript:transcript, transcriptChars:transcript.replace(/\s+/g,'').length,
-           _t2photo:(_t2d && typeof window._mockT2Info==='function' ? window._mockT2Info(_t2d).photo : undefined) };
+  var items = D.map(function(d){
+    var words = window._mockWords ? window._mockWords(d) : (d.words || 0);
+    var sum = d.aiComment ? String(d.aiComment).replace(/^API_REF_SCORE[^\n]*\n?/, '').replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+    return { label: d.label || ('Tarea ' + d.tarea), tarea: d.tarea, slot: d.slot,
+      question: String(d.question || '').slice(0, 300), range: d.range || '',
+      limitSec: (d.slot != null && window._mockSlotLimit[d.slot]) || ({1:30,2:120,3:90,4:60,5:240}[Number(d.tarea)] || 60),
+      words: words, transcript: String(d.text || '').slice(0, 3000),
+      dims: d.dims || {}, uso: (d.uso == null ? null : d.uso), cumplimiento: (d.cumplimiento == null ? null : d.cumplimiento),
+      score50: (d.score50 == null ? null : d.score50), tips: (d.tips || []).slice(0, 5),
+      aiUso: (d.aiUso == null ? null : d.aiUso), aiCumplimiento: (d.aiCumplimiento == null ? null : d.aiCumplimiento),
+      aiScore50: (d.aiScore50 == null ? null : d.aiScore50), aiSummary: sum,
+      pauseStats: d.pauseStats || null,
+      t2desc: (Number(d.tarea) === 2 && typeof window._mockT2Desc === 'function' ? String(window._mockT2Desc(d)).slice(0, 300) : '') };
+  });
+  var _t2d = D.filter(function(d){ return Number(d && d.tarea) === 2; })[0];
+  return { scene:'siele-mock-total', kind:'oral', module:'eio', entry:'report',
+           level:(meta && meta.level) || '', _mockCreated:(meta && meta.created) || null,
+           reportId:(meta && meta.created) || null, _isMockTotal:true,
+           summary:{ total:(meta && meta.total != null ? meta.total : null), level:(meta && meta.level) || '', rows:(meta && meta.rows) || [] },
+           items:items, transcript:transcript, transcriptChars:transcript.replace(/\s+/g,'').length,
+           _t2photo:(_t2d && typeof window._mockT2Info === 'function' ? window._mockT2Info(_t2d).photo : undefined) };
 };
 
 /* ===== 交卷后逐题 API（2026-12-22 她定，取代考试中即时面板）=====
@@ -40705,18 +40693,19 @@ window._mockModelInfo=function(d){
   return out.slice(0,t===5?2200:1400);
 };
 window._mockPerQPayload = function(d){
-  var text=String(d.text||'').trim();
-  var words=(window._mockWords?window._mockWords(d):(text?text.split(/\s+/).filter(Boolean).length:0));
-  var _tw=window._mockTargetWords(d); var _model=window._mockModelInfo(d); var _struct=window._mockTareaStructure(d);
-  var _mid=Math.round((_tw.lo+_tw.hi)/2);
-  return {kind:'oral',scene:'siele-oral-comment',
-    task:'【硬性·先读】整合版必须'+_tw.lo+'-'+_tw.hi+'词（规定'+_tw.limit+'秒，瞄准约'+_mid+'词），写完逐词自数、段末标（整合版共Y词）；不足在考生稿基础上扩写、超出删减，未落区间=不合格。SIELE口语模考逐题评语与参考分：'+(d.label||('Tarea '+d.tarea))+'。只依据题目、范围要求和完整转录，不参考本地分。第一行只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}，两维独立判、不给等级。评分：T1-T3重语法准确（时态/性数/主谓/搭配），短句说对胜堆难词；T4-T5重连接词多样、复杂句式与组合时态，难词仅参考封顶约20%，堆难词无句式不得极高分，T5须双立场对比。本地引擎判形式硬错，你判语义、搭配、指代、逻辑与组织；高级形式出现不等于用对。RAE：a pesar de que/pese a que+直陈、para que+虚拟、aunque直陈=事实/虚拟=假设、por lo que表结果不等于porque表原因；o sea口语按B1衔接计、不计高级证据。反馈给可套用框架连接词与合并短句的升级句，不推荐更难的词。七个标题依次出现、独占一行、段间空行、禁Markdown/加粗/表格：【题目分析】2到4句只析题目问什么、任务类型、必覆盖要点、规定时长结构与易跑题处，不评作答。【对题判断】对照题目分析，结合时长与词数判是否说满、语速与完整度，参考分须体现。【逐句修改】按转录顺序逐句编号，每组四行：原句「…」/问题：…/修改方向：…/改后示例：「…」（中文翻译），组间空行、不漏句、每组改后示例必须附中文翻译；正确句写无明显问题；识别不清标疑似识别误差并给最可能原意，不臆造。【整合版修改文章】以考生稿为底稿按结构重组：'+_struct+'学输入范文的结构句式不照抄内容，保留考生原意与已说事实，补理由展开、例子衔接与结论；不编造没说过的经历、人物、数字；重复空洞句合并；整合版西语正文段末标（整合版共Y词），随后【整合版中文翻译】独占一行为标题、下一行起完整中文翻译（译文不计入整合版词数，缺译文=不合格）。【字数统计】转录共'+words+'词（系统统计，不得改数）、整合版共Y词（与段末标注一致）、相差Z词并写明多或少，再判转录是否说满、整合版朗读是否合宜。【下次提醒】最多2条。参考分只并排不合并、不改总分。',
-    text:'【'+(d.label||('Tarea '+d.tarea))+'】\n题目：'+String(d.question||'').slice(0,800)
-      +'\n范围要求：'+String(d.range||'')+'\n'+window._mockDurationInfo(d)
-      +'\n【本题结构要求】'+_struct+'\n【整合版词数目标】规定'+_tw.limit+'秒，整合版须'+_tw.lo+'-'+_tw.hi+'词'+(_model?'\n【本题范文/高分结构（只学结构句式，不照抄内容）】\n'+_model:'\n【本题范文】题库未匹配到范文，按上述结构要求写') +(Number(d.tarea)===2 ? '\n'+window._mockT2Desc(d) : '')
-      +'\n我的完整转录（共'+words+'词，系统统计）：'+text.slice(0,4000),
+  /* 批B 结构化：题目/范围/时长/结构/范文/转录为数据字段，逐题模板在后端 */
+  var text = String(d.text || '').trim();
+  var words = (window._mockWords ? window._mockWords(d) : (text ? text.split(/\s+/).filter(Boolean).length : 0));
+  var _tw = window._mockTargetWords(d); var _model = window._mockModelInfo(d); var _struct = window._mockTareaStructure(d);
+  return { kind:'oral', scene:'siele-oral-comment', module:'eio', entry:'perq',
+    item:{ label:(d.label || ('Tarea ' + d.tarea)), tarea:d.tarea, slot:d.slot,
+      question:String(d.question || '').slice(0, 800), range:String(d.range || ''),
+      limitSec:_tw.limit, words:words, targetLo:_tw.lo, targetHi:_tw.hi,
+      structure:_struct, modelText:_model || '',
+      t2desc:(Number(d.tarea) === 2 ? window._mockT2Desc(d) : ''),
+      transcript:text.slice(0, 4000), pauseStats:d.pauseStats || null },
     transcript:text, transcriptChars:text.replace(/\s+/g,'').length,
-    _t2photo:(Number(d.tarea)===2 ? window._mockT2Info(d).photo : undefined)};
+    _t2photo:(Number(d.tarea) === 2 ? window._mockT2Info(d).photo : undefined) };
 };
 
 /* v103.173 逐题API排版统一（她2026-12-23 17:19）：交卷与重新生成共用
@@ -40874,13 +40863,10 @@ window._mockPerQCallChecked=function(d,payload){
     r._integrated=chk;
     if(chk.ok)return r;
     /* D混合：只单独重写整合版（短任务、达标前置），不整题重跑；评分与逐句改保留 */
-    var tw=window._mockTargetWords(d); var mid=Math.round((tw.lo+tw.hi)/2);
-    var gap=!chk.okWords?(chk.words<tw.lo?('差'+(tw.lo-chk.words)+'词，须扩写'):('超'+(chk.words-tw.hi)+'词，须删减')):'词数已达标但缺【整合版中文翻译】，须补完整中文翻译';
-    var p2={kind:'oral',scene:'siele-oral-comment',
-      task:'【硬性·先读】整合版单独重写：必须'+tw.lo+'-'+tw.hi+'词（规定'+tw.limit+'秒，瞄准约'+mid+'词），上一版'+chk.words+'词、'+gap+'。只输出【整合版修改文章】西语正文，段末另起一行标（整合版共Y词），随后【整合版中文翻译】完整中文翻译（不计词数），不要评分、不要逐句修改、不要其他段落。写完逐词自数，标注与实际一致。结构：'+window._mockTareaStructure(d)+'以考生转录与上一版整合版为底稿重组，学范文结构句式不照抄内容，保留原意与已说事实，补理由、例子、结论，不编造经历人物数字。',
-      text:String(payload.text||'')+'\n【上一版整合版（共'+chk.words+'词，供扩写/删减底稿）】\n'+chk.body.slice(0,2500),
-      transcript:payload.transcript, transcriptChars:payload.transcriptChars};
-    if(payload.modelId)p2.modelId=payload.modelId;
+    var tw=window._mockTargetWords(d);
+    var p2=Object.assign({}, payload, { entry:'integrated', prevWords:chk.words,
+      gapKind:(!chk.okWords ? (chk.words<tw.lo ? 'short' : 'long') : 'noTranslation'),
+      prevIntegrated:chk.body.slice(0,2500) });if(payload.modelId)p2.modelId=payload.modelId;
     if(payload._t2photo!==undefined)p2._t2photo=payload._t2photo;
     return window._aiCall('comment',p2,90000).then(function(r2){
       if(r2&&r2.ok&&r2.code==='AI_COMMENT'){
@@ -41823,18 +41809,16 @@ window._clExportPdfEntries=function(list,btn){
 };
 
 window._s4ApiPayload=function(mod,r,d){
-  var six='输出固定段落、标题独占一行、段间空一行、禁 Markdown：【题目分析】【对题判断】【逐句修改】（每组四行：原句/问题/修改方向/改后示例，组间空行）【用户修改版】【用户修改版中文翻译】【达标版】【达标版中文翻译】【字数统计】【下次提醒】。用户修改版在考生稿基础上只改错与升级、尽量保留原意原顺序与原词数、不强行凑字数，段末另起一行标（用户修改版共X词），随后完整中文翻译（译文不计词数）；达标版按题目要求重组扩写或删减，必须落在题目词数区间并瞄准中段，段末另起一行标（达标版共Y词），随后完整中文翻译（译文不计词数）；两版都不编造经历。字数统计一行写原文共N词、用户修改版共X词、达标版共Y词与目标区间是否达标。';
+  /* 批B 结构化：写作/听力只传数据字段，模板在后端（阅读 cl 已结构化） */
   if(mod==='eie'){
     var target=d.target||(d.tarea===1?[100,150]:[250,300]);
-    return {kind:'writing',scene:'siele-writing-comment',level:r.level||'',
-      task:'SIELE写作模考 Tarea '+d.tarea+' 逐题精批：'+(d.title||'')+'，本地五维 '+JSON.stringify(d.parts||{})+'，本地分 '+d.score+'/100。第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。结合本题要求与范文结构逐句修改。达标版必须落在 '+target[0]+'-'+target[1]+' 词区间、瞄准中段约 '+Math.round((target[0]+target[1])/2)+' 词，不在区间不合格须扩写/删减达标；用户修改版保留考生原意与接近原文的词数。两版段末各标注实际词数并各附中文翻译。'+six,
-      text:String(d.text||'（未作答）')};
+    return {kind:'writing',scene:'siele-writing-comment',module:'eie',entry:'single',reportId:r.created,level:r.level||'',
+      item:{tarea:d.tarea,title:d.title||'',mode:'mock',parts:d.parts||{},score:d.score,target:target,answer:String(d.text||'')}};
   }
   if(mod==='cl')return window._clSinglePayload(r.created,r,d,window._aiModelPickGet?window._aiModelPickGet():'');
-  var myTxt=(d.my==null?'未答':d.my);
-  return {kind:'reading',scene:'siele-listening-batch',level:r.level||'',
-    task:'SIELE听力错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段、标题独占一行、禁 Markdown、全文不超过180个汉字：【定位】引用定位句关键短语并指出它对应正解哪一点（一句）；【为什么】正解为何对、我的答案错在哪（一到两句）；【下次】一个可执行定位动作（一句）。不要六段，不要逐句修改，不要整合版文章，不要字数统计，不要复述全文，不要长篇讲解。',
-    text:'题干：'+d.prompt+'\n选项：'+(d.options||[]).join(' / ')+'\n我的答案：'+myTxt+'\n正解：'+d.correct+'\n定位句：'+d.loc+'\n站内解析：'+d.exp};
+  return {kind:'reading',scene:'siele-listening-batch',module:'ca',entry:'single',reportId:r.created,level:r.level||'',
+    question:{tarea:d.tarea,n:d.n,prompt:d.prompt,options:(d.options||[]).slice(),
+      my:(d.my==null?null:d.my),correct:d.correct,loc:d.loc||'',exp:d.exp||''}};
 };
 window._s4IntegratedWords=function(comment){
   /* v104.34 达标版词数优先，旧单整合版存量兼容 */
@@ -41875,8 +41859,7 @@ window._s4BatchApi=function(mod,btn,created,onlyIdx){
         var target=x.d.target||(x.d.tarea===1?[100,150]:[250,300]);
         var w=window._s4IntegratedWords(res.comment);
         if(w>=target[0]&&w<=target[1])return res;
-        var p2=Object.assign({},payload);
-        p2.task=String(payload.task||'')+'\n【重写纠正·硬性】上一版达标版共'+w+'词，不在'+target[0]+'-'+target[1]+'词区间，不合格。本次重写完整评语：用户修改版仍保留考生原意与接近原文词数，达标版'+(w<target[0]?'扩写':'删减')+'到区间内、瞄准中段，结合范文结构与题目要求，两版各附中文翻译与词数标注，输出前逐词自数。';
+        var p2=Object.assign({},payload,{entry:'rewrite',prevWords:w});
         return window._aiCall('comment',p2,90000).then(function(r2){
           if(r2&&r2.ok&&r2.code==='AI_COMMENT'){
             var w2=window._s4IntegratedWords(r2.comment);
@@ -42417,11 +42400,11 @@ window._aiCommentMount = function(slot, payloadFn){
     var q = (_fIn.value || '').trim();
     if(!q){ if(_fErr){ _fErr.textContent = '先写下你的追问。'; _fErr.hidden = false; } _fIn.focus(); return; }
     var payload; try{ payload = payloadFn() || {}; }catch(e){ payload = {}; }
-    if(payload.module === 'cl'){
+    if(payload.module){ /* 批B 结构化追问（cl/ca/eio/eie 同路） */
       if(_fErr) _fErr.hidden = true;
       _followBusy = true; _fBtn.disabled = true; _fBtn.textContent = '思考中…';
       var _clParams = Object.assign({}, payload, {
-        entry: payload.entry === 'report' ? 'report-followup' : 'followup',
+        entry: payload.entry === 'report' ? 'report-followup' : 'followup', baseEntry: payload.entry || 'single',
         generatedAnalysis: _lastComment || '',
         history: _followTurns.slice(-3), followupQuestion: q });
       delete _clParams._isMockTotal; delete _clParams._mockCreated; delete _clParams._onAiSuccess;
@@ -42485,15 +42468,19 @@ window._aiCommentMount = function(slot, payloadFn){
         + '<div class="ai-cmt-foot">评语由 AI 生成、仅供参考，不参与评分与排名；分数以站内判分为准。已保存，刷新不丢失。'+((_saved&&payloadFn&&payloadFn()._mockCreated)?window._mockTotalRedoHtml(payloadFn()._mockCreated):'')+'</div></div>';
     }
   }catch(e){}
-  try{ var _p0=payloadFn()||{}; if(_saved&&_saved.comment)btn.dataset.hadTotal='1'; if(_p0.module==='cl'&&_p0.entry==='report'&&btn.textContent==='AI 参考评语'){btn.textContent='生成整卷 API 总评';var _n0=slot.querySelector('.ai-cmt-note');if(_n0)_n0.textContent='手动点才生成 · 只依据错题证据 · 每笔单独记账扣积分，失败不扣';} if(_p0.transcript!=null && btn.textContent==='AI 参考评语'){ btn.textContent='整卷总评 API（手动生成）'; var _note=slot.querySelector('.ai-cmt-note'); if(_note)_note.textContent='手动点才生成 · 不自动跑防重复扣 · 每笔进后台账本与用量明细实时扣积分 · 只评语不给分'; } }catch(e){}
+  try{ var _p0=payloadFn()||{}; if(_saved&&_saved.comment)btn.dataset.hadTotal='1'; if(_p0.module==='cl'&&_p0.entry==='report'&&btn.textContent==='AI 参考评语'){btn.textContent='生成整卷 API 总评';var _n0=slot.querySelector('.ai-cmt-note');if(_n0)_n0.textContent='手动点才生成 · 只依据错题证据 · 每笔单独记账扣积分，失败不扣';} if((_p0.transcript!=null || _p0.entry==='report') && btn.textContent==='AI 参考评语'){ btn.textContent='整卷总评 API（手动生成）'; var _note=slot.querySelector('.ai-cmt-note'); if(_note)_note.textContent='手动点才生成 · 不自动跑防重复扣 · 每笔进后台账本与用量明细实时扣积分 · 只评语不给分'; } }catch(e){}
   btn.addEventListener('click', function(){
     if(btn.disabled) return;
     var payload;
     try{ payload = payloadFn() || {}; }catch(e){ payload = {}; }
     /* 整卷 payload 带 transcript：太短只按总转录判，题目/五维再长也不算数；
        单题写作/口语无 transcript 字段，仍按原文长度判。 */
-    var _isMock = payload.transcript != null;
-    var _judge = payload.module === 'cl' ? 'cl-structured-ok' : (_isMock ? String(payload.transcript || '').replace(/\s+/g,'') : String(payload.text || '').trim());
+    var _isMock = payload.transcript != null || payload.entry === 'report';
+    var _judge;
+    if(payload.module === 'cl' || payload.module === 'ca') _judge = 'structured-ok';
+    else if(payload.module === 'eie') _judge = String((payload.item && payload.item.answer) || (payload.items || []).map(function(x){ return x.answer || ''; }).join('')).trim();
+    else if(payload.module === 'eio') _judge = String(payload.transcript || (payload.item && payload.item.transcript) || '').replace(/\s+/g,'');
+    else _judge = _isMock ? String(payload.transcript || '').replace(/\s+/g,'') : String(payload.text || '').trim();
     if(_judge.length < 10){
       out.innerHTML = '<div class="ai-err">' + (_isMock
         ? '整卷转录太短（五 Tarea 合计也没识别到足够文本），先多说一点再生成评语。这次没扣次数。'
@@ -59398,9 +59385,10 @@ function wrongText(sc){
 }
 function caTotalPayload(){
  var sc=M.score;
- return{kind:'reading',scene:'siele-listening-batch',_isMockTotal:true,_mockCreated:M.created,
-  task:'SIELE听力模考整卷总评：6 Tarea 38题，答对 '+sc.correct+'/38，站内估分 '+sc.scaled+'/250（'+sc.level+'），各Tarea '+JSON.stringify(sc.byTarea)+'。请逐Tarea点评错题的听力定位方法与漏听原因。',
-  text:wrongText(sc)||'全部答对，请点评保持方法。',transcript:wrongText(sc)||'全部答对'};
+ var wrong=sc.detail.filter(function(d){return !d.ok;});
+ return{kind:'reading',scene:'siele-listening-batch',module:'ca',entry:'report',_isMockTotal:true,_mockCreated:M.created,reportId:M.created,level:sc.level||'',
+  summary:{correct:sc.correct,total:38,scaled:sc.scaled,level:sc.level,byTarea:sc.byTarea},
+  items:wrong.map(function(d){var T=tareaOf(d.tarea);return {tarea:d.tarea,n:d.n,prompt:d.prompt,options:(d.options||[]).slice(),my:(d.my==null?null:d.my),correct:d.correct,loc:d.loc||'',exp:d.exp||'',transcript:(T&&T.transcript)||''};})};
 }
 function finish(){
  clearFlow();clearInterval(timer);M.score=detailOf(M.ans);M.page=7;M.tarea=6;M.mode='current';M.phase='done';
@@ -59641,12 +59629,9 @@ window.__caMockPerQ=function(idx,btn){if(btn){btn.disabled=true;btn.style.displa
  if(!proCan()){try{toast('逐题 API 对管理员 / Pro 及以上开放','err');}catch(e){}return;}
  var d=M.score.detail[idx],T=tareaOf(d.tarea),slot=document.getElementById('caPerQ'+idx);
  if(!slot||typeof window._aiCommentMount!=='function')return;
- window._aiCommentMount(slot,function(){return{kind:'reading',scene:'siele-listening-batch',level:M.score.level||'',
-  task:'SIELE听力错题简短定位解析 Tarea '+d.tarea+' 第'+d.n+'题。只输出三段【定位】【为什么】【下次】，全文不超过180个汉字：逐字稿定位句对应正解哪一点、正解为何对而我的答案错在哪、下次一个听力定位动作。不要六段/逐句修改/整合版/字数统计/长篇讲解，可追问。',
-  text:'完整逐字稿：\n'+T.transcript+'\n题干：'+d.prompt+'\n选项：'+d.options.join(' / ')
-   +'\n我的答案：'+(d.my==null?'未答':d.my)+'\n正解：'+d.correct
-   +'\n定位句：'+d.loc+'\n站内解析：'+d.exp+'\n请讲清为什么选正解、我的答案错在哪、听力定位方法，并可追问。'};});
- var btn=slot.querySelector('.ai-cmt-btn');if(btn)btn.textContent='生成逐题 API 解析';
+ window._aiCommentMount(slot,function(){return{kind:'reading',scene:'siele-listening-batch',module:'ca',entry:'single',reportId:M.created,level:M.score.level||'',
+   question:{tarea:d.tarea,n:d.n,prompt:d.prompt,options:(d.options||[]).slice(),my:(d.my==null?null:d.my),correct:d.correct,loc:d.loc||'',exp:d.exp||'',transcript:T.transcript||''}};});
+  var btn=slot.querySelector('.ai-cmt-btn');if(btn)btn.textContent='生成逐题 API 解析';
 };
 function exportHtmlStr(){
  var sc=M.score||detailOf(M.ans);
@@ -59973,8 +59958,8 @@ function promptText(t){
  +'\n材料：\n'+D.stimulus+'\n要求：'+D.instruction+'\n要点：'+(D.requirements||[]).join('；');
 }
 function perQPayload(t){
- var d=M.score.detail[t-1];
- return{kind:'writing',scene:'siele-writing-comment',level:M.score.level||'',
+ var d=M.score.detail[t-1]; var D=tareaData(t);
+ return{kind:'writing',scene:'siele-writing-comment',module:'eie',entry:'single',reportId:M.created,level:M.score.level||'',
   _onAiSuccess:function(r){try{
     d.aiComment=String((r&&r.comment)||d.aiComment||'').slice(0,14000);d.aiModel=(r&&r.model)||'';d.aiTs=Date.now();
     var H=(typeof ST!=='undefined'&&ST.sieleWritingMockHistory)||[];
@@ -59982,14 +59967,16 @@ function perQPayload(t){
     if(typeof save==='function')save();if(typeof saveBackup==='function')saveBackup();
     if(window._apiTotalRefresh)window._apiTotalRefresh('eie',M.created);
   }catch(e){}},
-  task:'SIELE写作模考 Tarea '+t+' 逐题精批（评分侧重：T1重语法准确与书信任务完成，T2重高级连接句式与论述组织，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准a pesar de que+直陈/para que+虚拟）：题目与要点见下，本地五维 '+JSON.stringify(d.parts)+'，本地分 '+d.score+'/100（'+d.band+'）。第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。请逐句修改并给双版：【用户修改版】保留原意与接近原文词数、段末标（用户修改版共X词）并附【用户修改版中文翻译】；【达标版】必须落在 '+(d.target?d.target[0]+'-'+d.target[1]:'100-150')+' 词区间瞄准中段、段末标（达标版共Y词）并附【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，字数统计写原文/用户修改版/达标版三数与是否达标，译文不计词数。\n'+promptText(t),
-  text:d.text||'（未作答）'};
+  item:{tarea:t,title:(t===1?'回复朋友 Nuria 的邮件':(D.title||'')),mode:'mock',
+    instruction:D.instruction||'',requirements:(D.requirements||[]).slice(),stimulus:D.stimulus||'',
+    parts:d.parts||{},score:d.score,band:d.band,words:d.words,
+    target:d.target||(t===1?[100,150]:[250,300]),answer:d.text||''}};
 }
 function totalPayload(){
  var sc=M.score;
- return{kind:'writing',scene:'siele-writing-comment',_isMockTotal:true,_mockCreated:M.created,level:sc.level||'',
-  task:'SIELE写作模考整卷总评（T1看语法准确、T2看高级连接句式，难词封顶参考）：2 Tarea，站内估分 '+sc.scaled+'/250（'+sc.level+'），T1 '+sc.detail[0].score+'/100、T2 '+sc.detail[1].score+'/100。请逐 Tarea 点评任务完成、衔接与准确度，并给下一步练习建议。\n'+promptText(1)+'\n\n'+promptText(2),
-  text:'【Tarea 1 作答】\n'+(sc.detail[0].text||'（未作答）')+'\n\n【Tarea 2 作答】\n'+(sc.detail[1].text||'（未作答）')};
+ return{kind:'writing',scene:'siele-writing-comment',module:'eie',entry:'report',_isMockTotal:true,_mockCreated:M.created,reportId:M.created,level:sc.level||'',
+  summary:{scaled:sc.scaled,level:sc.level,reportKind:'mock-total'},
+  items:[1,2].map(function(t){var d=sc.detail[t-1],D=tareaData(t);return {tarea:t,title:(t===1?'回复朋友 Nuria 的邮件':(D.title||'')),instruction:D.instruction||'',requirements:(D.requirements||[]).slice(),stimulus:D.stimulus||'',parts:d.parts||{},score:d.score,band:d.band,words:d.words,scaled125:d.scaled125,target:d.target,answer:d.text||''};})};
 }
 function barsHtml(sc){
  return sc.detail.map(function(d){
