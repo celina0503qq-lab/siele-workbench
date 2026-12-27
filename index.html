@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.61-20261227220014',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.62-20261227142825',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.61-20261227220014';
+window.swVer = 'v105.62-20261227142825';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7383,7 +7383,7 @@ function _stSerialize(){
   try{ window._wbLocalCapsApply(copy, (typeof window.__animoLastSync === 'function') ? window.__animoLastSync() : 0); }catch(e){}
   return JSON.stringify(copy);
 }
-function save(){
+function _wbSaveCore(){
   var json;
   try{ json = _stSerialize(); }catch(e){ try{ window._wbSaveFailed=true; window._wbSaveFailTs=Date.now(); }catch(e2){} return false; } /* v104.58 dot第3批：序列化失败也置失败标志并返回 false */
   /* 写前预检：主档序列化已超 3.5MB 时先淘汰可再生缓存（60 秒节流，不新增轮询） */
@@ -7429,6 +7429,28 @@ function save(){
   }catch(e2){}
   return false;
 }
+/* v105.61 save 同帧合并写（两席 P0）：同一帧内首笔 save 立即落盘，后续 save 合并为帧末一笔
+   （帧末以落盘时刻的最新 ST 序列化，语义与逐笔连写等价、只省重复序列化/写盘）。
+   pagehide/beforeunload/切后台经 _wbSaveFlush 同步冲刷，不丢尾笔。 */
+var _wbSaveBurst=false,_wbSavePending=false,_wbSaveBurstTimer=null;
+function _wbSaveBurstArm(){
+  var done=function(){_wbSaveBurstTimer=null;_wbSaveBurst=false;if(_wbSavePending){_wbSavePending=false;var r=_wbSaveCore();if(r!==false){_wbSaveBurst=true;_wbSaveBurstArm();}}};
+  if(typeof requestAnimationFrame==='function')_wbSaveBurstTimer=requestAnimationFrame(done);
+  else _wbSaveBurstTimer=setTimeout(done,16);
+}
+function save(){
+  if(_wbSaveBurst){_wbSavePending=true;try{__syncIncStats.saveCoalesced++;}catch(e){}return true;}
+  var r=_wbSaveCore();
+  if(r!==false){_wbSaveBurst=true;_wbSavePending=false;_wbSaveBurstArm();}
+  return r;
+}
+function _wbSaveFlush(){
+  if(!_wbSavePending)return;
+  _wbSavePending=false;_wbSaveBurst=false;
+  if(_wbSaveBurstTimer){try{cancelAnimationFrame(_wbSaveBurstTimer);}catch(e){}try{clearTimeout(_wbSaveBurstTimer);}catch(e){}_wbSaveBurstTimer=null;}
+  try{_wbSaveCore();}catch(e){}
+}
+try{window._wbSaveFlush=_wbSaveFlush;}catch(e){}
 // 紧急备份：在关键操作后强制写备份（v98.62：与 save() 同走 _stSerialize 剔除，备份不再把 quizSession 全量塞进备份键）
 /* v105.11 N-15 配额紧急暂存恢复：sessionStorage 有更新的未落盘状态则优先恢复并重试落盘 */
 window.__wbQuotaRecover=function(){
@@ -36287,7 +36309,7 @@ function hydrate(){
 }
 
 /* ---------- ST → ADB（推送本地学习动作） ---------- */
-function calcSig(){
+function _calcSigLegacy(){
   var oralSig='';
   if(ST.sieleOralScores){Object.keys(ST.sieleOralScores).forEach(function(id){var s=ST.sieleOralScores[id];oralSig+=id+':'+(s.bestScore||s.score||0)+':'+(s.count||1)+';';});}
   var writingSig='';
@@ -36304,6 +36326,119 @@ function calcSig(){
   var mockHistSig=''; try{ mockHistSig=JSON.stringify(ST.mockHistDel||{})+'|'+['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'].map(function(k){return k+':'+(ST[k]||[]).map(function(h){return [h.created,h.ts||0,h.done||0,h.total250||h.scaled||0,Number(h.batchLocalCount)||0,Number(h.batchApiCount)||0,Number(h.aiTotalRedoCount)||0,((h.detail||[]).filter(function(d){return d&&(d.aiComment||d.apiCount);}).length),((h.detail||[]).map(function(d){var c=(d&&d.redoCounts)||{};return [(d&&d.slot!=null?d.slot:''),Number(c.retranscribe)||0,Number(c.api)||0,Number(c.local)||0,Number(d&&d.apiCount)||0,Number(d&&d.aiTs)||0,String((d&&d.aiComment)||'').length,(d&&d.aiUso==null?'':d.aiUso),(d&&d.aiCumplimiento==null?'':d.aiCumplimiento),(d&&d.aiScore50==null?'':d.aiScore50)].join(',');}).join('/')),((h.detail||[]).reduce(function(a,d){return a+String((d&&d.draft)||'').length;},0))].join(':');}).join(';');}).join('|'); }catch(e){} /* v103.176: 重评次数精确入签名，四科整卷/逐题任一变化都触发上行 */
   return JSON.stringify([memoSig,ST.vocabMastery,ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.globalAccent,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords,ST.grammarDone,ST.grammarDoneTs,ST.errors,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.quizResults,ST.shadowScores,ST.refineShadowScores,oralSig,ST.sieleOralProgress,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.dictationErrorBank,ST.refineQuizState,refineSig,ST.conjNotes,ST.conjRecent,pronSig,writingSig,speakSig,mockHistSig,(ST.wexamLast&&ST.wexamLast.at)||0,((ST.zhuan4&&ST.zhuan4._ts)||0)+':'+(function(){try{var z=ST.zhuan4||{},bk=z.book||{};return Object.keys(bk).sort().map(function(k){var b=bk[k]||{};return k+'@'+(b.ts||0)+'@'+(b.noteTs||0)+'@'+(b.book===false?0:1);}).join(',')+'|'+Object.keys(z.bookDel||{}).length+'|'+Object.keys(z.errors||{}).length;}catch(e){return '';}})(),ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):''),JSON.stringify(ST.sieleMockDrafts||{}),JSON.stringify(ST.sieleFullMock||null)]);
 }
+/* v105.61 同步增量改造（freeze-hunt 第四节 1 立项，API 两席 2026-12-27 校准版）：
+   ① 签名按集合分组——组内全量 JSON.stringify 权威签名（每次重算、无指纹预筛），与原整包签名逐组等价；
+      结构指纹仅用于 wbSnap 的 dash 派生统计缓存（全遍历、非抽样，不参与同步判定）。
+   ② 影子对拍：每次判定变化时同步刷新 legacy 影子签名；连续无变化每 32 次跑一次 legacy 全量校验，
+      不一致即原子回落（见 _sigAtomicFallback 四件套），回落锁 legacy 至本会话结束。
+   ③ 统计挂 window.__syncIncStats；回落留痕写独立键 wb_sync_fallback_log_v1（不入 ST、不触发 wb-saved）。 */
+var __syncIncStats={checks:0,fastSame:0,legacyChecks:0,legacyMismatch:0,fallbacks:0,errors:0,workerRuns:0,workerFails:0,idleRuns:0,syncRuns:0,saveCoalesced:0};
+try{window.__syncIncStats=__syncIncStats;}catch(e){}
+function _sigMixStr(h,s){for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);h[0]=((h[0]*33)^c)>>>0;h[1]=((h[1]*31)+c)>>>0;}}
+function _sigFp(v,h,depth,anc){
+  if(v===null){_sigMixStr(h,'N;');return;}
+  var t=typeof v;
+  if(t==='number'){_sigMixStr(h,'#'+v+';');return;}
+  if(t==='string'){_sigMixStr(h,'S'+v.length+':');_sigMixStr(h,v);return;}
+  if(t==='boolean'){_sigMixStr(h,v?'T;':'F;');return;}
+  if(t==='undefined'){_sigMixStr(h,'U;');return;}
+  if(t!=='object'&&t!=='function'){_sigMixStr(h,'X;');return;}
+  if(depth>40)throw new Error('sig-depth');
+  if(anc.indexOf(v)>=0)throw new Error('sig-cycle');
+  anc.push(v);
+  if(Array.isArray(v)){_sigMixStr(h,'A'+v.length+'[');for(var i=0;i<v.length;i++)_sigFp(v[i],h,depth+1,anc);_sigMixStr(h,']');}
+  else{var ks=Object.keys(v);_sigMixStr(h,'O'+ks.length+'{');for(var j=0;j<ks.length;j++){_sigMixStr(h,ks[j]);_sigMixStr(h,'=');_sigFp(v[ks[j]],h,depth+1,anc);_sigMixStr(h,',');}_sigMixStr(h,'}');}
+  anc.pop();
+}
+function _sigFpStr(v){var h=[5381,52711];_sigFp(v,h,0,[]);return h[0].toString(36)+'.'+h[1].toString(36);}
+function _sigDerived(){
+
+  var oralSig='';
+  if(ST.sieleOralScores){Object.keys(ST.sieleOralScores).forEach(function(id){var s=ST.sieleOralScores[id];oralSig+=id+':'+(s.bestScore||s.score||0)+':'+(s.count||1)+';';});}
+  var writingSig='';
+  if(ST.writingScores){Object.keys(ST.writingScores).forEach(function(id){var s=ST.writingScores[id];writingSig+=id+':'+(s.bestScore||s.score||0)+':'+(s.count||1)+';';});} /* v94.4 */
+  var speakSig='';
+  if(ST.speakScores){Object.keys(ST.speakScores).forEach(function(id){var s=ST.speakScores[id];speakSig+=id+':'+(s.bestScore||s.score||0)+':'+(s.count||1)+';';});} /* v94.5 */
+  // 外刊精炼做题记录 + 笔记（存独立 localStorage，需纳入签名才能触发 push）
+  var refineSig='';
+  try{ if(typeof RefineQuizDB!=='undefined') refineSig=JSON.stringify(RefineQuizDB.load()); }catch(e){}
+  // v99: 发音训练进度（独立 localStorage，需纳入签名才能触发 push）
+  var pronSig='';
+  try{ pronSig=JSON.stringify([JSON.parse(localStorage.getItem('pron_done_v1')||'{}'),JSON.parse(localStorage.getItem('pron_done_ts_v1')||'{}')]); }catch(e){}
+  var memoSig=''; try{ memoSig=localStorage.getItem('siele_oral_notes_v1')||''; }catch(e){}
+  var mockHistSig=''; try{ mockHistSig=JSON.stringify(ST.mockHistDel||{})+'|'+['sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory'].map(function(k){return k+':'+(ST[k]||[]).map(function(h){return [h.created,h.ts||0,h.done||0,h.total250||h.scaled||0,Number(h.batchLocalCount)||0,Number(h.batchApiCount)||0,Number(h.aiTotalRedoCount)||0,((h.detail||[]).filter(function(d){return d&&(d.aiComment||d.apiCount);}).length),((h.detail||[]).map(function(d){var c=(d&&d.redoCounts)||{};return [(d&&d.slot!=null?d.slot:''),Number(c.retranscribe)||0,Number(c.api)||0,Number(c.local)||0,Number(d&&d.apiCount)||0,Number(d&&d.aiTs)||0,String((d&&d.aiComment)||'').length,(d&&d.aiUso==null?'':d.aiUso),(d&&d.aiCumplimiento==null?'':d.aiCumplimiento),(d&&d.aiScore50==null?'':d.aiScore50)].join(',');}).join('/')),((h.detail||[]).reduce(function(a,d){return a+String((d&&d.draft)||'').length;},0))].join(':');}).join(';');}).join('|'); }catch(e){} /* v103.176: 重评次数精确入签名，四科整卷/逐题任一变化都触发上行 */
+  return {oralSig:oralSig,writingSig:writingSig,speakSig:speakSig,refineSig:refineSig,pronSig:pronSig,memoSig:memoSig,mockHistSig:mockHistSig};
+}
+function _sigZhuan4Str(){try{var z=ST.zhuan4||{},bk=z.book||{};return Object.keys(bk).sort().map(function(k){var b=bk[k]||{};return k+'@'+(b.ts||0)+'@'+(b.noteTs||0)+'@'+(b.book===false?0:1);}).join(',')+'|'+Object.keys(z.bookDel||{}).length+'|'+Object.keys(z.errors||{}).length;}catch(e){return '';}}
+function _sigGroupParts(name,D){
+  switch(name){
+    case 'vocab': return [ST.vocabMastery];
+    case 'flash': return [ST.flashIdx,ST.flashLevel,ST.flashCurrentWord,ST.flashProgressByLevel,ST.flashPraIdxByLevel,ST.flashPraIdxTs,ST.flashPronunciation,ST.flashPraResetAt||0,(Array.isArray(ST.dashQuick)?ST.dashQuick.join('|'):'')];
+    case 'errors': return [ST.errors,ST.dictationErrorBank];
+    case 'scores': return [D.oralSig,D.writingSig,D.speakSig,ST.sieleOralProgress,ST.shadowScores,ST.refineShadowScores];
+    case 'quiz': return [ST.quizResults,ST.tasks,ST.dailyTasks,ST.streak,ST.totalStudy,ST.vocabReviewCount,ST.vocabDictation,ST.flashReviewSession,ST.recentlyStudiedWords];
+    case 'grammar': return [ST.grammarDone,ST.grammarDoneTs,ST.conjNotes,ST.conjRecent];
+    case 'mock': return [D.mockHistSig,JSON.stringify(ST.sieleMockDrafts||{}),JSON.stringify(ST.sieleFullMock||null),(ST.wexamLast&&ST.wexamLast.at)||0];
+    case 'misc': return [D.memoSig,ST.globalAccent,ST.readingProgress,ST.examDate,ST.examType,ST.targetLevel,ST.pomodoro&&ST.pomodoro.completed,ST.refineQuizState,D.refineSig,D.pronSig,((ST.zhuan4&&ST.zhuan4._ts)||0)+':'+_sigZhuan4Str()];
+  }
+  return [];
+}
+var _sigMode='grp',_sigGroups={vocab:{},flash:{},errors:{},scores:{},quiz:{},grammar:{},mock:{},misc:{}},_sigGroupNames=['vocab','flash','errors','scores','quiz','grammar','mock','misc'],_sigShadowLegacy=null,_sigSameStreak=0;
+function _sigGroupTok(name,D){
+  var g=_sigGroups[name];var parts=_sigGroupParts(name,D);
+  var sig=JSON.stringify(parts); /* 组内全量 stringify 权威签名：每次重算，不设指纹预筛（判定零漏检） */
+  g.sig=sig;g.tok=sig;
+  return g.tok;
+}
+function _calcSigGrp(){
+  var D=_sigDerived();var toks=[];
+  for(var i=0;i<_sigGroupNames.length;i++)toks.push(_sigGroupTok(_sigGroupNames[i],D));
+  return 'grp1:'+toks.join('|');
+}
+var _sigFallingBack=false;
+function _sigAtomicFallback(reason){
+  if(_sigFallingBack||_sigMode==='legacy')return;
+  _sigFallingBack=true;__syncIncStats.fallbacks++;
+  var oldSig=null;try{oldSig=SIG;}catch(e){}
+  _sigMode='legacy';
+  try{SIG='';}catch(e){} /* (1) 已推签名重置为未知 */
+  try{clearTimeout(cloudT);cloudT=null;}catch(e){} /* (2) 显式取消已排防抖（云同步+推送两路） */
+  try{clearTimeout(pushT);}catch(e){}
+  try{clearTimeout(_wbSavePushT);}catch(e){}
+  try{var lg=[];try{lg=JSON.parse(localStorage.getItem('wb_sync_fallback_log_v1')||'[]');}catch(e){}lg.push({ts:Date.now(),reason:String(reason||''),oldSig:(oldSig==null?null:String(oldSig).slice(0,80))});if(lg.length>20)lg=lg.slice(-20);localStorage.setItem('wb_sync_fallback_log_v1',JSON.stringify(lg));}catch(e){} /* (3) 留痕独立键 */
+  try{ /* (4) 强制老路径整包推一次；在 doPush 签名检查内触发时顺延一拍，防重入双推 */
+    if(typeof doPush==='function'){
+      if(doPush._inSig)setTimeout(function(){try{doPush(1);}catch(e){}},0);
+      else doPush(1);
+    }
+  }catch(e){}
+  _sigFallingBack=false;
+}
+function calcSig(){
+  __syncIncStats.checks++;
+  if(_sigMode==='legacy')return _calcSigLegacy();
+  var s;
+  try{ s=_calcSigGrp(); }
+  catch(e){ __syncIncStats.errors++; _sigAtomicFallback('grp-exception:'+((e&&e.message)||e)); return _calcSigLegacy(); }
+  if(s===calcSig._last){
+    __syncIncStats.fastSame++; _sigSameStreak++;
+    if(_sigSameStreak%32===0){
+      __syncIncStats.legacyChecks++;
+      var lg=null; try{ lg=_calcSigLegacy(); }catch(e){}
+      if(lg!==null&&_sigShadowLegacy!==null&&lg!==_sigShadowLegacy){
+        __syncIncStats.legacyMismatch++;
+        _sigAtomicFallback('shadow-mismatch');
+        return _calcSigLegacy();
+      }
+      if(lg!==null)_sigShadowLegacy=lg;
+    }
+    return s;
+  }
+  _sigSameStreak=0; calcSig._last=s;
+  try{ _sigShadowLegacy=_calcSigLegacy(); }catch(e){ _sigShadowLegacy=null; }
+  return s;
+}
+
 function wbSnap(){
   try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
   var c=Object.assign({},ST);
@@ -36319,7 +36454,10 @@ function wbSnap(){
   delete c.vocabMastery;delete c.flashMastery;
   /* v94.13: 主站仪表盘汇总标量上行（admin 看板对齐主站口径：单词数=VDATA 全词库规模） */
   try{
-    var _vm=Object.assign({},ST.vocabMastery||{});/* v97.5：合并 ADB.words.mastery——管理员在后台编辑的进度走这条通道，此前 dash 只算 ST导致全 0 */try{(typeof ADB!=='undefined'&&ADB&&ADB.words||[]).forEach(function(w){if(w&&w.es&&w.mastery){var k=(w.es||'').toLowerCase().trim();_vm[k]=Math.max(_vm[k]||0,w.mastery);}});}catch(e){}var _vl=0,_vms=0;
+    var _vm=Object.assign({},ST.vocabMastery||{});/* v97.5：合并 ADB.words.mastery——管理员在后台编辑的进度走这条通道，此前 dash 只算 ST导致全 0 */try{(typeof ADB!=='undefined'&&ADB&&ADB.words||[]).forEach(function(w){if(w&&w.es&&w.mastery){var k=(w.es||'').toLowerCase().trim();_vm[k]=Math.max(_vm[k]||0,w.mastery);}});}catch(e){}var _dashFp=null;try{_dashFp=_sigFpStr([_vm,(typeof VDATA!=='undefined'?VDATA.length:0),(typeof VDATA!=='undefined'&&VDATA.length?VDATA[0].es:''),(typeof VDATA!=='undefined'&&VDATA.length?VDATA[VDATA.length-1].es:''),(typeof GFLAT!=='undefined'?GFLAT.length:0),(ST.quizResults||[]).slice(-20),ST.quizHistory||{},(ST.quizAnsweredLog||[]).map(function(q){return q&&q.key;}),ST.grammarDone||{},(ST.errors||[]).map(function(e){return e&&e.reviewed?1:0;})]);}catch(e){}
+    if(_dashFp&&wbSnap._dashCache&&wbSnap._dashCache.fp===_dashFp){c.dash=JSON.parse(wbSnap._dashCache.json);}
+    else{
+    var _vl=0,_vms=0;
     Object.keys(_vm).forEach(function(k){var v=_vm[k];if(v>0)_vl++;if(v>=3)_vms++;});
     var _byL={};try{(typeof VDATA!=='undefined'?VDATA:[]).forEach(function(w){var L=w.lvl||'general';if(!_byL[L])_byL[L]={t:0,l:0,m:0};_byL[L].t++;var mv=_vm[w.es]||0;if(mv>0)_byL[L].l++;if(mv>=3)_byL[L].m++;});}catch(e){}var _d3=0,_d2=0,_d1=0,_d0=0;Object.keys(_vm).forEach(function(k){var v=_vm[k]||0;if(v>=3)_d3++;else if(v===2)_d2++;else if(v===1)_d1++;});_d0=Math.max(0,((typeof VDATA!=='undefined')?VDATA.length:0)-_d3-_d2-_d1);var _qr=(ST.quizResults||[]).slice(-20);var _qs=0;var _qaSet={};Object.keys(ST.quizHistory||{}).forEach(function(k){_qaSet[k]=1;});(ST.quizAnsweredLog||[]).forEach(function(qe){if(qe&&qe.key)_qaSet[qe.key]=1;});var _qa=Object.keys(_qaSet).length;
     _qr.forEach(function(q){var n=parseFloat(String(q));if(!isNaN(n))_qs+=n;});
@@ -36327,6 +36465,8 @@ function wbSnap(){
       grammarTotal:(typeof GFLAT!=='undefined')?GFLAT.length:0,
       grammarDone:Object.values(ST.grammarDone||{}).filter(function(v){return v;}).length,
       quizDone:_qr.length,quizRounds:_qr.length,quizAnswered:_qa,errorsTotal:(ST.errors||[]).length,errorsMastered:(ST.errors||[]).filter(function(e){return e&&e.reviewed;}).length,vocabScoringTotal:(function(){try{return (typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es&&!(window.__vocabNoScore&&window.__vocabNoScore(v));}).length;}catch(e){return 0;}})(),quizAvg:_qr.length?Math.round(_qs/_qr.length):0};
+    if(_dashFp){try{wbSnap._dashCache={fp:_dashFp,json:JSON.stringify(c.dash)};}catch(e){}}
+    }
   }catch(e){}
   c.pomodoro=Object.assign({},ST.pomodoro,{running:false});
   // Trim sieleOralScores for sync: keep full history (capped at 20) + latest attempt snapshot
@@ -36389,6 +36529,116 @@ function wbSnap(){
   try{ c.oralMemo = JSON.parse(localStorage.getItem('siele_oral_notes_v1')||'{}'); }catch(e){ c.oralMemo = {}; }
   return c;
 }
+/* v105.61 Worker 主路径（两席校准）：wbSnap 核心（_wbSnap0 同源码）在 Worker 内以注入的
+   ST/VDATA/GFLAT/ADB.words/本地键值/RefineQuizDB 快照为输入执行，产出与本地直跑 byte 等价
+   （snap_equiv_test 已对拍）。Worker 不可用/超时/报错 → 回落本地 wbSnap（requestIdleCallback
+   调度主体作降级，flush/隐藏场景走 doPush 同步路径）；连续失败 2 次本会话禁用 Worker。 */
+function _snapWorkerMain(){
+  var VDATA_C=null,GFLAT_C=null;
+  self.onmessage=function(e){
+    var d=e.data;if(!d||d.kind!=='snap')return;
+    try{
+      if(d.vdata)VDATA_C=d.vdata;
+      if(d.gflat)GFLAT_C=d.gflat;
+      self.window=self;
+      self.ST=d.st;self.VDATA=VDATA_C;self.GFLAT=GFLAT_C;self.ADB={words:d.adbWords};
+      var m=d.lsmap||{};
+      self.localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;}};
+      self.RefineQuizDB={load:function(){return d.refine;}};
+      self._DELE_PROGRESS_KEY=d.deleKey;
+      self._migrateWordKeysInState=function(){};
+      self.__mockCloudOn=function(){return !!d.mc;};
+      self.__wbSyncEntitled=function(){return true;};
+      self.window.__mockCloudOn=self.__mockCloudOn;self.window.__wbSyncEntitled=self.__wbSyncEntitled;
+      if(d.vnsSrc){try{var f=eval('('+d.vnsSrc+')');self.__vocabNoScore=f;self.window.__vocabNoScore=f;}catch(e2){}}
+      var fn=eval('('+d.snapSrc+')');
+      var out=fn();
+      self.postMessage({id:d.id,ok:1,result:out});
+    }catch(err){self.postMessage({id:d.id,ok:0,error:String(err&&err.message||err)});}
+  };
+}
+var _snapWorker=null,_snapWorkerSeq=0,_snapWorkerPending={},_snapWorkerHasData=false,_wbSnapWorkerFails=0,_wbSnapWorkerDisabled=false;
+function _ensureSnapWorker(){
+  if(_snapWorker)return _snapWorker;
+  if(typeof Worker==='undefined')return null;
+  try{
+    var src='('+String(_snapWorkerMain)+')();';
+    _snapWorker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+    _snapWorker.onmessage=function(e){
+      var d=e.data||{};var p=_snapWorkerPending[d.id];if(!p)return;
+      delete _snapWorkerPending[d.id];clearTimeout(p.to);
+      if(d.ok)p.res(d.result);else p.rej(new Error(d.error||'worker-error'));
+    };
+    _snapWorker.onerror=function(){
+      _wbSnapWorkerDisabled=true;
+      Object.keys(_snapWorkerPending).forEach(function(k){var p=_snapWorkerPending[k];delete _snapWorkerPending[k];clearTimeout(p.to);p.rej(new Error('worker-onerror'));});
+      try{_snapWorker.terminate();}catch(e){}_snapWorker=null;
+    };
+    return _snapWorker;
+  }catch(e){_wbSnapWorkerDisabled=true;return null;}
+}
+function _wbSnapViaWorker(){
+  return new Promise(function(res,rej){
+    var w=_ensureSnapWorker();
+    if(!w){rej(new Error('no-worker'));return;}
+    if(typeof _wbSnap0!=='function'){rej(new Error('no-snap-src'));return;}
+    var id=++_snapWorkerSeq;
+    var to=setTimeout(function(){delete _snapWorkerPending[id];rej(new Error('worker-timeout'));},4000);
+    _snapWorkerPending[id]={res:res,rej:rej,to:to};
+    try{_migrateWordKeysInState(ST);}catch(e){} /* 与 wbSnap 首行同语义：迁移先在主线程收口，Worker 内为 noop */
+    var lsmap={};
+    try{
+      lsmap[_DELE_PROGRESS_KEY]=localStorage.getItem(_DELE_PROGRESS_KEY);
+      lsmap['pron_done_v1']=localStorage.getItem('pron_done_v1');
+      lsmap['pron_done_ts_v1']=localStorage.getItem('pron_done_ts_v1');
+      lsmap['siele_oral_notes_v1']=localStorage.getItem('siele_oral_notes_v1');
+    }catch(e){}
+    var msg={
+      kind:'snap',id:id,snapSrc:String(_wbSnap0),
+      st:ST,adbWords:(typeof ADB!=='undefined'&&ADB&&ADB.words)||[],
+      vdata:_snapWorkerHasData?null:(typeof VDATA!=='undefined'?VDATA:null),
+      gflat:_snapWorkerHasData?null:(typeof GFLAT!=='undefined'?GFLAT:null),
+      lsmap:lsmap,refine:(typeof RefineQuizDB!=='undefined'?RefineQuizDB.load():{}),
+      deleKey:_DELE_PROGRESS_KEY,
+      mc:!!(window.__mockCloudOn&&window.__mockCloudOn()&&window.__wbSyncEntitled&&window.__wbSyncEntitled()),
+      vnsSrc:(window.__vocabNoScore?String(window.__vocabNoScore):null)
+    };
+    _snapWorkerHasData=true;
+    try{w.postMessage(msg);}catch(e){clearTimeout(to);delete _snapWorkerPending[id];rej(e);}
+  });
+}
+var _wbSnapPre=null,_wbSnapPreBusy=false;
+function _wbSnapForPush(){
+  if(_wbSnapPre&&_wbSnapPre.sig===SIG){
+    var c=_wbSnapPre.c;_wbSnapPre=null;
+    try{c.oralMemo=memoLoad();}catch(e){} /* 与 wbSnap 包装层同一步：口语备忘覆盖为解析后对象 */
+    return c;
+  }
+  _wbSnapPre=null;
+  return wbSnap();
+}
+function _wbSnapPreFetch(sig){
+  if(_wbSnapPreBusy)return;
+  _wbSnapPreBusy=true;
+  var done=function(pre){
+    _wbSnapPreBusy=false;
+    _wbSnapPre=pre?{c:pre,sig:sig}:null;
+    doPush._resume=true;
+    try{doPush(1);}catch(e){}
+  };
+  _wbSnapViaWorker().then(function(c){
+    try{__syncIncStats.workerRuns++;}catch(e){}
+    done(c);
+  },function(err){
+    try{__syncIncStats.workerFails++;}catch(e){}
+    _wbSnapWorkerFails++;
+    if(_wbSnapWorkerFails>=2)_wbSnapWorkerDisabled=true;
+    if(typeof requestIdleCallback==='function'&&!document.hidden){
+      try{__syncIncStats.idleRuns++;}catch(e){}
+      requestIdleCallback(function(){done(null);},{timeout:1500});
+    }else done(null);
+  });
+}
 // grammarDone 时间戳 LWW 合并（支持取消勾选；旧的"并集"逻辑只加 true 不加 false，导致取消勾选被云端旧值覆盖）
 function _mergeGrammarDone(remote){
   if(!remote || (!remote.grammarDone && !remote.grammarDoneTs)) return;
@@ -36446,18 +36696,23 @@ function _wbGateRelease(){
   if(_wbGateTimer){clearTimeout(_wbGateTimer);_wbGateTimer=null;}
   if(_wbPushPending){_wbPushPending=false;try{doPush();}catch(e){}}
 }
-function doPush(){
+function doPush(forceSync){
   if(!AU||!ADB)return;
   if(!_wbHydrateDone){
     _wbPushPending=true;
     if(!_wbGateTimer)_wbGateTimer=setTimeout(function(){try{console.warn('[sync] hydrate 门兜底放行');}catch(e){}_wbGateRelease();},10000);
     return;
   }
-  var s2=calcSig();
-  if(s2===SIG)return; // 无实质变化（如番茄钟每秒计时）
-  SIG=s2;
+  doPush._inSig=true; var s2=calcSig(); doPush._inSig=false;
+  if(s2===SIG&&!doPush._resume)return; // 无实质变化（如番茄钟每秒计时）
+  var _wasResume=!!doPush._resume; doPush._resume=false;
+  var _sigChanged=(s2!==SIG); if(_sigChanged)SIG=s2;
   try{_wbSyncMarkActivity();}catch(e){} /* r120: 实质变化才算活动 */
   try{window.__wbSyncPending=true;}catch(e){}
+  if(_sigChanged&&!_wasResume&&!forceSync&&!document.hidden&&typeof Worker!=='undefined'&&!_wbSnapWorkerDisabled&&typeof _wbSnap0==='function'){
+    _wbSnapPreFetch(s2); /* v105.61 Worker 主路径：预快照就绪后以 _resume 重入主体（活动/待同步标记已先行登记） */
+    return;
+  }
   var now=Date.now(),dirty=false;
   var map={};ADB.words.forEach(function(w){if(w.es)map[w.es.toLowerCase()]=w;});
   var vm=ST.vocabMastery||{};
@@ -36548,7 +36803,7 @@ function doPush(){
       try{console.warn('[sync] 错题防缩水闸：本机 '+_curErr+' 条 vs 上份快照 '+_prevErr.length+' 条，已并集并回至 '+(ST.errors||[]).length+' 条');}catch(_e){}
     }
   }catch(_e2){}
-  var _wbSnapNow=wbSnap();
+  var _wbSnapNow=_wbSnapForPush();
   ADB.wb={ts:now,data:_wbSnapNow};
   /* 空壳快照不推进 MIR.wbTs：它只代表「本地尚无内容」，不能冒充已水合的最新云端版本，
      否则随后采纳回的云端 wb（时间戳较旧）会被 hydrate 时间戳门挡住。 */
@@ -38244,7 +38499,8 @@ document.addEventListener('visibilitychange',function(){
   if(!AU||!ADB||!ADB.syncCfg)return;
   if(document.hidden){
     // v102.31：切后台先持久化本地；只有真有未上云变化才推云端，无变化零云端调用
-    try{clearTimeout(pushT);doPush();}catch(e){}
+    try{_wbSaveFlush();}catch(e){}
+    try{clearTimeout(pushT);doPush(1);}catch(e){}
     try{clearTimeout(cloudT);cloudT=null;}catch(e){}
     if(window.__wbSyncPending){try{cloudSync(true);}catch(e){}}
   }else{
@@ -38256,7 +38512,8 @@ document.addEventListener('visibilitychange',function(){
   }
 });
 window.addEventListener('online',function(){if(AU&&ADB&&ADB.syncCfg&&(window.__wbSyncPending||(!window.__wbSyncIdleStopped&&Date.now()-(window.__wbSyncLastSuperviseAt||0)>=(window.__wbSyncPullDueMs||300000)))){window.__wbSyncLastSuperviseAt=Date.now();cloudSync(true);}}); /* v102.33/v102.34：恢复网络补推待同步/超期监管，静默停跑中不单独唤醒 */
-window.addEventListener('beforeunload',function(){if(AU){clearTimeout(pushT);doPush();}});
+window.addEventListener('beforeunload',function(){try{_wbSaveFlush();}catch(e){}if(AU){clearTimeout(pushT);doPush(1);}});
+window.addEventListener('pagehide',function(){try{_wbSaveFlush();}catch(e){}});
 
 /* ===== v98.1 番茄钟四阶段可视化（零逻辑侵入：观测既有 #pomoTime/#pomoMode 文本） ===== */
 (function(){
