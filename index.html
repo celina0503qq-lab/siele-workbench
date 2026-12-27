@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.71-20261228001657',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.72-20261228004049',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.71-20261228001657';
+window.swVer = 'v105.72-20261228004049';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -57795,7 +57795,16 @@ root.__animoExport = {
       var rec = { title: title, body: body, direct: directReturn };
       directReturn = false;
       var r = o.apply(this, arguments);
-      if (suppressPush === 0) { panelStack.push(rec); lastPanel = rec; push('sub'); }
+      if (suppressPush === 0) {
+        var top = panelStack[panelStack.length - 1];
+        if (top && top.title === title && isSub()) {
+          /* 同页重渲染（邮册先占位后内容、存储页操作后重画等两段式子页）：
+             只替换栈顶快照，不再多占一条 history，否则返回会落回先前的
+             占位/旧快照死页（邮册「正在整理邮册…」永久卡住即此根因）。 */
+          if (!rec.direct) rec.direct = top.direct;
+          panelStack[panelStack.length - 1] = rec; lastPanel = rec;
+        } else { panelStack.push(rec); lastPanel = rec; push('sub'); }
+      }
       return r;
     };
     w.__mpBackNav = true; return w;
