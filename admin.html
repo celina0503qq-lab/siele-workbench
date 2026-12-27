@@ -807,6 +807,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
       <button class="ni" data-tab="mascot" onclick="go('users');switchAdminTab('mascot')">吉祥物领取记录</button>
       <div class="nsg">转写与防刷</div>
       <button class="ni" data-tab="antibrush" onclick="go('users');switchAdminTab('antibrush')">防刷调控</button>
+      <button class="ni" data-tab="caps" onclick="go('users');switchAdminTab('caps')">上限与调控</button>
       <div class="nsg">系统调控</div>
       <button class="ni" data-tab="sys" onclick="go('users');switchAdminTab('sys')">系统调控（闸门/签名/水印/开关）</button>
       <div class="nsg">内容审核</div>
@@ -1178,6 +1179,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
   <div id="adminQEditsContent" style="display:none"></div>
   <div id="adminAuditContent" style="display:none"></div>
   <div id="adminAntibrushContent" style="display:none"></div>
+  <div id="adminCapsContent" style="display:none"></div>
   <div id="adminQuotaContent" style="display:none"></div>
   <div id="adminAiContent" style="display:none">
     <h3 style="margin:0 0 4px">额度与成本总览 / AI 调控</h3>
@@ -1982,9 +1984,9 @@ function cloudAuthMessage(code){
     adminGetRedDotPoll:1,getAiConfig:1,getAsrConfig:1,getGuestPolicy:1,
     getBundleGateConfig:1,getMediaSignConfig:1,communityAdminListReports:1,
     redeemAdminList:1,listMediaUserLimits:1,getAiUserLimit:1,getAsrUserLimit:1,
-    getMediaUserLimit:1,adminUserDetail:1,adminListMascots:1,adminRagStats:1,adminCostByUser:1,adminStampEvents:1};
+    getMediaUserLimit:1,adminUserDetail:1,adminListMascots:1,adminRagStats:1,adminCostByUser:1,adminStampEvents:1,adminGetMgmtConfig:1,adminGetCallConfig:1,adminGetReadonlyGuardConfig:1,adminGetSceneConfig:1,adminGetControlConfig:1};
   var DEDUPE={getDataBundle:1,getGuestBundle:1,getDeleBundle:1,getMediaUrls:1,
-    getMyAccount:1,getMyEmail:1,mascotGet:1,growthTreeGet:1,stampList:1,getUserFlags:1,getPublicBoard:1,pull:1,
+    getMyAccount:1,getMyEmail:1,mascotGet:1,growthTreeGet:1,stampList:1,adminGetMgmtConfig:1,adminGetCallConfig:1,adminGetReadonlyGuardConfig:1,adminGetSceneConfig:1,adminGetControlConfig:1,getUserFlags:1,getPublicBoard:1,pull:1,
     pullLearningSession:1,checkStatus:1,health:1,listSyncTokens:1,getLegacyRegister:1};
   var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser|adminResetMascot|adminDailySnapshotRun|revokeAllSessions|growthTreeClaim|growthTreeSelect|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
   var cache={},inflight={},windowStart=Date.now(),used=0,blocked=0,deduped=0,cached=0;
@@ -4051,7 +4053,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode','redeemInboxList','redeemInboxAck',
-               'getOralGuideHigh','mascotGet','mascotClaim','growthTreeGet','growthTreeClaim','growthTreeSelect','mascotCallUse','asrTencentStreamSign','asrTencentStreamSettle','mascotCallTencentSign','mascotCallTencentSettle','mascotCallToken','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','stampList','adminStampEvents','sceneClaim','sceneSettle','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
+               'getOralGuideHigh','mascotGet','mascotClaim','growthTreeGet','growthTreeClaim','growthTreeSelect','mascotCallUse','asrTencentStreamSign','asrTencentStreamSettle','mascotCallTencentSign','mascotCallTencentSettle','mascotCallToken','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','stampList','adminStampEvents','sceneClaim','sceneSettle','adminGetMgmtConfig','adminSetMgmtConfig','adminGetCallConfig','adminSetCallConfig','adminGetReadonlyGuardConfig','adminSetReadonlyGuardConfig','adminGetSceneConfig','adminSetSceneConfig','adminGetControlConfig','adminSetControlConfig','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
           // v105.52 情景区领分修复：补 sceneClaim/sceneSettle——r167 积分入池上线以来漏登记，
           // 前端完成调用在桥本地回 UNKNOWN_BRIDGE_ACTION 从未到云函数（scene_claims/ledger 至今 0 行）。
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
@@ -5817,6 +5819,168 @@ async function antibrushResetCounters(){
   }catch(e){ toast('重置失败，请检查网络','err'); }
 }
 
+
+// ============ 上限与调控（r183 / v105.53，她 2026-12-27 拍板「后台能调的都调」）============
+// 五组此前写死或无页面的上限集中到本页：调分阈值（上云）、通话日上限（配置化）、
+// 情景区日/月上限（补 UI+审计）、AI 分层调控（补 UI）、只读封顶（配置下发）。
+// 缺省值一律保持现行定版，本页只改存档不改口径；保存均为 owner 专属、留安全审计。
+function _capNum(id, label, val, min, max, unit){
+  return '<div class="fld"><label>'+label+'</label>'
+    +'<div style="display:flex;gap:8px;align-items:center"><input id="'+id+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+(val==null?'':val)+'" style="max-width:180px">'
+    +'<span style="font-size:12px;color:var(--soft)">'+unit+'（'+min+'–'+max+'）</span></div></div>';
+}
+function _capMeta(r){
+  if(!r) return '';
+  return r.source==='config'
+    ? '配置版本 v'+(r.version||0)+(r.updatedAt?' · 上次保存 '+fmtDT(r.updatedAt):'')
+    : '尚未保存过，当前为定版缺省值。';
+}
+async function renderAdminCaps(){
+  var el = $('adminCapsContent'); if(!el) return;
+  var ses = cloudSession();
+  if(!ses || !ses.sessionToken || !cloudIsAdminSes(ses)){
+    el.innerHTML = '<div class="note err">仅管理员可访问此页面。</div>'; return;
+  }
+  var owner = cloudIsOwnerSes(ses);
+  el.innerHTML = '<div class="empty">正在读取各项上限配置…</div>';
+  var mgmt, call, scene, ctl, rg;
+  try{
+    mgmt = await callSieleAuth({action:'adminGetMgmtConfig', sessionToken:ses.sessionToken});
+    call = await callSieleAuth({action:'adminGetCallConfig', sessionToken:ses.sessionToken});
+    scene = await callSieleAuth({action:'adminGetSceneConfig', sessionToken:ses.sessionToken});
+    ctl = await callSieleAuth({action:'adminGetControlConfig', sessionToken:ses.sessionToken});
+    rg = await callSieleAuth({action:'adminGetReadonlyGuardConfig', sessionToken:ses.sessionToken});
+  }catch(e){ el.innerHTML = '<div class="note err">读取失败，请检查网络后刷新。</div>'; return; }
+  if(!mgmt || !mgmt.ok || !call || !call.ok){
+    el.innerHTML = '<div class="note err">读取失败（'+(((mgmt&&mgmt.code)||(call&&call.code))||'未知')+'）。后端 r183 未部署时这里会失败，先部署云函数再刷新。</div>'; return;
+  }
+  var mc = mgmt.config, cc = call.config, sc = (scene && scene.config) || {}, rgc = (rg && rg.config) || {capPerHour:40};
+  window._ctlCfgCache = ctl;
+  var ctlLayers = ['global','guest','registered','plan:free','plan:entry','plan:plus','plan:pro','plan:proplus'];
+  var ctlOpts = ctlLayers.map(function(l){ return '<option value="'+l+'">'+l+'</option>'; }).join('');
+  var ctlFields = (ctl && ctl.fields) ? ctl.fields.join('、') : '';
+  el.innerHTML =
+    '<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">💳</span>调分阈值（积分纠错上限）</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">后台手动加/扣分的天花板，服务端执法。缺省即现行定版：单次管理员 500 / 站长 1000、单日 1000 / 3000、超 500 标复核、加分默认到期 90 天、删号冷静期 14 天。保存后新发起的纠错即按新值执法，改动留安全审计。</div>'
+    +(owner?'':'<div class="hint" style="font-size:11.5px;color:var(--warn);margin-bottom:8px">管理员可查看；只有站长（owner）能保存。</div>')
+    +'<fieldset id="mgmtFs" style="border:0;padding:0;margin:0;min-width:0"'+(owner?'':' disabled')+'>'
+    +_capNum('mgmt_single_owner','单次上限 · 站长',mc.creditSingleCapOwner,100,10000,'积分')
+    +_capNum('mgmt_single_admin','单次上限 · 管理员',mc.creditSingleCapAdmin,10,10000,'积分')
+    +_capNum('mgmt_daily_owner','单日上限 · 站长（按操作人计）',mc.creditDailyCapOwner,100,50000,'积分')
+    +_capNum('mgmt_daily_admin','单日上限 · 管理员（按操作人计）',mc.creditDailyCapAdmin,10,50000,'积分')
+    +_capNum('mgmt_review','标复核阈值（超过标 needsReview）',mc.creditReviewThreshold,0,100000,'积分')
+    +_capNum('mgmt_grant_days','纠错加分默认到期',mc.creditGrantDefaultDays,0,365,'天，0=无到期')
+    +_capNum('mgmt_cooling','删号冷静期',mc.deleteCoolingDays,1,90,'天')
+    +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveMgmt()">保存调分阈值</button></div></fieldset>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:10px">'+_capMeta(mgmt)+'</div>'
+    +'</div>'
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">📞</span>通话每日上限（吉祥物通话）</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">每位登录用户每天可通话的总秒数，浏览器通话与腾讯实时两条计秒路径共用同一口径。缺省 600 秒（10 分钟）。当前生效：<b>'+(call.effectiveDayCapSec||cc.mascotCallDayCapSec)+' 秒</b>'+(call.source!=='config'?'（未存档，回落环境变量/缺省）':'')+'。管理员单日合计 3600 秒共享池不在此列。</div>'
+    +'<fieldset id="callFs" style="border:0;padding:0;margin:0;min-width:0"'+(owner?'':' disabled')+'>'
+    +_capNum('call_day_cap','每日通话上限',cc.mascotCallDayCapSec,60,86400,'秒')
+    +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveCall()">保存通话上限</button></div></fieldset>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:10px">'+_capMeta(call)+'</div>'
+    +'</div>'
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🗺️</span>情景区发分上限</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">情景区每城 +2、整国 +4 的入池节奏闸：超日/月上限的部分进待发放、次日/次月自动补发不吞分。缺省日 10 / 月 100。保存为站长专属并留安全审计（r183 起）。</div>'
+    +'<fieldset id="sceneFs" style="border:0;padding:0;margin:0;min-width:0"'+(owner?'':' disabled')+'>'
+    +'<div class="fld"><label>情景区发分总开关</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="scene_enabled" type="checkbox" style="width:auto"'+(sc.enabled!==false?' checked':'')+'> 启用（关闭后完成城市不发分）</label></div>'
+    +_capNum('scene_daily','每日入池上限',sc.dailyCap==null?10:sc.dailyCap,0,1000,'积分/天')
+    +_capNum('scene_monthly','每月入池上限',sc.monthlyCap==null?100:sc.monthlyCap,0,10000,'积分/月')
+    +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveScene()">保存情景区上限</button></div></fieldset>'
+    +'</div>'
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🤖</span>AI 分层调控</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">五层配置（global / guest / registered / plan:档位 / user:uid），管 AI 次数与金额闸等。选一层、填该层的补丁 JSON（字段填 null 表示删该字段回落下层），保存带版本号乐观锁。当前版本 v'+((ctl&&ctl.version)||0)+'。可用字段：'+esc(ctlFields)+'</div>'
+    +'<fieldset id="ctlFs" style="border:0;padding:0;margin:0;min-width:0"'+(owner?'':' disabled')+'>'
+    +'<div class="fld"><label>层</label><select id="ctl_layer" onchange="capsCtlLayerFill()">'+ctlOpts+'</select></div>'
+    +'<div class="fld"><label>补丁 JSON（该层当前值已预填，可改）</label><textarea id="ctl_patch" rows="7" style="width:100%;font-family:monospace;font-size:12px"></textarea></div>'
+    +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveCtl()">保存该层</button></div></fieldset>'
+    +'</div>'
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🧯</span>只读调用封顶（云点降耗）</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">前端页面每小时最多拉多少次只读后台数据，超了本地歇一会儿再放行，防页面异常重试烧云点。缺省 40 次/小时，0 = 不封顶。经站点配置下发、约 60 秒内全站跟随。<b>定性：这是前端降耗手段，不是服务端安全上限</b>——绕过页面直调云函数不受此限。</div>'
+    +'<fieldset id="rgFs" style="border:0;padding:0;margin:0;min-width:0"'+(owner?'':' disabled')+'>'
+    +_capNum('rg_cap','只读调用每小时上限',rgc.capPerHour,0,10000,'次/小时，0=不封顶')
+    +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveRg()">保存只读封顶</button></div></fieldset>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:10px">'+_capMeta(rg)+'</div>'
+    +'</div>';
+  capsCtlLayerFill();
+}
+function capsCtlLayerFill(){
+  var sel = $('ctl_layer'), ta = $('ctl_patch'); if(!sel || !ta) return;
+  var ctl = window._ctlCfgCache, layer = sel.value, val = {};
+  if(ctl && ctl.ok && ctl.layers){
+    if(layer.indexOf('plan:')===0) val = (ctl.layers.plans || {})[layer.slice(5)] || {};
+    else val = ctl.layers[layer] || {};
+  }
+  ta.value = JSON.stringify(val, null, 2);
+}
+function _capInt(id){
+  var i = $(id), n = Number(i && i.value);
+  return (Number.isFinite(n) && Math.floor(n)===n) ? n : null;
+}
+async function capsSaveMgmt(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能保存','err'); return; }
+  var cfg = { creditSingleCapOwner:_capInt('mgmt_single_owner'), creditSingleCapAdmin:_capInt('mgmt_single_admin'),
+    creditDailyCapOwner:_capInt('mgmt_daily_owner'), creditDailyCapAdmin:_capInt('mgmt_daily_admin'),
+    creditReviewThreshold:_capInt('mgmt_review'), creditGrantDefaultDays:_capInt('mgmt_grant_days'),
+    deleteCoolingDays:_capInt('mgmt_cooling') };
+  for(var k in cfg){ if(cfg[k]===null){ toast('请检查数字填写','err'); return; } }
+  try{
+    var r = await callSieleAuth({action:'adminSetMgmtConfig', sessionToken:ses.sessionToken, config:cfg});
+    if(r && r.ok){ toast('调分阈值已保存','ok'); renderAdminCaps(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
+async function capsSaveCall(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能保存','err'); return; }
+  var n = _capInt('call_day_cap'); if(n===null){ toast('请检查数字填写','err'); return; }
+  try{
+    var r = await callSieleAuth({action:'adminSetCallConfig', sessionToken:ses.sessionToken, config:{mascotCallDayCapSec:n}});
+    if(r && r.ok){ toast('通话上限已保存','ok'); renderAdminCaps(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
+async function capsSaveScene(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能保存','err'); return; }
+  var d = _capInt('scene_daily'), m = _capInt('scene_monthly');
+  if(d===null || m===null){ toast('请检查数字填写','err'); return; }
+  try{
+    var r = await callSieleAuth({action:'adminSetSceneConfig', sessionToken:ses.sessionToken,
+      enabled: !!($('scene_enabled') && $('scene_enabled').checked), dailyCap:d, monthlyCap:m});
+    if(r && r.ok){ toast('情景区上限已保存','ok'); renderAdminCaps(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
+async function capsSaveCtl(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能保存','err'); return; }
+  var layer = $('ctl_layer') && $('ctl_layer').value;
+  var patch;
+  try{ patch = JSON.parse(($('ctl_patch') && $('ctl_patch').value) || '{}'); }
+  catch(e){ toast('补丁 JSON 格式不对','err'); return; }
+  if(!patch || typeof patch!=='object' || Array.isArray(patch)){ toast('补丁须为 JSON 对象','err'); return; }
+  var ctl = window._ctlCfgCache;
+  try{
+    var r = await callSieleAuth({action:'adminSetControlConfig', sessionToken:ses.sessionToken,
+      layer:layer, patch:patch, expectedVersion: ctl ? ctl.version : undefined});
+    if(r && r.ok){ toast('AI 分层调控已保存','ok'); renderAdminCaps(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
+async function capsSaveRg(){
+  var ses = cloudSession(); if(!ses || !cloudIsOwnerSes(ses)){ toast('只有站长能保存','err'); return; }
+  var n = _capInt('rg_cap'); if(n===null){ toast('请检查数字填写','err'); return; }
+  try{
+    var r = await callSieleAuth({action:'adminSetReadonlyGuardConfig', sessionToken:ses.sessionToken, config:{capPerHour:n}});
+    if(r && r.ok){ toast('只读封顶已保存，约 60 秒内全站跟随','ok'); renderAdminCaps(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
+
 // ============ 管理员 · 用户管理 ============
 
 /* ===== 举报处理（2026-12-20 补：后端 community_reports 本就落库，
@@ -6000,6 +6164,7 @@ function switchAdminTab(tab){
     qedits:['adminQEditsContent','tabQEditsBtn',function(){renderAdminQEdits();}],
     audit:['adminAuditContent','tabAuditBtn',function(){renderAdminAudit();}],
     antibrush:['adminAntibrushContent','tabAntibrushBtn',function(){renderAntibrush();}],
+    caps:['adminCapsContent','tabCapsBtn',function(){renderAdminCaps();}],
     quota:['adminQuotaContent','tabQuotaBtn',function(){renderAdminQuota(false);}],
     ai:['adminAiContent','tabAiBtn',function(){renderAiUsagePage();}],
     sys:['adminSysContent','tabSysBtn',function(){renderSysPane(true);}],
