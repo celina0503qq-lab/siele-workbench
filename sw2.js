@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v105.42-20261227161638';
+const CACHE = 'siele-suite-v105.43-20261227162251';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v2';
@@ -128,18 +128,6 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
-  /* 懒加载模块:内容哈希命名不可变,长缓存优先零网络 */
-  if (/\/assets\/lazy\/[^/]+\.(js|css)$/i.test(_p0)) {
-    e.respondWith((async () => {
-      const c = await caches.open(LONG_CACHE);
-      const hit = await c.match(req);
-      if (hit) return hit;
-      const fresh = await fetch(req);
-      if (fresh && fresh.ok) { try { c.put(req, fresh.clone()); } catch (_e) {} }
-      return fresh;
-    })());
-    return;
-  }
   /* v92.3: 静态图片「缓存优先 + 后台校验」——避免每次刷新都走网络（T2 场景图等）；v102.60 改存长缓存 */
   if (/(\.png|\.jpe?g|\.webp|\.gif|\.svg|\.ico)$/i.test(_p0) || _p0.indexOf('/assets/images/') === 0) {
     e.respondWith((async () => {
@@ -157,25 +145,28 @@ self.addEventListener('fetch', e => {
     try {
       const fresh = await fetch(req,{cache:'no-cache'}); /* HTML 强制条件重验证，未变更 304，防 HTTP 缓存卡旧版 */
       if (fresh && fresh.ok) {
-        /* v72: 完整性校验 —— 截断的响应不落缓存（Content-Length 不符或 HTML 缺尾标记即跳过） */
+        /* v105.43 转圈修复：立即把响应交回浏览器流式渲染，完整性校验+落缓存
+           放后台 waitUntil。原实现 await 整包 arrayBuffer 才 return，5.5MB
+           全部下完页面才开始画，标签长时间转圈。校验口径不变（截断不落缓存）。 */
         const p0 = req.url.split('?')[0];
-        let okToCache = true;
-        try {
-          if (/(\.html|\.js|\.css)$/.test(p0) || p0.endsWith('/')) {
-            const cl = fresh.headers.get('content-length');
-            const buf = await fresh.clone().arrayBuffer();
-            /* v105.12 F07-09: gzip 时 Content-Length 是压缩长、buffer 是解码长，不可比；仅无编码时校验截断 */
-            if (cl && !fresh.headers.get('content-encoding') && Number(cl) !== buf.byteLength) okToCache = false;
-            if (okToCache && (p0.endsWith('index.html') || p0.endsWith('admin.html'))) {
-              const tail = new TextDecoder().decode(buf.slice(-32)).trimEnd();
-              if (!tail.endsWith('</html>')) okToCache = false;
+        const forCache = fresh.clone();
+        e.waitUntil((async () => {
+          let okToCache = true;
+          try {
+            if (/(\.html|\.js|\.css)$/.test(p0) || p0.endsWith('/')) {
+              const cl = forCache.headers.get('content-length');
+              const buf = await forCache.clone().arrayBuffer();
+              if (cl && !forCache.headers.get('content-encoding') && Number(cl) !== buf.byteLength) okToCache = false;
+              if (okToCache && (p0.endsWith('index.html') || p0.endsWith('admin.html'))) {
+                const tail = new TextDecoder().decode(buf.slice(-32)).trimEnd();
+                if (!tail.endsWith('</html>')) okToCache = false;
+              }
             }
+          } catch (_e) { okToCache = false; }
+          if (okToCache) {
+            try { const c = await caches.open(CACHE); await c.put(p0, forCache); } catch (_e) {}
           }
-        } catch (_e) { okToCache = false; }
-        if (okToCache) {
-          const c = await caches.open(CACHE);
-          c.put(p0, fresh.clone());
-        }
+        })());
       }
       return fresh;
     } catch (err) {
