@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v105.15-20261227122759';
+const CACHE = 'siele-suite-v105.16-20261227123002';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v2';
@@ -106,6 +106,18 @@ self.addEventListener('fetch', e => {
   }
   /* v102.60：带版本串的 js/css（?v=版本）内容不可变，缓存优先长存 */
   if (/\.(js|css)$/i.test(_p0) && /[?&]v=/.test(url.search)) {
+    e.respondWith((async () => {
+      const c = await caches.open(LONG_CACHE);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok) { try { c.put(req, fresh.clone()); } catch (_e) {} }
+      return fresh;
+    })());
+    return;
+  }
+  /* 懒加载模块:内容哈希命名不可变,长缓存优先零网络 */
+  if (/\/assets\/lazy\/[^/]+\.(js|css)$/i.test(_p0)) {
     e.respondWith((async () => {
       const c = await caches.open(LONG_CACHE);
       const hit = await c.match(req);
