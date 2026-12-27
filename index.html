@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.35-20261227153048',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.36-20261227153500',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.35-20261227153048';
+window.swVer = 'v105.36-20261227153500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -20416,9 +20416,9 @@ function _histBoxSize(){
       else if(+v.vw>90)d.vw=90;
       if(+v.leftVw>=0&&+v.leftVw<=95)d.leftVw=Math.round(+v.leftVw*10)/10;
       /* v103.170 旧存量出屏自动钳回: left>=8px 且 right<=vw-8 */
-      var _iw=window.innerWidth||1200,_maxVw=Math.min(90,(_iw-16)/_iw*100);
+      var _iw=window.innerWidth||1200,_lb=(typeof _histLeftBound==='function')?_histLeftBound():8,_maxVw=Math.min(90,(_iw-_lb-8)/_iw*100);
       if(d.vw>_maxVw)d.vw=Math.round(_maxVw*10)/10;
-      if(d.leftVw!=null){var _minL=8/_iw*100,_maxL=(_iw-8)/_iw*100-d.vw;if(d.leftVw<_minL)d.leftVw=Math.round(_minL*100)/100;if(d.leftVw>_maxL)d.leftVw=Math.round(Math.max(_minL,_maxL)*100)/100;}
+      if(d.leftVw!=null){var _minL=_lb/_iw*100,_maxL=(_iw-8)/_iw*100-d.vw;if(d.leftVw<_minL)d.leftVw=Math.round(_minL*100)/100;if(d.leftVw>_maxL)d.leftVw=Math.round(Math.max(_minL,_maxL)*100)/100;}
     }
   }catch(e){}
   return d;
@@ -20435,10 +20435,21 @@ function _histBoxSave(h,vw,leftVw){
 
 /* v103.170 左缘出屏修复: 初始 margin 按窄父容器 calc(100%-84vw) 成大负值, 报告左缘出屏左柄不可达;
    统一绝对几何钳制 left>=8px 且 right<=vw-8, 初始/复位/恢复/resize 全走此路 */
+function _histLeftBound(){
+  /* v105.36 专注模式侧栏避让: >=1050px 固定目录侧栏宽 --studio-rail(232/折叠72),
+     报告左缘与左柄必须落在侧栏右侧; 其余模式/窄屏仍为 8px */
+  var iw=window.innerWidth||1200;
+  if(iw>=1050&&document.documentElement.getAttribute('data-animo-studio')==='1'){
+    var rail=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--studio-rail'));
+    if(isFinite(rail)&&rail>0)return rail+8;
+    return 240;
+  }
+  return 8;
+}
 function _histClampGeom(left,w){
-  var iw=window.innerWidth||1200,maxW=Math.min(iw*0.9,iw-16),minW=Math.min(iw*0.5,maxW);
+  var iw=window.innerWidth||1200,lb=_histLeftBound(),maxW=Math.min(iw*0.9,iw-lb-8),minW=Math.min(iw*0.5,maxW);
   w=Math.max(minW,Math.min(maxW,w));
-  left=Math.max(8,Math.min(iw-8-w,left));
+  left=Math.max(lb,Math.min(iw-8-w,left));
   return {left:left,w:w};
 }
 function _histPlace(wrap,left,w){
@@ -20466,6 +20477,15 @@ function _histFixWrap(wrap,forceDefault){
   if(box){var bh=box.getBoundingClientRect().height;if(bh>vh*0.9)box.style.height=(vh*0.9)+'px';}
 }
 window._histFixWrap=_histFixWrap;
+window._histLeftBound=_histLeftBound;
+/* v105.36 切进/切出专注或侧栏折叠时, 已展开报告立刻按新左界钳回, 左柄不被侧栏盖 */
+(function(){
+  if(window.__histStudioClamp)return;window.__histStudioClamp=true;
+  try{new MutationObserver(function(){
+    if(window.__histDragging)return;
+    document.querySelectorAll('.hist-box-wrap.hist-whole').forEach(function(w){_histFixWrap(w,false);});
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-animo-studio','data-studio-collapsed','data-animo-view']});}catch(e){}
+})();
 function _histBoxDrag(ev,mode){
   var grip=ev.currentTarget||ev.target;
   if(grip&&grip.closest)grip=grip.closest('.hist-grip-l,.hist-grip-r,.hist-grip-b,.hist-grip-c')||grip;
@@ -20511,11 +20531,11 @@ function _histBoxDrag(ev,mode){
       if(mode==='wl'){
         var rightFixed=Math.min(wrapRect.right,iw-8);
         var g1=_histClampGeom(rightFixed-curW,curW);
-        /* 左拖右缘固定: 宽钳到 rightFixed-8 内, 左缘>=8 */
-        var w1=Math.max(Math.min(iw*0.5,Math.min(iw*0.9,iw-16)),Math.min(g1.w,rightFixed-8));
+        /* 左拖右缘固定: 宽钳到 rightFixed-左界 内, 专注模式左缘不进侧栏 */
+        var w1=Math.max(Math.min(iw*0.5,Math.min(iw*0.9,iw-_histLeftBound()-8)),Math.min(g1.w,rightFixed-_histLeftBound()));
         curW=w1;_histPlace(wrap,rightFixed-w1,w1);
       }else{
-        var leftFixed=Math.max(8,Math.min(wrapRect.left,iw-8-Math.min(iw*0.5,iw-16)));
+        var leftFixed=Math.max(_histLeftBound(),Math.min(wrapRect.left,iw-8-Math.min(iw*0.5,iw-_histLeftBound()-8)));
         var g2=_histClampGeom(leftFixed,curW);
         curW=g2.w;_histPlace(wrap,g2.left,g2.w);
       }
@@ -63270,6 +63290,14 @@ html[data-animo-studio="1"] #mpDrop,html[data-animo-studio="1"] .search-drop,htm
  html[data-animo-studio="1"] #dashMascotDrag .glb-bubbles{z-index:44!important;overflow:visible!important}
  html[data-animo-view=focus] body:not([data-page="dash"]) #mascotMini,
  html[data-animo-studio="1"] body:not([data-page="dash"]) #mascotMini{display:block!important;z-index:10010!important;width:48px!important;height:48px!important;background:rgba(255,255,255,.97)!important}
+}
+/* v105.36 专注历史报告拖拽柄避侧栏: 报告区最大宽扣除侧栏, 左柄贴内缘不探进侧栏, 柄层级高于正文 */
+@media(min-width:1050px){
+ html[data-animo-studio="1"] .hist-box-wrap{max-width:calc(100vw - var(--studio-rail) - 16px)!important}
+ html[data-animo-studio="1"] .hist-box-wrap .hist-grip-l{left:2px!important;z-index:30!important}
+ html[data-animo-studio="1"] .hist-box-wrap .hist-grip-r,
+ html[data-animo-studio="1"] .hist-box-wrap .hist-grip-b,
+ html[data-animo-studio="1"] .hist-box-wrap .hist-grip-c{z-index:30!important}
 }
 /* v105.35 三模式选吉祥物可点选:选款钮全模式全方向常显可点,固定右上角不与电话/聊天/语音重叠;
    选款面板层级高于菜单/聊天/同步条,限高内滚横屏不裁按钮,格子按钮44px触摸目标 */
