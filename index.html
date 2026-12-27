@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.73-20261228004644',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.74-20261228005706',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.73-20261228004644';
+window.swVer = 'v105.74-20261228005706';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -62280,6 +62280,7 @@ function injectMedal(){
         setTimeout(function(){surprise(fresh[0],'新勋章解锁 · '+fresh[0].cap);},350);}
     }
   }catch(e){}
+  if (typeof window.__medalStampSync === 'function') { try { window.__medalStampSync(); } catch (e) {} }
 }
 
 /* ---- 2) 专四年份邮票墙 ---- */
@@ -69095,12 +69096,81 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
 </script>
 <link rel="stylesheet" href="flashcard-redesign.css" id="dot-fc-redesign">
 <script>
+/* —— 勋章账本批（2026-12-28）：勋章馆 9 枚达成事实落服务端账本 ——
+   照批2/2b 先例：登录态把 medalItems 已达成的勋章逐枚落 stamp_events
+   （stampRecord 白名单 medal 组、服务端按勋章馆同表口径复核指标、
+   source=medal、只记事实不发分）；历史已达成者在勋章馆打开或邮册打开时
+   按真实记录自动补记（先拉 stampList 对齐、服务端已有不重记、落账幂等）；
+   游客零云调用、不落账（游客草稿不追溯，定版口径）。勋章馆页本身的展示
+   与判定逻辑（medalItems / injectMedal / seen 惊喜）一律不动，本块只做
+   落账同步。指标口径与 medalItems 逐字同表：streak=ST.streak、
+   vocabMastered=掌握词数（vocabMastery 值 ≥1 计数）、totalStudy=
+   ST.totalStudy、checkinDays=签到天数（checkIns 条数）。 */
+(function () {
+  'use strict';
+  if (window.__medalLedgerInstalled) return; window.__medalLedgerInstalled = 1;
+  var DEFS = [
+    { stampId: 'medal:连续学习7天', metric: 'streak', min: 7 },
+    { stampId: 'medal:已学单词100词', metric: 'vocabMastered', min: 100 },
+    { stampId: 'medal:学习300分钟', metric: 'totalStudy', min: 300 },
+    { stampId: 'medal:坚持28天', metric: 'checkinDays', min: 28 },
+    { stampId: 'medal:连续学习30天', metric: 'streak', min: 30 },
+    { stampId: 'medal:已学单词1000词', metric: 'vocabMastered', min: 1000 },
+    { stampId: 'medal:累计签到7天', metric: 'checkinDays', min: 7 },
+    { stampId: 'medal:累计签到100天', metric: 'checkinDays', min: 100 },
+    { stampId: 'medal:累计签到365天', metric: 'checkinDays', min: 365 }
+  ];
+  window.__medalStampDefs = DEFS;
+  window.__medalStampMetrics = function () {
+    var S = (typeof ST !== 'undefined' ? ST : window.ST) || {};
+    var mastered = 0;
+    try { mastered = Object.values(S.vocabMastery || {}).filter(function (v) { return v >= 1; }).length; } catch (e) {}
+    var ci = 0;
+    try { ci = (S.checkIns || []).length; } catch (e) {}
+    return { streak: Number(S.streak || 0), vocabMastered: mastered, totalStudy: Number(S.totalStudy || 0), checkinDays: ci };
+  };
+  var state = { server: null, fetching: false, tried: {} };
+  window.__medalStampState = state;
+  window.__medalStampSync = function () {
+    var loggedIn = (typeof window.__wbIdentityNow === 'function') && window.__wbIdentityNow().indexOf('user:') === 0;
+    if (!loggedIn) return; /* 游客：不落账、零云调用 */
+    if (typeof window._deleCloudCall !== 'function') return;
+    if (state.server) {
+      var m = window.__medalStampMetrics();
+      DEFS.forEach(function (d) {
+        var v = Number(m[d.metric] || 0);
+        if (v < d.min) return;
+        if (state.server.indexOf(d.stampId) >= 0) return;
+        if (state.tried[d.stampId]) return;
+        state.tried[d.stampId] = 1;
+        var snap = {}; snap[d.metric] = v;
+        window._deleCloudCall('stampRecord', { stampId: d.stampId, snapshot: snap }).then(function (resp) {
+          if (resp && resp.ok) { if (state.server) state.server.push(d.stampId); }
+          else delete state.tried[d.stampId];
+        }).catch(function () { delete state.tried[d.stampId]; });
+      });
+      return;
+    }
+    if (!state.fetching) {
+      state.fetching = true;
+      window._deleCloudCall('stampList', { limit: 200 }).then(function (resp) {
+        state.fetching = false;
+        state.server = (resp && resp.ok && Array.isArray(resp.events)) ? resp.events.map(function (e) { return e.stampId; }) : [];
+        window.__medalStampSync();
+      }).catch(function () { state.fetching = false; state.server = []; });
+    }
+  };
+})();
+</script>
+<script>
 /* —— 邮册批3（2026-12-28）：「我的」六分类聚合邮册 ——
    定版口径：邮册只展示、不发放，无兑换入口；情景区邮票只读服务端事实，
    本页无任何领取/发放调用，严禁与 scene 入池双发。
    数据源：登录态走服务端 stampAlbumGet 聚合投影（批1 账本 stamp_events，
-   服务端带缓存、本页 60 秒内只拉一次）；勋章馆 9 枚无服务端事件，以既有
-   medalItems 前端派生为权威源同源合并；仪表盘成就/番茄的点亮取「服务端
+   服务端带缓存、本页 60 秒内只拉一次）；勋章馆 9 枚自勋章账本批起有服务端
+   事件（source=medal），点亮取「服务端已记 ∪ 本地 medalItems 派生」、未达标
+   进度取本地派生（本模块只读不写，勋章落账由勋章同步块走 stampRecord）；
+   仪表盘成就/番茄的点亮取「服务端
    已记 ∪ 本地达成」、未达标进度取本地既有指标函数；成长树组已于批4
    并入：阶段邮票 10 枚（第 2–11 阶）走服务端投影 ∪ 本地阶段达成显示。
    游客：只看本机记录、零云调用，页内明示本机口径。 */
@@ -69173,16 +69243,22 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
   }
   function render(proj) {
     var isUser = loggedIn();
-    var serverMap = {}, serverDash = {}, serverFocus = {}, serverTree = {};
+    var serverMap = {}, serverDash = {}, serverFocus = {}, serverTree = {}, serverMedal = {};
     if (proj && proj.groups) {
+      ((proj.groups.medal || {}).stamps || []).forEach(function (s) { serverMedal[s.stampId] = s; });
       (proj.groups.map.stamps || []).forEach(function (s) { serverMap[s.stampId] = s; });
       (proj.groups.dashboard.stamps || []).forEach(function (s) { serverDash[s.stampId] = s; });
       (proj.groups.focus.stamps || []).forEach(function (s) { serverFocus[s.stampId] = s; });
       ((proj.groups.tree && proj.groups.tree.stamps) || []).forEach(function (s) { serverTree[s.stampId] = s; });
     }
     var medals = medalList();
-    var medalCells = medals.map(function (m) { return stampCell({ glyph: m.glyph, cap: m.cap, sub: m.sub, lit: m.lit }); });
-    var mLit = medals.filter(function (m) { return m.lit; }).length;
+    var medalCells = medals.map(function (m) {
+      var sv = serverMedal[m.key];
+      var lit = m.lit || !!sv;
+      var sub = sv ? ('已达成 · ' + fmtDate(sv.achievedAt)) : m.sub;
+      return stampCell({ glyph: m.glyph, cap: m.cap, sub: sub, lit: lit });
+    });
+    var mLit = medals.filter(function (m) { return m.lit || !!serverMedal[m.key]; }).length;
     var localDone = sceneLocal();
     var mapLit = 0;
     var mapCells = CITIES.map(function (c) {
@@ -69258,7 +69334,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
     if (typeof window.__mpPanel !== 'function') return;
     if (typeof window.__treeStampSync === 'function') { try { window.__treeStampSync(); } catch (e) {} }
     window.__mpPanel('我的邮册', '<div class="mp-card"><p style="margin:0;color:#A08B84">正在整理邮册…</p></div>');
-    fetchAlbum(function (proj) { render(proj); });
+    fetchAlbum(function (proj) { render(proj); if (typeof window.__medalStampSync === 'function') { try { window.__medalStampSync(); } catch (e) {} } });
   };
   /* 我的页入口行注入（幂等）：宫格卡后加一行「我的邮册」，计数为本机口径 */
   function injectEntry() {
