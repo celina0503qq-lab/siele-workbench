@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.65-20261227231110',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.66-20261227231507',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.65-20261227231110';
+window.swVer = 'v105.66-20261227231507';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -39878,7 +39878,7 @@ window._aiCall = function(action, params, timeoutMs){
   params = params || {};
   /* v104.20 scene 统计标签：只作后台子菜单/小时聚合，不参与权限计费；后端白名单校验 */
   try{
-    if((action === 'ask' || action === 'analyze' || action === 'comment') && !params.scene){
+    if((action === 'ask' || action === 'analyze' || action === 'comment' || action === 'askStreamStart') && !params.scene){
       /* 后台口径修复: comment 按 kind 精确兜底(writing/oral 无歧义); reading 兼指阅读/听力不猜,靠调用点显式 scene,缺失落 unknown 不冒标 */
       var _sc = action === 'analyze' ? 'analyze-sentence' : (action === 'ask' ? 'ask-panel'
         : (params.kind === 'writing' ? 'siele-writing-comment' : (params.kind === 'oral' ? 'siele-oral-comment' : 'unknown')));
@@ -39887,7 +39887,7 @@ window._aiCall = function(action, params, timeoutMs){
   }catch(e){}
   /* v103.193 自选模型统一注入：资格用户选了具体模型且本次未显式指定时带 modelId */
   try{
-    if((action === 'ask' || action === 'analyze' || action === 'comment') && !params.modelId && aiModelPickCan()){
+    if((action === 'ask' || action === 'analyze' || action === 'comment' || action === 'askStreamStart') && !params.modelId && aiModelPickCan()){
       var _pick = window._aiModelPickGet();
       if(_pick) params = Object.assign({}, params, { modelId: _pick });
     }
@@ -66708,6 +66708,15 @@ function dcSetLang(l){try{localStorage.setItem('animo_mascot_call_lang_v1',l==='
 /* 通话 AI 开关（G）：与聊天页共用同一状态键 animo_mascot_ai_on，两处读写同步；游客恒关（与聊天页一致） */
 function dcAiOn(){try{if(isGuest())return false;return localStorage.getItem('animo_mascot_ai_on')==='1';}catch(e){return false;}}
 function dcAiSet(on){try{if(typeof root.__chatAiSet==='function')root.__chatAiSet(!!on);else localStorage.setItem('animo_mascot_ai_on',on?'1':'0');}catch(e){} if(root.__dcPaintCtl)root.__dcPaintCtl();}
+/* 通话分段计时（v3.47 后端埋点）：整包 ask 与流式两路回包都带 timings，
+   落本机最近 20 条供回读定位慢在哪一段（收包→组装→首字→首对→模型→总）。 */
+function dcNoteTimings(t,via){
+  if(!t)return;
+  try{ var arr=[]; try{ arr=JSON.parse(localStorage.getItem('animo_dc_timings_v1')||'[]'); if(!Array.isArray(arr))arr=[]; }catch(e){}
+    arr.push({at:Date.now(),via:via,t:t}); if(arr.length>20)arr=arr.slice(-20);
+    localStorage.setItem('animo_dc_timings_v1',JSON.stringify(arr)); root.__dcCallTimings=arr;
+  }catch(e){}
+}
 /* 字幕槽位永远语言属实：Es 槽=西语、Zh 槽=中文；中文档时用户原话（中文）进 Zh 槽、
    其西语译文进 Es 槽，靠 .main-zh 类把中文行提为主行显示。 */
 function dcEl(id){return document.getElementById(id);}
@@ -66858,9 +66867,12 @@ function pipelineInner(text,sec,onSub,done){
   var _diff=root.__mascotNav?root.__mascotNav.difficulty(text):{hard:false};
   if(_diff.hard)onSub({user:text,userAlt:'',replyEs:'Un momento, pienso…',replyZh:'这句有点难，我自动请 AI 答（扣积分，失败不扣）…',viaSub:true});
   var _lang=dcLang();
-  var _pendT=setTimeout(function(){ if(_gen===callGen)onSub({user:text,userAlt:'',replyEs:'Un momento, pienso…',replyZh:'AI 还在想（网络或模型慢），再等几秒；太久没回可以挂断重拨，不会重复扣费。',viaSub:true}); },6000);
-  return root._aiCall('ask',{context:{stem:String(packed.system||'你是吉祥物'+mascotName()+'，用西语一句+中文一句双语回答，简短。').slice(0,2000)},
-    question:String(packed.user||text).slice(0,500),history:callHistory(),scene:'mascot-chat',dual:{main:_lang,userAlt:true}},90000).then(function(r){
+  var _gotPair=false;
+  var _pendT=setTimeout(function(){ if(_gen===callGen&&!_gotPair)onSub({user:text,userAlt:'',replyEs:'Un momento, pienso…',replyZh:'AI 还在想（网络或模型慢），再等几秒；太久没回可以挂断重拨，不会重复扣费。',viaSub:true}); },6000);
+  var _aiParams={context:{stem:String(packed.system||'你是吉祥物'+mascotName()+'，用西语一句+中文一句双语回答，简短。').slice(0,2000)},
+    question:String(packed.user||text).slice(0,500),history:callHistory(),scene:'mascot-chat',dual:{main:_lang,userAlt:true}};
+  function legacyAsk(){
+    return root._aiCall('ask',_aiParams,90000).then(function(r){
     clearTimeout(_pendT); if(_gen!==callGen)return {kind:'dropped_after_hangup'};
     if(r&&r.ok&&(r.answerMain||r.answer)){
       /* A 双字段：answerMain=回复主语（随语言档）、answerAlt=其译文、userAlt=用户句译文（C 槽） */
@@ -66875,6 +66887,7 @@ function pipelineInner(text,sec,onSub,done){
       if(_lang==='zh'&&!es)es=zh; if(_lang!=='zh'&&!zh)zh=es;
       onSub({user:text,userAlt:uAlt,replyEs:es,replyZh:zh,localHit:false,viaSub:true});
       callHistPush(text,main+(alt?'\n'+alt:''));
+      dcNoteTimings(r.timings,'ask');
       speak(main,_lang==='zh'?'zh-CN':'es-ES',done);
       return {kind:'ai_reply',reply:main};}
     onSub({user:text,userAlt:'',replyEs:'Un momento, por favor.',replyZh:'AI暂时答不了（失败不扣积分），稍后再问。',viaSub:true});
@@ -66883,6 +66896,115 @@ function pipelineInner(text,sec,onSub,done){
   }).catch(function(){clearTimeout(_pendT); if(_gen!==callGen)return {kind:'dropped_after_hangup'};onSub({user:text,userAlt:'',replyEs:'Un momento, por favor.',replyZh:'AI暂时答不了（失败不扣积分），稍后再问。',viaSub:true});
     callHistPush(text,'AI暂时答不了（失败不扣积分），稍后再问。');
     if(done)done();return {kind:'api_degraded'};});
+  }
+  /* 流式路（v3.47）：开单→轮询增量句对→逐对上屏＋逐句排队朗读（第一句先出声）。
+     句对由后端按句界对齐后才下发（主句与其译文成对到），朗读只读已成对的主句；
+     挂断/代际变化即停轮询、朗读队列按代际丢弃。零句失败回落整包 ask 一次；
+     已出句后中断保留已显内容并明示不扣积分，不整段重发防双发。 */
+  function streamAsk(){
+    return root._aiCall('askStreamStart',_aiParams,30000).then(function(st){
+      if(!st||!st.ok||!st.streamId||!st.nonce)return null;
+      return pollStream(st);
+    }).catch(function(){ return null; });
+  }
+  function pollStream(st){
+    return new Promise(function(resolve){
+      var since=0,accMain=[],accAlt=[],uAlt='',tries=0,t0=Date.now(),healTried=false,doneFired=false;
+      var speakChain=Promise.resolve(),speakStarted=false;
+      var mainLang=_lang==='zh'?'zh-CN':'es-ES';
+      function fireDone(){ if(doneFired)return; doneFired=true; if(done)done(); }
+      function queueSpeak(txt){
+        if(!txt)return;
+        speakChain=speakChain.then(function(){
+          if(_gen!==callGen)return;
+          return new Promise(function(res){
+            if(!speakStarted){ speakStarted=true; speak(txt,mainLang,res); }
+            else speakOne(txt,mainLang,res);
+          });
+        });
+      }
+      function showAcc(){
+        var es=(_lang==='zh')?accAlt.join('\n'):accMain.join('\n');
+        var zh=(_lang==='zh')?accMain.join('\n'):accAlt.join('\n');
+        if(!es&&!zh)return;
+        if(_lang==='zh'&&!es)es=zh; if(_lang!=='zh'&&!zh)zh=es;
+        onSub({user:text,userAlt:uAlt,replyEs:es,replyZh:zh,localHit:false,viaSub:true});
+      }
+      function finishOk(pr){
+        clearTimeout(_pendT);
+        var f=pr.final||{};
+        var main=String(f.answerMain||'').trim(), alt=String(f.answerAlt||'').trim();
+        uAlt=String(f.userAlt||uAlt||'').trim();
+        if(!main){ main=accMain.join('\n'); alt=accAlt.join('\n'); }
+        var es=(_lang==='zh')?alt:main, zh=(_lang==='zh')?main:alt;
+        var gg=root.__wbGuardText;
+        if(gg){ es=gg(es).text; zh=gg(zh).text; uAlt=gg(uAlt).text; }
+        if(!es&&!zh){ es='¡Perfecto! Sigamos practicando.'; zh='好的，我们继续练习。'; }
+        if(_lang==='zh'&&!es)es=zh; if(_lang!=='zh'&&!zh)zh=es;
+        onSub({user:text,userAlt:uAlt,replyEs:es,replyZh:zh,localHit:false,viaSub:true});
+        callHistPush(text,main+(alt?'\n'+alt:''));
+        dcNoteTimings(pr.timings,'stream');
+        try{ if(root.__wbAcctInvalidate)root.__wbAcctInvalidate(); }catch(e){}
+        speakChain.then(function(){ fireDone(); });
+        resolve({handled:true,res:{kind:'ai_reply',reply:main,stream:true}});
+      }
+      function finishPartial(pr){
+        clearTimeout(_pendT);
+        if(!accMain.length&&pr.final&&pr.final.answerMain){ accMain.push(String(pr.final.answerMain)); accAlt.push(String(pr.final.answerAlt||'')); }
+        var note='（后半段没生成出来，本次不扣积分）';
+        if(_lang==='zh')accMain.push(note); else accAlt.push(note);
+        showAcc();
+        callHistPush(text,accMain.join('\n')+(accAlt.length?'\n'+accAlt.join('\n'):''));
+        dcNoteTimings(pr.timings,'stream-partial');
+        try{ if(root.__wbAcctInvalidate)root.__wbAcctInvalidate(); }catch(e){}
+        speakChain.then(function(){ fireDone(); });
+        resolve({handled:true,res:{kind:'ai_reply_partial',reply:accMain.join('\n'),stream:true}});
+      }
+      function tick(){
+        if(_gen!==callGen){ resolve({handled:true,res:{kind:'dropped_after_hangup'}}); return; }
+        tries++;
+        root._aiCall('askStreamPoll',{streamId:st.streamId,since:since},20000).then(function(pr){
+          if(_gen!==callGen){ resolve({handled:true,res:{kind:'dropped_after_hangup'}}); return; }
+          if(!pr||!pr.ok){
+            if(tries<=3){ setTimeout(tick,900); return; }
+            if(_gotPair)finishPartial({timings:null}); else resolve(null);
+            return;
+          }
+          var chunks=pr.chunks||[];
+          for(var i=0;i<chunks.length;i++){
+            var p=chunks[i]||{};
+            accMain.push(String(p.main||'')); accAlt.push(String(p.alt||''));
+            _gotPair=true; clearTimeout(_pendT);
+            showAcc();
+            queueSpeak(String(p.main||''));
+          }
+          if(typeof pr.total==='number')since=pr.total; else since+=chunks.length;
+          if(pr.status==='done'){ finishOk(pr); return; }
+          if(pr.status==='error'){
+            if(_gotPair||(pr.final&&pr.final.answerMain))finishPartial(pr); else resolve(null);
+            return;
+          }
+          if(pr.status==='starting'&&!healTried&&Date.now()-t0>5000){
+            healTried=true;
+            try{
+              var hp={}; for(var k in _aiParams)hp[k]=_aiParams[k];
+              hp.streamId=st.streamId; hp.nonce=st.nonce;
+              try{ var pk=root._aiModelPickGet&&root._aiModelPickGet(); if(pk)hp.modelId=pk; }catch(e){}
+              root._aiCall('askStreamRun',hp,90000).catch(function(){});
+            }catch(e){}
+          }
+          if(tries>90){ if(_gotPair)finishPartial({timings:null}); else resolve(null); return; }
+          setTimeout(tick,800);
+        }).catch(function(){
+          if(_gen!==callGen){ resolve({handled:true,res:{kind:'dropped_after_hangup'}}); return; }
+          if(tries<=3){ setTimeout(tick,900); return; }
+          if(_gotPair)finishPartial({timings:null}); else resolve(null);
+        });
+      }
+      tick();
+    });
+  }
+  return streamAsk().then(function(out){ if(out&&out.handled)return out.res; return legacyAsk(); });
 }
 
 function pickEngine(){
