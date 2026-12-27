@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.37-20261227154255',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.38-20261227154852',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.37-20261227154255';
+window.swVer = 'v105.38-20261227154852';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -10253,7 +10253,20 @@ function _pomoFinish(){
 function _pomoTick(){
   if(_pomoSync()>=_pomoDur()){ _pomoFinish(); return; }
   updatePomoDisplay();
-  save();
+  /* v105.38 落盘节流:base/runAt 开始时已存、remaining 为派生值,
+     每 500ms 全量序列化+派 wb-saved 只会拖慢页面,改约 5 秒存一次 */
+  var now=Date.now();
+  if(!_pomoTick._saveTs || now-_pomoTick._saveTs>=5000){ _pomoTick._saveTs=now; save(); }
+}
+function _pomoEnsureTicker(){
+  if(!_pomoTimer) _pomoTimer=setInterval(_pomoTick, 500);
+}
+/* v105.38 切后台定时器被浏览器节流,回前台立刻对时补判,不等下一跳 */
+if(typeof document!=='undefined' && !window._pomoVisHook){
+  window._pomoVisHook=true;
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && typeof ST!=='undefined' && ST && ST.pomodoro && ST.pomodoro.running) _pomoTick();
+  });
 }
 function initPomodoro(){
   var p=ST.pomodoro;
@@ -10267,8 +10280,19 @@ function initPomodoro(){
     p.runAt=0;
     p.running=false;
   }
+  /* v105.38 刷新/关浏览器重开后 running+runAt 还在,但旧版不重启
+     定时器:秒数冻在屏上,切子菜单回来才按墙钟跳一截,按钮还显「开始」。
+     现在进仪表盘即续跑:已超时长先补判完成,否则重启 500ms 跳秒+按钮同步 */
+  if(p.running && p.runAt){
+    if(_pomoElapsed(Date.now())>=_pomoDur()){ _pomoFinish(); return; }
+    _pomoEnsureTicker();
+  } else if(p.running && !p.runAt){
+    p.running=false; /* 无 runAt 的幽灵运行态落为暂停 */
+  }
   _pomoSync();
   updatePomoDisplay();
+  var b=document.getElementById('pomoStart');
+  if(b) b.textContent = p.running ? '⏸ 暂停' : (p.base>0 ? '▶ 继续' : '🍅 开始');
 }
 function pomoToggle(){
   var p=ST.pomodoro;
@@ -10284,7 +10308,8 @@ function pomoToggle(){
     if(_pomoElapsed(Date.now())>=_pomoDur()) _pomoNewSeg();
     p.runAt=Date.now(); p.running=true;
     document.getElementById('pomoStart').textContent = '⏸ 暂停';
-    _pomoTimer = setInterval(_pomoTick, 500);
+    clearInterval(_pomoTimer); _pomoTimer=null; _pomoEnsureTicker();
+    _pomoTick._saveTs=0; /* 开始即落盘 runAt,刷新/关浏览器能续跑 */
     _pomoTick();
   }
 }
