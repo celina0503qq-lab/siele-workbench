@@ -14,8 +14,33 @@
   wb_modelo0_hl_v1:1,wb_modelo0_marks_v1:1,wb_modelo0_notes_v1:1,wb_modelo0_wrong_v1:1,siele_ai_records_v1:1,
   dele_siele_wb_dele_progress_v1:1,animo_oral_rec_del_v1:1,wb_menu_flags_v1:1,wb_acct_cache_v1:1,swa_dashquick_ts_v1:1};
  var PREFIX=['wb_modelo0_prog_v1_','wb_modelo0_draft_eie_','dele_mock_start_','refine_note_','conj_note_','swa_rf_zh_'];
- function personal(k){ if(EXACT[k])return true; for(var i=0;i<PREFIX.length;i++)if(k.indexOf(PREFIX[i])===0)return true; return false; }
+ function personalBase(k){ if(EXACT[k])return true; for(var i=0;i<PREFIX.length;i++)if(k.indexOf(PREFIX[i])===0)return true; return false; }
+ /* v105.31 存储键嵌套膨胀修复:已分桶键(枚举 localStorage.key(i) 拿到后
+    再经 get/set/removeItem 回写)不再重复加桶后缀,否则
+    refine_note_x__u_a__u_a__u_a 无限嵌套膨胀。 */
+ function alreadyBucketed(k){ var m=k.match(/^(.+)(__(?:guest|u_.+))$/); return !!(m&&personalBase(m[1])); }
+ function personal(k){ return personalBase(k)&&!alreadyBucketed(k); }
  var rawGet=Storage.prototype.getItem, rawSet=Storage.prototype.setItem, rawRm=Storage.prototype.removeItem;
+ /* v105.31 存量嵌套键收口:重复同一桶后缀的键折叠为单后缀,规范键已有值
+    时保留规范键、删嵌套副本;规范键缺失时把嵌套值搬回,不丢数据。 */
+ try{
+   var _all=[]; for(var _i=0;_i<localStorage.length;_i++)_all.push(localStorage.key(_i));
+   var _collapsed=0;
+   _all.forEach(function(k){
+     if(!k)return;
+     var m=k.match(/^(.+?)(__(?:guest|u_.+?))(\2)+$/);
+     if(!m||!personalBase(m[1]))return;
+     var canon=m[1]+m[2];
+     try{
+       if(rawGet.call(localStorage,canon)==null){
+         var v=rawGet.call(localStorage,k);
+         if(v!=null)rawSet.call(localStorage,canon,v);
+       }
+       rawRm.call(localStorage,k); _collapsed++;
+     }catch(e){}
+   });
+   window.__wbNestedKeysCollapsed=_collapsed;
+ }catch(e){}
  function who(){
    try{
      if(window.__guestActive)return '';
@@ -83,7 +108,7 @@
  var BASES=['wb_cl_mock_v2','wb_ca_mock_v1','wb_eie_mock_v1','wb_eio_mock_v1','wb_quiz_back_pos_v1'];
  function who(){ try{ if(window.__guestActive) return ''; var v=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); return (v&&v.username)?String(v.username):''; }catch(e){ return ''; } }
  function bucket(){ var u=who(); return u?encodeURIComponent(u):'__guest'; }
- window.__mockKey=function(base){ return base+'__'+bucket(); };
+ window.__mockKey=function(base){ var suf='__'+bucket(); return String(base).slice(-suf.length)===suf?String(base):base+suf; }; /* v105.31 幂等,防嵌套后缀 */
  window.__mockMigrateLegacy=function(){
    var u=who(); if(!u) return 0; var moved=0;
    try{
@@ -130,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.30-20261227142833',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.31-20261227143800',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6557,7 +6582,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.30-20261227142833';
+window.swVer = 'v105.31-20261227143800';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7280,6 +7305,11 @@ function _stSerialize(){
   delete copy.quizSession;
   delete copy.quizQuestionState;
   delete copy.readingArticles; /* 每日阅读全文与独立键 siele_daily_bilingual_reading_v3 重复且只写不读，不再随主档/备份多份复制 */
+  /* v105.31 快照专用字段不回灌主档:独立键/wbSnap 每次重生成,存进主档只会
+     与 swa_data.wb.data/备份多份嵌套复制膨胀。 */
+  delete copy.dash; delete copy.deleProgress; delete copy.pronDone;
+  delete copy.refineQuizData; delete copy.oralMemo; delete copy.uiAppearance;
+  delete copy.wb; delete copy.data;
   try{ window._wbLocalCapsApply(copy, (typeof window.__animoLastSync === 'function') ? window.__animoLastSync() : 0); }catch(e){}
   return JSON.stringify(copy);
 }
@@ -35863,6 +35893,7 @@ function calcSig(){
 function wbSnap(){
   try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
   var c=Object.assign({},ST);
+  delete c.wb; delete c.data; /* v105.31 快照内不再嵌套旧快照 */
   delete c.quizSession;delete c.quizIdx;delete c.quizScore;delete c.quizAnswered;delete c.quizQuestionState;
   /* v104.54 批次3开云写：影子随快照增量上云；免费/游客/回滚时剔除零云请求。
      整包草稿退役只留空对象（防增量删除走全量），逐题影子替代整包覆盖省云点。 */
@@ -49068,7 +49099,7 @@ function enhance(){
  c.style.setProperty('left','0px','important');c.style.setProperty('top','0px','important');c.style.setProperty('right','auto','important');c.style.setProperty('bottom','auto','important');
  measure();
  function defPos(){x=14;var _rs=(innerWidth<=900&&innerHeight>innerWidth)?96:18;y=Math.max(8,innerHeight-52-_rs)} /* v103.198 默认左下角(旧-132在横屏落到卡片左上控件上) */
- if(saved.left!=null&&saved.left>=-4&&saved.top>=-4&&saved.left<innerWidth-20&&saved.top<innerHeight-20){x=saved.left;y=saved.top}
+ if(saved.left!=null&&saved.top!=null&&isFinite(saved.left)&&isFinite(saved.top)){x=saved.left;y=saved.top;measure();clamp()} /* v105.31 保存位钳回视口内,横竖切换不再裁切到边缘 */
  else defPos(); /* 默认左下安全区；保存位在视口外（旧定位冲突残留）回默认 */
  var btn=document.createElement('button');btn.type='button';btn.textContent='−';btn.title='折叠云同步';
  btn.style.cssText='position:fixed;left:0;top:0;z-index:100000;width:28px;height:28px;border-radius:50%;border:1px solid #E9DFCC;background:#FFFDF8;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);will-change:transform;touch-action:none';
@@ -63153,6 +63184,34 @@ html[data-animo-studio="1"] .glb-bubbles{z-index:45!important}
 html[data-animo-studio="1"] #dashCallBtn{z-index:41!important}
 /* v105.30 专注模式仪表盘根页不显返回钮，返回不循环 */
 html[data-animo-studio="1"] body[data-page=dash]:not(.mp-open) #wbBackBtn{display:none!important}
+/* v105.31 同步浮标:不透明底、层级低于菜单/聊天窗,不再压菜单 */
+#wbSyncChip{background:#fffdf8!important;opacity:1!important;z-index:9980!important;border:1px solid #e7ddcb!important;box-shadow:0 8px 22px rgba(90,60,40,.18)!important}
+#wbSyncChip[data-collapsed="1"]{background:#fffdf8!important}
+/* v105.31 菜单透明修复:下拉/我的菜单/搜索下拉/外观面板实底不透字 */
+html:not([data-animo-studio="1"]) .nav-drop,#mpDrop,.search-drop,.animo-view-panel{background:#fffdf9!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;border:1px solid #e9ddcb!important;box-shadow:0 16px 40px rgba(90,60,40,.18)!important}
+html[data-animo-studio="1"] #mpDrop,html[data-animo-studio="1"] .search-drop,html[data-animo-studio="1"] .animo-view-panel{background:#fffdf9!important;background-image:none!important;backdrop-filter:none!important;opacity:1!important}
+/* v105.31 竖屏简洁/专注气泡按钮入口恢复:触屏无悬停,四角入口常显可点,
+   位置收进角内不被问候区裁切;词气泡层级在入口之下、问候区不裁气泡 */
+@media(max-width:899px){
+ html[data-animo-view=focus] #main .home-grid>.home-b-greet,
+ html[data-animo-studio="1"] #main .home-grid>.home-b-greet{overflow:visible!important}
+ html[data-animo-view=focus] #dashMascotDrag #glbMove,
+ html[data-animo-studio="1"] #dashMascotDrag #glbMove{opacity:1!important;pointer-events:auto!important;left:2px!important;top:2px!important;right:auto!important;bottom:auto!important;width:30px!important;height:30px!important;z-index:46!important;background:rgba(255,255,255,.96)!important}
+ html[data-animo-view=focus] #dashMascotDrag #dashMascotPick,
+ html[data-animo-studio="1"] #dashMascotDrag #dashMascotPick{opacity:1!important;pointer-events:auto!important;right:2px!important;top:2px!important;left:auto!important;bottom:auto!important;width:30px!important;height:30px!important;z-index:46!important;background:rgba(255,255,255,.96)!important}
+ html[data-animo-view=focus] #dashMascotDrag #dashVoiceBtn,
+ html[data-animo-studio="1"] #dashMascotDrag #dashVoiceBtn{opacity:1!important;pointer-events:auto!important;left:2px!important;bottom:2px!important;right:auto!important;top:auto!important;width:34px!important;height:34px!important;z-index:46!important}
+ html[data-animo-view=focus] #dashMascotDrag #dashCallBtn,
+ html[data-animo-studio="1"] #dashMascotDrag #dashCallBtn{opacity:1!important;pointer-events:auto!important;right:2px!important;bottom:2px!important;left:auto!important;top:auto!important;width:34px!important;height:34px!important;z-index:46!important}
+ html[data-animo-view=focus] #dashMascotDrag #glbChatBtn,
+ html[data-animo-studio="1"] #dashMascotDrag #glbChatBtn{display:flex!important;align-items:center!important;justify-content:center!important;opacity:1!important;pointer-events:auto!important;right:2px!important;bottom:42px!important;left:auto!important;top:auto!important;width:30px!important;height:30px!important;z-index:46!important;background:rgba(255,255,255,.96)!important}
+ html[data-animo-view=focus] #dashMascotDrag #glbSize,
+ html[data-animo-studio="1"] #dashMascotDrag #glbSize{opacity:.95!important;pointer-events:auto!important;right:-8px!important;z-index:47!important}
+ html[data-animo-view=focus] #dashMascotDrag .glb-bubbles,
+ html[data-animo-studio="1"] #dashMascotDrag .glb-bubbles{z-index:44!important;overflow:visible!important}
+ html[data-animo-view=focus] body:not([data-page="dash"]) #mascotMini,
+ html[data-animo-studio="1"] body:not([data-page="dash"]) #mascotMini{display:block!important;z-index:10010!important;width:48px!important;height:48px!important;background:rgba(255,255,255,.97)!important}
+}
 /* v105.29 三模式吉祥物可调大小：右侧中部缩放把手，拖动调大小、双击复原 */
 #glbSize{position:absolute;right:-11px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:1px solid rgba(190,150,190,.65);background:rgba(255,255,255,.95);color:#8a6a9a;font-size:13px;line-height:1;cursor:ew-resize;touch-action:none;z-index:46;opacity:0;transition:opacity .25s;padding:0;box-shadow:0 4px 12px rgba(90,60,90,.18)}
 #dashMascotDrag:hover #glbSize,#dashMascotDrag:focus-within #glbSize,#dashMascotDrag.show-controls #glbSize{opacity:1}
@@ -64976,6 +65035,29 @@ function build(){
        });
        if(sol.length>best.length){best=sol;placed=pl;}
      }
+    /* v105.31 竖屏简洁/专注:问候区文字按钮占满时随机试位常全军覆没,
+       气泡被整批隐藏。保底至少2个:吉祥物左侧确定槽位,只避按钮/画布/
+       已放气泡(槽位在问候文字与吉祥物之间,不压正文)。 */
+    if(best.length<Math.min(2,bubbles.length)&&window.innerWidth<900){
+      var _used={};best.forEach(function(sol){_used[bubbles.indexOf(sol.b)]=1});
+      var _slots=[
+        {x:dragR.left-124,y:dragR.top+0},
+        {x:dragR.left-104,y:dragR.top+38},
+        {x:Math.max(greetR.left+6,dragR.left-150),y:dragR.top+72}
+      ];
+      bubbles.forEach(function(b,bi){
+        if(best.length>=Math.min(2,bubbles.length)||_used[bi])return;
+        var bw=b.offsetWidth||64,bh=b.offsetHeight||26;
+        for(var si=0;si<_slots.length;si++){
+          var x=Math.max(greetR.left+4,Math.min(_slots[si].x,greetR.right-bw-4));
+          var y=Math.max(greetR.top+2,Math.min(_slots[si].y,greetR.bottom-bh-2));
+          var _rects=placed.concat([{l:dragR.left-4,t:dragR.top-4,r:dragR.right+4,b:dragR.bottom+4}]);
+          var _hit=false;
+          for(var ri=0;ri<_rects.length;ri++){var f=_rects[ri];if(x<f.r&&x+bw>f.l&&y-10<f.b&&y+bh>f.t){_hit=true;break;}}
+          if(!_hit){placed.push({l:x-4,t:y-14,r:x+bw+4,b:y+bh+4});best.push({b:b,x:x,y:y});break;}
+        }
+      });
+    }
      bubbles.forEach(function(b){b.style.display='none'});
      best.forEach(function(sol){
        sol.b.style.display='';sol.b.style.visibility='visible';
@@ -64986,6 +65068,8 @@ function build(){
      window.__glbBubblesVisible=placed.length;
    }
    window.__glbPlaceBubbles=placeBubbles;
+  /* v105.31 换皮肤后问候区布局变,气泡重排(简洁/专注竖屏入口恢复) */
+   try{ new MutationObserver(function(){setTimeout(placeBubbles,320)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-animo-view','data-animo-studio']}); }catch(e){}
    requestAnimationFrame(placeBubbles);
    setTimeout(placeBubbles,350);
    var rzT;window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(placeBubbles,180)});
