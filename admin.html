@@ -2300,37 +2300,39 @@ window.loadMainView = async function(force){
     /* 词统一批5：主站口径改读正本 vocab 四包 + qbank 四包（content_bundles），
        函数分区 5 集/qdata 4 集退役；计数双口径兼容批3/4 上架前后 */
     const _mvSpecs = [['vocab_a1',608,595],['vocab_a2',1315,1220],['vocab_b1',1980,1797],['vocab_b2',1620,1197]];
-    const vAll = [];
-    for(const sp of _mvSpecs){
+    /* v105.14：八包+快照并行拉取（调用数不变），不再串行等数分钟；
+       题库只计 qdata_*_replace 正本 1500/级，DELE bank items 不混入 6000。 */
+    const _snapPromise = (async function(){
+      try{
+        const _tk = await window._ensureSyncToken();
+        if(!_tk) return null;
+        const pull = await callSieleAuth({action:'pullLearning', syncToken: _tk});
+        return (pull && pull.ok && pull.snapshot && pull.snapshot.payload) ? pull.snapshot.payload : null;
+      }catch(e){ return null; }
+    })();
+    const _vocabBanks = await Promise.all(_mvSpecs.map(async function(sp){
       const r = await callSieleAuth({action:'getDataBundle', sessionToken: ses.sessionToken, key: sp[0]});
-      if(!r || !r.ok){ st.textContent = '拉取失败：' + sp[0] + '（' + (r && r.code || '未知') + '）'; return; }
+      if(!r || !r.ok) throw new Error('拉取失败：' + sp[0] + '（' + (r && r.code || '未知') + '）');
       let pkg = null; try{ pkg = JSON.parse(r.data); }catch(e){}
-      if(!pkg || !Array.isArray(pkg.bank) || (pkg.bank.length !== sp[1] && pkg.bank.length !== sp[2])){
-        st.textContent = '校验失败：' + sp[0]; return;
-      }
-      pkg.bank.forEach(function(w){ vAll.push(w); });
-    }
+      if(!pkg || !Array.isArray(pkg.bank) || (pkg.bank.length !== sp[1] && pkg.bank.length !== sp[2]))
+        throw new Error('校验失败：' + sp[0]);
+      return pkg.bank;
+    }));
+    const vAll = [];
+    _vocabBanks.forEach(function(bank){ bank.forEach(function(w){ vAll.push(w); }); });
     const mismatch = 0;
     const _mvQ = { total: 0, byLvl: {} };
-    for(const low of ['a1','a2','b1','b2']){
+    const _qCounts = await Promise.all(['a1','a2','b1','b2'].map(async function(low){
       const r = await callSieleAuth({action:'getDataBundle', sessionToken: ses.sessionToken, key: 'qbank_' + low});
-      if(!r || !r.ok){ st.textContent = '拉取失败：qbank_' + low + '（' + (r && r.code || '未知') + '）'; return; }
+      if(!r || !r.ok) throw new Error('拉取失败：qbank_' + low + '（' + (r && r.code || '未知') + '）');
       let pkg = null; try{ pkg = JSON.parse(r.data); }catch(e){}
-      if(!pkg || !pkg.meta || !pkg.meta.counts){ st.textContent = '校验失败：qbank_' + low; return; }
-      let n = 0;
-      Object.keys(pkg).forEach(function(k){
-        if(k === 'meta') return;
-        if(Array.isArray(pkg[k])) n += pkg[k].length;
-        else if(pkg[k] && Array.isArray(pkg[k].items)) n += pkg[k].items.length;
-      });
-      _mvQ.byLvl[low.toUpperCase()] = n; _mvQ.total += n;
-    }
-    // 快照
-    const _tk = await window._ensureSyncToken();
-    if(!_tk){ st.textContent = '无法签发同步凭证（请确认已登录）'; return; }
-    const pull = await callSieleAuth({action:'pullLearning', syncToken: _tk});
-    let snap = null;
-    if(pull && pull.ok && pull.snapshot && pull.snapshot.payload) snap = pull.snapshot.payload;
+      const _rk = 'qdata_' + low + '_replace';
+      if(!pkg || !pkg.meta || !pkg.meta.counts || !Array.isArray(pkg[_rk]) || pkg.meta.counts[_rk] !== pkg[_rk].length)
+        throw new Error('校验失败：qbank_' + low);
+      return [low.toUpperCase(), pkg[_rk].length];
+    }));
+    _qCounts.forEach(function(pair){ _mvQ.byLvl[pair[0]] = pair[1]; _mvQ.total += pair[1]; });
+    const snap = await _snapPromise;
     /* v97.0：进度改读主站 wb.data.dash（主站算好的权威口径，不再本地拼 id→es 桥——SEED 旧版与扩容库错位导致全 0） */
     const _snapData = (snap && snap.wb && snap.wb.data) || {};
     let dash = _snapData.dash || null;
@@ -2351,10 +2353,13 @@ window.loadMainView = async function(force){
     }
     // 题库：做过=不同题目数，测验次数=完成轮次，两口径分开（旧 dash.quizDone 曾把两者相加）
     const qByLvl = _mvQ.byLvl;
-    const _histN = _snapData.quizHistory ? Object.keys(_snapData.quizHistory).length : null;
-    const _mirrorDoneN = qDedupeList(snap && snap.questions).filter(function(q){return q&&q.done;}).length;
-    const qDone = dash && dash.quizAnswered != null ? Number(dash.quizAnswered) : (_histN != null ? _histN : _mirrorDoneN);
-    const qRounds = dash && dash.quizRounds != null ? Number(dash.quizRounds) : (Array.isArray(_snapData.quizResults) ? _snapData.quizResults.length : Number((dash && dash.quizDone) || 0));
+    const _doneSet = {};
+    if(_snapData.quizHistory) Object.keys(_snapData.quizHistory).forEach(function(k){ _doneSet[k] = 1; });
+    (Array.isArray(_snapData.quizAnsweredLog) ? _snapData.quizAnsweredLog : []).forEach(function(qe){ if(qe && qe.key) _doneSet[qe.key] = 1; });
+    qDedupeList(snap && snap.questions).filter(function(q){return q&&q.done&&(q.src==='wb-quiz'||q.source==='wb-quiz');}).forEach(function(q){ const _ik = qMirrorIdentity(q); if(_ik) _doneSet[_ik] = 1; });
+    const qDone = Object.keys(_doneSet).length || Number((dash && dash.quizAnswered) || 0);
+    const qRounds = Array.isArray(_snapData.quizResults) ? Math.min(20, _snapData.quizResults.length)
+      : (dash && dash.quizRounds != null ? Math.min(20, Number(dash.quizRounds)) : Number((dash && dash.quizDone) || 0));
     const errorsTotal = dash && dash.errorsTotal != null ? Number(dash.errorsTotal) : (Array.isArray(_snapData.errors) ? _snapData.errors.length : null);
     const snapTs = Number((snap && snap.wb && snap.wb.ts) || (snap && snap.ts) || 0) || null;
     window._mvCache = { total, learned, mastered, byLvl, dist, qByLvl, qDone, qRounds, errorsTotal, dashSource, snapTs, qTotal: _mvQ.total, mismatch, at: new Date() };
@@ -4235,7 +4240,7 @@ function renderDash(){
     ['num',md.vocabLearned,'已学单词','管理员本人主站数据 · 共 '+md.vocabTotal+' 词'+syncTag],
     ['num t',md.vocabMastered,'已掌握','三颗星掌握 · 主站口径'+syncTag],
     ['num a',md.grammarDone,'语法已学','共 '+md.grammarTotal+' 条 · 管理员本人'+syncTag],
-    ['num k',(md.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+(md.quizRounds!=null?md.quizRounds:md.quizDone)+' 次'+(md.quizAnswered!=null?' · 做过不同题目 '+md.quizAnswered+' 题':'')+(md.errorsTotal!=null?' · 当前错题 '+md.errorsTotal+' 条':'')+' · 管理员本人'+syncTag]
+    ['num k',(md.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+((DB.wb&&DB.wb.data&&Array.isArray(DB.wb.data.quizResults))?Math.min(20,DB.wb.data.quizResults.length):Math.min(20,Number(md.quizRounds!=null?md.quizRounds:md.quizDone)||0))+' 次 · 做过不同题目 '+((function(){var _s={};var _d=(DB.wb&&DB.wb.data)||{};if(_d.quizHistory)Object.keys(_d.quizHistory).forEach(function(k){_s[k]=1;});(Array.isArray(_d.quizAnsweredLog)?_d.quizAnsweredLog:[]).forEach(function(qe){if(qe&&qe.key)_s[qe.key]=1;});qDedupeList(DB.questions).filter(function(q){return q&&q.done&&(q.src==='wb-quiz'||q.source==='wb-quiz');}).forEach(function(q){var _ik=qMirrorIdentity(q);if(_ik)_s[_ik]=1;});return Object.keys(_s).length||Number(md.quizAnswered)||0;})())+' 题 · 当前错题 '+((DB.wb&&DB.wb.data&&Array.isArray(DB.wb.data.errors))?DB.wb.data.errors.length:Number(md.errorsTotal)||0)+' 条 · 管理员本人'+syncTag]
   ]:[
     ['num',learned,'已学单词（后台库）','后台自有词库 '+DB.words.length+' 词 · '+mastered+' 词已掌握 · 非学员主站数据'],
     ['num t',qDone,'完成题目','正确率 '+accuracy+'% · 去重共 '+_qDedup.length+' 题 · 后台题库口径'],
@@ -4606,10 +4611,18 @@ const Q={kw:'',ex:'all',lvl:'all',type:'all',done:'all',page:1,size:20};
 const QTYPES={grammar:'语法',reading:'阅读',vocab:'词汇',word:'词汇',listening:'听力',writing:'写作',oral:'口语'};
 function qTypeNorm(t){return t==='word'?'vocab':(t||'');}
 /* v105.13：作答镜像按题目身份折叠展示（同题重答/旧重放只留最新一条）；自建/导入题不折叠，原始记录不删。 */
+function qMirrorIdentity(q){
+  if(!q) return '';
+  if(q.key) return String(q.key);
+  /* v105.14：旧镜像无 key 时按主站 quizQuestionKey 同式（ex::type::题干）算身份，
+     不再把等级/选项序差异算成不同题。 */
+  var s=(q.ex||'')+'::'+(q.type||'')+'::'+(q.q||''), h=0;
+  for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; }
+  return 'qh'+Math.abs(h).toString(36);
+}
 function qMirrorKey(q){
   if(!q||!(q.src==='wb-quiz'||q.source==='wb-quiz'))return '';
-  if(q.key)return 'k:'+q.key;
-  return 'q:'+[q.ex||'',q.lvl||'',q.type||'',String(q.q||'').trim().toLowerCase(),(Array.isArray(q.opts)?q.opts:[]).join('\u0001')].join('|');
+  return 'k:'+qMirrorIdentity(q);
 }
 function qDedupeList(list){
   const seen=new Map(), out=[];
@@ -5429,10 +5442,22 @@ function __adminAdoptNewerLocalDB(render){
     if(!CUR||!DB)return false;
     const raw=localStorage.getItem(dataKey(CUR)); if(!raw)return false;
     const next=JSON.parse(raw); if(!next||typeof next!=='object')return false;
-    const curTs=Math.max(Number(DB.meta&&DB.meta.lastSync||0),Number(DB.wb&&DB.wb.ts||0));
-    const nextTs=Math.max(Number(next.meta&&next.meta.lastSync||0),Number(next.wb&&next.wb.ts||0));
-    if(!(nextTs>curTs))return false;
-    DB=next;
+    /* v105.14：wb.ts 与 meta.lastSync 分开比——旧逻辑取 max，后台 lastSync 较新时
+       会掩盖主站刚回写的新 wb，看板停在旧快照。只采纳更新的字段，不冲后台编辑。 */
+    const curWbTs=Number(DB.wb&&DB.wb.ts||0), nextWbTs=Number(next.wb&&next.wb.ts||0);
+    const curSyncTs=Number(DB.meta&&DB.meta.lastSync||0), nextSyncTs=Number(next.meta&&next.meta.lastSync||0);
+    let _changed=false;
+    if(nextWbTs>curWbTs){
+      DB.wb=next.wb;
+      if(Array.isArray(next.questions)&&next.questions.length>=(DB.questions||[]).length)DB.questions=next.questions;
+      _changed=true;
+    }
+    if(nextSyncTs>curSyncTs){
+      if(!DB.meta||typeof DB.meta!=='object')DB.meta={rev:0,lastSync:0,lastPushTs:0,lastBackup:0};
+      DB.meta.lastSync=nextSyncTs;
+      _changed=true;
+    }
+    if(!_changed)return false;
     if(render!==false){
       try{refreshBadges();}catch(e){}
       try{renderDash();}catch(e){}
@@ -5490,15 +5515,15 @@ async function syncNow(silent){
   if(window.__sieleEmbeddedSyncOff()){
     if(!silent&&!__adminManualSyncGate())return;
     __adminAdoptNewerLocalDB(false);
-    const _beforeTs=Math.max(Number(DB.meta&&DB.meta.lastSync||0),Number(DB.wb&&DB.wb.ts||0));
+    const _beforeWbTs=Number(DB.wb&&DB.wb.ts||0), _beforeSyncTs=Number(DB.meta&&DB.meta.lastSync||0);
     try{window.parent.postMessage({type:'siele-admin-request-sync',mode:window.__sieleEmbedMode},location.origin);}catch(e){}
     setSyncState('ing','已交主站统一同步，等待主站回写… · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
     if(!silent)toast('已交主站同步，等待回写确认','info');
     const _t0=Date.now();
     const _poll=setInterval(function(){
       const adopted=__adminAdoptNewerLocalDB(true);
-      const nowTs=Math.max(Number(DB.meta&&DB.meta.lastSync||0),Number(DB.wb&&DB.wb.ts||0));
-      if(adopted||nowTs>_beforeTs){
+      const nowWbTs=Number(DB.wb&&DB.wb.ts||0), nowSyncTs=Number(DB.meta&&DB.meta.lastSync||0);
+      if(adopted||nowWbTs>_beforeWbTs||nowSyncTs>_beforeSyncTs){
         clearInterval(_poll);
         setSyncState('ok','主站同步已回写 · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
         if(!silent)toast('同步完成，后台数据已刷新','ok');
@@ -7908,6 +7933,11 @@ function applyTransferIn(j){
   window.addEventListener('message',function(ev){
     if(ev.origin!==location.origin||!ev.data)return;
     // v102.38 主站共用限频窗口挡下后台手动同步：对齐本页时钟并提示剩余秒数。
+    if(ev.data.type==='siele-admin-sync-done'){
+      __adminAdoptNewerLocalDB(true);
+      setSyncState('ok','主站同步已回写 · 上次同步：'+fmtSyncDT(DB&&DB.meta.lastSync));
+      return;
+    }
     if(ev.data.type==='siele-admin-sync-throttled'){
       var _w=Math.max(1,Number(ev.data.waitSec)||60);
       window.__adminManualSyncLastAt=Date.now()-(window.__adminManualSyncMinMs-_w*1000);

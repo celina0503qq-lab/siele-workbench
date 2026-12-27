@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.13-20261227120809',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.14-20261227122409',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.13-20261227120809';
+window.swVer = 'v105.14-20261227122409';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -12667,7 +12667,7 @@ function renderQuiz(){
     if((_qf0.ex==='all'||q.ex===_qf0.ex)&&(_qf0.type==='all'||q.type===_qf0.type)){ _qcLvl[q.lvl]=(_qcLvl[q.lvl]||0)+1; _qcAll.lvl++; }
     if((_qf0.ex==='all'||q.ex===_qf0.ex)&&(_qf0.lvl==='all'||q.lvl===_qf0.lvl)){ _qcType[q.type]=(_qcType[q.type]||0)+1; _qcAll.type++; }
   });
-  var _qOpt = function(val, label, n){ var _n = n || 0; return '<option value="' + val + '"' + (_n === 0 ? ' disabled' : '') + '>' + label + '（' + _n + ' 题）</option>'; };
+  var _qOpt = function(val, label, n){ var _n = n || 0; return '<option value="' + val + '"' + (val !== 'all' && _n === 0 ? ' disabled' : '') + '>' + label + '（' + _n + ' 题）</option>'; };
   /* 定稿拼装·精简筛选条：两行分组（下拉一行／钮＋搜索一行），六控件克制分色（见样式区 qf-row 段）；
      搜索框收进第二行右端、不再单独占行（v34 跳转式搜索逻辑零改动）。 */
   h += `<div class="sb quiz-fbar">
@@ -12714,6 +12714,24 @@ function renderQuiz(){
 function initQuiz(){
   /* v105.13：开页只懒加载当前级；进题库页必须补齐四级，否则页头长期停在 1563 道。 */
   try{ if(typeof window.__qbankFetchNow === 'function') window.__qbankFetchNow(); }catch(e){}
+  /* v105.14：存量筛选组合为 0 题（如听力残留+等级组合无题）时自动放宽到有题组合，
+     不再刷新后停在 0 道；优先保留题型，其次保留等级，最后全清。 */
+  try{
+    if(typeof QDATA !== 'undefined' && QDATA.length && ST.quizFilter){
+      var _qfS = ST.quizFilter;
+      var _cntS = function(ex,lvl,type){ return QDATA.filter(function(q){ return (ex==='all'||q.ex===ex)&&(lvl==='all'||q.lvl===lvl)&&(type==='all'||q.type===type); }).length; };
+      if(_cntS(_qfS.ex||'all', _qfS.lvl||'all', _qfS.type||'all') === 0){
+        var _cands = [['all','all',_qfS.type||'all'],[_qfS.ex||'all','all','all'],['all',_qfS.lvl||'all','all'],['all','all','all']];
+        for(var _ci=0;_ci<_cands.length;_ci++){
+          if(_cntS(_cands[_ci][0],_cands[_ci][1],_cands[_ci][2]) > 0){
+            ST.quizFilter = {ex:_cands[_ci][0], lvl:_cands[_ci][1], type:_cands[_ci][2], order:_qfS.order||'shuffle'};
+            ST.quizSession = [];
+            break;
+          }
+        }
+      }
+    }
+  }catch(e){}
   // Restore filter values
   if(document.getElementById('qEx')) document.getElementById('qEx').value = ST.quizFilter.ex;
   if(document.getElementById('qLvl')) document.getElementById('qLvl').value = ST.quizFilter.lvl;
@@ -12900,6 +12918,7 @@ function resetQuiz(){
   try{ window._quizGramLvl = (ST.quizFilter && ST.quizFilter.lvl) || 'all'; if(typeof _quizTopicRender==='function') _quizTopicRender(); }catch(e){}
   try{ _quizRefreshFilterCounts(); }catch(e){}
   renderQuizQuestion();
+  try{ if(typeof window.__quizSyncV3Count === 'function') window.__quizSyncV3Count(); }catch(e){}
 }
 function _quizRefreshFilterCounts(){
   try{ var _qm = document.getElementById('quizBankMeta'); if(_qm && window._quizBankMetaText) _qm.textContent = window._quizBankMetaText(); }catch(e){}
@@ -12913,7 +12932,7 @@ function _quizRefreshFilterCounts(){
   [['qEx','ex'],['qLvl','lvl'],['qType','type']].forEach(function(pair){
     var sel=document.getElementById(pair[0]); if(!sel) return;
     Array.prototype.forEach.call(sel.options,function(o){
-      var n=cnt(pair[1],o.value); o.disabled=(n===0);
+      var n=cnt(pair[1],o.value); o.disabled=(o.value!=='all' && o.value!==sel.value && n===0);
       o.textContent=o.textContent.replace(/（\d+ 题）$/,'')+'（'+n+' 题）';
     });
   });
@@ -25747,7 +25766,8 @@ async function renderRefineBody(force){
       }
       const poster = esc((a && a.videoPoster) || '');
       const dur = esc((a && a.videoDuration) || '');
-      const sub = [topic, dur].filter(Boolean).join(' · ');
+      const issueTag = pack && pack.issue ? ('第 ' + pack.issue + ' 期 · ' + lv) : lv;
+      const sub = [issueTag, topic, dur].filter(Boolean).join(' · ');
       return `<div class="rf2-vid is-collapsed" data-rfvid="${lvKey}" data-video="${esc(vUrl)}"${poster ? ` data-poster="${poster}"` : ''}>
         <button type="button" class="rf2-vid-bar" onclick="__rfVidToggle(this)" aria-expanded="false">
           <span class="rf2-vid-thumb lv-${lvKey}">${poster ? `<img src="${poster}" alt="" loading="lazy">` : ''}<i></i></span>
@@ -25759,7 +25779,7 @@ async function renderRefineBody(force){
             ${poster ? `<img class="rf2-vid-poster" src="${poster}" alt="">` : ''}
             <span class="rf2-vid-chip"><span class="rf2-lvchip lv-${lvKey}">${lv}</span></span>
             <button type="button" class="rf2-vid-play" onclick="__rfVidPlay(this)" aria-label="播放本篇讲解视频"><i></i></button>
-            <span class="rf2-vid-meta"><b>本篇讲解视频</b>${topic ? `<span>${topic}</span>` : ''}</span>
+            <span class="rf2-vid-meta"><b>${issueTag} 本篇讲解视频</b>${topic ? `<span>${topic}</span>` : ''}</span>
           </div>
           <button type="button" class="rf2-vid-close" onclick="__rfVidToggle(this)">收起视频</button>
         </div>
@@ -26229,20 +26249,20 @@ function __rfIntroMount(){
       <div class="rf2-vid rf2-vid-intro is-collapsed" data-rfvid="intro" data-video="${esc(a.video)}"${poster ? ` data-poster="${poster}"` : ''}>
         <button type="button" class="rf2-vid-bar" onclick="__rfVidToggle(this)" aria-expanded="false">
           <span class="rf2-vid-thumb lv-a1">${poster ? `<img src="${poster}" alt="" loading="lazy">` : ''}<i></i></span>
-          <span class="rf2-vid-bar-meta"><b>🎬 讲解视频抢先看</b><span>${sub}</span></span>
+          <span class="rf2-vid-bar-meta"><b>🎬 示例讲解视频（第 ${pack.issue || 25} 期）</b><span>${sub}</span></span>
           <span class="rf2-vid-open">看视频</span>
         </button>
         <div class="rf2-vid-stage" hidden>
           <div class="rf2-vid-frame lv-a1">
             ${poster ? `<img class="rf2-vid-poster" src="${poster}" alt="">` : ''}
             <span class="rf2-vid-chip"><span class="rf2-lvchip lv-a1">A1</span></span>
-            <button type="button" class="rf2-vid-play" onclick="__rfVidPlay(this)" aria-label="播放讲解视频"><i></i></button>
-            <span class="rf2-vid-meta"><b>本篇讲解视频</b>${topic ? `<span>${topic}</span>` : ''}</span>
+            <button type="button" class="rf2-vid-play" onclick="__rfVidPlay(this)" aria-label="播放第 ${pack.issue || 25} 期示例讲解视频"><i></i></button>
+            <span class="rf2-vid-meta"><b>第 ${pack.issue || 25} 期示例讲解视频</b>${topic ? `<span>${topic}</span>` : ''}</span>
           </div>
           <button type="button" class="rf2-vid-close" onclick="__rfVidToggle(this)">收起视频</button>
         </div>
       </div>
-      <div class="rf2-intro-foot"><span class="rf2-intro-hint">每期精炼配 1 分钟讲解视频 · 先看片，再读双语精读</span><button type="button" class="rf2-intro-go" onclick="selectRefineDate('${RF_INTRO_DATE}')">去看这一期 →</button></div>
+      <div class="rf2-intro-foot"><span class="rf2-intro-hint">示例片来自第 ${pack.issue || 25} 期，不是当前期视频 · 先看片，再读双语精读</span><button type="button" class="rf2-intro-go" onclick="selectRefineDate('${RF_INTRO_DATE}')">去看这一期 →</button></div>
     </div>`;
   }).catch(() => { restore(); const cur = document.getElementById('rfIntroSlot'); if(cur) cur.remove(); });
 }
@@ -35818,12 +35838,12 @@ function wbSnap(){
   try{
     var _vm=Object.assign({},ST.vocabMastery||{});/* v97.5：合并 ADB.words.mastery——管理员在后台编辑的进度走这条通道，此前 dash 只算 ST导致全 0 */try{(typeof ADB!=='undefined'&&ADB&&ADB.words||[]).forEach(function(w){if(w&&w.es&&w.mastery){var k=(w.es||'').toLowerCase().trim();_vm[k]=Math.max(_vm[k]||0,w.mastery);}});}catch(e){}var _vl=0,_vms=0;
     Object.keys(_vm).forEach(function(k){var v=_vm[k];if(v>0)_vl++;if(v>=3)_vms++;});
-    var _byL={};try{(typeof VDATA!=='undefined'?VDATA:[]).forEach(function(w){var L=w.lvl||'general';if(!_byL[L])_byL[L]={t:0,l:0,m:0};_byL[L].t++;var mv=_vm[w.es]||0;if(mv>0)_byL[L].l++;if(mv>=3)_byL[L].m++;});}catch(e){}var _d3=0,_d2=0,_d1=0,_d0=0;Object.keys(_vm).forEach(function(k){var v=_vm[k]||0;if(v>=3)_d3++;else if(v===2)_d2++;else if(v===1)_d1++;});_d0=Math.max(0,((typeof VDATA!=='undefined')?VDATA.length:0)-_d3-_d2-_d1);var _qr=ST.quizResults||[];var _qs=0;
+    var _byL={};try{(typeof VDATA!=='undefined'?VDATA:[]).forEach(function(w){var L=w.lvl||'general';if(!_byL[L])_byL[L]={t:0,l:0,m:0};_byL[L].t++;var mv=_vm[w.es]||0;if(mv>0)_byL[L].l++;if(mv>=3)_byL[L].m++;});}catch(e){}var _d3=0,_d2=0,_d1=0,_d0=0;Object.keys(_vm).forEach(function(k){var v=_vm[k]||0;if(v>=3)_d3++;else if(v===2)_d2++;else if(v===1)_d1++;});_d0=Math.max(0,((typeof VDATA!=='undefined')?VDATA.length:0)-_d3-_d2-_d1);var _qr=(ST.quizResults||[]).slice(-20);var _qs=0;var _qaSet={};Object.keys(ST.quizHistory||{}).forEach(function(k){_qaSet[k]=1;});(ST.quizAnsweredLog||[]).forEach(function(qe){if(qe&&qe.key)_qaSet[qe.key]=1;});var _qa=Object.keys(_qaSet).length;
     _qr.forEach(function(q){var n=parseFloat(String(q));if(!isNaN(n))_qs+=n;});
     c.dash={vocabTotal:(typeof VDATA!=='undefined')?VDATA.length:0,vocabLearned:_vl,vocabMastered:_vms,byLevel:_byL,masteryDist:{m3:_d3,m2:_d2,m1:_d1,m0:_d0},
       grammarTotal:(typeof GFLAT!=='undefined')?GFLAT.length:0,
       grammarDone:Object.values(ST.grammarDone||{}).filter(function(v){return v;}).length,
-      quizDone:_qr.length,quizRounds:_qr.length,quizAnswered:Object.keys(ST.quizHistory||{}).length,errorsTotal:(ST.errors||[]).length,errorsMastered:(ST.errors||[]).filter(function(e){return e&&e.reviewed;}).length,vocabScoringTotal:(function(){try{return (typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es&&!(window.__vocabNoScore&&window.__vocabNoScore(v));}).length;}catch(e){return 0;}})(),quizAvg:_qr.length?Math.round(_qs/_qr.length):0};
+      quizDone:_qr.length,quizRounds:_qr.length,quizAnswered:_qa,errorsTotal:(ST.errors||[]).length,errorsMastered:(ST.errors||[]).filter(function(e){return e&&e.reviewed;}).length,vocabScoringTotal:(function(){try{return (typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es&&!(window.__vocabNoScore&&window.__vocabNoScore(v));}).length;}catch(e){return 0;}})(),quizAvg:_qr.length?Math.round(_qs/_qr.length):0};
   }catch(e){}
   c.pomodoro=Object.assign({},ST.pomodoro,{running:false});
   // Trim sieleOralScores for sync: keep full history (capped at 20) + latest attempt snapshot
@@ -36826,10 +36846,23 @@ window.addEventListener('message',function(ev){
         /* v102.38 后台手动「立即同步」与云朵/子页共用 __wbManualSync 限频
            60 秒一次（站长 2026-12-19 点选）；编辑落盘自动同步不受限。 */
         if(ev.data.type==='siele-admin-request-sync'){
+          /* v105.14：先把主站最新快照回写同源存储，后台看板立刻采纳；
+             云同步限频/身份核对期间也不再停在旧快照干等。 */
+          var _src=ev.source;
+          var _writeBack=function(){
+            try{ ADB.wb={ts:Date.now(),data:(typeof wbSnap==='function')?wbSnap():((ADB.wb&&ADB.wb.data)||{})}; lss(dataKey(AU),ADB); }catch(e3){}
+            try{ if(_src)_src.postMessage({type:'siele-admin-sync-done'},location.origin); }catch(e4){}
+          };
+          _writeBack();
           var _mr=(typeof window.__wbManualSync==='function')?window.__wbManualSync('admin'):null;
-          if(_mr&&_mr.reason==='throttled'&&ev.source){
-            try{ev.source.postMessage({type:'siele-admin-sync-throttled',waitSec:_mr.waitSec},location.origin);}catch(e2){}
-          }else if(!_mr)cloudSync(false);
+          if(_mr&&_mr.reason==='throttled'&&_src){
+            try{_src.postMessage({type:'siele-admin-sync-throttled',waitSec:_mr.waitSec},location.origin);}catch(e2){}
+          }else if(_mr&&_mr.promise&&_mr.promise.then){
+            _mr.promise.then(function(){ _writeBack(); },function(){ _writeBack(); });
+          }else if(!_mr){
+            var _cp=cloudSync(false);
+            if(_cp&&_cp.then)_cp.then(function(){ _writeBack(); },function(){ _writeBack(); });
+          }
         }else cloudSync(true);
       }
     }catch(e){}
@@ -48318,8 +48351,23 @@ function quiz(main){
  var rows=[['全部','all',6000],['A1 入门','A1',1500],['A2 基础','A2',1500],['B1 进阶','B1',1500],['B2 冲刺','B2',1500]];
  var sec=el('<section class="v3-filter" id="v3Quiz"><div class="v3-sec-head"><div><h3>先选目标 / 等级</h3><p>选完立刻看结果数，下方题目同步切换。</p></div>'+skinBtn()+'</div>'
   +'<div class="row"><div class="v3-chips" style="margin:0">'+rows.map(function(r,i){return '<button class="v3-chip'+(i===0?' on':'')+'" data-i="'+i+'">'+r[0]+'</button>'}).join('')+'</div>'
-  +'<div class="v3-result"><b id="v3Count">6,000</b><span>道题可练 · 一键清除筛选</span></div></div></section>');
+  +'<div class="v3-result"><b id="v3Count">6,000</b><span>道题可练</span><button type="button" class="v3-chip" id="v3ClearFilter">一键清除筛选</button></div></div></section>');
  var bar=main.querySelector('.quiz-fbar'); main.insertBefore(sec,bar);
+ window.__quizSyncV3Count=function(){
+   var c=document.getElementById('v3Count');
+   if(c&&typeof ST!=='undefined'&&ST.quizSession)c.textContent=ST.quizSession.length.toLocaleString();
+   var lvSel2=main.querySelectorAll('.quiz-fbar select')[1];
+   if(lvSel2)rows.forEach(function(r,i){if(r[1]===lvSel2.value)sec.querySelectorAll('.v3-chip[data-i]').forEach(function(x){x.classList.toggle('on',+x.dataset.i===i)});});
+ };
+ var _clr=sec.querySelector('#v3ClearFilter');
+ if(_clr)_clr.onclick=function(){
+   var sels=main.querySelectorAll('.quiz-fbar select');
+   [0,1,2].forEach(function(i){ if(sels[i])sels[i].value='all'; });
+   var si=document.getElementById('quizSearchInput'); if(si)si.value='';
+   try{ window._quizTopic=null; }catch(e){}
+   if(typeof resetQuiz==='function')resetQuiz();
+   window.__quizSyncV3Count();
+ };
  sec.querySelectorAll('.v3-chip').forEach(function(c){c.onclick=function(){
    sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');
    var r=rows[+c.dataset.i];
@@ -48330,11 +48378,11 @@ function quiz(main){
    [sels[0],sels[1],sels[2]].forEach(function(s,i){ if(s&&s.value!==_want[i]){ s.value=_want[i]; _changed=true; } });
    if(_changed&&lv) lv.dispatchEvent(new Event('change',{bubbles:true}));
    else if(typeof resetQuiz==='function') resetQuiz(); /* 已是目标筛选也重建，治旧会话残留 */
-   setTimeout(function(){var n=(typeof ST!=='undefined'&&ST.quizSession)?ST.quizSession.length:r[2];var c2=document.getElementById('v3Count');if(c2)c2.textContent=n.toLocaleString();},60);}});
+   setTimeout(function(){window.__quizSyncV3Count();},60);}});
  var lvSel=main.querySelectorAll('.quiz-fbar select')[1];
  if(lvSel&&!lvSel._v3Sync){lvSel._v3Sync=true;lvSel.addEventListener('change',function(){
    rows.forEach(function(r,i){if(r[1]===lvSel.value){sec.querySelectorAll('.v3-chip').forEach(function(x){x.classList.toggle('on',+x.dataset.i===i)});
-     setTimeout(function(){var n=(typeof ST!=='undefined'&&ST.quizSession)?ST.quizSession.length:r[2];var c=document.getElementById('v3Count');if(c)c.textContent=n.toLocaleString();},60);}});
+     setTimeout(function(){window.__quizSyncV3Count();},60);}});
  });lvSel.dispatchEvent(new Event('change',{bubbles:true}));}
 }
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('[data-faq-go]'):null;if(!a)return;e.preventDefault();if(typeof go==='function')go(a.getAttribute('data-faq-go'));});
