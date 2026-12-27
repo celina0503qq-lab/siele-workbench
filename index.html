@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.77-20261228011722',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.78-20261228012144',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.77-20261228011722';
+window.swVer = 'v105.78-20261228012144';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9111,6 +9111,11 @@ function renderDash(){
       <button class="btn sm hbtn2" onclick="importDataPrompt_()" title="从加密备份（或旧版 JSON 备份）恢复学习进度">导入备份</button>
       <button class="btn sm hbtn2" onclick="openSyncSettings()" title="云同步 · 学习数据/做题记录跨设备同步">云同步</button>
     </div></div>
+    <div class="home-setgrp"><div class="home-setttl">界面动效</div>
+    <div class="home-sysrow">
+      <button class="btn sm hbtn2" id="wbFxToggleBtn" onclick="window.__wbFxToggle&&window.__wbFxToggle()" title="装饰动效总开关：关掉立即停播（单词卡描边引导等）">${(typeof window.__wbFxOn==='function'&&!window.__wbFxOn())?'界面动效：关':'界面动效：开'}</button>
+      <span style="font-size:11px;color:var(--soft)">单词卡描边引导等装饰动效的总开关，仅存本设备</span>
+    </div></div>
   </div>`;
 
   // Hero countdown — v98.1 A 版倒计时卡（白卡+赭红大数字+描边环+SIELE 水印）
@@ -10859,6 +10864,117 @@ window._flipRatedByLevel = function(){
   return out;
 };
 function _fcExZhHTML(v){ var t=(v&&v.ex_zh)?String(v.ex_zh):''; if(!t) return ''; var m=t.match(/^(.*?)[（(]注[:：]([\s\S]*?)[）)]\s*$/); if(m) return '<div class="fc-ex-zh">'+esc(m[1].trim())+'</div>' +'<div class="fc-ex-note">注：'+esc(m[2].trim())+'</div>'; return '<div class="fc-ex-zh">'+esc(t)+'</div>'; }
+/* __WB_FC_STROKE_V1__ 单词卡路径描边引导（2026-12-28 读片美化思辨定版：候选九件只做这一件）
+   灰度范围：仅简洁皮肤（html[data-animo-view="focus"]）＋单词卡翻牌面单词，其余皮肤/页面不铺；
+   全量铺开不在本批，等站长回签「卡死根除」体感确认后另批扩围。
+   护栏：一次性触发、播完即停并自移除；只动 stroke-dashoffset / opacity（不触发重排）；
+   无常驻监听（长任务观察仅播放窗口内临时挂、播完即断）；接入全局动效开关
+   （localStorage animo_fx_v1 = off 即全关，仪表盘学习设置里有开关钮，关时立即停播、代码保留）；
+   系统「减少动效」或性能降级（wb-perf-lite）生效时不播。
+   回退信号：播放窗口内出现 >=300ms 长任务，即记一条 src=fcstroke 入卡顿环形缓冲（__wbLagRing）
+   并自动关掉全局动效开关（回退动作＝关开关，代码保留）；手动回退同理：
+   在仪表盘「学习设置 → 界面动效」关掉开关，或控制台执行 localStorage.setItem('animo_fx_v1','off') 后刷新。
+   功能口径：描边只是笔画顺序引导的表现层，不改单词卡任何判定、数据与计分口径。 */
+(function(){
+  if(window.__fcStrokeGuide) return;
+  var FXKEY='animo_fx_v1';
+  function fxOn(){ try{ return localStorage.getItem(FXKEY)!=='off'; }catch(e){ return true; } }
+  window.__wbFxOn=fxOn;
+  function paintFxBtn(){ try{ var b=document.getElementById('wbFxToggleBtn'); if(b) b.textContent='界面动效：'+(fxOn()?'开':'关'); }catch(e){} }
+  window.__wbFxToggle=function(){ window.__wbFxSet(!fxOn()); };
+  window.__wbFxSet=function(on){ try{ localStorage.setItem(FXKEY, on?'on':'off'); }catch(e){} if(!on) killOverlay(); paintFxBtn(); };
+  var overlay=null, lastWord='', lastAt=0, po=null;
+  function stopWatch(){ if(po){ try{ po.disconnect(); }catch(e){} po=null; } }
+  function killOverlay(){ if(overlay){ try{ overlay.remove(); }catch(e){} overlay=null; } stopWatch(); }
+  function startWatch(t0, dur){
+    stopWatch();
+    if(!window.PerformanceObserver) return;
+    try{
+      po=new PerformanceObserver(function(list){
+        var es=list.getEntries();
+        for(var i=0;i<es.length;i++){
+          var en=es[i];
+          if(en.duration>=300 && en.startTime>=t0-50 && en.startTime<=t0+dur+400){
+            try{ if(window.__wbLagPush) window.__wbLagPush({src:'fcstroke', d:en.duration}); }catch(e){}
+            window.__wbFxSet(false); /* 回退：关开关停播，代码保留 */
+            return;
+          }
+        }
+      });
+      po.observe({entryTypes:['longtask']});
+    }catch(e){ po=null; }
+  }
+  function guide(){
+    try{
+      if(!fxOn()) return;
+      if(document.documentElement.getAttribute('data-animo-view')!=='focus') return;
+      if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if(window.__wbPerfLite && window.__wbPerfLite()) return;
+      var w=document.querySelector('#flashCard .ff.fr .word');
+      if(!w) return;
+      var word=(w.textContent||'').trim();
+      if(!word) return;
+      var now=Date.now();
+      if(word===lastWord && now-lastAt<1500) return; /* 同词短时重渲染不重播 */
+      lastWord=word; lastAt=now;
+      var cs=getComputedStyle(w);
+      var fs=parseFloat(cs.fontSize)||40;
+      var r=w.getBoundingClientRect();
+      if(!r.width || r.height>fs*1.6) return; /* 折行长词描边不对位，跳过 */
+      killOverlay();
+      if(!document.getElementById('wbFcStrokeCss')){
+        var st=document.createElement('style'); st.id='wbFcStrokeCss';
+        st.textContent='html[data-animo-view="focus"] #flashCard .word{position:relative}'
+          +'.fc-stroke-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}';
+        (document.head||document.documentElement).appendChild(st);
+      }
+      var NS='http://www.w3.org/2000/svg';
+      var svg=document.createElementNS(NS,'svg');
+      svg.setAttribute('class','fc-stroke-svg');
+      svg.setAttribute('viewBox','0 0 '+Math.round(r.width)+' '+Math.round(r.height));
+      svg.setAttribute('aria-hidden','true');
+      var tx=document.createElementNS(NS,'text');
+      tx.setAttribute('x','50%'); tx.setAttribute('y','50%');
+      tx.setAttribute('text-anchor','middle'); tx.setAttribute('dominant-baseline','central');
+      tx.textContent=word;
+      tx.setAttribute('style','font:'+cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily
+        +';fill:none;stroke:#C2410C;stroke-width:1.1;letter-spacing:'+cs.letterSpacing);
+      svg.appendChild(tx);
+      w.appendChild(svg);
+      overlay=svg;
+      var L=600;
+      try{ L=Math.ceil(tx.getComputedTextLength()*5)+60; }catch(e){}
+      var letters=Array.from(word).length;
+      var dur=Math.max(800, Math.min(2000, 500+letters*160));
+      tx.style.strokeDasharray=String(L);
+      tx.style.strokeDashoffset=String(L);
+      var t0=(window.performance&&performance.now)?performance.now():Date.now();
+      startWatch(t0, dur);
+      var done=false;
+      function finish(){
+        if(done) return; done=true;
+        stopWatch();
+        try{
+          var f=svg.animate([{opacity:'1'},{opacity:'0'}],{duration:260, easing:'ease-out', fill:'forwards'});
+          if(f && f.finished) f.finished.then(function(){ if(overlay===svg) killOverlay(); });
+          else setTimeout(function(){ if(overlay===svg) killOverlay(); }, 300);
+        }catch(e){ killOverlay(); }
+        setTimeout(function(){ if(overlay===svg) killOverlay(); }, 700);
+      }
+      try{
+        var a=tx.animate([{strokeDashoffset:String(L)},{strokeDashoffset:'0'}],{duration:dur, easing:'ease-in-out', fill:'forwards'});
+        if(a && a.finished) a.finished.then(function(){ setTimeout(finish, 120); });
+        else setTimeout(finish, dur+150);
+      }catch(e){
+        try{ tx.style.transition='stroke-dashoffset '+dur+'ms ease-in-out'; requestAnimationFrame(function(){ tx.style.strokeDashoffset='0'; }); }catch(_e){}
+        setTimeout(finish, dur+150);
+      }
+      setTimeout(function(){ if(overlay===svg) finish(); }, dur+1500);
+    }catch(e){}
+  }
+  window.__fcStrokeGuide=guide;
+})();
+
 function renderFlash(){
   let pool=syncFlashPosition(getFlashPool());
   const _praMode = ST.flashMode==='practice'; // v94.0: 练习模式显示独立游标进度
@@ -11001,6 +11117,8 @@ function renderFlash(){
     ${renderFlashPronunciation(v)}
   </div>`;
 
+  /* 单词卡描边引导：渲染入屏后一次性触发（仅简洁皮肤灰度，函数内自判皮肤/开关/降级） */
+  try{ setTimeout(function(){ if(window.__fcStrokeGuide) window.__fcStrokeGuide(); }, 80); }catch(e){}
   return h + _fcPeekLineHTML() + '</div></div>' + _fcVideoSlotHTML('fc-video-slot-m'); /* 预览八：竖屏视频位页底 */
 }
 
