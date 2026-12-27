@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.31-20261227143800',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.32-20261227145559',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6582,7 +6582,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.31-20261227143800';
+window.swVer = 'v105.32-20261227145559';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9406,7 +9406,7 @@ function renderWeakTop5(){
   var rows=top.map(function(w,i){
     return '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px"><span style="color:var(--soft);width:16px">'+(i+1)+'.</span><b style="font-family:var(--serif)">'+esc(w.es)+'</b><span style="color:var(--soft);font-size:11.5px">'+esc(w.zh||'')+'</span>'+_weakSrcBadge(w.sources)+'</div>';
   }).join('');
-  return '<div class="card home-fold"><h3>弱点词 Top 5 <span class="sub" style="font-size:10.5px;color:var(--soft)">练习/默写/变位三池归集 · 按弱点排序</span></h3>'+rows
+  return '<div class="card home-fold home-data-weak"><h3>弱点词 Top 5 <span class="sub" style="font-size:10.5px;color:var(--soft)">练习/默写/变位三池归集 · 按弱点排序</span></h3>'+rows
     +'<button class="btn sm ol" style="margin-top:6px" onclick="ST.errorMainTab=\'weak\';save();go(\'errors\')">去错题集看弱点总览 →</button></div>';
 }
 /* 错题集「弱点总览」视图（只排序不显分；孤儿键底部单列只读，站长裁定⑤） */
@@ -48208,9 +48208,9 @@ window.__v11Tag = function () {
    sync();
  }
  ensureMe();
- var M=0,TOP=0,BOT=0,S=42;
- function clampY(y){return Math.max(0,Math.min(innerHeight-S,y));}
- function clampX(x){return Math.max(0,Math.min(innerWidth-S,x));}
+ var M=8,TOP=0,BOT=0,S=44; /* v105.32 与 CSS 44px 对齐+8px 边距,钳位不再探出右缘 */
+ function clampY(y){return Math.max(M,Math.min(Math.max(M,innerHeight-S-M),y));}
+ function clampX(x){return Math.max(M,Math.min(Math.max(M,innerWidth-S-M),x));}
  /* transform拖动跟手：left/top基准0，位置走translate3d合成层 */
  btn.style.left='0px';btn.style.top='0px';btn.style.transition='box-shadow .15s ease';btn.style.willChange='transform';btn.style.touchAction='none';
  var ax=innerWidth-M-S,ay=118,avoid=0,araf=0;
@@ -48225,7 +48225,7 @@ window.__v11Tag = function () {
    pop.style.top=Math.max(0,Math.min(innerHeight-44,ay+avoid))+'px';
    if(ax+S/2<innerWidth/2){pop.style.left=Math.min(innerWidth-150,ax+S+8)+'px';pop.style.right='auto';}
    else{pop.style.right=Math.min(innerWidth-150,innerWidth-ax+8)+'px';pop.style.left='auto';}}
- addEventListener('resize',function(){place(ax,ay);layoutPop();});
+ addEventListener('resize',function(){place(btn.dataset.side==='r'?innerWidth-S-M:(btn.dataset.side==='l'?M:ax),ay);layoutPop();}); /* v105.32 横竖切换按停靠侧重新贴边钳回屏内 */
  var drag=null;
  btn.addEventListener('pointerdown',function(e){drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,l0:ax,t0:ay,moved:false};try{btn.setPointerCapture(e.pointerId)}catch(_){}},{passive:true});
  btn.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;
@@ -49084,17 +49084,20 @@ function enhance(){
  function measure(){w=c.offsetWidth;h=c.offsetHeight}
  function paint(){raf=0;
    c.style.transform='translate3d('+x+'px,'+y+'px,0)';
-   btn.style.transform='translate3d('+(x+w-14)+'px,'+(y-14)+'px,0)';
-   rz.style.transform='translate3d('+(x+w-18)+'px,'+(y+h-18)+'px,0)';
+   /* v105.32 折叠/缩放钮钳回视口内,贴右/下边时不再探出屏外 */
+   btn.style.transform='translate3d('+Math.max(0,Math.min(innerWidth-28,x+w-14))+'px,'+Math.max(0,Math.min(innerHeight-28,y-14))+'px,0)';
+   rz.style.transform='translate3d('+Math.max(0,Math.min(innerWidth-36,x+w-18))+'px,'+Math.max(0,Math.min(innerHeight-36,y+h-18))+'px,0)';
    var vis=c.style.display!=='none';
    btn.style.display=(vis&&!saved.collapsed)?'block':'none';
    rz.style.display=(vis&&!saved.collapsed)?'block':'none';}
  function queue(){if(!raf)raf=requestAnimationFrame(paint)}
- function clamp(){var _rs=(innerWidth<=900&&innerHeight>innerWidth)?86:8;x=Math.max(0,Math.min(innerWidth-w,x));y=Math.max(0,Math.min(innerHeight-h-_rs,y))} /* v103.198 横屏不预留底栏,同步条贴左下角不压卡片左上控件;竖屏仍避底栏 */
+ function clamp(){var _rs=(innerWidth<=900&&innerHeight>innerWidth)?86:8;var _ex=saved.collapsed?0:16;x=Math.max(8,Math.min(Math.max(8,innerWidth-w-8-_ex),x));y=Math.max(saved.collapsed?8:18,Math.min(Math.max(8,innerHeight-h-_rs),y))} /* v105.32 展开态预留折叠/缩放钮空间整条钳回视口;竖屏仍避底栏 */
  function applyCollapse(){
    if(saved.collapsed){c.style.width='52px';c.style.height='52px';c.style.padding='0';c.style.justifyContent='center';c.style.overflow='hidden';c.style.whiteSpace='nowrap';c.style.maxWidth='52px';c.dataset.collapsed='1'}
-   else{c.style.width='max-content';c.style.height='auto';c.style.overflow='hidden';c.style.whiteSpace='nowrap';c.style.maxWidth='min(92vw,340px)';c.style.textOverflow='ellipsis';var sc=saved.scale||0.85;c.style.fontSize=(12*sc)+'px';c.style.padding=(8*sc)+'px '+(14*sc)+'px';c.dataset.collapsed=''}
-   measure();clamp();queue();}
+   else{c.style.width='max-content';c.style.height='auto';c.style.overflow='visible';c.style.whiteSpace='normal';c.style.wordBreak='break-word';c.style.maxWidth='min(92vw,400px)';c.style.textOverflow='clip';var sc=saved.scale||0.85;c.style.fontSize=(12*sc)+'px';c.style.padding=(8*sc)+'px '+((14*sc)+34)+'px '+(8*sc)+'px '+(14*sc)+'px';c.dataset.collapsed=''} /* v105.32 展开不再 nowrap 省略截断,右内边距让开缩放钮,末字不被盖 */
+   measure();
+   if(!saved.collapsed){x=(x+w/2<innerWidth/2)?8:Math.max(8,innerWidth-w-24)} /* v105.32 展开贴最近边,不停在内容中间压卡片 */
+   clamp();queue();}
  /* 基准 left/top 0，位置全走 transform（合成层，不触发布局/过渡） */
  c.style.setProperty('left','0px','important');c.style.setProperty('top','0px','important');c.style.setProperty('right','auto','important');c.style.setProperty('bottom','auto','important');
  measure();
@@ -49102,10 +49105,10 @@ function enhance(){
  if(saved.left!=null&&saved.top!=null&&isFinite(saved.left)&&isFinite(saved.top)){x=saved.left;y=saved.top;measure();clamp()} /* v105.31 保存位钳回视口内,横竖切换不再裁切到边缘 */
  else defPos(); /* 默认左下安全区；保存位在视口外（旧定位冲突残留）回默认 */
  var btn=document.createElement('button');btn.type='button';btn.textContent='−';btn.title='折叠云同步';
- btn.style.cssText='position:fixed;left:0;top:0;z-index:100000;width:28px;height:28px;border-radius:50%;border:1px solid #E9DFCC;background:#FFFDF8;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);will-change:transform;touch-action:none';
+ btn.style.cssText='position:fixed;left:0;top:0;z-index:9996;width:28px;height:28px;border-radius:50%;border:1px solid #E9DFCC;background:#FFFDF8;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);will-change:transform;touch-action:none';
  document.body.appendChild(btn);
  var rz=document.createElement('div');rz.title='拖动调大小';rz.textContent='⤡';
- rz.style.cssText='position:fixed;left:0;top:0;z-index:100000;width:36px;height:36px;border-radius:50%;border:1px solid #E9DFCC;background:#FFFDF8;font-size:17px;line-height:36px;text-align:center;cursor:nwse-resize;box-shadow:0 2px 8px rgba(0,0,0,.12);user-select:none;will-change:transform';
+ rz.style.cssText='position:fixed;left:0;top:0;z-index:9996;width:36px;height:36px;border-radius:50%;border:1px solid #E9DFCC;background:#FFFDF8;font-size:17px;line-height:36px;text-align:center;cursor:nwse-resize;box-shadow:0 2px 8px rgba(0,0,0,.12);user-select:none;will-change:transform';
  document.body.appendChild(rz);
  applyCollapse();
  function save(){saved.left=Math.round(x);saved.top=Math.round(y);try{localStorage.setItem('wbSyncChipPos',JSON.stringify(saved))}catch(e){}}
@@ -63212,6 +63215,31 @@ html[data-animo-studio="1"] #mpDrop,html[data-animo-studio="1"] .search-drop,htm
  html[data-animo-view=focus] body:not([data-page="dash"]) #mascotMini,
  html[data-animo-studio="1"] body:not([data-page="dash"]) #mascotMini{display:block!important;z-index:10010!important;width:48px!important;height:48px!important;background:rgba(255,255,255,.97)!important}
 }
+/* v105.32 横屏同步浮窗:层级高于卡片、低于菜单/聊天,三皮肤一致不被卡片压 */
+#wbSyncChip,html[data-animo-studio="1"] #wbSyncChip{z-index:9995!important;max-width:min(92vw,400px)!important;box-sizing:border-box!important}
+#wbSyncChip:not([data-collapsed="1"]){white-space:normal!important;word-break:break-word!important;text-overflow:clip!important;line-height:1.45!important}
+/* v105.32 A字号钮:尺寸与 JS 钳位一致,整钮在屏内 */
+#fsDrag{width:44px!important;height:44px!important;box-sizing:border-box!important;max-width:44px!important}
+/* v105.32 弱点词:数据卡横屏可换行,进度区不被挤到标签竖排,弱点区窄时整行落第二排 */
+#main .home-grid .home-b-data{flex-wrap:wrap!important}
+#main .home-grid .home-data-prog{flex:1 1 400px!important;min-width:min(400px,100%)!important}
+#main .home-grid .home-data-radar{flex:0 1 302px!important;min-width:min(280px,100%)!important}
+#main .home-grid .home-data-weak{flex:1 1 280px!important;min-width:min(280px,100%)!important;margin:0!important;border:0!important;border-left:1px solid var(--hline,#E9DFCC)!important;border-top:1px solid var(--hline,#E9DFCC)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:15px 16px 13px!important;box-sizing:border-box!important}
+#main .home-grid .home-data-weak>div{display:flex!important;flex-wrap:wrap!important;align-items:center!important}
+#main .home-grid .home-data-prog .wb98cgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#main .home-grid .home-data-prog .pg-cat>div>span:nth-child(2){white-space:nowrap!important;min-width:0!important}
+@media(max-width:1080px){
+ #main .home-grid .home-data-prog,#main .home-grid .home-data-radar,#main .home-grid .home-data-weak{flex:none!important;min-width:0!important;width:100%!important}
+ #main .home-grid .home-data-weak{border-left:0!important}
+}
+/* v105.32 专注字距:高特异性压过简洁层负字距,问候用户名数字不再拉开 */
+html[data-animo-studio="1"][data-animo-view=focus] body[data-page=dash] #main .home-grid>.home-b-greet h2,
+html[data-animo-studio="1"][data-animo-view=focus] body[data-page=dash] #main .home-grid>.home-b-greet h2 .hiname,
+html[data-animo-studio="1"][data-animo-view=focus] body[data-page=dash] #main .home-grid>.home-b-greet h2 span,
+html[data-animo-studio="1"] #main .home-grid>.home-b-greet h2,
+html[data-animo-studio="1"] #main .home-grid>.home-b-greet h2 .hiname{letter-spacing:0!important;word-spacing:0!important;text-align:left!important;font-variant-numeric:proportional-nums!important;font-family:Georgia,'Songti SC',serif!important} /* v105.32 真因:简洁层无衬线+home-grid tabular-nums 使用户名数字等宽拉开,恢复原衬线比例数字 */
+html[data-animo-studio="1"] .topnav #nav .nav-drop .ni :is(.lbl,.dsc),
+html[data-animo-studio="1"] #main :is(.tb h2,.s4-head h1,.sm-head h1,.home-grid h3){letter-spacing:0!important;word-spacing:0!important}
 /* v105.29 三模式吉祥物可调大小：右侧中部缩放把手，拖动调大小、双击复原 */
 #glbSize{position:absolute;right:-11px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:1px solid rgba(190,150,190,.65);background:rgba(255,255,255,.95);color:#8a6a9a;font-size:13px;line-height:1;cursor:ew-resize;touch-action:none;z-index:46;opacity:0;transition:opacity .25s;padding:0;box-shadow:0 4px 12px rgba(90,60,90,.18)}
 #dashMascotDrag:hover #glbSize,#dashMascotDrag:focus-within #glbSize,#dashMascotDrag.show-controls #glbSize{opacity:1}
