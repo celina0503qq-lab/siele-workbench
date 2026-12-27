@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.20-20261227125248',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.21-20261227125825',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6556,7 +6556,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.20-20261227125248';
+window.swVer = 'v105.21-20261227125825';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -63055,6 +63055,45 @@ animo-mascot .am-shadow{background:radial-gradient(ellipse,#714D3C75 0%,#714D3C2
   #dashChatPanel .cp-draghint{font-size:11px;color:#b08b9a}
 }
 @media (max-width:900px){#dashChatPanel .cp-grip,#dashChatPanel .cp-draghint{display:none}}
+/* v105.21 聊天窗：记录区加宽 + AI开关/选模型移右上角 + 快捷句可折叠（她令） */
+#dashChatPanel{width:min(560px,calc(100vw - 24px))}
+#dashChatPanel .cp-body{padding:14px 16px}
+#dashChatPanel .cp-row{max-width:94%}
+#dashChatPanel .cp-head{flex-wrap:wrap;gap:8px}
+#dashChatPanel .cp-title{flex:1;min-width:96px}
+#dashChatPanel .cp-name,#dashChatPanel .cp-on,#dashChatPanel .cp-ai-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashChatPanel .cp-ai-hint{display:block;font-size:10.5px;color:#a08ba0;line-height:1.35}
+#dashChatPanel .cp-tools{margin-left:auto;display:flex;align-items:center;gap:7px;flex:none}
+#dashChatPanel .cp-ai-lab{font-size:12px;font-weight:800;color:#9A3412}
+#dashChatPanel .cp-switch{width:46px;height:26px}
+#dashChatPanel .cp-switch span{width:20px;height:20px}
+#dashChatPanel .cp-switch.on span{left:22px}
+#dashChatPanel .cp-model{display:inline-flex;align-items:center}
+#dashChatPanel .cp-model[hidden]{display:none}
+#dashChatPanel .cp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#dashChatPanel .cp-model select{width:132px;max-width:36vw;min-width:0;flex:none;font-family:inherit;font-size:12.5px;color:#292524;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:6px 9px;outline:none}
+#dashChatPanel .cp-quickwrap{padding:2px 14px 8px}
+#dashChatPanel .cp-quick-toggle{border:1px solid rgba(196,181,253,.75);background:rgba(255,255,255,.66);border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;color:#6D28D9;cursor:pointer;font-family:inherit}
+#dashChatPanel .cp-quick{padding:7px 0 0}
+#dashChatPanel .cp-quickwrap.collapsed .cp-quick{display:none}
+#dashChatPanel .cp-quickwrap.collapsed{padding-bottom:6px}
+@media (max-width:640px){
+  #dashChatPanel{left:6px;right:6px;width:auto}
+  #dashChatPanel .cp-row{max-width:96%}
+  #dashChatPanel .cp-body{padding:12px 11px}
+  #dashChatPanel .cp-ava{width:36px;height:36px;font-size:20px}
+  #dashChatPanel .cp-model select{width:88px;font-size:11.5px;padding:5px 7px}
+  #dashChatPanel .cp-head{padding:10px 12px;gap:6px}
+  #dashChatPanel .cp-title{min-width:72px}
+  #dashChatPanel .cp-ai-hint{display:none}
+  #dashChatPanel .cp-tools{gap:5px}
+  #dashChatPanel .cp-switch{width:40px;height:24px}
+  #dashChatPanel .cp-switch span{width:18px;height:18px}
+  #dashChatPanel .cp-switch.on span{left:19px}
+  #dashChatPanel .cp-clear,#dashChatPanel .cp-x{width:28px;height:28px;padding:0}
+  #dashChatPanel .cp-ai-lab{display:none}
+}
+
 body.cp-dragging-all,body.cp-dragging-all *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
 
 #dashMascotDrag{width:112px;height:112px}
@@ -64303,11 +64342,9 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
     }
     var p=document.createElement('div'); p.id='dashChatPanel'; p.style.display='none';
     p.innerHTML=
-      '<div class="cp-head"><div class="cp-ava">🐮</div><div><div class="cp-name">'+esc(window.__mascotName||'Tomás')+' · 你的吉祥物</div><div class="cp-on">在线 · 发语音扣积分</div></div><button class="cp-clear" type="button" title="清空聊天记录">🗑</button><button class="cp-x" type="button">✕</button></div>'+
-      '<div class="cp-ai"><div class="cp-ai-txt"><b>AI 智能回复</b><small id="cpAiHint">关：本地找功能 / 跳转 · 开：自由聊天答语法，扣积分</small></div><button class="cp-switch" id="cpAiSwitch" type="button" role="switch" aria-checked="false" aria-label="AI智能回复开关"><span></span></button></div>'+
-      '<div class="cp-model" id="cpModelRow" hidden><label for="cpModel">选模型</label><select id="cpModel" data-ai-model-pick="1"></select><small>站长 / 管理员 / Pro+ 可自选，其余自动（默认链）</small></div>'+
+      '<div class="cp-head"><div class="cp-ava">🐮</div><div class="cp-title"><div class="cp-name">'+esc(window.__mascotName||'Tomás')+' · 你的吉祥物</div><div class="cp-on">在线 · 发语音扣积分</div><small class="cp-ai-hint" id="cpAiHint">关：本地找功能 / 跳转 · 开：自由聊天答语法，扣积分</small></div><div class="cp-tools"><span class="cp-ai-lab">AI</span><button class="cp-switch" id="cpAiSwitch" type="button" role="switch" aria-checked="false" aria-label="AI智能回复开关" title="AI 智能回复：关=本地找功能/跳转，开=自由聊天答语法扣积分"><span></span></button><span class="cp-model" id="cpModelRow" hidden><label class="cp-sr" for="cpModel">选模型</label><select id="cpModel" data-ai-model-pick="1" title="选模型（站长/管理员/Pro+可自选，其余自动）"></select></span><button class="cp-clear" type="button" title="清空聊天记录">🗑</button><button class="cp-x" type="button">✕</button></div></div>'+
       '<div class="cp-body" id="cpBody"></div>'+
-      '<div class="cp-quick">'+['继续上次','去错题集','练口语','背单词','每日造句'].map(function(s){return '<button class="cp-chip" type="button" data-say="'+s+'">'+s+'</button>';}).join('')+'</div>'+
+      '<div class="cp-quickwrap" id="cpQuickWrap"><button class="cp-quick-toggle" id="cpQuickToggle" type="button" aria-expanded="true" aria-controls="cpQuick">快捷句 ▾</button><div class="cp-quick" id="cpQuick">'+['继续上次','去错题集','练口语','背单词','每日造句'].map(function(s){return '<button class="cp-chip" type="button" data-say="'+s+'">'+s+'</button>';}).join('')+'</div></div>'+
       '<div class="cp-rec" id="cpRec"><span class="dot"></span><div class="wave2">'+wave(22)+'</div><span class="tm" id="cpTm">00:00</span><span class="hint">松开后点确定发送 / 叉掉取消</span></div>'+
       '<div class="cp-review" id="cpReview" style="display:none;gap:10px;margin:0 14px 10px"><button class="cp-confirm" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#3d8361;color:#fff;cursor:pointer">✓ 确定发送</button><button class="cp-cancel" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#f3e3d3;color:#42332e;cursor:pointer">✕ 叉掉取消</button></div>'+
       '<div data-rt-picker="mascot" style="padding:0 14px"></div>'+
@@ -64462,6 +64499,14 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
       if(sec!=null) p.querySelector('#cpTm').textContent='00:0'+sec; };
     p.querySelector('.cp-x').addEventListener('click',function(){ toggle(false); });
     p.querySelectorAll('.cp-chip').forEach(function(c){ c.addEventListener('click',function(){ window.__chatTextSend(c.dataset.say); }); });
+    /* 快捷句可折叠/展开，状态本机记忆（默认展开） */
+    (function(){ var qw=p.querySelector('#cpQuickWrap'),qt=p.querySelector('#cpQuickToggle'); if(!qw||!qt)return;
+      function paintQ(open){ qw.classList.toggle('collapsed',!open); qt.setAttribute('aria-expanded',open?'true':'false'); qt.textContent=open?'快捷句 ▾':'快捷句 ▸'; }
+      var qOpen=true; try{qOpen=localStorage.getItem('animo_chat_quick_open')!=='0'}catch(e){}
+      paintQ(qOpen);
+      qt.addEventListener('click',function(){ qOpen=!qOpen; paintQ(qOpen); try{localStorage.setItem('animo_chat_quick_open',qOpen?'1':'0')}catch(e){} });
+    })();
+    var cpTools=p.querySelector('.cp-tools'); if(cpTools)cpTools.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
     var input=p.querySelector('#cpInput');
     function sendText(){ var v=input.value.trim(); if(!v) return; input.value=''; window.__chatTextSend(v); }
     p.querySelector('#cpSend').addEventListener('click',sendText);
