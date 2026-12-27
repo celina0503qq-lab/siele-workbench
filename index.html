@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.24-20261227132347',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.25-20261227133618',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6556,7 +6556,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.24-20261227132347';
+window.swVer = 'v105.25-20261227133618';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -64408,6 +64408,28 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
     function histLoad(){try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]')}catch(e){return[]}}
     function histSave(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(-100)))}catch(e){}}
     function histPush(role,text){var h=histLoad();h.push({role:role,text:String(text||'').slice(0,2000),ts:Date.now()});histSave(h)}
+    /* CHAT-HISTORY v1：文字聊天 API 带上下文（与通话同口径）。
+       数据源本机聊天记录（云合并后亦在内），清空聊天即清空；最近6轮、
+       单条截300字防爆 token；失败占位不进上下文。 */
+    function chatHistoryForApi(){
+      var h=histLoad(),out=[];
+      for(var i=0;i<h.length;i++){ var m=h[i]; if(!m)continue;
+        var role=m.role==='me'?'user':(m.role==='mascot'?'assistant':null);
+        if(!role)continue;
+        var content=String(m.text||'').trim(); if(!content)continue;
+        if(role==='assistant'&&content==='AI 暂时答不了（失败不扣积分）')continue;
+        out.push({role:role,content:content.slice(0,300)});
+      }
+      out=out.slice(-12);
+      while(out.length&&out[0].role!=='user')out.shift();
+      var merged=[];
+      out.forEach(function(t){
+        var last=merged[merged.length-1];
+        if(last&&last.role===t.role)last.content=(last.content+'\n'+t.content).slice(0,300);
+        else merged.push({role:t.role,content:t.content});
+      });
+      return merged;
+    }
     function persistPair(mascotText){
       var plain=String(mascotText||'').replace(/<[^>]+>/g,'').trim();if(!plain)return;
       histPush('mascot',plain);
@@ -64442,6 +64464,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
       if(!chatIsGuest()&&typeof window._aiCall==='function')window._aiCall('deleteAiRecord',{qkey:'mascot-chat'},30000).catch(function(){});
     };
     function reply(text){
+      var _chatHist=chatHistoryForApi(); /* 当前句入记录前取，防重复进 history */
       pendingUser=text;histPush('me',text);
       var guest=chatIsGuest();
       var nav=window.__mascotNav?window.__mascotNav.parse(text):null;
@@ -64478,7 +64501,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
         var packed=j.packed||{system:'',user:text};
         var done=function(html){ var b=wait.querySelector('.cp-bub'); if(b)b.innerHTML=html; scroll(); };
         if(typeof window._aiCall!=='function'){ done('AI 通道暂不可用，先用本地版找功能，或稍后再问。'); return {kind:'ai_unavailable'}; }
-        window._aiCall('ask',{context:{stem:String(packed.system||'').slice(0,2000)},question:String(packed.user||text).slice(0,500),history:[],scene:'mascot-chat'},90000)
+        window._aiCall('ask',{context:{stem:String(packed.system||'').slice(0,2000)},question:String(packed.user||text).slice(0,500),history:_chatHist,scene:'mascot-chat'},90000)
           .then(function(r){
             if(r&&r.ok&&r.answer){
               done(esc(r.answer)+'<div class="cp-cost">AI 参考 · '+esc(j.billingNotice||'识别方式影响积分消耗，短句更省，以实际扣分为准')+'</div>');
