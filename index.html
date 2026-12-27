@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.5-20261227102630',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.6-20261227102751',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.5-20261227102630';
+window.swVer = 'v105.6-20261227102751';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -15409,6 +15409,7 @@ function saveWriting(_opts){
           <div style="font-size:10px;margin-top:2px">SIELE 等级映射</div>
         </div>
       </div>
+      ${window._practiceVocabHtml?window._practiceVocabHtml(text,((r.task&&((r.task.title||'')+' '+(r.task.task||'')))||'')):''}
       <div id="aiCommentSlotW" style="margin:10px 0"></div>
       <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:12px;color:var(--tr)">📊 连接词分类 (${Object.keys(g.connectors).length}类 / ${g.uniqueConnectorCount}种)</summary><div style="margin-top:6px">${connItems}</div></details>
       <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600;font-size:12px;color:var(--tr)">🔮 虚拟式触发 (${g.subjunctiveCount}处)</summary><div style="margin-top:6px">${subjItems}</div></details>
@@ -15420,7 +15421,7 @@ function saveWriting(_opts){
     </div>`;
     _v65RollNums(gradeEl);
     /* 【AI 参考评语】只挂手动按钮，结算渲染本身绝不调用 AI */
-    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ var _tg=(g&&g.target)||(tareaType===1?[100,150]:[250,300]); return { kind:'writing', scene:'siele-writing-comment', task:(((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType))+'\n第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。【写作双版·硬性】逐句修改后给【用户修改版】（保留原意与接近原文词数，段末标（用户修改版共X词））+【用户修改版中文翻译】，再给【达标版】（必须落在 '+_tg[0]+'-'+_tg[1]+' 词区间瞄准中段，段末标（达标版共Y词））+【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，译文不计词数。'), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
+    try{ if(window._aiCommentMount) window._aiCommentMount(document.getElementById('aiCommentSlotW'), function(){ var _tg=(g&&g.target)||(tareaType===1?[100,150]:[250,300]); return { kind:'writing', scene:'siele-writing-comment', task:('SIELE写作练习单题 Tarea '+tareaType+'（本地五维引擎已判 '+(g?g.score:0)+'/100 '+(g?g.sieleBand:'')+'，五维 '+JSON.stringify((g&&g.parts)||{})+'，API只评语不改分；评分侧重：'+(tareaType===1?'T1重语法准确与书信任务完成':'T2重高级连接句式与论述组织')+'，难词仅参考封顶约20%、堆难词无句式连接词不得极高分，o sea书面不计高级换es decir，RAE为准）\n题目：'+((r.task && (r.task.task || r.task.title)) || ('SIELE Tarea ' + tareaType))+'\n'+(window._practiceVocabNote?window._practiceVocabNote(text,((r.task&&((r.task.title||'')+' '+(r.task.task||'')))||'')):'')+'\n第一行只输出 API_REF_SCORE {"adecuacion":0到5一位小数,"coherencia":0到5一位小数,"correccion":0到5一位小数}（任务完成/衔接组织/语言准确三维独立判、只作参考不改本地分不给等级），第二行起再写评语。【写作双版·硬性】逐句修改后给【用户修改版】（保留原意与接近原文词数，段末标（用户修改版共X词））+【用户修改版中文翻译】，再给【达标版】（必须落在 '+_tg[0]+'-'+_tg[1]+' 词区间瞄准中段，段末标（达标版共Y词））+【达标版中文翻译】；另含【题目分析】【对题判断】【逐句修改】【字数统计】【下次提醒】，译文不计词数。'), level:((r.task && r.task.lvl) || ''), text:text }; }); }catch(e){}
     // 自动滚动到批改区
     setTimeout(()=>gradeEl.scrollIntoView({behavior:'smooth',block:'center'}), 100);
   } else {
@@ -20979,6 +20980,7 @@ function _sieleOralAiPayload(r,x){
     +'\n关键词：'+((x.keys||[]).join('、')||'无')
     +(must?'\n官方必答项：'+must:'')
     +'\n规定时长约 '+(x.sec||60)+' 秒，识别转录 '+(r.words||0)+' 词；本地引擎 Uso '+(r.uso==null?'—':r.uso)+'/5、Cumplimiento '+(r.cumplimiento==null?'—':r.cumplimiento)+'/5、本题 '+(r.score50==null?'—':r.score50)+'/50（只作对照，你独立判）。'
+    +'\n'+(window._practiceVocabNote?window._practiceVocabNote(r.text||'',((x.esTitle||x.title||x.topic||x.q)||'')+' '+((x.keys||[]).join(' '))):'')
     +'\n文本为语音识别转录：成词不清或同音错词标疑似识别误差并按上下文给最可能原意，不把识别噪声当语法错误。'
     +'\n第一行只输出 API_REF_SCORE {"uso":0到5一位小数,"cumplimiento":0到5一位小数}（两维独立判、只作参考不改本地分不给等级），第二行起再写评语：【对题判断】【逐句修改】【升级句】【下次提醒】。'
     +'评分侧重：T1-T3重语法准确（时态/性数/主谓/搭配），短句说对胜堆难词；T4-T5重连接词多样与复杂句式，难词仅参考封顶约20%，o sea口语按B1衔接计不计高级。';
@@ -20995,6 +20997,50 @@ function _sieleOralAiMount(r,x){
   }catch(e){}
 }
 
+
+/* ===== 练习模式词库链接（5523词 VDATA）=====
+   作答命中词按等级计数 + 按题面主题词从词库挑未用推荐词；
+   词库未加载完时如实标注可用数，不冒充全库。只展示/喂API，不改本地分。 */
+window._practiceVocabLink = function(text, topicText){
+  var pool = (typeof VDATA !== 'undefined' && Array.isArray(VDATA)) ? VDATA : [];
+  var norm = function(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); };
+  var words = new Set(norm(text).split(/[^a-zñ]+/).filter(function(w){ return w.length>=3; }));
+  var byLvl = {}, hit = [];
+  pool.forEach(function(v){
+    if(!v || !v.es) return;
+    var es = norm(v.es).trim();
+    if(es && es.indexOf(' ')<0 && words.has(es)){ byLvl[v.lvl||'?']=(byLvl[v.lvl||'?']||0)+1; if(hit.length<12) hit.push(v.es+'('+(v.lvl||'')+')'); }
+  });
+  var topicWords = new Set(norm(topicText).split(/[^a-zñ]+/).filter(function(w){ return w.length>=4; }));
+  var suggest = [];
+  for(var i=0;i<pool.length && suggest.length<8;i++){
+    var v = pool[i]; if(!v || !v.es || !v.topic) continue;
+    var tp = norm(v.topic);
+    var match = false; topicWords.forEach(function(w){ if(tp.indexOf(w)>=0) match=true; });
+    if(match && !words.has(norm(v.es).trim())) suggest.push(v.es+(v.zh?' '+v.zh:'')+'('+(v.lvl||'')+')');
+  }
+  return { available: pool.length, hitCount: Object.keys(byLvl).reduce(function(a,k){return a+byLvl[k];},0),
+           byLvl: byLvl, hit: hit, suggest: suggest };
+};
+window._practiceVocabHtml = function(text, topicText){
+  try{
+    var r = window._practiceVocabLink(text, topicText);
+    var lv = Object.keys(r.byLvl).sort().map(function(k){ return k+' '+r.byLvl[k]; }).join(' · ');
+    return '<div style="margin:8px 0;font-size:12px;line-height:1.7"><b>词库链接（5523词）：</b>'
+      + (r.available>=5523 ? '全库已加载' : '当前可用 '+r.available+' 词（未全加载）')
+      + ' · 作答命中词库词 '+r.hitCount+' 个'+(lv?'（'+lv+'）':'')
+      + (r.hit.length?'<br>已用：'+esc(r.hit.join('、')):'')
+      + (r.suggest.length?'<br>本题可补词库词：'+esc(r.suggest.join('、')):'')
+      + '</div>';
+  }catch(e){ return ''; }
+};
+window._practiceVocabNote = function(text, topicText){
+  try{
+    var r = window._practiceVocabLink(text, topicText);
+    return '词库链接: 作答命中5523词库词'+r.hitCount+'个'+(r.hit.length?'('+r.hit.join('、')+')':'')
+      +(r.suggest.length?'; 本题可补词库词: '+r.suggest.join('、')+'（评语里挑2-3个给可套用例句，不堆难词）':'');
+  }catch(e){ return ''; }
+};
 function scoreSieleOral(text){
   var x=getSieleOralItem();if(!x)return;
   var norm=normalizeOral(text);
@@ -21098,6 +21144,7 @@ function renderSieleScore(r,x){ try{ if(r&&!r.invalid&&String(r.text||'').trim()
     +mustHtml
     +'<div class="so-feedback"><b>识别：</b>'+esc(r.text||'未识别到有效西语')+'<br><b>改进：</b>'+improve.join('；')+'</div>'
     +'<div class="sub" style="font-size:11px;color:#64748b;margin:6px 0 2px">本地引擎分已出（不扣积分）；API 参考评语与 Uso/Cumplimiento 参考分登录后手动生成，与本地分并排不合并，失败不扣。</div>'
+    +(window._practiceVocabHtml?window._practiceVocabHtml(r.text||'',((x&&(x.esTitle||x.title||x.topic||x.q))||'')+' '+(((x&&x.keys)||[]).join(' '))):'')
     +'<div id="aiCommentSlotSieleOral" style="margin:6px 0"></div>'
     +'<button class="btn sm ol" style="margin-top:8px" onclick="showSieleModel()">显示范例与重点</button>';
 }
