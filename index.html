@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.45-20261227171419',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.46-20261227173432',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.45-20261227171419';
+window.swVer = 'v105.46-20261227173432';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9881,7 +9881,9 @@ function getDictationTree(){
    阶段/健康/救赎口径不变;游客仅演示橄榄。 */
 var GT_SKINS={olive:{name:'安达卢西亚橄榄庭院',short:'🫒 橄榄'},jacaranda:{name:'蓝花楹花园',short:'🪻 蓝花楹'},starlight:{name:'星夜守护树',short:'✨ 星夜'}};
 var GT_ORDER=['olive','jacaranda','starlight'];
-function gtUser(){try{var s=(typeof sess==='function')?sess():null;return (s&&s.username)||'';}catch(e){return '';}}
+var GT_DESC={olive:'安达卢西亚庭院 · 银绿叶与暖金阳光，成熟安静',jacaranda:'拉美花季 · 紫蓝花冠与飘落花瓣，浪漫轻盈',starlight:'星夜守护 · 萤火与月光，深夜专注'};
+/* v105.46 sess() 全在各 IIFE 内、全局不存在,旧 gtUser 恒空致管理员误判游客;直读云会话(游客态残留会话不冒充) */
+function gtUser(){try{if(window.__guestActive)return '';var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return (s&&s.username&&s.sessionToken)?String(s.username):'';}catch(e){return '';}}
 function gtLocalCorrect(){var n=0;try{Object.values(ST.vocabDictation||{}).forEach(function(r){n+=Math.max(0,Number(r&&r.correct)||0);});}catch(e){}return n;}
 function gtCacheKey(){return 'animo_growth_tree_v1_'+(gtUser()||'guest');}
 function gtState(){
@@ -9934,6 +9936,7 @@ function renderFlashGarden(){
     (claimed.length===0?'🌱 选一颗种子开始：首次免费认领一颗，之后默写答对累计 100 次解锁第二颗、200 次第三颗':
     (claimed.length===1?('已认领 '+GT_SKINS[claimed[0]].name+' · 默写答对累计 '+correct+' / 100 次解锁第二颗'):
     (claimed.length===2?('默写答对累计 '+correct+' / 200 次解锁第三颗'):'三棵树都已解锁，点上方随时切换（跨设备同步）')));
+  var claimBtn=guest?'':(claimed.length<3?'<button type="button" class="gt-claim-open" data-gt-claim-open="1">'+(claimed.length===0?'🌱 领取种子':'🌱 解锁下一颗')+'</button>':'');
   if(!st.loaded)setTimeout(gtFetch,0);
   return '<section class="flash-garden" aria-label="成长树" data-gt-skin="'+selected+'" data-gt-stage="'+tree.stage+'" data-gt-health="'+hl.cls+'">'+
     '<div class="garden-stage"><button type="button" class="gt-expand" data-gt-expand="1" aria-label="查看成长树大图">'+
@@ -9944,7 +9947,48 @@ function renderFlashGarden(){
       '<div class="garden-meter" aria-label="成长进度 '+barPct+'%"><i style="width:'+barPct+'%"></i></div>'+
       '<div class="garden-meta"><span class="garden-stage-badge">第 '+(tree.stage+1)+' / 11 阶</span>'+healthBadge+'<span>'+redeemInfo+'</span><span>'+nextInfo+'</span></div>'+
       '<div class="gt-chips" role="group" aria-label="成长树种类">'+chips+'</div>'+
-      '<div class="gt-msg" data-gt-msg="1">'+msg+'</div></div></section>';
+      '<div class="gt-msg" data-gt-msg="1">'+msg+'</div>'+claimBtn+'</div></section>';
+}
+function gtDoClaim(skin,btn){
+  var msgEl=document.querySelector('[data-gt-msg]');
+  var dMsg=document.querySelector('[data-gt-claim-msg]');
+  if(!gtUser()){if(msgEl)msgEl.textContent='游客只能演示橄榄树，登录后才能认领和切换。';if(dMsg)dMsg.textContent='游客只能演示，登录后才能领取种子。';return;}
+  var st=gtState();var owned=(st.claimed||[]).indexOf(skin)>=0;
+  if(owned&&st.selected===skin)return;
+  if(btn)btn.disabled=true;
+  var action=owned?'growthTreeSelect':'growthTreeClaim';
+  window._deleCloudCall(action,{skin:skin,clientCorrectTotal:gtLocalCorrect(),
+    clientRequestId:'gt_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}).then(function(r){
+    if(btn)btn.disabled=false;
+    if(gtApply(r)){var d=document.querySelector('.gt-claim-dialog');if(d)d.close();gtRerender();}
+    else{var t=(r&&r.message)||'还没解锁：默写答对累计达到要求后再来认领。';if(msgEl)msgEl.textContent=t;if(dMsg)dMsg.textContent=t;}
+  }).catch(function(){if(btn)btn.disabled=false;if(msgEl)msgEl.textContent='网络没通，稍后再试。';if(dMsg)dMsg.textContent='网络没通，稍后再试。';});
+}
+function gtOpenClaimBox(focusSkin){
+  var old=document.querySelector('.gt-claim-dialog');if(old)old.remove();
+  var st=gtState();var guest=!gtUser();var claimed=guest?[]:(st.claimed||[]);
+  var correct=Math.max(gtLocalCorrect(),Number(st.correctTotal)||0);
+  var need=claimed.length===0?0:(claimed.length===1?100:200);
+  var cards=GT_ORDER.map(function(sk){
+    var owned=claimed.indexOf(sk)>=0;
+    var locked=!owned&&(guest||(claimed.length>0&&correct<need));
+    var label=owned?(sk===st.selected?'✓ 当前这棵':'切换到这棵'):(guest?'🔒 登录后领取':(locked?'🔒 累计答对 '+need+' 次解锁':(claimed.length===0?'🌱 领取这颗种子':'🌱 认领这棵')));
+    return '<div class="gt-seed-card'+(sk===focusSkin?' gt-seed-focus':'')+(locked?' gt-seed-locked':'')+'">'+
+      '<img alt="'+GT_SKINS[sk].name+'种子盆栽" src="'+gtImg(sk,0,false,true)+'">'+
+      '<h4>'+GT_SKINS[sk].short+'</h4><p>'+GT_DESC[sk]+'</p>'+
+      '<button type="button" class="gt-seed-btn" data-gt-claim-skin="'+sk+'"'+(locked||(owned&&sk===st.selected)?' disabled':'')+'>'+label+'</button></div>';
+  }).join('');
+  var d=document.createElement('dialog');d.className='gt-dialog gt-claim-dialog';
+  d.innerHTML='<button type="button" class="gt-close" aria-label="关闭领取种子选择框">关闭</button>'+
+    '<h3>🌱 领取种子</h3><p class="gt-claim-sub">'+(guest?'游客只能演示橄榄树，登录后可选一颗种子。':
+      (claimed.length===0?'首次免费选一颗，之后默写答对累计 100 次解锁第二颗、200 次第三颗。选中随账号跨设备同步。':
+      '默写答对累计 '+correct+' 次 · '+(claimed.length>=3?'三棵都已解锁，可随时切换。':'达到 '+need+' 次可认领下一棵。')))+'</p>'+
+    '<div class="gt-claim-grid">'+cards+'</div><div class="gt-msg" data-gt-claim-msg="1"></div>';
+  document.body.appendChild(d);
+  d.querySelector('.gt-close').addEventListener('click',function(){d.close();});
+  d.addEventListener('click',function(ev){if(ev.target===d)d.close();});
+  d.addEventListener('close',function(){d.remove();});
+  if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
 }
 if(!window.__gtWired){window.__gtWired=true;
   document.addEventListener('click',function(e){
@@ -9959,20 +10003,14 @@ if(!window.__gtWired){window.__gtWired=true;
       d.addEventListener('close',function(){d.remove();ex.focus();});
       if(typeof d.showModal==='function')d.showModal();else{d.remove();window.open(gtImg(sk,stage,wilt,false),'_blank','noopener');}
       return;}
-    var btn=e.target.closest&&e.target.closest('[data-gt-skin]');if(!btn)return;
+    var open=e.target.closest&&e.target.closest('[data-gt-claim-open]');
+    if(open){gtOpenClaimBox();return;}
+    var claimBtn=e.target.closest&&e.target.closest('[data-gt-claim-skin]');
+    if(claimBtn){gtDoClaim(claimBtn.getAttribute('data-gt-claim-skin'),claimBtn);return;}
+    var btn=e.target.closest&&e.target.closest('button[data-gt-skin]');if(!btn)return;
     var skin=btn.getAttribute('data-gt-skin');if(!GT_SKINS[skin])return;
-    var msgEl=document.querySelector('[data-gt-msg]');
-    if(!gtUser()){if(msgEl)msgEl.textContent='游客只能演示橄榄树，登录后才能认领和切换。';return;}
     var st=gtState();var owned=(st.claimed||[]).indexOf(skin)>=0;
-    if(owned&&st.selected===skin)return;
-    btn.disabled=true;
-    var action=owned?'growthTreeSelect':'growthTreeClaim';
-    window._deleCloudCall(action,{skin:skin,clientCorrectTotal:gtLocalCorrect(),
-      clientRequestId:'gt_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}).then(function(r){
-      btn.disabled=false;
-      if(gtApply(r)){gtRerender();}
-      else if(msgEl){msgEl.textContent=(r&&r.message)||'还没解锁：默写答对累计达到要求后再来认领。';}
-    }).catch(function(){btn.disabled=false;if(msgEl)msgEl.textContent='网络没通，稍后再试。';});
+    if(owned)gtDoClaim(skin,btn);else gtOpenClaimBox(skin);
   });
 }
 function startDictationTest(options){
@@ -29497,7 +29535,7 @@ window.__guestAnonId = function(){
   var DEDUPE={getDataBundle:1,getGuestBundle:1,getDeleBundle:1,getMediaUrls:1,
     getMyAccount:1,getMyEmail:1,getUserFlags:1,getPublicBoard:1,pull:1,
     pullLearningSession:1,checkStatus:1,health:1,listSyncTokens:1,getLegacyRegister:1};
-  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser|adminResetMascot|adminDailySnapshotRun|revokeAllSessions|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
+  var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser|adminResetMascot|adminDailySnapshotRun|revokeAllSessions|growthTreeClaim|growthTreeSelect|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
   var cache={},inflight={},windowStart=Date.now(),used=0,blocked=0,deduped=0,cached=0;
   function keyOf(action,params){
     var p={},src=params||{},k;
@@ -63481,7 +63519,7 @@ html[data-animo-view=focus] .fca button{min-height:44px!important;min-width:96px
 .flash-garden .garden-stage{overflow:hidden}
 .gt-expand{border:0;background:transparent;padding:0;width:100%;height:100%;cursor:zoom-in;display:flex;align-items:flex-end;justify-content:center;position:relative;z-index:1}
 .gt-img{max-width:100%;max-height:118px;object-fit:contain;pointer-events:none}
-.gt-img.gt-early{transform:scale(1.7) translateY(14%)}
+.gt-img.gt-early{transform:scale(1.7) translateY(-25%)}
 .gt-fallback{display:none;font-size:64px;line-height:1.15}
 .gt-weather{position:absolute;top:4px;right:6px;font-size:17px;z-index:2;pointer-events:none}
 .gt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
@@ -63509,7 +63547,23 @@ html[data-animo-studio="1"] .gt-chip{font-size:10.5px;padding:3px 9px;min-height
 .flash-garden{grid-template-columns:minmax(190px,230px) minmax(0,1fr)!important}
 .flash-garden .garden-stage{height:176px!important}
 .gt-img{max-height:172px!important}
-.gt-img.gt-early{transform:scale(1.9) translateY(15%)}
+.gt-img.gt-early{transform:scale(1.9) translateY(-25%)}
+/* v105.46 盆栽在图下半部,早期阶放大须上移才不被舞台裁掉;按树种内容位置微调 */
+.flash-garden[data-gt-skin="jacaranda"] .gt-img.gt-early{transform:scale(1.9) translateY(-17%)}
+.flash-garden[data-gt-skin="starlight"] .gt-img.gt-early{transform:scale(1.9) translateY(-29%)}
+.gt-claim-open{margin-top:7px;font:inherit;font-size:12px;font-weight:800;border:1px solid #81936d;background:#81936d;color:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;min-height:32px}
+.gt-claim-dialog{max-width:min(94vw,640px)}
+.gt-claim-sub{font-size:12px;color:#6b5a43;margin:4px 0 12px;line-height:1.6}
+.gt-claim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gt-seed-card{border:1px solid #e4d9c3;border-radius:14px;padding:10px 8px;background:#fffdf8;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gt-seed-card.gt-seed-focus{border-color:#81936d;box-shadow:0 0 0 2px #81936d33}
+.gt-seed-card.gt-seed-locked{opacity:.72}
+.gt-seed-card img{width:104px;height:104px;object-fit:contain;object-position:center bottom}
+.gt-seed-card h4{margin:2px 0 0;font-size:13px;color:#3d4a35}
+.gt-seed-card p{margin:0;font-size:11px;line-height:1.55;color:#7a6a52;flex:1}
+.gt-seed-btn{font:inherit;font-size:11.5px;font-weight:800;border:1px solid #81936d;background:#81936d;color:#fff;border-radius:99px;padding:6px 10px;cursor:pointer;min-height:32px;width:100%}
+.gt-seed-btn:disabled{background:#e9e2d2;border-color:#e9e2d2;color:#8a7a5f;cursor:not-allowed}
+@media(max-width:600px){.gt-claim-grid{grid-template-columns:1fr}.gt-seed-card img{width:88px;height:88px}}
 .gt-fallback{font-size:96px}
 html[data-animo-view=focus] .flash-garden{grid-template-columns:96px minmax(0,1fr)!important}
 html[data-animo-view=focus] .garden-stage{height:96px!important}
