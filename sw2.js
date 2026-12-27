@@ -1,7 +1,7 @@
 /* 西语学习系统 Service Worker · network-first
    策略：始终优先拉取网络最新版本（避免浏览器缓存导致页面停留在旧版、功能缺失），
    网络失败时才回退到缓存副本（离线可用）。 */
-const CACHE = 'siele-suite-v105.11-20261227114831';
+const CACHE = 'siele-suite-v105.12-20261227115038';
 /* v102.60 降耗项5：长缓存——带 ?v= 版本串的静态资源（内容随版本串失效）与图片
    进独立长缓存，发版换 CACHE 时不清，长缓存命中零网络；HTML 仍 network-first。 */
 const LONG_CACHE = 'siele-long-v2';
@@ -33,7 +33,7 @@ const _busyClients = new Set();
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE && k !== LONG_CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => /^siele-(suite|long)-/.test(k) && k !== CACHE && k !== LONG_CACHE).map(k => caches.delete(k))); /* v105.12 F07-04 只清自家缓存，不动同源其他应用 */
     await self.clients.claim();
     /* 非可见标签自动导航到新版（带 ?v=新版本标记回原 hash 路由）；
        可见标签只广播，页面弹常驻横幅由用户点，绝不打断学习。
@@ -47,6 +47,7 @@ self.addEventListener('activate', e => {
           if (c.visibilityState !== 'hidden') return;
           if (_busyClients.has(c.id)) return;
           const u = new URL(c.url);
+          if (!/(^|\/)siele-workbench(\/|$)/.test(u.pathname) && !/tcloudbaseapp\.com$/.test(u.hostname)) return; /* v105.12 F07-04 只导航本站路径 */
           if (/#(quiz|exam|siele|speaking|shadow|pron|zhuan4|dele)/.test(u.hash || '')) return;
           if (u.searchParams.get('v') === ver) return;
           u.searchParams.set('v', ver);
@@ -119,11 +120,11 @@ self.addEventListener('fetch', e => {
   if (/(\.png|\.jpe?g|\.webp|\.gif|\.svg|\.ico)$/i.test(_p0) || _p0.indexOf('/assets/images/') === 0) {
     e.respondWith((async () => {
       const c = await caches.open(LONG_CACHE);
-      let hit = await c.match(_p0) || await c.match(req);
-      if (hit && !/^image\//.test(hit.headers.get('content-type') || '')) { try { await c.delete(_p0); } catch (_e) {} hit = null; } /* v104.62: 非图片缓存(SPA回退页)不得当图片发 */
+      let hit = await c.match(req); /* v105.12 F07-08 图片缓存键含 ?v= 版本串，同名换图不读旧图 */
+      if (hit && !/^image\//.test(hit.headers.get('content-type') || '')) { try { await c.delete(req); } catch (_e) {} hit = null; } /* v104.62: 非图片缓存(SPA回退页)不得当图片发 */
       if (hit) return hit; /* v103.183：命中零网络（原每次命中还后台全量重拉一遍） */
       const fresh = await fetch(req);
-      if (fresh && fresh.ok && /^image\//.test(fresh.headers.get('content-type') || '')) { try { c.put(_p0, fresh.clone()); } catch (_e) {} }
+      if (fresh && fresh.ok && /^image\//.test(fresh.headers.get('content-type') || '')) { try { c.put(req, fresh.clone()); } catch (_e) {} }
       return fresh;
     })());
     return;
@@ -139,7 +140,8 @@ self.addEventListener('fetch', e => {
           if (/(\.html|\.js|\.css)$/.test(p0) || p0.endsWith('/')) {
             const cl = fresh.headers.get('content-length');
             const buf = await fresh.clone().arrayBuffer();
-            if (cl && Number(cl) !== buf.byteLength) okToCache = false;
+            /* v105.12 F07-09: gzip 时 Content-Length 是压缩长、buffer 是解码长，不可比；仅无编码时校验截断 */
+            if (cl && !fresh.headers.get('content-encoding') && Number(cl) !== buf.byteLength) okToCache = false;
             if (okToCache && (p0.endsWith('index.html') || p0.endsWith('admin.html'))) {
               const tail = new TextDecoder().decode(buf.slice(-32)).trimEnd();
               if (!tail.endsWith('</html>')) okToCache = false;

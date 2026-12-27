@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.11-20261227114831',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.12-20261227115038',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.11-20261227114831';
+window.swVer = 'v105.12-20261227115038';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -22580,7 +22580,7 @@ function _md0HlUp(ev,tareaN){
   var word=String(sel.toString()||'').trim().replace(/\s+/g,' ');
   if(!word||word.length>60)return;
   var rect=range.getBoundingClientRect();
-  if(window.__md0HlPressing||(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700))return;
+  if(window.__md0HlPressing||(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<400))return;
   var _n=range.commonAncestorContainer;if(_n&&_n.nodeType!==1)_n=_n.parentElement;
   var _hlEl=_n&&_n.closest?_n.closest('.md0-sent,.md0-seg'):null;
   if(!_hlEl){var _sn=range.startContainer;if(_sn&&_sn.nodeType!==1)_sn=_sn.parentElement;_hlEl=_sn&&_sn.closest?_sn.closest('.md0-sent,.md0-seg'):null;}
@@ -33813,8 +33813,9 @@ window.addEventListener('DOMContentLoaded', () => {
     if(window.requestIdleCallback) requestIdleCallback(function(){ prefetchC(); }, { timeout: 15000 });
     else setTimeout(prefetchC, 12000);
     setTimeout(hardenMedia, 1500);
+    /* v105.12 F07-12: MutationObserver 按需处理新增媒体，撤每4秒全扫 */
+    try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].addedNodes&&ms[i].addedNodes.length){ hardenMedia(); break; } } }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   });
-  setInterval(hardenMedia, 4000);
 })();
 
 </script>
@@ -49071,9 +49072,7 @@ setInterval(function(){
   lockUntil=Date.now()+240;
   if(window._fsAvoid)window._fsAvoid(delta);
  }
- setInterval(tick,180);
- addEventListener('scroll',tick,{passive:true});
- addEventListener('resize',tick);
+ /* v105.12 F07-11: 避让已停用，撤 180ms 轮询与 scroll/resize 监听，不再空转 */
 })();
 </script>
 <style>/* FOOTER-C-20261216 页脚C暖棕黑定版 */
@@ -58120,7 +58119,7 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
    var el=e.target.closest?e.target.closest('.md0-sent,.md0-seg'):null;
    if(!el||!window._md0)return;
    target=el;sx=e.clientX;sy=e.clientY;window.__md0HlPressing=true;
-   timer=setTimeout(function(){window.__md0HlPressing=false;
+   timer=setTimeout(function(){window.__md0HlPressing=false;window.__md0HlLongEl=el;
      window.__md0HlLongTs=Date.now();
      try{var sel=window.getSelection();if(sel)sel.removeAllRanges();}catch(err){}
      if(typeof window._md0ToggleHl==='function')window._md0ToggleHl(el);
@@ -58133,7 +58132,8 @@ body.md0-hide-hl .md0-seg.mine .tx{text-decoration:none}
  ['pointerup','pointercancel'].forEach(function(ev){document.addEventListener(ev,clear,true);});
  document.addEventListener('click',function(e){
    var el=e.target.closest?e.target.closest('.md0-sent,.md0-seg'):null;
-   if(window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<700){if(el&&el.classList.contains('md0-seg')){e.preventDefault();e.stopPropagation();}return;}
+   /* v105.12 F07-07: 长按抑制只作用于被长按的同一元素、窗口收至400ms；键盘触发(click detail=0)永不抑制，读屏/键盘可达 */
+   if(e.detail!==0&&window.__md0HlLongTs&&Date.now()-window.__md0HlLongTs<400&&el&&el===window.__md0HlLongEl&&el.classList.contains('md0-seg')){e.preventDefault();e.stopPropagation();return;}
    if(el&&el.classList.contains('md0-sent')&&el.classList.contains('mine')){
      var sel=window.getSelection();if(sel&&!sel.isCollapsed)return;
      e.preventDefault();e.stopPropagation();
