@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.29-20261227142103',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.30-20261227142833',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6557,7 +6557,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.29-20261227142103';
+window.swVer = 'v105.30-20261227142833';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8468,7 +8468,8 @@ try{ sessionStorage.setItem('swa_last_route_v1', String(currentPage)); sessionSt
   localStorage.removeItem('swa_portal_pref_v1'); }catch(e){}
 try{ var _sesG=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null'); if(_sesG&&_sesG.username&&typeof window._wbLandingHide==='function') window._wbLandingHide(); }catch(e){}
 try{
-if(!window._wbBackNav && typeof currentPage !== 'undefined' && currentPage !== _from && _wbIsValidPage(_from)){
+if(!window._wbBackNav && typeof currentPage !== 'undefined' && currentPage === 'dash' && _from !== 'dash'){ window._wbViewStack = []; }
+else if(!window._wbBackNav && typeof currentPage !== 'undefined' && currentPage !== _from && _wbIsValidPage(_from)){
 var _st = window._wbViewStack || (window._wbViewStack = []);
 if(_st[_st.length - 1] !== _from) _st.push(_from);
 if(_st.length > 50) _st.shift();
@@ -8477,12 +8478,26 @@ if(_st.length > 50) _st.shift();
 try{ if(typeof window._wbBackSync === 'function') window._wbBackSync(); }catch(e){}
 }
 window._wbGoBack = function(){
+/* v105.30 专注返回不循环回仪表盘:仪表盘是根页,在根页按返回不再弹回上一页
+   (旧逻辑 dash->上一页->dash 无限循环);返回途中清掉目标页/当前页的重复栈项,
+   落到仪表盘即清空栈,连续返回只向后走、到仪表盘终止。 */
+var _cp = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
+var _inMe = false;
+try{ _inMe = !!document.querySelector('.mp-sub') || !!(document.body && document.body.classList.contains('mp-open')); }catch(e){}
+if(_cp === 'dash' && !_inMe){
+  window._wbViewStack = [];
+  try{ if(typeof window._wbBackSync === 'function') window._wbBackSync(); }catch(e){}
+  return;
+}
 var _st = window._wbViewStack || [];
 var _target = 'dash';
-while(_st.length){ var _t = _st.pop(); if(_t && _t !== currentPage && _wbIsValidPage(_t)){ _target = _t; break; } }
+while(_st.length){ var _t = _st.pop(); if(_t && _t !== _cp && _wbIsValidPage(_t)){ _target = _t; break; } }
+_st = _st.filter(function(_x){ return _x && _x !== _target && _x !== _cp; });
+window._wbViewStack = (_target === 'dash') ? [] : _st;
 window._wbBackNav = true;
 try{ go(_target); }catch(e){}
 window._wbBackNav = false;
+if(_target === 'dash') window._wbViewStack = [];
 try{ if(typeof window._wbBackSync === 'function') window._wbBackSync(); }catch(e){}
 };
 
@@ -63136,6 +63151,8 @@ html[data-animo-studio="1"] body:not([data-page="dash"]) #mascotMini{display:blo
 /* v105.29 专注模式：词气泡在电话钮之上，电话不挡气泡点击 */
 html[data-animo-studio="1"] .glb-bubbles{z-index:45!important}
 html[data-animo-studio="1"] #dashCallBtn{z-index:41!important}
+/* v105.30 专注模式仪表盘根页不显返回钮，返回不循环 */
+html[data-animo-studio="1"] body[data-page=dash]:not(.mp-open) #wbBackBtn{display:none!important}
 /* v105.29 三模式吉祥物可调大小：右侧中部缩放把手，拖动调大小、双击复原 */
 #glbSize{position:absolute;right:-11px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:1px solid rgba(190,150,190,.65);background:rgba(255,255,255,.95);color:#8a6a9a;font-size:13px;line-height:1;cursor:ew-resize;touch-action:none;z-index:46;opacity:0;transition:opacity .25s;padding:0;box-shadow:0 4px 12px rgba(90,60,90,.18)}
 #dashMascotDrag:hover #glbSize,#dashMascotDrag:focus-within #glbSize,#dashMascotDrag.show-controls #glbSize{opacity:1}
