@@ -7,7 +7,7 @@
 (function(){
  if(window.__wbIdentityShim)return; window.__wbIdentityShim=true;
  var EXACT={animo_mascot_chat_v1:1,animo_mascot_state_cache_v1:1,animo_mascot_ai_on:1,animo_mascot_ai_model_preview:1,
-  animo_scene_arg_v1:1,animo_stamp_seen_v1:1,animo_status_v1:1,animo_status_public_v1:1,animo_weekly_snaps_v1:1,animo_weekly_goal_v1:1,
+  animo_scene_arg_v1:1,animo_stamp_seen_v1:1,animo_dash_stamp_seen_v1:1,animo_status_v1:1,animo_status_public_v1:1,animo_weekly_snaps_v1:1,animo_weekly_goal_v1:1,
   conj_notes_v1:1,mp_favorites:1,mp_feedback_draft:1,pron_done_v1:1,pron_done_ts_v1:1,refine_notes_v1:1,refine_cat_open_v1:1,
   siele_oral_notes_v1:1,siele_scene_check_v1:1,siele_t2_practice_log:1,swa_frases_v1:1,swa_quiz_v1:1,swa_quiz_round_v1:1,
   swa_quiz_review_v1:1,swa_vocab_reset_floor_v1:1,swa_z4_trial_v1:1,wb_ai_comments_v1:1,wb_hist_box_v7:1,wb_md0_tools_v1:1,
@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.60-20261227213611',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.61-20261227220014',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.60-20261227213611';
+window.swVer = 'v105.61-20261227220014';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -64957,6 +64957,101 @@ window.__dashSearchBuild();
 /* —— ins邮票成就记录（2026-12-27 她纠正：不与功能按钮重复）——
    邮票只作不可点击的成就记录：不跳转、不滚动、不冒充入口；完成时自动盖章留档。
    四数下记录学习里程碑，番茄下记录今日专注历程。预览未达成不假点亮。 */
+/* —— 邮册批2（2026-12-27）：仪表盘成就 6 枚触发闭合 ——
+   此前 __dashStampUnlock 全站零调用、6 枚恒未达成（渲染层 done 从未赋值）。
+   现按真实学习数据判定：达成→弹既有邮票窗（每枚每身份只弹一次，seen 键已分桶）；
+   登录态同步落服务端 stamp_events（source=dashboard，stampRecord 服务端同门槛校验，
+   账本只记事实不发分）；点亮以「服务端已记 ∪ 本地条件达成」为准，跨设备不丢。
+   游客只本机点亮、不落账（定版口径）。门槛为施工定版（原代码无数值门槛定义）：
+   坚持=连续学习7天 / 词汇=掌握100词 / 语法=学完10条 / 模考=完成1场 /
+   城市=点亮1城 / 连签=连续签到7天（与勋章馆入门档同量级）。 */
+window.__dashStampDefs = [
+  { key: 'streak',  stampId: 'dash:streak',  ic: '🌱', lb: '坚持里程碑', metric: 'streak',        min: 7,   unit: '天', title: '坚持里程碑', desc: '连续学习 7 天',   color: 1 },
+  { key: 'vocab',   stampId: 'dash:vocab',   ic: '📚', lb: '词汇里程碑', metric: 'vocabMastered', min: 100, unit: '词', title: '词汇里程碑', desc: '掌握 100 个单词', color: 2 },
+  { key: 'grammar', stampId: 'dash:grammar', ic: '🧩', lb: '语法里程碑', metric: 'grammarDone',   min: 10,  unit: '条', title: '语法里程碑', desc: '学完 10 条语法',   color: 3 },
+  { key: 'mock',    stampId: 'dash:mock',    ic: '🏅', lb: '模考里程碑', metric: 'mockReports',   min: 1,   unit: '场', title: '模考里程碑', desc: '完成 1 场模考',     color: 4 },
+  { key: 'city',    stampId: 'dash:city',    ic: '🗺️', lb: '城市点亮',   metric: 'citiesLit',     min: 1,   unit: '城', title: '城市点亮',   desc: '点亮 1 座城市',     color: 5 },
+  { key: 'checkin', stampId: 'dash:checkin', ic: '🔥', lb: '连签里程碑', metric: 'checkinStreak', min: 7,   unit: '天', title: '连签里程碑', desc: '连续签到 7 天',     color: 6 }
+];
+window.__dashStampMetrics = function () {
+  var S = (typeof ST !== 'undefined' ? ST : window.ST) || {};
+  var mastered = 0; try { mastered = Object.values(S.vocabMastery || {}).filter(function (v) { return v >= 1; }).length; } catch (e) {}
+  var gram = 0; try { gram = Object.values(S.grammarDone || {}).filter(function (v) { return v; }).length; } catch (e) {}
+  var mocks = 0;
+  ['sieleMockHistory', 'sieleReadingMockHistory', 'sieleListeningMockHistory', 'sieleWritingMockHistory'].forEach(function (k) { if (Array.isArray(S[k])) mocks += S[k].length; });
+  var cities = 0;
+  try { var p = JSON.parse(localStorage.getItem('animo_scene_arg_v1') || 'null'); if (p && p.done) cities = Object.keys(p.done).filter(function (k) { return p.done[k]; }).length; } catch (e) {}
+  var cStreak = 0;
+  try {
+    var days = (S.checkIns || []).slice().sort(), run = 0, prev = null;
+    days.forEach(function (d) {
+      if (prev) { var diff = Math.round((new Date(d + 'T00:00:00') - new Date(prev + 'T00:00:00')) / 86400000); run = (diff === 1) ? run + 1 : 1; }
+      else run = 1;
+      if (run > cStreak) cStreak = run; prev = d;
+    });
+  } catch (e) {}
+  return { streak: Number(S.streak || 0), vocabMastered: mastered, grammarDone: gram, mockReports: mocks, citiesLit: cities, checkinStreak: cStreak };
+};
+window.__dashStampState = { server: null, fetching: false, tried: {} };
+window.__dashStampEval = function () {
+  var m = window.__dashStampMetrics();
+  var st = window.__dashStampState;
+  if (st.server) { var sc = 0; st.server.forEach(function (id) { if (String(id).indexOf('map:') === 0) sc++; }); if (sc > m.citiesLit) m.citiesLit = sc; }
+  return window.__dashStampDefs.map(function (d) {
+    var v = Number(m[d.metric] || 0);
+    var onServer = !!(st.server && st.server.indexOf(d.stampId) >= 0);
+    return { def: d, value: v, met: v >= d.min, onServer: onServer, lit: (v >= d.min) || onServer };
+  });
+};
+window.__dashStampPaint = function () {
+  window.__dashStampEval().forEach(function (r) {
+    var el = document.querySelector('.dash-stamp-achieve .dash-stamp[data-key="' + r.def.key + '"]');
+    if (!el) return;
+    el.classList.toggle('unlocked', r.lit); el.classList.toggle('locked', !r.lit);
+    var tg = el.querySelector('.tg');
+    if (tg && !el.querySelector('.post')) tg.textContent = r.lit ? '已达成' : (r.value + '/' + r.def.min + r.def.unit);
+    if (tg && r.lit && tg.textContent.indexOf('已达成') < 0) tg.textContent = '已达成';
+    el.setAttribute('aria-label', '成就记录：' + r.def.lb + '，' + (r.lit ? '已达成' : '未达成 ' + r.value + '/' + r.def.min));
+    if (r.lit && !el.querySelector('.post')) { var post = document.createElement('span'); post.className = 'post'; post.textContent = 'Ánimo'; el.appendChild(post); }
+  });
+};
+window.__dashStampSync = function () {
+  var st = window.__dashStampState;
+  var loggedIn = (typeof window.__wbIdentityNow === 'function') && window.__wbIdentityNow().indexOf('user:') === 0;
+  var evals = window.__dashStampEval();
+  var seen = [];
+  try { seen = JSON.parse(localStorage.getItem('animo_dash_stamp_seen_v1') || '[]'); } catch (e) {}
+  var seenDirty = false;
+  evals.forEach(function (r) {
+    if (!r.met) return;
+    if (seen.indexOf(r.def.key) < 0) {
+      seen.push(r.def.key); seenDirty = true;
+      if (typeof window.__dashStampUnlock === 'function') {
+        var d = new Date(), ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        window.__dashStampUnlock({ key: r.def.key, icon: r.def.ic, title: r.def.title, desc: r.def.desc, val: '记录', color: r.def.color, date: ds });
+      }
+    }
+    if (loggedIn && st.server && !r.onServer && !st.tried[r.def.stampId] && typeof window._deleCloudCall === 'function') {
+      st.tried[r.def.stampId] = 1;
+      var snap = {}; snap[r.def.metric] = r.value;
+      window._deleCloudCall('stampRecord', { stampId: r.def.stampId, snapshot: snap }).then(function (resp) {
+        if (resp && resp.ok) { if (st.server) st.server.push(r.def.stampId); }
+        else delete st.tried[r.def.stampId];
+        window.__dashStampPaint();
+      }).catch(function () { delete st.tried[r.def.stampId]; });
+    }
+  });
+  if (seenDirty) { try { localStorage.setItem('animo_dash_stamp_seen_v1', JSON.stringify(seen)); } catch (e) {} }
+  window.__dashStampPaint();
+  if (loggedIn && !st.server && !st.fetching && typeof window._deleCloudCall === 'function') {
+    st.fetching = true;
+    window._deleCloudCall('stampList', { limit: 200 }).then(function (resp) {
+      st.fetching = false;
+      st.server = (resp && resp.ok && Array.isArray(resp.events)) ? resp.events.map(function (e) { return e.stampId; }) : [];
+      window.__dashStampSync();
+    }).catch(function () { st.fetching = false; st.server = []; window.__dashStampPaint(); });
+  }
+};
 window.__dashStampRows = function () {
   function stamp(s, i) {
     return '<article class="dash-stamp c' + ((i % 6) + 1) + (s.done ? ' unlocked' : ' locked') + '" data-key="' + (s.key || '') + '" aria-label="成就记录：' + s.lb + '，' + (s.done ? '已达成' : '未达成') + '">' +
@@ -64969,14 +65064,9 @@ window.__dashStampRows = function () {
     var a = document.createElement('div');
     a.className = 'dash-stamp-row dash-stamp-achieve';
     a.innerHTML = '<div class="dash-stamp-head"><b>🎟️ 成就记录邮票<i>LOGROS</i></b><span>只留档 · 不跳转</span></div>' +
-      '<div class="dash-stamps">' + [
-        { ic: '🌱', key: 'streak', lb: '坚持里程碑', tg: '达成后盖章', val: '记录' },
-        { ic: '📚', key: 'vocab', lb: '词汇里程碑', tg: '达成后盖章', val: '记录' },
-        { ic: '🧩', key: 'grammar', lb: '语法里程碑', tg: '达成后盖章', val: '记录' },
-        { ic: '🏅', key: 'mock', lb: '模考里程碑', tg: '达成后盖章', val: '记录' },
-        { ic: '🗺️', key: 'city', lb: '城市点亮', tg: '点亮后留档', val: '记录' },
-        { ic: '🔥', key: 'checkin', lb: '连签里程碑', tg: '达成后盖章', val: '记录' }
-      ].map(stamp).join('') + '</div>';
+      '<div class="dash-stamps">' + window.__dashStampEval().map(function (r) {
+        return { ic: r.def.ic, key: r.def.key, lb: r.def.lb, tg: r.lit ? '已达成' : (r.value + '/' + r.def.min + r.def.unit), val: '记录', done: r.lit };
+      }).map(stamp).join('') + '</div>';
     stats.appendChild(a);
   }
   var pomo = document.querySelector('#main .home-b-pomo');
@@ -64992,6 +65082,7 @@ window.__dashStampRows = function () {
       ].map(stamp).join('') + '</div>';
     pomo.appendChild(f);
   }
+  if (typeof window.__dashStampSync === 'function') window.__dashStampSync();
 };
 window.__dashStampRows();
 (function () {
