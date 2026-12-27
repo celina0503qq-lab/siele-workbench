@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.66-20261227231507',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.67-20261227231647',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.66-20261227231507';
+window.swVer = 'v105.67-20261227231647';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7431,14 +7431,21 @@ function _wbSaveCore(){
 }
 /* v105.61 save 同帧合并写（两席 P0）：同一帧内首笔 save 立即落盘，后续 save 合并为帧末一笔
    （帧末以落盘时刻的最新 ST 序列化，语义与逐笔连写等价、只省重复序列化/写盘）。
-   pagehide/beforeunload/切后台经 _wbSaveFlush 同步冲刷，不丢尾笔。 */
+   pagehide/beforeunload/切后台经 _wbSaveFlush 同步冲刷，不丢尾笔。
+   v105.65 临时关停（站长 2026-12-27 23:11 裁决，dot 审查 F02）：合并的「排队即报 true」
+   与持久化契约冲突——切桶/导入以 save()===true 为成功门，尾笔延迟落盘失败时成功门已被
+   绕过。契约未修前 save() 整体回退逐笔同步（见下方开关），合并 machinery 原样保留不删死；
+   治理批次按 Q3 契约（返回值分已排队/已持久化两态、队列带桶＋身份＋保存序号、失败保留
+   标记并取消未落盘生成的 push）修好并验收后，翻 _WB_SAVE_COALESCE_ENABLED 才许恢复。 */
 var _wbSaveBurst=false,_wbSavePending=false,_wbSaveBurstTimer=null;
 function _wbSaveBurstArm(){
   var done=function(){_wbSaveBurstTimer=null;_wbSaveBurst=false;if(_wbSavePending){_wbSavePending=false;var r=_wbSaveCore();if(r!==false){_wbSaveBurst=true;_wbSaveBurstArm();}}};
   if(typeof requestAnimationFrame==='function')_wbSaveBurstTimer=requestAnimationFrame(done);
   else _wbSaveBurstTimer=setTimeout(done,16);
 }
+var _WB_SAVE_COALESCE_ENABLED=false; /* v105.65：false=逐笔同步保底（每笔当场落盘、返回真实结果，父版语义）；治理批次修好 Q3 契约并验收后才许改 true */
 function save(){
+  if(!_WB_SAVE_COALESCE_ENABLED)return _wbSaveCore();
   if(_wbSaveBurst){_wbSavePending=true;try{__syncIncStats.saveCoalesced++;}catch(e){}return true;}
   var r=_wbSaveCore();
   if(r!==false){_wbSaveBurst=true;_wbSavePending=false;_wbSaveBurstArm();}
@@ -36589,6 +36596,7 @@ function _snapWorkerMain(){
   };
 }
 var _snapWorker=null,_snapWorkerSeq=0,_snapWorkerPending={},_snapWorkerHasData=false,_wbSnapWorkerFails=0,_wbSnapWorkerDisabled=false;
+var _WB_WORKER_SNAP_ENABLED=false; /* v105.65 显式关停（dot 审查 W01＋API 两席 2:0）：_wbSnap0 定义在备忘录 IIFE 内（var 局部、未挂 window），本块 typeof 检查恒为 false，Worker 主路径自上线起从未在真实页面进入——关停只是把名义开启变显式，行为与现状一致（本地 wbSnap 直跑）、零新增风险。治理批次修好全局入口桥并拿到真实 doPush 入口运行时证据（Q3 五门）后才许改 true。 */
 function _ensureSnapWorker(){
   if(_snapWorker)return _snapWorker;
   if(typeof Worker==='undefined')return null;
@@ -36740,7 +36748,7 @@ function doPush(forceSync){
   var _sigChanged=(s2!==SIG); if(_sigChanged)SIG=s2;
   try{_wbSyncMarkActivity();}catch(e){} /* r120: 实质变化才算活动 */
   try{window.__wbSyncPending=true;}catch(e){}
-  if(_sigChanged&&!_wasResume&&!forceSync&&!document.hidden&&typeof Worker!=='undefined'&&!_wbSnapWorkerDisabled&&typeof _wbSnap0==='function'){
+  if(_WB_WORKER_SNAP_ENABLED&&_sigChanged&&!_wasResume&&!forceSync&&!document.hidden&&typeof Worker!=='undefined'&&!_wbSnapWorkerDisabled&&typeof _wbSnap0==='function'){
     _wbSnapPreFetch(s2); /* v105.61 Worker 主路径：预快照就绪后以 _resume 重入主体（活动/待同步标记已先行登记） */
     return;
   }
