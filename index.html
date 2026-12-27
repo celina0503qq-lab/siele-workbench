@@ -92,7 +92,14 @@
      var cur=window.__wbIdentityNow();
      var stored=sessionStorage.getItem('wb_identity_boot_v1');
      if(stored&&cur!==stored){
-       reloading=true; sessionStorage.setItem('wb_identity_boot_v1',cur);
+       /* freeze-hunt 2026-12-27: 身份两态振荡时整页无限重载=真机卡死。60 秒内
+          自动重载 >=3 次即熔断：接受当前身份、不再重载（日志键与 storage 重载共用）。 */
+      var _rlNow=Date.now(),_rlLog=[];
+      try{ _rlLog=JSON.parse(sessionStorage.getItem('wb_auto_reload_log_v1')||'[]'); }catch(e){}
+      _rlLog=_rlLog.filter(function(ts){return _rlNow-ts<60000;});
+      if(_rlLog.length>=3){ try{ sessionStorage.setItem('wb_identity_boot_v1',cur); sessionStorage.setItem('wb_auto_reload_log_v1',JSON.stringify(_rlLog)); }catch(e){} return; }
+      _rlLog.push(_rlNow); try{ sessionStorage.setItem('wb_auto_reload_log_v1',JSON.stringify(_rlLog)); }catch(e){}
+      reloading=true; sessionStorage.setItem('wb_identity_boot_v1',cur);
        setTimeout(function(){ try{location.reload();}catch(e){} },500);
      }
    },800);
@@ -155,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.57-20261227210031',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.58-20261227210904',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6641,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.57-20261227210031';
+window.swVer = 'v105.58-20261227210904';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -38142,6 +38149,12 @@ window.addEventListener('storage',function(e){
     try{_nU=e.newValue?JSON.parse(e.newValue):null;}catch(_e2){}
     if(((_oU&&_oU.u)||null)===(((_nU&&_nU.u)||null)))return;
     try{ sessionStorage.setItem('swa_sw_resume_app','1'); }catch(e){}
+    /* freeze-hunt 2026-12-27: 与身份监视器共用熔断日志，防跨标签身份横跳重载风暴 */
+    var _slNow=Date.now(),_slLog=[];
+    try{ _slLog=JSON.parse(sessionStorage.getItem('wb_auto_reload_log_v1')||'[]'); }catch(e){}
+    _slLog=_slLog.filter(function(ts){return _slNow-ts<60000;});
+    if(_slLog.length>=3){ try{ sessionStorage.setItem('wb_auto_reload_log_v1',JSON.stringify(_slLog)); }catch(e){} return; }
+    _slLog.push(_slNow); try{ sessionStorage.setItem('wb_auto_reload_log_v1',JSON.stringify(_slLog)); }catch(e){}
     location.reload();return;
   }
   if(AU&&e.key===dataKey(AU)){ADB=lsg(dataKey(AU),ADB);hydrate();setChip(ADB.syncCfg?(syncing?'ing':'ok'):'local');}
@@ -55084,7 +55097,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     }
     try { document.dispatchEvent(new CustomEvent('animo-profile-synced', { detail: { avatar: profile.avatar || '', statusKey: profile.statusKey || '' } })); } catch (e) {}
   }
-  var pullOkFor = '';
+  var pullOkFor = ''; var seenUser = ''; /* freeze-hunt 2026-12-27: 原缺声明，strict 下 55233 裸赋值抛 ReferenceError 中断本块尾部 */
   /* v103.32 头像改路：正路 account*（账号链路，生态关/只读照常同步）；
      后端未部署新 action 时回 UNKNOWN_ACTION，回退旧 community* 兼容。 */
   function avatarCall(newAction, oldAction, payload) {
@@ -65907,8 +65920,12 @@ function build(){
  var buf=gl.createBuffer(),model=null,yaw=Math.PI+.12,tilt=.1,jumpStart=-1,jumps=0,loadedBytes=0;
  var attrs={pos:[3,0],nor:[3,12],color:[3,24],rough:[1,36]};
  Object.keys(attrs).forEach(function(k){var loc=gl.getAttribLocation(prog,k);gl.enableVertexAttribArray(loc);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(loc,attrs[k][0],gl.FLOAT,false,40,attrs[k][1])});
+ var _fhSkip=0,_fhHidden=false;
  function draw(t){
    requestAnimationFrame(draw);if(!model||document.hidden||!canvas.isConnected)return;
+   /* freeze-hunt 2026-12-27: 画布不可见（他页 display:none）或通话页打开（CSS visibility 隐藏吉祥物）时跳过 WebGL 绘制，只保留 rAF 心跳；每 30 帧复查一次 */
+   if((_fhSkip++%30)===0){ try{ _fhHidden=!canvas.getClientRects().length||!!document.querySelector('.dc-wrap.on'); }catch(e){ _fhHidden=false; } }
+   if(_fhHidden)return;
    var jump=0;if(jumpStart>=0){var p=(t-jumpStart)/660;if(p>=1)jumpStart=-1;else jump=Math.sin(p*Math.PI)*.42}
    gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniform1f(gl.getUniformLocation(prog,'yaw'),yaw);gl.uniform1f(gl.getUniformLocation(prog,'tilt'),tilt);gl.uniform1f(gl.getUniformLocation(prog,'jump'),jump);
@@ -66504,9 +66521,10 @@ CSS+='/* v104.119 dvh兜底:旧浏览器(百度)不支持dvh时头像--size失�
 +'.dc-wrap{height:100vh;height:100dvh}'
 +'.dc-wrap .avatar{--size:min(54vw,22vh,220px);width:var(--size);height:var(--size);min-width:150px;min-height:150px}'
 +'.dc-wrap.mini .avatar{--size:72px;min-width:64px;min-height:64px}'
-+'.dc-wrap .subtitle{max-height:19vh;max-height:19dvh}'
-+'@media(orientation:landscape) and (max-height:480px){.dc-wrap .call-body{max-width:1120px;grid-template-columns:.82fr 1.18fr}.dc-wrap .subtitle{max-height:46vh;overflow-y:auto;min-height:118px;padding:12px 20px 14px}.dc-wrap .subtitle .es{font-size:19px}.dc-wrap .subtitle .zh{font-size:14.5px}}'
-+'@media(orientation:landscape) and (min-height:481px){.dc-wrap .call-body{width:min(100%,880px)}.dc-wrap .subtitle{padding:12px 22px 14px}.dc-wrap .subtitle .es{font-size:21px}.dc-wrap .subtitle .zh{font-size:15px}}'
++'@media(orientation:portrait){.dc-wrap .subtitle{max-height:19vh;max-height:19dvh}}'
++'@media(orientation:landscape) and (max-height:480px){.dc-wrap .call-body{max-width:1120px;grid-template-columns:.82fr 1.18fr}.dc-wrap .subtitle{max-height:62vh;overflow-y:auto;min-height:132px;padding:14px 22px 16px}.dc-wrap .subtitle .es{font-size:20px}.dc-wrap .subtitle .zh{font-size:15px}}'
++'@media(orientation:landscape) and (min-height:481px){.dc-wrap .call-body{width:min(100%,880px)}.dc-wrap .subtitle{max-height:40dvh;overflow-y:auto;padding:12px 22px 14px}.dc-wrap .subtitle .es{font-size:21px}.dc-wrap .subtitle .zh{font-size:15px}}'
++'.dc-wrap .subtitle{flex-shrink:0}'
 +'.dc-wrap .profile h1{font-size:clamp(26px,4.2vh,34px)}'
 +'@supports(height:1dvh){.dc-wrap .avatar{--size:min(54vw,22dvh,220px)}.dc-wrap .profile h1{font-size:clamp(26px,4.2dvh,34px)}}';
 function buildCall(){
@@ -67622,6 +67640,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
         var p = new Promise(function (res) { doneResolve = res; });
         mockTimers.forEach(clearTimeout); mockTimers = [];
         if (channel === 'mock') { finishDone(); return p; }
+        if (state === 'error') { finishDone(); return p; } /* freeze-hunt 2026-12-27: 已失败会话不会再来 done 事件，立即定稿，免空等 3s 超时（口语页失败后停顿主因之一） */
         try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'end' })); } catch (e) {}
         setTimeout(function () { finishDone(); }, opts.doneTimeoutMs || 3000);
         return p;
