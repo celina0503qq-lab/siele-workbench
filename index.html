@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.63-20261227223355',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.64-20261227224829',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.63-20261227223355';
+window.swVer = 'v105.64-20261227224829';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9156,7 +9156,7 @@ function renderDash(){
           <button class="btn sm ol" onclick="pomoReset()">🔄 重置</button>
           <button class="btn sm ol" onclick="pomoSwitch()">${ST.pomodoro.mode==='work'?'😴 休息':'🍅 专注'}</button>
         </div>
-        <div class="ps"><div>今日🍅<br><b id="pomoCount" style="color:#d63b2a">${ST.pomodoro.completed}</b></div><div>总学习<br><b>${ST.totalStudy}分钟</b></div></div>
+        <div class="ps"><div>今日🍅<br><b id="pomoCount" style="color:#d63b2a">${_pomoToday().focusDone}</b></div><div>总学习<br><b>${ST.totalStudy}分钟</b></div></div>
       </div>
   </div>`;
   // 预览二: 学习进度 + 能力雷达并成一张「学习数据」卡（左进度、右雷达，竖屏内两节各自折叠）
@@ -10426,6 +10426,32 @@ function finishDictation(){
    （排行榜由函数按事件流复算），残余风险仅展示口径——函数侧参与对本项无必要。 */
 let _pomoTimer = null;
 function _pomoDur(){ return ST.pomodoro.mode==='work' ? 25*60 : 5*60; }
+/* 邮册批2b（2026-12-27）：按日聚合 dayLog——只认真实完成段。_pomoFinish 是唯一写入点：
+   专注完成 focusMin+25/focusDone+1，休息完成 breakMin+5/breakDone+1（段长由 mode 写死
+   专注 1500s/休息 300s，真实流逝校验在 _pomoFinish 触发条件里已成立；未跑满整段不计）。
+   「今日」按上海自然日；历史日期不回填，只保留最近 62 天防体积膨胀。
+   今日🍅 显示改读 dayLog 当日颗数（原先误显终身累计 completed，累计本体不动）。 */
+function _pomoDayKey(d){
+  var t = d ? new Date(d) : new Date();
+  var sh = new Date(t.getTime() + (8*60 + t.getTimezoneOffset())*60000);
+  return sh.getFullYear()+'-'+String(sh.getMonth()+1).padStart(2,'0')+'-'+String(sh.getDate()).padStart(2,'0');
+}
+function _pomoToday(){
+  var p = ST.pomodoro;
+  if(!p.dayLog || typeof p.dayLog!=='object') p.dayLog = {};
+  var k = _pomoDayKey(), e = p.dayLog[k];
+  if(!e || typeof e!=='object') e = p.dayLog[k] = {focusMin:0, focusDone:0, breakMin:0, breakDone:0};
+  if(typeof e.focusMin!=='number') e.focusMin = 0;
+  if(typeof e.focusDone!=='number') e.focusDone = 0;
+  if(typeof e.breakMin!=='number') e.breakMin = 0;
+  if(typeof e.breakDone!=='number') e.breakDone = 0;
+  return e;
+}
+function _pomoDayLogPrune(){
+  var p = ST.pomodoro; if(!p.dayLog) return;
+  var keys = Object.keys(p.dayLog).sort();
+  while(keys.length > 62){ delete p.dayLog[keys.shift()]; }
+}
 function _pomoElapsed(now){
   var p=ST.pomodoro, e=(typeof p.base==='number'&&p.base>0)?p.base:0;
   if(p.running && p.runAt){
@@ -10448,18 +10474,23 @@ function _pomoFinish(){
   var p=ST.pomodoro;
   clearInterval(_pomoTimer); _pomoTimer=null;
   p.running=false; p.runAt=0; p.base=0;
+  var _segMin = Math.round(_pomoDur()/60); /* 段长在 mode 翻转前取：专注 25 / 休息 5 */
   if(p.mode==='work'){
     p.completed++;
     ST.totalStudy += 25;
+    var _tl = _pomoToday(); _tl.focusMin += _segMin; _tl.focusDone += 1;
     updateStreak();
     p.mode='break';
     alert('¡Buen trabajo! 专注完成，休息5分钟。');
   } else {
+    var _tl2 = _pomoToday(); _tl2.breakMin += _segMin; _tl2.breakDone += 1;
     p.mode='work';
     alert('休息结束，继续专注！');
   }
+  _pomoDayLogPrune();
   p.remaining=_pomoDur();
   save();
+  if(typeof window!=='undefined' && typeof window.__focusStampSync==='function') window.__focusStampSync();
   var b=document.getElementById('pomoStart'); if(b) b.textContent='🍅 开始';
   updatePomoDisplay();
 }
@@ -10551,7 +10582,7 @@ function updatePomoDisplay(){
   const cEl2 = document.getElementById('pomoCount');
   if(tEl) tEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
   if(mEl) mEl.textContent = ST.pomodoro.mode === 'work' ? '专注' : '休息';
-  if(cEl2) cEl2.textContent = ST.pomodoro.completed;
+  if(cEl2) cEl2.textContent = _pomoToday().focusDone;
   // 番茄被"吃掉"动画：clip 矩形随剩余时间从下往上覆盖番茄身体（y:40→116）
   // 剩余 100% → 整颗可见；剩余 0% → 番茄消失，只剩汁水
   const total = ST.pomodoro.mode === 'work' ? 25*60 : 5*60;
@@ -65306,7 +65337,80 @@ window.__dashStampSync = function () {
       st.fetching = false;
       st.server = (resp && resp.ok && Array.isArray(resp.events)) ? resp.events.map(function (e) { return e.stampId; }) : [];
       window.__dashStampSync();
+      if (typeof window.__focusStampSync === 'function') window.__focusStampSync();
     }).catch(function () { st.fetching = false; st.server = []; window.__dashStampPaint(); });
+  }
+};
+/* —— 邮册批2b（2026-12-27）：番茄 4 枚触发闭合（站长 22:25 过对照表定版）——
+   判定只认今日真实专注分钟：数据源 ST.pomodoro.dayLog（上海自然日聚合，只在
+   _pomoFinish 真实完成事件里累加；未跑满整段不计）。pomo1≥25 / pomo2≥50 /
+   pomo100≥100（focusMin），rest≥5（breakMin，按 (a) 真实休息流逝计）。
+   达成→弹既有邮票窗（seen 按日记 key@日期，同日只弹一次，键已入身份分桶）；
+   登录态落服务端 stamp_events（source=focus、policy=focus-v1，stampRecord 服务端
+   同门槛校验，账本只记事实不发分）；游客只本机点亮、不落账。
+   点亮以今日 dayLog 为准（服务端账本是永久达成事实、可能属往日，不顶替今日口径）；
+   dayLog 随 ST.pomodoro 整体走既有云同步，跨设备不丢。 */
+window.__focusStampDefs = [
+  { key: 'pomo1',   stampId: 'focus:pomo1',   ic: '🍅', lb: '第 1 个番茄', metric: 'focusMin', min: 25,  unit: '分', val: '25′',  title: '第 1 个番茄', desc: '今日真实专注 25 分钟',  color: 1 },
+  { key: 'pomo2',   stampId: 'focus:pomo2',   ic: '🍅', lb: '第 2 个番茄', metric: 'focusMin', min: 50,  unit: '分', val: '50′',  title: '第 2 个番茄', desc: '今日真实专注 50 分钟',  color: 2 },
+  { key: 'rest',    stampId: 'focus:rest',    ic: '🌿', lb: '休息记录',     metric: 'breakMin', min: 5,   unit: '分', val: '5′',   title: '休息记录',     desc: '今日完整休息 5 分钟',    color: 3 },
+  { key: 'pomo100', stampId: 'focus:pomo100', ic: '🏆', lb: '今日满贯',     metric: 'focusMin', min: 100, unit: '分', val: '100′', title: '今日满贯',     desc: '今日真实专注 100 分钟', color: 4 }
+];
+window.__focusStampMetrics = function () {
+  var t = (typeof _pomoToday === 'function') ? _pomoToday() : {};
+  return { focusMin: Number(t.focusMin || 0), breakMin: Number(t.breakMin || 0) };
+};
+window.__focusStampEval = function () {
+  var m = window.__focusStampMetrics();
+  return window.__focusStampDefs.map(function (d) {
+    var v = Number(m[d.metric] || 0);
+    return { def: d, value: v, met: v >= d.min, lit: v >= d.min };
+  });
+};
+window.__focusStampPaint = function () {
+  window.__focusStampEval().forEach(function (r) {
+    var el = document.querySelector('.dash-stamp-focus .dash-stamp[data-key="' + r.def.key + '"]');
+    if (!el) return;
+    el.classList.toggle('unlocked', r.lit); el.classList.toggle('locked', !r.lit);
+    var tg = el.querySelector('.tg');
+    if (tg && !el.querySelector('.post')) tg.textContent = r.lit ? '已达成' : (r.value + '/' + r.def.min + r.def.unit);
+    if (tg && r.lit && tg.textContent.indexOf('已达成') < 0) tg.textContent = '已达成';
+    el.setAttribute('aria-label', '成就记录：' + r.def.lb + '，' + (r.lit ? '已达成' : '未达成 ' + r.value + '/' + r.def.min));
+    if (r.lit && !el.querySelector('.post')) { var post = document.createElement('span'); post.className = 'post'; post.textContent = 'Ánimo'; el.appendChild(post); }
+  });
+};
+window.__focusStampSync = function () {
+  var st = window.__dashStampState;
+  if (!st) return;
+  var loggedIn = (typeof window.__wbIdentityNow === 'function') && window.__wbIdentityNow().indexOf('user:') === 0;
+  var dayK = (typeof _pomoDayKey === 'function') ? _pomoDayKey() : '';
+  var evals = window.__focusStampEval();
+  var seen = [];
+  try { seen = JSON.parse(localStorage.getItem('animo_dash_stamp_seen_v1') || '[]'); } catch (e) {}
+  var seenDirty = false;
+  evals.forEach(function (r) {
+    if (!r.met) return;
+    var seenKey = r.def.key + '@' + dayK;
+    if (seen.indexOf(seenKey) < 0) {
+      seen.push(seenKey); seenDirty = true;
+      if (typeof window.__dashStampUnlock === 'function') {
+        window.__dashStampUnlock({ key: r.def.key, icon: r.def.ic, title: r.def.title, desc: r.def.desc, val: r.def.val, color: r.def.color, date: dayK });
+      }
+    }
+    if (loggedIn && st.server && st.server.indexOf(r.def.stampId) < 0 && !st.tried[r.def.stampId] && typeof window._deleCloudCall === 'function') {
+      st.tried[r.def.stampId] = 1;
+      var snap = {}; snap[r.def.metric] = r.value;
+      window._deleCloudCall('stampRecord', { stampId: r.def.stampId, snapshot: snap }).then(function (resp) {
+        if (resp && resp.ok) { if (st.server) st.server.push(r.def.stampId); }
+        else delete st.tried[r.def.stampId];
+        window.__focusStampPaint();
+      }).catch(function () { delete st.tried[r.def.stampId]; });
+    }
+  });
+  if (seenDirty) { try { localStorage.setItem('animo_dash_stamp_seen_v1', JSON.stringify(seen)); } catch (e) {} }
+  window.__focusStampPaint();
+  if (loggedIn && !st.server && !st.fetching && typeof window._deleCloudCall === 'function' && typeof window.__dashStampSync === 'function') {
+    window.__dashStampSync();
   }
 };
 window.__dashStampRows = function () {
@@ -65331,15 +65435,13 @@ window.__dashStampRows = function () {
     var f = document.createElement('div');
     f.className = 'dash-stamp-row dash-stamp-focus';
     f.innerHTML = '<div class="dash-stamp-head"><b>🍅 今日专注记录<i>ENFOQUE DE HOY</i></b><span>完成自动盖章</span></div>' +
-      '<div class="dash-stamps">' + [
-        { ic: '🍅', key: 'pomo1', lb: '第 1 个番茄', tg: '待记录', val: '25′' },
-        { ic: '🍅', key: 'pomo2', lb: '第 2 个番茄', tg: '待记录', val: '50′' },
-        { ic: '🌿', key: 'rest', lb: '休息记录', tg: '待记录', val: '5′' },
-        { ic: '🏆', key: 'pomo100', lb: '今日满贯', tg: '待记录', val: '100′' }
-      ].map(stamp).join('') + '</div>';
+      '<div class="dash-stamps">' + window.__focusStampEval().map(function (r) {
+        return { ic: r.def.ic, key: r.def.key, lb: r.def.lb, tg: r.lit ? '已达成' : (r.value + '/' + r.def.min + r.def.unit), val: r.def.val, done: r.lit };
+      }).map(stamp).join('') + '</div>';
     pomo.appendChild(f);
   }
   if (typeof window.__dashStampSync === 'function') window.__dashStampSync();
+  if (typeof window.__focusStampSync === 'function') window.__focusStampSync();
 };
 window.__dashStampRows();
 (function () {
