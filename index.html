@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.68-20261227232701',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.69-20261227235140',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6034,7 +6034,7 @@ window.__bundleStore=(function(){
         return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">今日游客额度已满</div><div class="sub" style="margin-bottom:12px">游客模式今日的词汇额度已用完，登录后可继续学习。</div><button class="btn" onclick="window.showLoginOverlay?showLoginOverlay():(window._wbLandingToLogin&&_wbLandingToLogin())">登录后继续</button></div>';
       }
       if(failed){
-        return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">词汇数据加载失败</div><div class="sub" style="margin-bottom:12px">网络或服务暂时不可用，词汇没有加载成功。</div><button class="btn" onclick="window.__vocabRetry()">重新加载</button></div>';
+        return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">词汇数据加载失败</div><div class="sub" style="margin-bottom:12px">' + (window.__bundleFailText ? window.__bundleFailText(missing.map(function(l){ return 'vocab_' + l.toLowerCase(); })) : '加载失败，原因未确认') + '，词汇没有加载成功。</div><button class="btn" onclick="window.__vocabRetry()">重新加载</button></div>';
       }
       missing.forEach(function(l){ try{ window.__vocabEnsure(l); }catch(e){} });
       return '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:15px;font-weight:700;margin-bottom:6px">词汇数据加载中…</div><div class="sub">正在从云端取词汇数据，马上就好。</div></div>';
@@ -6641,7 +6641,7 @@ window.__idxDataRetry = function(key){
   try{ if (typeof renderMain === 'function') renderMain(); }catch(e){}
 };
 window.__idxGateHtml = function(key, page){
-  if (window.__idxDataState[key] === 'error') return '<div class="card" style="padding:18px"><b>数据加载失败</b><div class="sub" style="margin-top:6px">请检查网络后重试。</div><button class="btn sm" style="margin-top:10px" onclick="window.__idxDataRetry(\'' + key + '\')">重新加载</button></div>';
+  if (window.__idxDataState[key] === 'error') return '<div class="card" style="padding:18px"><b>数据加载失败</b><div class="sub" style="margin-top:6px">' + (window.__bundleFailText ? window.__bundleFailText(window.__TOPIC_BUNDLES[key] || []) : '加载失败，原因未确认') + '。</div><button class="btn sm" style="margin-top:10px" onclick="window.__idxDataRetry(\'' + key + '\')">重新加载</button></div>';
   window.ensureIndexData(key).then(
     function(){ try{ if (typeof currentPage !== 'undefined' && currentPage === page && typeof renderMain === 'function') renderMain(); }catch(e){} },
     function(){ try{ if (typeof currentPage !== 'undefined' && currentPage === page && typeof renderMain === 'function') renderMain(); }catch(e){} }
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.68-20261227232701';
+window.swVer = 'v105.69-20261227235140';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -12292,8 +12292,8 @@ function renderGrammar(){
   if(!window.__grammarLoaded){
     if(window.__grammarLoadFailed){
       h += `<div class="card" id="grammarLoadNotice" style="padding:22px 18px;text-align:center;margin-bottom:14px">
-        <div style="font-size:15px;font-weight:700;margin-bottom:8px">网络不太稳，语法没加载出来</div>
-        <div class="sub" style="font-size:12.5px;line-height:1.7;margin-bottom:14px">不是语法库空了，是这次数据没拉到。等网络好一点，点下面按钮再试一次。</div>
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px">语法没加载出来</div>
+        <div class="sub" style="font-size:12.5px;line-height:1.7;margin-bottom:14px">不是语法库空了，是这次数据没拉到：${(window.__bundleFailText ? window.__bundleFailText(['grammar']) : '加载失败，原因未确认')}。点下面按钮再试一次。</div>
         <button class="btn pr" onclick="window.__grammarManualReload()">重新加载</button>
       </div>`;
     } else {
@@ -22693,7 +22693,7 @@ function _md0Load(cb){
   var cached=_md0CacheGet();
   if(cached&&_md0Apply(cached.payload)){cb();return;}
   if(_md0LoadInflight){_md0LoadInflight.then(function(ok){if(ok)cb();});return;}
-  if(typeof window._deleCloudCall!=='function'){_md0Fail('练习数据加载失败，请检查网络后重试');return;}
+  if(typeof window._deleCloudCall!=='function'){_md0Fail('练习数据加载失败，页面组件还没就绪，请刷新页面后重试');return;}
   var known=cached?cached.updatedAt:'';
   _md0LoadInflight=window._deleCloudCall('getDataBundle',{key:'modelo0',knownUpdatedAt:known}).then(function(r){
     _md0LoadInflight=null;
@@ -22710,9 +22710,9 @@ function _md0Load(cb){
     if(r&&r.code==='PLAN_REQUIRED')_md0Fail('整套模考先对管理员和 Plus 及以上用户开放');
     else if(r&&r.code==='SIELE_NOT_ENABLED')_md0Fail('SIELE 专项未开通，请联系管理员');
     else if(r&&r.code==='BUNDLE_NOT_FOUND')_md0Fail('练习数据尚未上架，请稍后再试');
-    else _md0Fail('练习数据加载失败，请检查网络后重试');
+    else _md0Fail('练习数据加载失败：' + ((r && r.code && window.__bundleCodeText) ? window.__bundleCodeText(r.code) : '加载失败，原因未确认'));
     return false;
-  }).catch(function(){_md0LoadInflight=null;_md0Fail('练习数据加载失败，请检查网络后重试');return false;});
+  }).catch(function(){_md0LoadInflight=null;_md0Fail('练习数据加载失败：网络连接失败，请检查网络后重试');return false;});
 }
 function _md0ScrollTop(){try{window.scrollTo(0,0);}catch(e){}try{requestAnimationFrame(function(){window.scrollTo(0,0);});}catch(e){}}
 function _md0ProgKey(mod,tarea){return 'wb_modelo0_prog_v1_'+mod+'_'+tarea;}
@@ -26073,7 +26073,7 @@ function renderRefine(){
   const dates = Object.keys(window.REFINE_PACKS).sort().reverse();
   if(dates.length === 0){
     return `<div class="tb"><div><h2>📚 外刊精炼</h2><div class="d">每周精选外刊 · 中西双语精读 · 配套词汇与阅读题</div></div></div>
-      <div class="empty">📭 暂未发布精炼包，请在每日 10:30 后查看。</div>`;
+      <div class="empty">📭 暂未发布精炼包，新一期每周五更新一期，请周五后再来查看。</div>`;
   }
   const guestCatalogOnly = _rfGuestCatalogOnly();
   if(!currentRefineDate && !guestCatalogOnly) currentRefineDate = dates[0];
@@ -26515,7 +26515,7 @@ async function renderRefineBody(force){
     try{ console.warn('[refine] load failed', err && (err.code||err.message)); }catch(_e){}
     var _rfMsg = (err && err.code==='GUEST_LIMIT_REACHED') ? '今日免费解锁额度已用完：已解锁的期仍可复看，明天可再解锁一期；登录后可看全部期数。'
       : (err && err.code==='REFINE_NOT_ENABLED') ? '这一期暂未开放，换一期看看，或登录后查看全部期数。'
-      : '这一期没加载上，网络或服务暂时不可用。';
+      : '这一期没加载上：' + ((err && err.code && window.__bundleCodeText) ? window.__bundleCodeText(err.code) : '加载失败，原因未确认') + '。';
     window.__rfRenderedKey = '';
     el.innerHTML = '<div class="empty" style="text-align:center;padding:30px 18px"><div style="font-size:16px;font-weight:800;margin-bottom:8px">📰 本期加载失败</div><div style="color:var(--soft);font-size:13.5px;line-height:1.7;margin-bottom:14px">'+_rfMsg+'</div><button class="btn" onclick="renderRefineBody(true)">重新加载本期</button></div>';
   }
@@ -30033,13 +30033,25 @@ window._deleCloudCall = function(action, params){
   var stats = window.__bundlePerfStats = {started:0, dedupHit:0, negHit:0, maxConcurrent:0, queuedPeak:0, failures:{}, lastError:{}};
   function classify(code){
     code = String(code || '');
-    if(code === 'GUEST_BUNDLE_LIMIT') return '今日游客额度已满';
+    if(code === 'BUNDLE_GATE_LIMIT') return '今日内容包拉取次数已达上限，次日 00:00（上海时间）起恢复';
+    if(code === 'GUEST_BUNDLE_LIMIT') return '今日游客拉取次数已达上限，次日 00:00（上海时间）起恢复，登录后可继续';
+    if(code === 'GUEST_LIMIT_REACHED') return '今日免费解锁额度已用完，明天可再解锁，登录后可看全部';
     if(code === 'UNAUTHORIZED' || code === 'SESSION_REVOKED' || code === 'USER_DISABLED') return '登录状态已失效，请重新登录';
-    if(code === 'BRIDGE_TIMEOUT') return '网络超时';
+    if(code === 'USER_NOT_FOUND') return '账号资料读取异常，请重新登录';
+    if(code === 'BRIDGE_TIMEOUT') return '网络超时，请稍后重试';
+    if(code === 'NETWORK') return '网络连接失败，请检查网络后重试';
+    if(code === 'BUNDLE_NOT_FOUND') return '这份内容还没上架';
+    if(code === 'INVALID_KEY') return '这份内容暂不可用（INVALID_KEY）';
+    if(code === 'PLAN_REQUIRED') return '这份内容对 Plus 及以上开放';
+    if(/_NOT_ENABLED$/.test(code)) return '这个板块还没开通';
     if(/VALID|HASH|CHECKSUM|COUNTS/.test(code)) return '数据校验未通过';
+    if(code === 'PARSE_FAILED') return '数据解析失败';
+    if(code === 'LOAD_FAILED') return '加载失败';
+    if(code === 'EXCEPTION') return '页面出错，请刷新后重试';
     if(code) return '服务暂时不可用（' + code + '）';
-    return '网络或服务暂时不可用';
+    return '加载失败，原因未确认';
   }
+  window.__bundleCodeText = classify;
   window.__bundleFailText = function(keys){
     try{
       for(var i = 0; i < (keys || []).length; i++){
@@ -30047,7 +30059,7 @@ window._deleCloudCall = function(action, params){
         if(e && e.code) return classify(e.code);
       }
     }catch(e){}
-    return '网络或服务暂时不可用';
+    return classify('');
   };
   function record(key, code){
     if(!key) return;
@@ -31008,7 +31020,7 @@ function renderDeleLevel(level){
     if(window.__deleLoadFailed && window.__deleLoadFailed[_low]){
       statusCard = '<div class="card" style="border:1px solid #e8b4b8;background:#fdf3f3;margin-bottom:12px">'+
         '<div style="font-weight:700;margin-bottom:4px">DELE '+level+' 题库加载失败</div>'+
-        '<div class="sub" style="color:var(--soft);margin-bottom:8px">网络可能不稳定，题库没有加载成功（不是题库为空）。请检查网络后重新加载。</div>'+
+        '<div class="sub" style="color:var(--soft);margin-bottom:8px">' + (window.__bundleFailText ? window.__bundleFailText(['dele_' + _low]) : '加载失败，原因未确认') + '，题库没有加载成功（不是题库为空）。请重新加载。</div>'+
         '<button class="btn sm" onclick="window.__deleManualReload(\''+_low+'\')">重新加载</button>'+
       '</div>';
     } else {
@@ -45317,7 +45329,7 @@ function gateHtml(){
   }
   if(DATA_STATE==='error'){
     if(DATA_ERR==='UNAUTHORIZED')return '<div class="z4card"><h3><span class="z4ico">🔒</span>登录已过期</h3><p class="z4muted">登录状态已失效，重新登录后题库自动加载。</p><button class="z4btn" onclick="__z4GoLogin()">去登录</button></div>';
-    return '<div class="z4card"><h3><span class="z4ico">⚠️</span>题库加载失败</h3><p class="z4muted">套卷包没加载上，检查网络后重试。</p><button class="z4btn" onclick="__z4Retry()">重试加载</button></div>';
+    return '<div class="z4card"><h3><span class="z4ico">⚠️</span>题库加载失败</h3><p class="z4muted">套卷包没加载上：' + (window.__bundleCodeText ? window.__bundleCodeText(DATA_ERR) : '加载失败，原因未确认') + '。点重试再加载一次。</p><button class="z4btn" onclick="__z4Retry()">重试加载</button></div>';
   }
   return '<div class="z4card"><p class="z4muted">⏳ 正在加载 '+Z4_YEAR+' 套卷…</p></div>';
 }
@@ -47237,7 +47249,7 @@ try{
       }
       if(failed){
         return stateHtml('fail', '词汇数据加载失败',
-          (window.__bundleFailText ? window.__bundleFailText(missing.map(function(l){ return 'vocab_' + l.toLowerCase(); })) : '网络或服务暂时不可用') + '，词汇没有加载成功（已自动重试 3 次）。你的学习记录不受影响，检查网络后重新加载即可。',
+          (window.__bundleFailText ? window.__bundleFailText(missing.map(function(l){ return 'vocab_' + l.toLowerCase(); })) : '加载失败，原因未确认') + '，词汇没有加载成功（已自动重试 3 次）。你的学习记录不受影响，检查网络后重新加载即可。',
           'window.__vocabRetry()');
       }
       missing.forEach(function(l){ try{ window.__vocabEnsure(l); }catch(e){} });
@@ -47249,7 +47261,7 @@ try{
   window.__oralPendingHtml = function(n){
     if(window.__oralLoadFailed && window.__oralLoadFailed[n]){
       return stateHtml('fail', '口语题库加载失败',
-        (window.__bundleFailText ? window.__bundleFailText(['oral_t' + n]) : '网络或服务暂时不可用') + '，Tarea ' + n + ' 题目没有加载成功。检查网络后重新加载即可。',
+        (window.__bundleFailText ? window.__bundleFailText(['oral_t' + n]) : '加载失败，原因未确认') + '，Tarea ' + n + ' 题目没有加载成功。检查网络后重新加载即可。',
         'window.__oralRetry(' + n + ')');
     }
     try{ window.__oralEnsure(n); }catch(e){}
@@ -47261,7 +47273,7 @@ try{
   window.__idxGateHtml = function(key, page){
     if(window.__idxDataState && window.__idxDataState[key] === 'error'){
       return stateHtml('fail', '数据加载失败',
-        (window.__bundleFailText ? window.__bundleFailText([key]) : '网络或服务暂时不可用') + '，本页数据没有加载成功。检查网络后重新加载即可。',
+        (window.__bundleFailText ? window.__bundleFailText([key]) : '加载失败，原因未确认') + '，本页数据没有加载成功。检查网络后重新加载即可。',
         "window.__idxDataRetry('" + key + "')");
     }
     if(typeof origIdx === 'function'){ try{ origIdx(key, page); }catch(e){} }
