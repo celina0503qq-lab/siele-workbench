@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.41-20261227160823',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.42-20261227161638',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.41-20261227160823';
+window.swVer = 'v105.42-20261227161638';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -64621,6 +64621,109 @@ function go(id){ if(typeof root.go==='function'){ root.go(id); return true; } re
 root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(function(r){return{id:r[0],label:r[1]};})};
 })(typeof window!=='undefined'?window:globalThis);
 
+
+/* ===== v105.42 吉祥物本地语法识别：先查站内语法库再决定是否走AI =====
+   高频对比有本地短答（语法包未加载也能答）；其余按已加载 GDATA 的
+   标题/简述/例句/详解打分。必须带讲解/语法意图才命中，普通聊天不劫持。
+   命中=本地答复（0积分，游客/AI关也可用）+按钮直达语法库对应条目详解。 */
+(function(root){'use strict';
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');}
+function strip(t){return String(t||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();}
+var CURATED=[
+ {keys:['ser','estar'],title:'Ser vs. Estar',lvl:'A1',
+  answer:'ser 表本质、身份、来源和固有属性：Soy china.（我是中国人）La mesa es de madera.（桌子是木头做的）。estar 表状态、位置和临时情况：Estoy cansada.（我累了）El café está caliente.（咖啡现在是热的）。同一形容词换动词意思会变：Es aburrido.（他这人无聊）Está aburrido.（他现在觉得无聊）。口诀：问「是什么/什么样的人」用 ser，问「在哪/现在怎样」用 estar。'},
+ {keys:['por','para'],title:'Por vs. Para',lvl:'A2',
+  answer:'por 多表原因、交换、经过和持续时间：Gracias por tu ayuda.（谢谢你的帮助）para 多表目的、对象、期限和去向：Estudio para aprobar.（我学习是为了通过）。先问自己：是「因为/通过」还是「为了/给谁」，再选。'},
+ {keys:['hay','estar'],title:'Hay vs. Está(n)',lvl:'A1',
+  answer:'hay 表「有/存在」，后面接不定指的东西：Hay un banco cerca.（附近有一家银行）。está/están 表已知事物的位置：El banco está cerca.（那家银行在附近）。先判断是在介绍存在，还是在说某个已知东西在哪。'},
+ {keys:['indefinido','imperfecto'],title:'Indefinido vs. Imperfecto',lvl:'B1',
+  answer:'indefinido 讲已完成、推进故事的动作：Ayer fui al cine.（昨天我去了电影院）。imperfecto 讲过去的背景、习惯和状态：Cuando era niño, jugaba aquí.（我小时候常在这里玩）。叙事里常是 imperfecto 铺背景、indefinido 出事件。'},
+ {keys:['subjuntivo'],title:'Subjuntivo presente',lvl:'B1',
+  answer:'虚拟式常出现在愿望、情感、怀疑、建议和不确定之后：Quiero que vengas.（我想让你来）Es importante que estudies.（你学习很重要）。主句表达真实确定信息时多用陈述式；主句带主观态度时，从句常用虚拟式。'},
+ {keys:['gustar'],title:'Gustar y similares',lvl:'A2',
+  answer:'gustar 的主语是被喜欢的东西：Me gusta el café.（我喜欢咖啡，字面是咖啡使我愉快）Me gustan los libros.（我喜欢书）。人用 me/te/le/nos/os/les 表示，动词随后面的东西单复数变。'}
+];
+var ALIAS=[['虚拟式','subjuntivo'],['虚拟语气','subjuntivo'],['条件式','condicional'],['简单过去','indefinido'],['过去未完成','imperfecto'],['未完成过去','imperfecto'],['现在完成','perfecto'],['过去完成','pluscuamperfecto'],['命令式','imperativo'],['代词','pronombre'],['冠词','articulo'],['连接词','conectores'],['间接引语','estilo indirecto'],['被动','pasiva'],['关系代词','relativo'],['比较级','comparativo'],['最高级','superlativo'],['将来时','futuro'],['副动词','gerundio'],['进行时','gerundio'],['过去分词','participio'],['不定式','infinitivo'],['现在时','presente'],['介词','preposiciones'],['反身','reflexivo'],['疑问词','interrogativo'],['所有格','posesivo'],['指示词','demostrativo']];
+function items(){
+  var out=[];
+  try{
+    var data=(typeof GDATA!=='undefined'&&Array.isArray(GDATA))?GDATA:[];
+    data.forEach(function(g){(g.items||[]).forEach(function(it){
+      if(typeof _grammarIsDeleted==='function'&&_grammarIsDeleted(it.t))return;
+      var item=(typeof _grammarApplyOverride==='function')?_grammarApplyOverride(it):it;
+      if(root.__grammarIsValid&&!root.__grammarIsValid(item))return;
+      out.push({lvl:g.lvl,item:item});
+    });});
+    if(typeof _grammarAddedFor==='function')['A1','A2','B1','B2'].forEach(function(lvl){
+      _grammarAddedFor(lvl).forEach(function(it){if(!root.__grammarIsValid||root.__grammarIsValid(it))out.push({lvl:lvl,item:it});});
+    });
+  }catch(e){}
+  return out;
+}
+function detailOf(item){try{return strip(typeof _grammarDetailContent==='function'?_grammarDetailContent(item):(item.detail||''));}catch(e){return '';}}
+function makeHit(title,lvl,answer,score,alts){
+  return {kind:'grammar_local',cost:0,title:title,lvl:lvl,score:score,
+    giId:'gi_'+String(title).replace(/[^a-zA-Z0-9]/g,'_'),
+    reply:'本地语法库先答你（不花积分）：\n【'+title+(lvl?' · '+lvl:'')+'】'+answer,
+    alternatives:alts||[]};
+}
+root.__mascotGrammarLocal=function(text){
+  var raw=String(text||'').trim(); if(!raw)return null;
+  var t=norm(raw);
+  var intent=/区别|介绍|讲讲|讲解|解释|怎么用|用法|语法|为什么|什么意思|规则|变位|时态|语式|虚拟式|条件式|命令式|怎么区分|如何区分|vs\.?|和.+有什么不同/.test(raw)||/\bvs\b/.test(t);
+  /* 高频对比：两个关键词同时出现即强命中，不依赖语法包是否已加载 */
+  for(var i=0;i<CURATED.length;i++){
+    var c=CURATED[i];
+    var all=c.keys.every(function(k){return new RegExp('\\b'+k+'\\b').test(t);});
+    if(all&&(intent||c.keys.length>1||raw.length<=24)){
+      return makeHit(c.title,c.lvl,c.answer,100);
+    }
+  }
+  if(!intent)return null;
+  var query=t;
+  ALIAS.forEach(function(a){if(raw.indexOf(a[0])>=0)query+=' '+a[1];});
+  var words=query.split(/[^a-z0-9]+/).filter(function(w){return w.length>=3&&['que','con','los','las','una','uno','del','por','para','como','cual'].indexOf(w)<0;});
+  var scored=items().map(function(x){
+    var it=x.item,title=norm(it.t),desc=norm(it.d),ex=norm(it.ex),det=norm(detailOf(it));
+    var score=0;
+    if(title&&t.indexOf(title)>=0)score+=80;
+    words.forEach(function(w){
+      if(title.indexOf(w)>=0)score+=18;
+      if(desc.indexOf(w)>=0)score+=5;
+      if(ex.indexOf(w)>=0)score+=2;
+      if(det.indexOf(w)>=0)score+=1;
+    });
+    ALIAS.forEach(function(a){if(raw.indexOf(a[0])>=0&&title.indexOf(a[1])>=0)score+=24;});
+    return {lvl:x.lvl,item:it,score:score};
+  }).filter(function(x){return x.score>=18;}).sort(function(a,b){return b.score-a.score;});
+  if(!scored.length)return null;
+  var top=scored[0],it=top.item;
+  var answer=strip(it.d||'');
+  var ex=strip(it.ex||''); if(ex)answer+=(answer?' ':'')+'例句：'+ex;
+  if(!answer){var det=detailOf(it);answer=det.slice(0,260);}
+  if(!answer)answer='这条在语法库里有完整详解，点下面按钮直达。';
+  var alts=scored.slice(1,4).filter(function(x){return top.score-x.score<12;}).map(function(x){
+    return {title:x.item.t,lvl:x.lvl,giId:'gi_'+String(x.item.t).replace(/[^a-zA-Z0-9]/g,'_')};
+  });
+  return makeHit(it.t,top.lvl,answer,top.score,alts);
+};
+root.__mascotGrammarJump=function(hit){
+  if(!hit)return false;
+  try{if(root.__grammarFetchNow)root.__grammarFetchNow();}catch(e){}
+  if(typeof root.go==='function')root.go('grammar'); else location.hash='#grammar';
+  var tries=0;
+  (function attempt(){
+    tries++;
+    var el=document.getElementById(hit.giId);
+    if(el&&typeof root._grammarJumpTo==='function'){root._grammarJumpTo(hit.giId,hit.lvl);return;}
+    if(tries<36){setTimeout(attempt,250);return;}
+    var input=document.getElementById('grammarSearch');
+    if(input){input.value=hit.title;if(typeof root._grammarSearch==='function')root._grammarSearch(hit.title);}
+  })();
+  return true;
+};
+})(typeof window!=='undefined'?window:globalThis);
+
 /* ===== 吉祥物聊天页·发语音·本地判意图 2026-12-27 =====
    她定版: 发语音扣积分(聊天页明示,中性句「识别方式影响积分消耗,短句更省,以实际扣分为准」);
    游客不许发语音(按钮锁,只能打字/点快捷句),登录后才可按住说话。
@@ -64671,7 +64774,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
     }
     var p=document.createElement('div'); p.id='dashChatPanel'; p.style.display='none';
     p.innerHTML=
-      '<div class="cp-head"><div class="cp-ava">🐮</div><div class="cp-title"><div class="cp-name">'+esc(window.__mascotName||'Tomás')+' · 你的吉祥物</div><div class="cp-on">在线 · 发语音扣积分</div><small class="cp-ai-hint" id="cpAiHint">关：本地找功能 / 跳转 · 开：自由聊天答语法，扣积分</small></div><div class="cp-tools"><span class="cp-ai-lab">AI</span><button class="cp-switch" id="cpAiSwitch" type="button" role="switch" aria-checked="false" aria-label="AI智能回复开关" title="AI 智能回复：关=本地找功能/跳转，开=自由聊天答语法扣积分"><span></span></button><span class="cp-model" id="cpModelRow" hidden><label class="cp-sr" for="cpModel">选模型</label><select id="cpModel" data-ai-model-pick="1" title="选模型（站长/管理员/Pro+可自选，其余自动）"></select></span><button class="cp-clear" type="button" title="清空聊天记录">🗑</button><button class="cp-x" type="button">✕</button></div></div>'+
+      '<div class="cp-head"><div class="cp-ava">🐮</div><div class="cp-title"><div class="cp-name">'+esc(window.__mascotName||'Tomás')+' · 你的吉祥物</div><div class="cp-on">在线 · 发语音扣积分</div><small class="cp-ai-hint" id="cpAiHint">关：本地找功能 / 查语法 / 跳转 · 开：自由聊天，扣积分</small></div><div class="cp-tools"><span class="cp-ai-lab">AI</span><button class="cp-switch" id="cpAiSwitch" type="button" role="switch" aria-checked="false" aria-label="AI智能回复开关" title="AI 智能回复：关=本地找功能/查语法/跳转，开=自由聊天扣积分"><span></span></button><span class="cp-model" id="cpModelRow" hidden><label class="cp-sr" for="cpModel">选模型</label><select id="cpModel" data-ai-model-pick="1" title="选模型（站长/管理员/Pro+可自选，其余自动）"></select></span><button class="cp-clear" type="button" title="清空聊天记录">🗑</button><button class="cp-x" type="button">✕</button></div></div>'+
       '<div class="cp-body" id="cpBody"></div>'+
       '<div class="cp-quickwrap" id="cpQuickWrap"><button class="cp-quick-toggle" id="cpQuickToggle" type="button" aria-expanded="true" aria-controls="cpQuick">快捷句 ▾</button><div class="cp-quick" id="cpQuick">'+['继续上次','去错题集','练口语','背单词','每日造句'].map(function(s){return '<button class="cp-chip" type="button" data-say="'+s+'">'+s+'</button>';}).join('')+'</div></div>'+
       '<div class="cp-rec" id="cpRec"><span class="dot"></span><div class="wave2">'+wave(22)+'</div><span class="tm" id="cpTm">00:00</span><span class="hint">松开后点确定发送 / 叉掉取消</span></div>'+
@@ -64696,7 +64799,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
       aiSwitch.classList.toggle('on',aiOn); aiSwitch.setAttribute('aria-checked',aiOn?'true':'false');
       modelRow.hidden=!aiOn;
       if(chatIsGuest()){ aiSwitch.disabled=true; aiSwitch.classList.add('guest-lock'); aiHint.textContent='游客不能开 AI，登录后可用 · 现在本地找功能 / 跳转'; }
-      else aiHint.textContent=aiOn?('已开 · 用「'+modelName()+'」自由聊天答语法，扣积分'):('关：本地找功能 / 跳转 · 开：自由聊天答语法，扣积分');
+      else aiHint.textContent=aiOn?('已开 · 用「'+modelName()+'」自由聊天答语法，扣积分'):('关：本地找功能 / 查语法 / 跳转 · 开：自由聊天，扣积分');
     }
     window.__chatAiSet=function(on){ if(chatIsGuest()){ aiOn=false; paintAi(); return false; } aiOn=!!on; try{localStorage.setItem('animo_mascot_ai_on',aiOn?'1':'0')}catch(e){} paintAi(); return aiOn; };
     window.__chatAiState=function(){ return {on:aiOn,model:modelSel.value,modelName:modelName(),modelRowHidden:modelRow.hidden,switchDisabled:aiSwitch.disabled}; };
@@ -64815,6 +64918,24 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
         cr.querySelectorAll('.cp-jump').forEach(function(b){ b.addEventListener('click',function(){
           toggle(false); window.__mascotNav.go(b.getAttribute('data-go')); }); });
         return {kind:'clarify',options:nav.options};
+      }
+      /* v105.42 本地语法优先：命中语法库直接本地答+直达按钮，0积分，
+         AI开关开/关、游客都一样；没命中才走原难度/API分流 */
+      var gram=window.__mascotGrammarLocal?window.__mascotGrammarLocal(text):null;
+      if(gram){
+        var ghtml=esc(gram.reply)
+          +'<button class="cp-jump" type="button" data-grammar-jump="1"><span>➜ 去语法库看「'+esc(gram.title)+'」详解<small>本地直达对应条目 · 不花积分</small></span><span class="arr">›</span></button>'
+          +(gram.alternatives||[]).map(function(a,i){
+            return '<button class="cp-jump" type="button" data-grammar-alt="'+i+'"><span>➜ 也可能是「'+esc(a.title)+'」<small>本地直达对应条目 · 不花积分</small></span><span class="arr">›</span></button>';
+          }).join('');
+        var gr=addMascot(ghtml);persistPair(gram.reply);
+        try{ if(window.ragCount){window.ragCount('total','rag_local');window.ragCount('localHit');} }catch(e){}
+        var gbtn=gr.querySelector('[data-grammar-jump]');
+        if(gbtn)gbtn.addEventListener('click',function(){ toggle(false); window.__mascotGrammarJump(gram); });
+        gr.querySelectorAll('[data-grammar-alt]').forEach(function(b){
+          b.addEventListener('click',function(){ toggle(false); window.__mascotGrammarJump(gram.alternatives[Number(b.getAttribute('data-grammar-alt'))]); });
+        });
+        return gram;
       }
       var diff=window.__mascotNav?window.__mascotNav.difficulty(text):{hard:false};
       var effAi=aiOn||(!!diff.hard&&!guest); /* 高难度自动API: 不用先开开关,游客仍只本地 */
@@ -65664,6 +65785,14 @@ function pipeline(text,sec,onSub,done){
     onSub({user:text,es:'¿A cuál vamos?',zh:_clarifyZh,localHit:true});
     callHistPush(text,_clarifyZh);
     speakEs('¿A cuál vamos?',done);return Promise.resolve({kind:'clarify'});
+  }
+  var gram=root.__mascotGrammarLocal?root.__mascotGrammarLocal(text):null;
+  if(gram){
+    var gramZh=gram.reply+' 想看完整详解，挂断后在聊天里点语法库按钮，或说「打开语法库」。';
+    onSub({user:text,es:'Te lo explico con la gramática local.',zh:gramZh,localHit:true});
+    callHistPush(text,gramZh);
+    speakEs('Te lo explico con la gramática local.',done);
+    return Promise.resolve(gram);
   }
   var j=judge(text);
   if(j.kind!=='ask_api'&&j.kind!=='fallback'&&j.reply){
