@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.10-20261227113123',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.11-20261227114831',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.10-20261227113123';
+window.swVer = 'v105.11-20261227114831';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7063,9 +7063,14 @@ function getDefaultState(){
   };
 }
 function load(){
-  // 尝试主键
-  var s;
-  try{ s = JSON.parse(localStorage.getItem(STORE_KEY)); if(s&&typeof s.vocabMastery==='object'){} else s=null; }catch(e){ s=null; }
+  // 尝试主键（v105.11 N-15: 配额紧急暂存优先于旧 fallback）
+  var s=null;
+  try{ var _qr=JSON.parse(sessionStorage.getItem('__wb_quota_emergency_v1')||'null');
+    if(_qr&&_qr.json&&_qr.key===STORE_KEY){ var _qs=JSON.parse(_qr.json);
+      if(_qs&&typeof _qs.vocabMastery==='object'){ s=_qs;
+        try{ localStorage.setItem(STORE_KEY,_qr.json); sessionStorage.removeItem('__wb_quota_emergency_v1'); }catch(e9){} } }
+  }catch(e){}
+  if(!s){ try{ s = JSON.parse(localStorage.getItem(STORE_KEY)); if(s&&typeof s.vocabMastery==='object'){} else s=null; }catch(e){ s=null; } }
   if(s){
     // v2 升级：内联迁移旧 flat vocabReviewCount → nested（不依赖 ST）
     // 注意：vdata_dele.js 用 defer 加载时，VDATA_BY_LVL 此刻未就绪，无法精确归 level
@@ -7311,6 +7316,9 @@ function save(){
   }
   try{
     window._wbSaveFailed = true; window._wbSaveFailTs = Date.now();
+    /* v105.11 N-15: localStorage 全面配额时新状态暂存 sessionStorage（同标签刷新可恢复），
+       并挂 beforeunload 再试落盘；恢复入口见 load 前的 __wbQuotaRecover */
+    try{ sessionStorage.setItem('__wb_quota_emergency_v1', JSON.stringify({key:_stKey(),json:json,ts:Date.now()})); window._wbQuotaEmergency=true; }catch(e9){}
     if(!save._warnTs || Date.now()-save._warnTs > 60000){
       save._warnTs = Date.now();
       if(typeof toast==='function') toast('⚠️ 学习记录本地保存失败（浏览器存储空间已满），请到「我的 → 清理缓存 → 一键安全瘦身」清理后重试','err');
@@ -7319,6 +7327,18 @@ function save(){
   return false;
 }
 // 紧急备份：在关键操作后强制写备份（v98.62：与 save() 同走 _stSerialize 剔除，备份不再把 quizSession 全量塞进备份键）
+/* v105.11 N-15 配额紧急暂存恢复：sessionStorage 有更新的未落盘状态则优先恢复并重试落盘 */
+window.__wbQuotaRecover=function(){
+  try{
+    var raw=sessionStorage.getItem('__wb_quota_emergency_v1'); if(!raw)return null;
+    var rec=JSON.parse(raw); if(!rec||!rec.json)return null;
+    var cur=null; try{cur=localStorage.getItem(rec.key);}catch(e){}
+    if(cur===rec.json){ sessionStorage.removeItem('__wb_quota_emergency_v1'); return null; }
+    try{ localStorage.setItem(rec.key,rec.json); sessionStorage.removeItem('__wb_quota_emergency_v1'); }catch(e2){}
+    var s=JSON.parse(rec.json);
+    return (s&&typeof s.vocabMastery==='object')?s:null;
+  }catch(e){ return null; }
+};
 function saveBackup(){ try{ localStorage.setItem(_stBakKey(), _stSerialize()); window._wbBackupFailed=false; return true; }catch(e){ window._wbBackupFailed=true; return false; } } /* v104.58 dot第3批：备份失败可观测，不再空 catch */
 /* 游客桶读入：只认游客键/游客备份键，绝不回退账号键（与 load() 的账号语义分开） */
 function _loadGuestState(){
@@ -33608,7 +33628,8 @@ window.addEventListener('DOMContentLoaded', () => {
     return c.url;
   }
   function _signChunk(chunk){
-    var fresh = chunk.filter(function(f){ return !_inflight[f]; });
+    /* v105.11 F07-05: 重试只签未成功件，已缓存有效签名不重签（省云点） */
+    var fresh = chunk.filter(function(f){ var c=_cache[f]; return !_inflight[f] && !(c && c.expiresAt - Date.now() > RENEW_AHEAD); });
     if(fresh.length){
       var _params = { items: fresh };
       var _anon = guestAnon(); if(_anon !== null) _params.anon = _anon;
@@ -33632,7 +33653,7 @@ window.addEventListener('DOMContentLoaded', () => {
       var clr = function(){ fresh.forEach(function(f){ if(_inflight[f] === p) delete _inflight[f]; }); };
       p.then(clr, clr);
     }
-    return Promise.all(chunk.map(function(f){ return _inflight[f]; }));
+    return Promise.all(chunk.map(function(f){ return _inflight[f] || Promise.resolve(); }));
   }
   function sign(fids){
     if(_disabled){ var e = new Error('MEDIA_SIGN_DISABLED'); e.code = 'MEDIA_SIGN_DISABLED'; return Promise.reject(e); }
@@ -38589,12 +38610,17 @@ function importDataPrompt_(){
         /* v104.63 R-02 13设置字段逐字段恢复（导出已有、导入原缺）：
            位置类以 flashLastPositionTs 新者胜，其余备份有值才采纳、错型跳过。 */
         try{
-          var _setNum=['flashIdx','vocabReviewCount'];
-          _setNum.forEach(function(k){ if(typeof data[k]==='number'&&isFinite(data[k]))ST[k]=data[k]; });
-          var _setStr=['flashLevel','flashCurrentWord','flashPronunciation','globalAccent','examDate','examType','targetLevel'];
+          /* v105.11 R-02: 位置类按 flashLastPositionTs.all 新者胜，旧备份不得打回新位置 */
+          var _impTs=(data.flashLastPositionTs&&typeof data.flashLastPositionTs==='object')?(Number(data.flashLastPositionTs.all)||0):0;
+          var _locTs=(ST.flashLastPositionTs&&typeof ST.flashLastPositionTs==='object')?(Number(ST.flashLastPositionTs.all)||0):0;
+          var _posWin=_impTs>=_locTs;
+          if(_posWin&&typeof data.flashIdx==='number'&&isFinite(data.flashIdx))ST.flashIdx=data.flashIdx;
+          if(typeof data.vocabReviewCount==='number'&&isFinite(data.vocabReviewCount))ST.vocabReviewCount=Math.max(Number(ST.vocabReviewCount)||0,data.vocabReviewCount);
+          var _setStr=['flashPronunciation','globalAccent','examDate','examType','targetLevel'];
           _setStr.forEach(function(k){ if(typeof data[k]==='string'&&data[k])ST[k]=data[k]; });
+          if(_posWin){ ['flashLevel','flashCurrentWord'].forEach(function(k){ if(typeof data[k]==='string'&&data[k])ST[k]=data[k]; }); }
           if(data.vocabDictation!=null&&(typeof data.vocabDictation==='boolean'||typeof data.vocabDictation==='object'))ST.vocabDictation=data.vocabDictation;
-          if(data.flashLastPositionTs&&typeof data.flashLastPositionTs==='object')ST.flashLastPositionTs=data.flashLastPositionTs;
+          if(_posWin&&data.flashLastPositionTs&&typeof data.flashLastPositionTs==='object')ST.flashLastPositionTs=data.flashLastPositionTs;
           if(data.readingProgress&&typeof data.readingProgress==='object'&&!Array.isArray(data.readingProgress)){
             ST.readingProgress=ST.readingProgress||{};
             Object.keys(data.readingProgress).forEach(function(k){ var rv=data.readingProgress[k],lv=ST.readingProgress[k];
@@ -64974,6 +65000,8 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
       timer=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); p.querySelector('#cpTm').textContent='00:'+String(s).padStart(2,'0'); },250);
       stopRec=window._wbAsrCloudRecordStartSafe(function(err,blob){
         var sec=Math.max(1,Math.round((Date.now()-t0)/1000));
+        /* v105.11 F07-06: 错误/自然结束统一清 timer/recording/UI，不留假录音态 */
+        recording=false; if(timer){clearInterval(timer);timer=null;} window.__chatRec(false); stopRec=null;
         if(err||!blob){ addMascot('录音失败（未授权麦克风或设备不支持，未扣积分）。点上面快捷句，或打字发我。'); return; }
         pendingBlob=blob; pendingSec=sec; showReview(true);
         addMascot('录好了（'+sec+'秒），点「✓ 确定发送」我再识别发送；点「✕ 叉掉取消」就不发、未扣积分。');
@@ -64986,6 +65014,9 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
     hold.addEventListener('pointerdown',startRec);
     hold.addEventListener('pointerup',endRec);
     hold.addEventListener('pointercancel',endRec);
+    hold.addEventListener('pointerleave',endRec); /* v105.11 F07-06 滑出/失焦也停录清理 */
+    hold.addEventListener('blur',endRec);
+    window.addEventListener('blur',endRec);
     /* 松开只停录出确定/叉掉（站长定版），不再松开即发送、无上滑取消 */
     p.querySelector('.cp-confirm').addEventListener('click',function(){
       if(!pendingBlob){ showReview(false); return; }
