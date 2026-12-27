@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.62-20261227142825',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.63-20261227223355',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.62-20261227142825';
+window.swVer = 'v105.63-20261227223355';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -66608,13 +66608,23 @@ function dcAiOn(){try{if(isGuest())return false;return localStorage.getItem('ani
 function dcAiSet(on){try{if(typeof root.__chatAiSet==='function')root.__chatAiSet(!!on);else localStorage.setItem('animo_mascot_ai_on',on?'1':'0');}catch(e){} if(root.__dcPaintCtl)root.__dcPaintCtl();}
 /* 字幕槽位永远语言属实：Es 槽=西语、Zh 槽=中文；中文档时用户原话（中文）进 Zh 槽、
    其西语译文进 Es 槽，靠 .main-zh 类把中文行提为主行显示。 */
+function dcEl(id){return document.getElementById(id);}
+/* 字幕写入（模块顶层版）：与 buildCall 内 sub() 同口径（null 不动、其余写四槽）。
+   顶层函数不得引用 buildCall 局部的 $/sub——v105.53 起 dcShowSub 误用 $('dcSubBox')
+   在全站作用域无此全局，每次回复必抛 ReferenceError：字幕写不出、朗读不触发、
+   done 永不回调，pump 的 busy 卡死，之后自动判停与✓发送的分段全被静默吞掉
+   （2026-12-27 21:59 站长真机实测急修，本地复现台函数级实证）。 */
+function dcPaintSub(user,userZh,es,zh){
+  if(user!=null){var ue=dcEl('dcUserEs');if(ue)ue.textContent=user;var uz=dcEl('dcUserZh');if(uz)uz.textContent=userZh||'';}
+  if(es!=null){var re=dcEl('dcReplyEs');if(re)re.textContent=es;var rz=dcEl('dcReplyZh');if(rz)rz.textContent=zh||'';}
+}
 function dcShowSub(r){
   if(!r)return;
-  var sb=$('dcSubBox'); if(sb)sb.classList.toggle('main-zh',dcLang()==='zh');
-  if(dcLang()==='zh')sub(r.userAlt||'',r.user||'',r.replyEs||'',r.replyZh||'');
-  else sub(r.user||'',r.userAlt||'',r.replyEs||'',r.replyZh||'');
+  var sb=dcEl('dcSubBox'); if(sb)sb.classList.toggle('main-zh',dcLang()==='zh');
+  if(dcLang()==='zh')dcPaintSub(r.userAlt||'',r.user||'',r.replyEs||'',r.replyZh||'');
+  else dcPaintSub(r.user||'',r.userAlt||'',r.replyEs||'',r.replyZh||'');
 }
-function pumpSub(r){ if(!r)return; if(r.viaSub)dcShowSub(r); else sub(r.user,'',r.es,r.zh); }
+function pumpSub(r){ if(!r)return; if(r.viaSub)dcShowSub(r); else dcPaintSub(r.user,'',r.es,r.zh); }
 /* 朗读泛化（B）：按语种选 utterance lang 与 voice；西语保持 es-ES 现行逻辑，中文 zh-CN 能出声。
    speakOne 不 cancel（串读用），speak 先 cancel（单句用），speakEs 保留为西语包装不破旧调用点。 */
 var spkOn=true,muted=false;
@@ -66664,7 +66674,26 @@ function callHistory(){
   return out;
 }
 /* 一段话真管线：ASR文本→本地判→(API)→字幕{user,es,zh}+朗读。失败不扣由后端执法 */
+/* 管线保险丝：onSub 写字幕抛错或管线抛错时不许堵死 done——done 不回调则 pump 的
+   busy 永远不释放，之后所有分段（自动判停与✓）都被静默吞掉、页面只剩占位句。
+   safeSub 吞字幕写错误（记 console），safeDone 保 done 至多触发一次；
+   同步抛错与异步 reject 都落到 bail：给可见错误提示（失败不扣积分）并释放 busy。 */
 function pipeline(text,sec,onSub,done){
+  var fired=false;
+  var safeDone=function(){ if(fired)return; fired=true; if(done)done(); };
+  var safeSub=function(r){ try{ onSub(r); }catch(e){ try{console.warn('mascot call sub paint',e);}catch(_e){} } };
+  function bail(){
+    safeSub({user:text,userAlt:'',replyEs:'Un momento, por favor.',replyZh:'这一段处理出错了（失败不扣积分），请再说一次。',viaSub:true});
+    safeDone();
+    return {kind:'pipeline_error'};
+  }
+  try{
+    var p=pipelineInner(text,sec,safeSub,safeDone);
+    if(p&&typeof p.catch==='function')return p.catch(function(){ return bail(); });
+    return p;
+  }catch(e){ return Promise.resolve(bail()); }
+}
+function pipelineInner(text,sec,onSub,done){
   var _gen=callGen;
   var nav=root.__mascotNav?root.__mascotNav.parse(text):null;
   if(nav&&nav.kind==='go'){
@@ -66727,7 +66756,7 @@ function pipeline(text,sec,onSub,done){
   var _diff=root.__mascotNav?root.__mascotNav.difficulty(text):{hard:false};
   if(_diff.hard)onSub({user:text,userAlt:'',replyEs:'Un momento, pienso…',replyZh:'这句有点难，我自动请 AI 答（扣积分，失败不扣）…',viaSub:true});
   var _lang=dcLang();
-  var _pendT=setTimeout(function(){ if(_gen===callGen&&state==='incall')onSub({user:text,userAlt:'',replyEs:'Un momento, pienso…',replyZh:'AI 还在想（网络或模型慢），再等几秒；太久没回可以挂断重拨，不会重复扣费。',viaSub:true}); },6000);
+  var _pendT=setTimeout(function(){ if(_gen===callGen)onSub({user:text,userAlt:'',replyEs:'Un momento, pienso…',replyZh:'AI 还在想（网络或模型慢），再等几秒；太久没回可以挂断重拨，不会重复扣费。',viaSub:true}); },6000);
   return root._aiCall('ask',{context:{stem:String(packed.system||'你是吉祥物'+mascotName()+'，用西语一句+中文一句双语回答，简短。').slice(0,2000)},
     question:String(packed.user||text).slice(0,500),history:callHistory(),scene:'mascot-chat',dual:{main:_lang,userAlt:true}},90000).then(function(r){
     clearTimeout(_pendT); if(_gen!==callGen)return {kind:'dropped_after_hangup'};
@@ -67207,10 +67236,11 @@ var _waveRaf=0,_wavePend=0;
   var rtSess=null,rtBase='',rtPartial='',rtTimer=null,rtTracker=null,rtWatch=null;
   function rtUtterance(){var full=rtSess?rtSess.fullText():'';var t=full.slice(rtBase.length).trim();return t||rtPartial.trim();}
   function rtFlush(){
-    if(!rtSess||busy)return;var t=rtUtterance();if(!t)return;
+    if(!rtSess)return;var t=rtUtterance();if(!t)return;
     rtBase=rtSess.fullText();rtPartial='';if(rtTracker)rtTracker.reset();
     $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
     backupReset();
+    if(busy)sub(t,'已收到，上一段回复完就处理这段。',null,null);
     queue.push({rtText:t,sec:Math.max(1,Math.round(rtSess.seconds()))});pump();
   }
 function makeSubThrottle(){ var at=0,t=null;
@@ -67253,12 +67283,13 @@ function makeSubThrottle(){ var at=0,t=null;
   function gUtterance(){return (gFinal.slice(gBase)+' '+gInterim).replace(/\s+/g,' ').trim();}
   function gSchedule(){if(gTimer)clearTimeout(gTimer);gTimer=setTimeout(gFlush,SILENCE_MS);}
   function gFlush(){
-    if(!gSess||busy)return;var t=gUtterance();if(!t)return;
+    if(!gSess)return;var t=gUtterance();if(!t)return;
     gBase=gFinal.length;gInterim='';
     if(gTimer)clearTimeout(gTimer);
     $('dcConfirm').classList.remove('on');$('dcCancel').classList.remove('on');
     var sec=Math.max(1,Math.round((Date.now()-(gUtterAt||Date.now()))/1000));gUtterAt=0;
     backupReset();
+    if(busy)sub(t,'已收到，上一段回复完就处理这段。',null,null);
     addUsed(sec);
     if(root._wbGoogleSuccess&&gGate)root._wbGoogleSuccess(gGate);
     gGate=null;gRefreshGate();
@@ -67587,7 +67618,7 @@ if(typeof document!=='undefined'){if(document.readyState==='loading')document.ad
   }catch(e){}
   var _hbLast=Date.now();
   setInterval(function(){var now=Date.now();var drift=now-_hbLast-1000;_hbLast=now;
-    if(drift>=800&&(state==='incall'||state==='dialing'||state==='connecting')&&root.__dcLongTasks.length<60)
+    if(drift>=800&&document.querySelector('.dc-wrap.on')&&root.__dcLongTasks.length<60)
       root.__dcLongTasks.push({t:now,d:drift,src:'heartbeat'});},1000);
 root.MascotDotCall={pipeline:pipeline,judge:judge,createListener:createListener,usedToday:usedToday,CAP:CAP,callHistory:callHistory,callHistPush:callHistPush,callHistReset:callHistReset,
   SILENCE_MS:SILENCE_MS,SEG_MAX:SEG_MAX,splitBilingual:splitBilingual,mascotName:mascotName};
