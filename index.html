@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.46-20261227173432',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.47-20261227184832',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.46-20261227173432';
+window.swVer = 'v105.47-20261227184832';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9886,7 +9886,20 @@ var GT_DESC={olive:'安达卢西亚庭院 · 银绿叶与暖金阳光，成熟�
 function gtUser(){try{if(window.__guestActive)return '';var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return (s&&s.username&&s.sessionToken)?String(s.username):'';}catch(e){return '';}}
 function gtLocalCorrect(){var n=0;try{Object.values(ST.vocabDictation||{}).forEach(function(r){n+=Math.max(0,Number(r&&r.correct)||0);});}catch(e){}return n;}
 function gtCacheKey(){return 'animo_growth_tree_v1_'+(gtUser()||'guest');}
+/* v105.47 身份隔离:状态绑定登录身份(username+token),身份一变即弃旧状态、epoch+1,迟到响应不串号(挑拣自 dot 候选 gtAuth/epoch 逻辑,适配现行实现) */
+function gtToken(){try{if(window.__guestActive)return '';var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');return (s&&s.username&&s.sessionToken)?String(s.sessionToken):'';}catch(e){return '';}}
+function gtSyncIdentity(){
+  var u=gtUser(),t=gtToken(),o=window.__gtOwner;
+  if(!o||o.user!==u||o.token!==t){
+    window.__gtOwner={user:u,token:t};window.__gtEpoch=(window.__gtEpoch||0)+1;
+    window.__gtState=null;window.__gtFetching=false;window.__gtFailed='';window.__gtPromptBusy=false;
+    var d=document.querySelector('.gt-claim-dialog');if(d){if(d.open){try{d.close();}catch(e){}}if(d.parentNode)d.remove();}
+    return true;
+  }
+  return false;
+}
 function gtState(){
+  gtSyncIdentity();
   if(window.__gtState)return window.__gtState;
   var st=null;try{st=JSON.parse(localStorage.getItem(gtCacheKey())||'null');}catch(e){}
   window.__gtState=(st&&Array.isArray(st.claimed))?st:{loaded:false,guest:!gtUser(),claimed:[],selected:'olive',correctTotal:0};
@@ -9895,18 +9908,46 @@ function gtState(){
 }
 function gtSave(){try{localStorage.setItem(gtCacheKey(),JSON.stringify(window.__gtState));}catch(e){}}
 function gtRerender(){var g=document.querySelector('.flash-garden');if(g)g.outerHTML=renderFlashGarden();}
-function gtApply(r){
+function gtApply(r,ep,u){
+  if(ep!=null&&(ep!==window.__gtEpoch||u!==gtUser()))return false;
   if(!r||!r.ok||!r.state)return false;
   window.__gtState={loaded:true,guest:!!r.guest,claimed:r.state.claimed||[],selected:r.state.selected||'olive',correctTotal:Number(r.state.correctTotal)||0};
   gtSave();return true;
 }
+/* v105.47 失败不自动重试:失败置 __gtFailed 后渲染不再触发 gtFetch(与 v105.5 熔断同口径防云点风暴),页面明示原因+手动重试钮 */
 function gtFetch(){
-  var st=gtState();if(st.loaded||window.__gtFetching)return;
-  if(typeof window._deleCloudCall!=='function')return;
+  var st=gtState();if(st.loaded||window.__gtFetching||window.__gtFailed)return;
+  if(typeof window._deleCloudCall!=='function'){window.__gtFailed='同步服务还没就绪，点「重试同步」再试。';gtRerender();return;}
+  var ep=window.__gtEpoch,u=gtUser();
   window.__gtFetching=true;
   window._deleCloudCall('growthTreeGet',{clientCorrectTotal:gtLocalCorrect()}).then(function(r){
-    window.__gtFetching=false;if(gtApply(r))gtRerender();
-  }).catch(function(){window.__gtFetching=false;});
+    if(ep!==window.__gtEpoch||u!==gtUser())return;
+    window.__gtFetching=false;
+    if(gtApply(r,ep,u)){gtRerender();gtMaybePrompt();}
+    else{window.__gtFailed=(r&&r.message)||'成长树状态没同步上，点「重试同步」再试。';gtRerender();}
+  }).catch(function(){
+    if(ep!==window.__gtEpoch||u!==gtUser())return;
+    window.__gtFetching=false;window.__gtFailed='网络没通，成长树状态没同步上，点「重试同步」再试。';gtRerender();
+  });
+}
+function gtRetry(){window.__gtFailed='';var st=gtState();st.loaded=false;gtFetch();if(window.__gtFailed)gtRerender();}
+/* v105.47 首次自动弹:未认领登录用户首次进单词卡自动弹一次现行领取种子选择框;已认领/游客不弹,本机按用户记已弹标记不反复弹 */
+function gtPromptKey(){return 'animo_gt_prompted_v1_'+encodeURIComponent(gtUser()||'guest');}
+function gtMaybePrompt(){
+  try{
+    var u=gtUser();if(!u)return;
+    var st=gtState();if(!st.loaded||(st.claimed||[]).length)return;
+    if(localStorage.getItem(gtPromptKey()))return;
+    if(window.__gtPromptBusy||document.querySelector('.gt-claim-dialog'))return;
+    if(!document.querySelector('.flash-garden'))return;
+    localStorage.setItem(gtPromptKey(),'1');window.__gtPromptBusy=true;
+    setTimeout(function(){window.__gtPromptBusy=false;if(gtUser()===u&&!document.querySelector('.gt-claim-dialog'))gtOpenClaimBox();},350);
+  }catch(e){}
+}
+/* v105.47 紧裁卡图:dot 重新按真实边界裁切的 384px WebP,种子/早期阶主体占比大、不再靠放大变换硬撑 */
+function gtCardImg(skin,stage,wilt){
+  var n=String(Math.max(0,Math.min(10,stage))).padStart(2,'0');
+  return 'assets/growth-tree/'+skin+'/card-'+(wilt?'wilt-':'stage-')+n+'.webp';
 }
 function gtImg(skin,stage,wilt,thumb){
   var n=String(stage).padStart(2,'0');
@@ -9937,10 +9978,11 @@ function renderFlashGarden(){
     (claimed.length===1?('已认领 '+GT_SKINS[claimed[0]].name+' · 默写答对累计 '+correct+' / 100 次解锁第二颗'):
     (claimed.length===2?('默写答对累计 '+correct+' / 200 次解锁第三颗'):'三棵树都已解锁，点上方随时切换（跨设备同步）')));
   var claimBtn=guest?'':(claimed.length<3?'<button type="button" class="gt-claim-open" data-gt-claim-open="1">'+(claimed.length===0?'🌱 领取种子':'🌱 解锁下一颗')+'</button>':'');
-  if(!st.loaded)setTimeout(gtFetch,0);
+  if(!st.loaded&&window.__gtFailed){msg='⚠️ '+window.__gtFailed;claimBtn+='<button type="button" class="gt-claim-open gt-retry" data-gt-retry="1">🔄 重试同步</button>';}
+  if(!st.loaded&&!window.__gtFailed)setTimeout(gtFetch,0);
   return '<section class="flash-garden" aria-label="成长树" data-gt-skin="'+selected+'" data-gt-stage="'+tree.stage+'" data-gt-health="'+hl.cls+'">'+
     '<div class="garden-stage"><button type="button" class="gt-expand" data-gt-expand="1" aria-label="查看成长树大图">'+
-      '<img class="gt-img'+(tree.stage<=3?' gt-early':'')+'" decoding="async" alt="'+GT_SKINS[selected].name+' · '+tree.name+'" src="'+gtImg(selected,tree.stage,wilt,true)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'+
+      '<img class="gt-img'+(tree.stage<=3?' gt-card':'')+'" decoding="async" alt="'+GT_SKINS[selected].name+' · '+tree.name+'" src="'+(tree.stage<=3?gtCardImg(selected,tree.stage,wilt):gtImg(selected,tree.stage,wilt,true))+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'+
       '<span class="gt-fallback" role="img" aria-label="'+tree.name+'">'+tree.icon+'</span></button>'+
       '<span class="gt-weather" aria-hidden="true">'+weather+'</span></div>'+
     '<div class="garden-copy"><h3>成长树 · '+GT_SKINS[selected].name+' · '+tree.name+'</h3><p>已掌握 <b>'+tree.mastered+'</b> / '+tree.totalWords+' 计分词（全库 5,523 词中专名/短语不计成长树），掌握越多树越大；近段默写越准，状态越好。</p>'+
@@ -9957,12 +9999,14 @@ function gtDoClaim(skin,btn){
   if(owned&&st.selected===skin)return;
   if(btn)btn.disabled=true;
   var action=owned?'growthTreeSelect':'growthTreeClaim';
+  var ep=window.__gtEpoch,u=gtUser();
   window._deleCloudCall(action,{skin:skin,clientCorrectTotal:gtLocalCorrect(),
     clientRequestId:'gt_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}).then(function(r){
+    if(ep!==window.__gtEpoch||u!==gtUser())return;
     if(btn)btn.disabled=false;
-    if(gtApply(r)){var d=document.querySelector('.gt-claim-dialog');if(d)d.close();gtRerender();}
+    if(gtApply(r,ep,u)){var d=document.querySelector('.gt-claim-dialog');if(d)d.close();gtRerender();}
     else{var t=(r&&r.message)||'还没解锁：默写答对累计达到要求后再来认领。';if(msgEl)msgEl.textContent=t;if(dMsg)dMsg.textContent=t;}
-  }).catch(function(){if(btn)btn.disabled=false;if(msgEl)msgEl.textContent='网络没通，稍后再试。';if(dMsg)dMsg.textContent='网络没通，稍后再试。';});
+  }).catch(function(){if(ep!==window.__gtEpoch||u!==gtUser())return;if(btn)btn.disabled=false;if(msgEl)msgEl.textContent='网络没通，稍后再试。';if(dMsg)dMsg.textContent='网络没通，稍后再试。';});
 }
 function gtOpenClaimBox(focusSkin){
   var old=document.querySelector('.gt-claim-dialog');if(old)old.remove();
@@ -9974,7 +10018,7 @@ function gtOpenClaimBox(focusSkin){
     var locked=!owned&&(guest||(claimed.length>0&&correct<need));
     var label=owned?(sk===st.selected?'✓ 当前这棵':'切换到这棵'):(guest?'🔒 登录后领取':(locked?'🔒 累计答对 '+need+' 次解锁':(claimed.length===0?'🌱 领取这颗种子':'🌱 认领这棵')));
     return '<div class="gt-seed-card'+(sk===focusSkin?' gt-seed-focus':'')+(locked?' gt-seed-locked':'')+'">'+
-      '<img alt="'+GT_SKINS[sk].name+'种子盆栽" src="'+gtImg(sk,0,false,true)+'">'+
+      '<img alt="'+GT_SKINS[sk].name+'种子盆栽" src="'+gtCardImg(sk,0,false)+'">'+
       '<h4>'+GT_SKINS[sk].short+'</h4><p>'+GT_DESC[sk]+'</p>'+
       '<button type="button" class="gt-seed-btn" data-gt-claim-skin="'+sk+'"'+(locked||(owned&&sk===st.selected)?' disabled':'')+'>'+label+'</button></div>';
   }).join('');
@@ -10003,6 +10047,8 @@ if(!window.__gtWired){window.__gtWired=true;
       d.addEventListener('close',function(){d.remove();ex.focus();});
       if(typeof d.showModal==='function')d.showModal();else{d.remove();window.open(gtImg(sk,stage,wilt,false),'_blank','noopener');}
       return;}
+    var rt=e.target.closest&&e.target.closest('[data-gt-retry]');
+    if(rt){gtRetry();return;}
     var open=e.target.closest&&e.target.closest('[data-gt-claim-open]');
     if(open){gtOpenClaimBox();return;}
     var claimBtn=e.target.closest&&e.target.closest('[data-gt-claim-skin]');
@@ -10011,6 +10057,11 @@ if(!window.__gtWired){window.__gtWired=true;
     var skin=btn.getAttribute('data-gt-skin');if(!GT_SKINS[skin])return;
     var st=gtState();var owned=(st.claimed||[]).indexOf(skin)>=0;
     if(owned)gtDoClaim(skin,btn);else gtOpenClaimBox(skin);
+  });
+}
+if(!window.__gtIsoWired){window.__gtIsoWired=true;
+  window.addEventListener('storage',function(e){
+    if(e.key==='swa_cloud_session_v1'&&document.querySelector('.flash-garden')){gtState();gtRerender();}
   });
 }
 function startDictationTest(options){
@@ -63573,6 +63624,21 @@ html[data-animo-studio="1"] .garden-stage{height:112px!important}
 html[data-animo-studio="1"] .gt-img{max-height:108px!important}
 @media(max-width:600px){.flash-garden{grid-template-columns:132px minmax(0,1fr)!important}.flash-garden .garden-stage{height:136px!important}.gt-img{max-height:132px!important}html[data-animo-view=focus] .flash-garden{grid-template-columns:80px minmax(0,1fr)!important}html[data-animo-view=focus] .garden-stage{height:80px!important}html[data-animo-view=focus] .gt-img{max-height:76px!important}html[data-animo-studio="1"] .flash-garden{grid-template-columns:92px minmax(0,1fr)!important}html[data-animo-studio="1"] .garden-stage{height:96px!important}html[data-animo-studio="1"] .gt-img{max-height:92px!important}}
 @media(orientation:landscape) and (max-height:500px){.flash-garden .garden-stage{height:120px!important}.gt-img{max-height:116px!important}html[data-animo-view=focus] .garden-stage{height:76px!important}html[data-animo-view=focus] .gt-img{max-height:72px!important}html[data-animo-studio="1"] .garden-stage{height:88px!important}html[data-animo-studio="1"] .gt-img{max-height:84px!important}}
+/* v105.47 简洁/专注成长树:改图上文下单列、图放大不裁切(她 17:32 令横屏太小);标准皮肤沿用 v105.45 两列 */
+.gt-img.gt-card{transform:none!important}
+html[data-animo-view=focus] .flash-garden{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:12px 14px!important}
+html[data-animo-view=focus] .flash-garden .garden-stage{height:auto!important;min-height:196px!important;overflow:visible!important}
+html[data-animo-view=focus] .gt-img{max-height:204px!important;max-width:min(100%,250px)!important}
+html[data-animo-view=focus] .gt-img.gt-early{transform:scale(1.35) translateY(-12%)}
+html[data-animo-view=focus] .gt-chip{font-size:11px!important;padding:4px 10px!important;min-height:28px!important}
+html[data-animo-view=focus] .gt-msg{font-size:11px!important;margin-top:5px!important;min-height:14px!important}
+html[data-animo-studio="1"] .flash-garden{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;padding:12px 14px!important}
+html[data-animo-studio="1"] .flash-garden .garden-stage{height:auto!important;min-height:206px!important;overflow:visible!important}
+html[data-animo-studio="1"] .gt-img{max-height:214px!important;max-width:min(100%,260px)!important}
+html[data-animo-studio="1"] .gt-img.gt-early{transform:scale(1.35) translateY(-12%)}
+@media(max-width:600px){html[data-animo-view=focus] .flash-garden .garden-stage{min-height:158px!important}html[data-animo-view=focus] .gt-img{max-height:164px!important}html[data-animo-studio="1"] .flash-garden .garden-stage{min-height:168px!important}html[data-animo-studio="1"] .gt-img{max-height:174px!important}}
+@media(orientation:landscape) and (max-height:500px){html[data-animo-view=focus] .flash-garden .garden-stage{min-height:118px!important}html[data-animo-view=focus] .gt-img{max-height:118px!important}html[data-animo-studio="1"] .flash-garden .garden-stage{min-height:124px!important}html[data-animo-studio="1"] .gt-img{max-height:124px!important}}
+.gt-claim-open.gt-retry{background:#fffdf8!important;color:#5b4a2f!important;border-color:#d8cdb4!important;margin-left:6px}
 /* v105.32 横屏同步浮窗:层级高于卡片、低于菜单/聊天,三皮肤一致不被卡片压 */
 #wbSyncChip,html[data-animo-studio="1"] #wbSyncChip{z-index:9995!important;max-width:min(92vw,400px)!important;box-sizing:border-box!important}
 #wbSyncChip:not([data-collapsed="1"]){white-space:normal!important;word-break:break-word!important;text-overflow:clip!important;line-height:1.45!important}
