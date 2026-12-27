@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.40-20261227155755',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.41-20261227160823',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.40-20261227155755';
+window.swVer = 'v105.41-20261227160823';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -51594,6 +51594,16 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     });
   }
   /* r133 明细实时刷新：AI 调用成功后失效5分钟缓存；账户页开着立即重拉，未开下次打开必拉新账 */
+  /* v105.41 用户额度外显：吉祥物聊天等扣分处共用同一 summary 口径，
+     不另拉账、不轮询（fetchAccount 自带5分钟缓存/20秒防重拉） */
+  window.__wbQuotaSummary=function(){
+    var s=sess(); if(!s) return null;
+    var sum=summary(s);
+    return {exempt:!!sum.exempt,remainCredits:sum.remainCredits,totalCredits:sum.totalCredits,
+      quotaCredits:sum.quotaCredits,bonusCredits:sum.bonusCredits,usedCredits:sum.usedCredits,
+      label:sum.label,loading:!!sum.loading,error:sum.error||'',server:!!sum.server};
+  };
+  window.__wbQuotaRefresh=function(){ try{fetchAccount(false);}catch(e){} };
   window.__wbAcctInvalidate=function(){
     acctState.at=0;
     try{localStorage.removeItem('wb_acct_cache_v1');}catch(e){}
@@ -51657,7 +51667,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     /* 积分条按剩余比例填充（标题即剩余数）：旧已用比例 4/6000 取整归零无色；剩余>0 保最小可见宽 */
     var pct=(sum.remainCredits==null||!sum.totalCredits)?0:Math.max(0,Math.min(100,sum.remainCredits/sum.totalCredits*100));
     var pctTxt=(Math.round(pct*100)/100).toFixed(2);
-    var big=sum.exempt?'不限额':(sum.remainCredits==null?fmtCreditsVal(sum.totalCredits):('剩余 '+fmtCreditsVal(sum.remainCredits)));
+    var big=sum.exempt?('不限额 <small>照常扣分 · 本周期已用 '+(sum.usedCredits==null?'读取中':fmtCreditsVal(sum.usedCredits))+'</small>'):(sum.remainCredits==null?'额度读取中…':('剩余 '+fmtCreditsVal(sum.remainCredits)));
     var usedTxt=sum.usedCredits==null?(sum.loading?'计量读取中…':'计量暂时读不到'):fmtCreditsVal(sum.usedCredits);
     var now=new Date();
     var upd=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
@@ -51665,7 +51675,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       +'<div><div class="nm">'+esc(s.username)+'</div><div class="meta">'+role+'</div></div>'
       +'<div class="ac-badge"><b>'+sum.label+'</b><span>正常</span></div></section>'
       +'<section class="ac-quota"><div class="lab">积分 · 语音与 AI 共用</div>'
-      +'<div class="big">'+big+(sum.exempt?'':' <small>/ 合计 '+fmtCreditsVal(sum.totalCredits)+'（本周期 '+fmtCreditsVal(sum.quotaCredits)+(sum.bonusCredits?' + 加量池 '+fmtCreditsVal(sum.bonusCredits)+' 结转':'')+'）</small>')+'</div>'
+      +'<div class="big">'+big+(sum.exempt?'':' <small>/ 合计 '+fmtCreditsVal(sum.totalCredits)+'（本周期 '+fmtCreditsVal(sum.quotaCredits)+(sum.bonusCredits?' + 加量池 '+fmtCreditsVal(sum.bonusCredits)+' 结转':'')+'）· 本周期已用 '+(sum.usedCredits==null?'读取中':fmtCreditsVal(sum.usedCredits))+'</small>')+'</div>'
       +(sum.exempt?'':'<div class="ac-bar" role="progressbar" aria-label="剩余积分 '+(sum.remainCredits==null?'读取中':fmtCreditsVal(sum.remainCredits))+'，本周期 '+fmtCreditsVal(sum.totalCredits)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pct)+'"><i style="width:'+pctTxt+'%'+(pct>0?';min-width:10px':'')+'"></i></div>')
       +'<div class="ac-qmeta"><span>本周期已用 <b>'+usedTxt+'</b>'+(sum.exempt?'（自然月照常扣分记账 · 不限额 · 含今日，与后台成本表本月应扣同源）':'')+'</span>'
       +(sum.exempt?'':'<span>本周期 <b>'+fmtCreditsVal(sum.quotaCredits)+'</b> · '+esc(sum.cycleResetText)+' · 未用完不结转</span>')
@@ -51945,7 +51955,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   };
   function entryHtml(s,sum){
     if(!s)return '<span class="mi">Á</span><span><span class="mt">我的账户</span><span class="ms">注册后查看账户 · 免费体验</span></span><span class="mc">›</span>';
-    var quota=sum.exempt?'积分不限额':(sum.remainCredits==null?('积分 '+fmtCreditsVal(sum.totalCredits)+' / 本周期'):('剩余 '+fmtCreditsVal(sum.remainCredits)));
+    var quota=sum.exempt?('积分不限额照常扣分 · 本周期已用 '+(sum.usedCredits==null?'读取中':fmtCreditsVal(sum.usedCredits))):(sum.remainCredits==null?('积分额度读取中 · 合计 '+fmtCreditsVal(sum.totalCredits)):('剩余 '+fmtCreditsVal(sum.remainCredits)+' / 合计 '+fmtCreditsVal(sum.totalCredits)));
     return '<span class="mi">Á</span><span><span class="mt">我的账户 · '+sum.label+'</span><span class="ms">'+quota+' · '+sum.expiry+'</span></span><span class="mc">›</span>';
   }
   function apply(){
@@ -64668,7 +64678,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
       '<div class="cp-review" id="cpReview" style="display:none;gap:10px;margin:0 14px 10px"><button class="cp-confirm" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#3d8361;color:#fff;cursor:pointer">✓ 确定发送</button><button class="cp-cancel" type="button" style="flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;background:#f3e3d3;color:#42332e;cursor:pointer">✕ 叉掉取消</button></div>'+
       '<div data-rt-picker="mascot" style="padding:0 14px"></div>'+
       '<div class="cp-foot"><button class="cp-hold" id="cpHold" type="button" title="按住说话" aria-label="按住说话">🎙️</button><input class="cp-input" id="cpInput" placeholder="也可以打字…"><button class="cp-send" id="cpSend" type="button">➤</button><button id="cpCallBtn" type="button" title="语音通话练习" aria-label="语音通话练习" style="flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#3d8361;color:#fff;font-size:19px;cursor:pointer">📞</button></div>'+
-      ''+'<div class="cp-cost"><strong>🎙️ 发语音扣积分</strong> · 识别方式影响积分消耗，短句更省，以实际扣分为准<br>打字 / 快捷句 / 跳转不扣积分'+(chatIsGuest()?' · <strong>游客不能发语音，登录后可用</strong>':'')+'</div>';
+      ''+'<div class="cp-cost"><strong>🎙️ 发语音扣积分</strong> · 识别方式影响积分消耗，短句更省，以实际扣分为准<br>打字 / 快捷句 / 跳转不扣积分'+(chatIsGuest()?' · <strong>游客不能发语音，登录后可用</strong>':'')+'<br><span id="cpQuota" style="font-weight:700">积分额度读取中…</span></div>';
     document.body.appendChild(p);
     if(window._wbRtFillPickers)window._wbRtFillPickers();
     var body=p.querySelector('#cpBody');
@@ -64700,6 +64710,22 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
       paintAi();
     });
     paintAi();
+    /* v105.41 聊天窗常显用户额度：与我的账户同一账本口径，不轮询；
+       打开聊天/AI回复后刷新（AI成功已失效账户缓存），读取中不假造数字 */
+    function paintQuota(){
+      var el=p.querySelector('#cpQuota'); if(!el) return;
+      if(chatIsGuest()){ el.textContent='游客无积分池 · 登录后看剩余额度'; return; }
+      var q=null; try{ q=window.__wbQuotaSummary?window.__wbQuotaSummary():null; }catch(e){}
+      if(!q){ el.textContent='积分额度读取中…'; return; }
+      if(q.exempt){ el.textContent='我的额度：不限额照常扣分 · 本周期已用 '+(q.usedCredits==null?'读取中':(Math.ceil(q.usedCredits)+' 积分')); return; }
+      if(q.remainCredits==null){ el.textContent='我的额度：读取中…（合计 '+(q.totalCredits==null?'—':Math.ceil(q.totalCredits))+' 积分）'; return; }
+      el.textContent='我的额度：剩余 '+Math.ceil(q.remainCredits)+' / 合计 '+Math.ceil(q.totalCredits)+' 积分 · 本周期已用 '+(q.usedCredits==null?'读取中':(Math.ceil(q.usedCredits)+' 积分'));
+    }
+    window.__mascotQuotaPaint=function(){
+      try{ if(window.__wbQuotaRefresh)window.__wbQuotaRefresh(); }catch(e){}
+      paintQuota(); setTimeout(paintQuota,1600); setTimeout(paintQuota,4500);
+    };
+    paintQuota();
     var _lastMascotPlain='', _lastMascotAt=0;
     function addMascot(html){ var plain=String(html||'').replace(/<[^>]+>/g,'').trim();
       var nowMs=Date.now();
@@ -64814,6 +64840,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
             if(r&&r.ok&&r.answer){
               done(esc(r.answer)+'<div class="cp-cost">AI 参考 · '+esc(j.billingNotice||'识别方式影响积分消耗，短句更省，以实际扣分为准')+'</div>');
               persistPair(r.answer);
+              if(window.__mascotQuotaPaint)window.__mascotQuotaPaint();
             }else{
               done('AI 暂时答不了（失败不扣积分），先用本地版找功能，或稍后再问。');persistPair('AI 暂时答不了（失败不扣积分）');
             }
@@ -64834,7 +64861,7 @@ root.__mascotNav={parse:parse,difficulty:difficulty,go:go,routes:ROUTES.map(func
     }
     window.__chatVoiceSend=function(text,dur){ toggle(true); if(chatIsGuest()){ addMascot('游客不能发语音哦。登录后按住说话就能发（语音扣积分）；现在可以打字，或点上面快捷句，我一样带你去。'); return {kind:'guest-lock'}; } addVoice(text,dur||'0:04'); return reply(text); };
     window.__chatTextSend=function(text){ toggle(true); addText(text); return reply(text); };
-    function toggle(open){ p.style.display=open?'flex':'none'; if(open) scroll(); }
+    function toggle(open){ p.style.display=open?'flex':'none'; if(open){ scroll(); if(window.__mascotQuotaPaint)window.__mascotQuotaPaint(); } }
     window.__chatOpen=function(){ toggle(true); };
     window.__chatRec=function(show,sec){ p.querySelector('#cpRec').classList.toggle('show',!!show);
       p.querySelector('#cpHold').classList.toggle('rec',!!show);
