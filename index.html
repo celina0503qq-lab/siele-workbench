@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.67-20261227231647',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.68-20261227232701',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.67-20261227231647';
+window.swVer = 'v105.68-20261227232701';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -18045,6 +18045,32 @@ window._wbRtFailMsg = function(code, msg){
   if (/SIGN/.test(c)) return '腾讯实时签名失败（未扣积分）' + (m ? '：' + m : '') + '。请稍后重试，或换一个识别引擎。';
   return '腾讯实时识别失败（未扣积分）' + (c ? '（错误码 ' + c + '）' : '') + '，请切回原引擎或换谷歌实时重试。';
 };
+/* __WB_ASR_WHOLE_WAIT_V1__ 火山整段识别等待兜底（2026-12-27 卡死案结构批）：
+   整段云桥最长约 65 秒，等待超 2.5 秒出可见浮条（已等待秒数＋取消按钮），
+   取消即中断本端等待、由调用方回退既有分段路径（与桥超时同路）；失败不扣分口径不动。 */
+window.__wbAsrWholeWait = function(promise){
+  return new Promise(function(resolve, reject){
+    var settled = false, t0 = Date.now();
+    var chip = null, timer = null, tickInt = null;
+    function hide(){ if(timer){clearTimeout(timer);timer=null;} if(tickInt){clearInterval(tickInt);tickInt=null;} if(chip&&chip.parentNode)chip.parentNode.removeChild(chip); chip=null; if(window.__wbAsrWaitCancel===cancel)window.__wbAsrWaitCancel=null; }
+    function cancel(){ if(settled)return; settled=true; hide(); var e=new Error('已取消整段识别（未扣积分）'); e.code='ASR_WAIT_CANCELLED'; e.failCode='ASR_WAIT_CANCELLED'; reject(e); }
+    window.__wbAsrWaitCancel = cancel;
+    function paint(){ if(!chip)return; var s=Math.round((Date.now()-t0)/1000); var tx=chip.querySelector('[data-wait-txt]'); if(tx)tx.textContent='☁️ 火山整段识别中…已等待 '+s+' 秒（整段最长约 65 秒）'+(s>=66?'，云端响应较慢，可取消改分段':''); }
+    timer = setTimeout(function(){
+      try{
+        chip=document.createElement('div'); chip.id='wbAsrWaitChip';
+        chip.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:99995;display:flex;align-items:center;gap:10px;background:rgba(255,250,255,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(180,140,190,.45);border-radius:999px;box-shadow:0 10px 30px rgba(90,50,110,.22);padding:8px 10px 8px 16px;font-size:13px;color:#5c4269;max-width:92vw';
+        chip.innerHTML='<span data-wait-txt>☁️ 火山整段识别中…</span>';
+        var b=document.createElement('button'); b.type='button'; b.textContent='取消整段，改分段';
+        b.style.cssText='flex:none;border:0;border-radius:999px;background:linear-gradient(120deg,#b488cb,#9870ba);color:#fff;font:inherit;font-weight:700;padding:6px 12px;cursor:pointer';
+        b.addEventListener('click',function(){ cancel(); });
+        chip.appendChild(b); document.body.appendChild(chip); paint();
+        tickInt=setInterval(paint,500);
+      }catch(e){}
+    }, 2500);
+    Promise.resolve(promise).then(function(v){ if(!settled){ settled=true; hide(); resolve(v); } }, function(err){ if(!settled){ settled=true; hide(); reject(err); } });
+  });
+};
 window._wbCloudAsrRun = async function(blob, opts){
   opts = opts || {}; var onP = opts.onProgress || function(){}; window._wbAsrLastBilledSec=0;
   /* 腾讯实时：录音期已推流定稿，此处直接取定稿全文走原评分/发送链，不再整段识别；失败不扣、提示切回原引擎 */
@@ -18076,10 +18102,11 @@ window._wbCloudAsrRun = async function(blob, opts){
   var _volcWholeMaxSec=120; /* v103.161 T5长录音(>120s)直接分段,整段易失败且重复计费 */
   if((_pick0==='volcStream'||_pick0==='volcFile') && _durSec>54 && _durSec<=_volcWholeMaxSec && !opts.forceSegment){
     onP(1,1);
+    var _wholeCancelled=false;
     try{
       var _wavW=window._wbAsrEncodeWav(f32,16000), _b64W=await window._wbAsrBlobToB64(_wavW);
       var _actW=_pick0==='volcStream'?'asrVolcStream':'asrVolcFile';
-      var _rW=await window._deleCloudCall(_actW,{clientEventId:window._wbAsrEventId(_b64W,_actW+':W'),audioBase64:_b64W,voiceFormat:'wav',durationSec:_durSec,totalDurationSec:_durSec,segmentCount:1,wholeAudio:true,requestedEngine:_pick0,scope:opts.scope||'',asrLang:opts.lang==='zh'?'zh':''});
+      var _rW=await window.__wbAsrWholeWait(window._deleCloudCall(_actW,{clientEventId:window._wbAsrEventId(_b64W,_actW+':W'),audioBase64:_b64W,voiceFormat:'wav',durationSec:_durSec,totalDurationSec:_durSec,segmentCount:1,wholeAudio:true,requestedEngine:_pick0,scope:opts.scope||'',asrLang:opts.lang==='zh'?'zh':''}),_durSec);
       if(_rW&&_rW.ok){var _bsW=Number((_rW.data&&_rW.data.billedSec)||_rW.billedSec||0);if(_bsW)window._wbAsrLastBilledSec=_bsW;var _txtW=String((_rW.data&&_rW.data.text)||_rW.text||'').trim();var _wordsW=_txtW.split(/\s+/).filter(Boolean).length;window._wbAsrLastMeta={durSec:_durSec,words:_wordsW,mode:'whole',engine:_pick0};
         /* v103.104 整段结果直接采用：撤词数闸分段重识（她定不要拼段；r134已修流式累积、录音文件本就整段完整）。词少只记meta不重识。 */
         if(_wordsW<Math.max(10,_durSec*0.65))window._wbAsrLastMeta.shortText=true;
@@ -18088,9 +18115,9 @@ window._wbCloudAsrRun = async function(blob, opts){
       var _diagW=(_rW&&((_rW.data&&_rW.data.volcCode)||_rW.volcCode))||'';
       window._wbAsrLastMeta={durSec:_durSec,words:0,mode:'whole-fail',engine:_pick0,code:_codeW,volcCode:_diagW};
       var _admW=false;try{var _sesW=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');_admW=!!(_sesW&&(_sesW.role==='owner'||_sesW.role==='admin'));}catch(e){} if(!_admW&&(_codeW==='ASR_COST_CAP'||_codeW==='VOICE_QUOTA_EXCEEDED'||_codeW==='ASR_DAILY_LIMIT'||_codeW==='ASR_MONTHLY_LIMIT'||_codeW==='ASR_GLOBAL_CAP'||opts.wholeOnly)){var _eW=new Error(window._wbAsrQuotaMsg(_rW));_eW.code=_codeW;throw _eW;}
-    }catch(_errW){ if(_errW&&(_errW.code==='ASR_COST_CAP'||_errW.code==='VOICE_QUOTA_EXCEEDED'||_errW.code==='ASR_DAILY_LIMIT'||_errW.code==='ASR_MONTHLY_LIMIT'||_errW.code==='ASR_GLOBAL_CAP'||_errW.code==='ASR_VOLC_CAP'||_errW.code==='ASR_ENGINE_CAP'||opts.wholeOnly))throw _errW; }
+    }catch(_errW){ if(_errW&&_errW.code==='ASR_WAIT_CANCELLED'){window._wbAsrLastMeta={durSec:_durSec,words:0,mode:'whole-cancelled',engine:_pick0,code:'ASR_WAIT_CANCELLED'};if(opts.wholeOnly)throw _errW;_wholeCancelled=true;} if(_errW&&(_errW.code==='ASR_COST_CAP'||_errW.code==='VOICE_QUOTA_EXCEEDED'||_errW.code==='ASR_DAILY_LIMIT'||_errW.code==='ASR_MONTHLY_LIMIT'||_errW.code==='ASR_GLOBAL_CAP'||_errW.code==='ASR_VOLC_CAP'||_errW.code==='ASR_ENGINE_CAP'||opts.wholeOnly))throw _errW; }
     window._wbAsrLastMode='segment-fallback';
-    if(window.toast){try{toast('火山整段识别失败，已自动分段重试（仍用'+window._wbAsrEngineName(_pick0)+'）','warn');}catch(_e){}}
+    if(window.toast){try{toast((_wholeCancelled?'已取消整段识别，改用分段识别（仍用':'火山整段识别失败，已自动分段重试（仍用')+window._wbAsrEngineName(_pick0)+'）','warn');}catch(_e){}}
   }
   var segSamples = 16000 * ((_pick0==='volcFile'||_pick0==='volcStream')?40:54); /* v103.161 火山分段40s更稳 */
   var total = Math.max(1, Math.ceil(f32.length / segSamples));
@@ -34359,14 +34386,20 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ---------- 去下载：媒体元素禁右键保存 + 原生控制条去下载项 ---------- */
-  function hardenMedia(){
+  function hardenOne(m){
     try{
-      document.querySelectorAll('video, audio').forEach(function(m){
-        try{
-          var list = (m.getAttribute('controlsList') || '').split(/\s+/).filter(Boolean);
-          if(list.indexOf('nodownload') < 0){ list.push('nodownload'); m.setAttribute('controlsList', list.join(' ')); }
-        }catch(e){}
-      });
+      var list = (m.getAttribute('controlsList') || '').split(/\s+/).filter(Boolean);
+      if(list.indexOf('nodownload') < 0){ list.push('nodownload'); m.setAttribute('controlsList', list.join(' ')); }
+    }catch(e){}
+  }
+  function hardenMedia(){
+    try{ document.querySelectorAll('video, audio').forEach(hardenOne); }catch(e){}
+  }
+  function hardenMediaIn(node){
+    try{
+      if(!node || node.nodeType !== 1) return;
+      if(node.tagName === 'VIDEO' || node.tagName === 'AUDIO') hardenOne(node);
+      if(node.querySelectorAll) node.querySelectorAll('video, audio').forEach(hardenOne);
     }catch(e){}
   }
   document.addEventListener('contextmenu', function(e){
@@ -34391,7 +34424,7 @@ window.addEventListener('DOMContentLoaded', () => {
     else setTimeout(prefetchC, 12000);
     setTimeout(hardenMedia, 1500);
     /* v105.12 F07-12: MutationObserver 按需处理新增媒体，撤每4秒全扫 */
-    try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].addedNodes&&ms[i].addedNodes.length){ hardenMedia(); break; } } }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+    try{ var _hmPend=[],_hmRaf=false; new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var an=ms[i].addedNodes; if(an&&an.length){ for(var k=0;k<an.length;k++){ if(an[k].nodeType===1) _hmPend.push(an[k]); } } } if(_hmPend.length&&!_hmRaf){ _hmRaf=true; requestAnimationFrame(function(){ _hmRaf=false; var q=_hmPend; _hmPend=[]; for(var q2=0;q2<q.length;q2++) hardenMediaIn(q[q2]); }); } }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   });
 })();
 
@@ -53207,7 +53240,10 @@ function paintDropFull(){var d=document.getElementById('mpDrop');if(!d||d.queryS
   if(anchor&&anchor.nextSibling)d.insertBefore(row,anchor.nextSibling);else d.appendChild(row);anchor=row})}
 
 function tick(){[fixHola,paintBadges,paintDropFull,mountRedeem,unifyEmoji].forEach(function(f){try{f()}catch(e){}})}
-var _vbTickPend=false;new MutationObserver(function(){if(_vbTickPend)return;_vbTickPend=true;requestAnimationFrame(function(){_vbTickPend=false;tick()})}).observe(document.documentElement,{childList:true,subtree:true});
+var _vbTickPend=false,_vbTickLast=0,_vbTickTrail=null;
+function _vbSchedTick(){var now=Date.now(),wait=250-(now-_vbTickLast);if(wait<=0){_vbTickLast=now;tick();}else if(!_vbTickTrail){_vbTickTrail=setTimeout(function(){_vbTickTrail=null;_vbTickLast=Date.now();tick();},wait);}}
+new MutationObserver(function(ms){if(_vbTickPend)return;var ext=false;for(var i=0;i<ms.length&&!ext;i++){var an=ms[i].addedNodes||[],rn=ms[i].removedNodes||[];for(var j=0;j<an.length+rn.length;j++){var nd=j<an.length?an[j]:rn[j-an.length];if(nd&&nd.nodeType===1&&!(nd.closest&&nd.closest('#mpDrop'))){ext=true;break;}}}
+if(!ext)return;_vbTickPend=true;requestAnimationFrame(function(){_vbTickPend=false;_vbSchedTick();})}).observe(document.documentElement,{childList:true,subtree:true});
 
 /* 横屏我的导航理顺：下拉账号/头像一层到位，返回回上一页不绕我的页 */
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;
@@ -67270,7 +67306,7 @@ function buildCall(){
   function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
   /* 通话计时：本地 Date.now() 走字（不靠服务端回包）；主线程被堵时 interval 会被饿死，
      故切回前台立即重绘一次，数值本身按起始时刻自校正、不会丢秒。 */
-  function paintClock(){try{if(state!=='incall')return;var el=$('dcClock');if(el)el.textContent=fmt(Math.floor((Date.now()-t0)/1000));}catch(e){}}
+  var _pcLast='';function paintClock(){try{if(state!=='incall')return;var el=$('dcClock');if(!el)return;var v=fmt(Math.floor((Date.now()-t0)/1000));if(v!==_pcLast){_pcLast=v;el.textContent=v;}}catch(e){}}
   try{document.addEventListener('visibilitychange',function(){if(!document.hidden)paintClock();});}catch(e){}
   /* 计秒挂钩有效状态：页面隐藏时暂停实时会话（计秒随 pause 冻结），回前台才续；
      卡死/隐藏时段不计入通话秒数与实时结算。 */
@@ -67841,21 +67877,133 @@ if(typeof document!=='undefined'){if(document.readyState==='loading')document.ad
 /* 主线程卡顿取证（2026-12-27 通话卡死高频复现）：longtask(>=200ms) 与 1 秒心跳漂移
      只在通话期间记录，上限 60 条，供复现时回读定位阻塞源；不上传、不扣费。 */
   root.__dcLongTasks=root.__dcLongTasks||[];
+  root.__dcLagForwarder=true;
+  function dcLagPush(e){var a=root.__dcLongTasks;a.push(e);if(a.length>60)a.splice(0,a.length-60);if(e&&e.src==='heartbeat')window.__wbLagLastDriftMs=Date.now();if(window.__wbLagPush)try{window.__wbLagPush(e);}catch(_e){}}
   try{
     if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes&&PerformanceObserver.supportedEntryTypes.indexOf('longtask')>=0){
       new PerformanceObserver(function(list){list.getEntries().forEach(function(en){
-        if(en.duration>=200&&root.__dcLongTasks.length<60)root.__dcLongTasks.push({t:Math.round(en.startTime),d:Math.round(en.duration),src:'longtask'});
+        if(en.duration>=200)dcLagPush({t:Math.round(en.startTime),d:Math.round(en.duration),src:'longtask'});
       });}).observe({entryTypes:['longtask']});
     }
   }catch(e){}
   var _hbLast=Date.now();
   setInterval(function(){var now=Date.now();var drift=now-_hbLast-1000;_hbLast=now;
-    if(drift>=800&&document.querySelector('.dc-wrap.on')&&root.__dcLongTasks.length<60)
-      root.__dcLongTasks.push({t:now,d:drift,src:'heartbeat'});},1000);
+    if(drift>=800&&document.querySelector('.dc-wrap.on'))
+      dcLagPush({t:now,d:drift,src:'heartbeat'});},1000);
 root.MascotDotCall={pipeline:pipeline,judge:judge,createListener:createListener,usedToday:usedToday,CAP:CAP,callHistory:callHistory,callHistPush:callHistPush,callHistReset:callHistReset,
   SILENCE_MS:SILENCE_MS,SEG_MAX:SEG_MAX,splitBilingual:splitBilingual,mascotName:mascotName};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall;
 })(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>
+/* __WB_LAG_RING_V1__ 卡顿日志环形缓冲 + 模糊层性能降级（2026-12-27 卡死案结构批）
+   环形缓冲：固定 120 条、覆盖最旧；只存本机 localStorage（节流落盘），不上传、不占云点。
+   降级：性能压力触发时给 <html> 加 wb-perf-lite，通话字幕/聆听胶囊的 backdrop 模糊
+   改高不透明纯色底；压力消退 30 秒自动恢复。常态（无此类）外观与定版一字不变。
+   触发：10 秒内 ≥3 条 longtask ≥400ms，或单条 longtask ≥1500ms，或心跳漂移 ≥2000ms。
+   恢复：连续 30 秒无 longtask ≥300ms 且无漂移 ≥1000ms（以降级时刻起至少满 30 秒）。 */
+(function(){
+  if(window.__wbLagRing) return;
+  var CAP=120, KEY='wb_lag_ring_v1', buf=[];
+  try{ var old=JSON.parse(localStorage.getItem(KEY)||'[]'); if(Array.isArray(old)) buf=old.slice(-CAP); }catch(e){}
+  var flushPend=false;
+  function flush(){ flushPend=false; try{ localStorage.setItem(KEY, JSON.stringify(buf)); }catch(e){} }
+  function schedFlush(){ if(flushPend) return; flushPend=true; setTimeout(flush, 3000); }
+  function push(e){ try{ buf.push(e); if(buf.length>CAP) buf.splice(0, buf.length-CAP); schedFlush(); }catch(_e){} }
+  function pageTag(){ try{ return String(location.hash||'').slice(0,40); }catch(e){ return ''; } }
+
+  /* ===== 模糊层性能降级（状态机先行定义，供各路取证共用） ===== */
+  var lite=false, heavyWin=[], lastHeavyAt=0, liteSince=0;
+  try{
+    var st=document.createElement('style'); st.id='wbPerfLiteCss';
+    st.textContent='html.wb-perf-lite .dc-wrap .subtitle{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,250,255,.95)}'
+      +'html.wb-perf-lite .dc-wrap .listening{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,249,255,.97)}'
+      +'html.wb-perf-lite #wbAsrWaitChip{backdrop-filter:none;-webkit-backdrop-filter:none}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+  function setLite(on){ if(on===lite) return; lite=on; if(on) liteSince=Date.now(); try{ document.documentElement.classList.toggle('wb-perf-lite', on); }catch(e){} window.__wbPerfLiteState=on?'on':'off'; }
+  window.__wbPerfLite=function(){ return lite; };
+  function perfNote(dur, drift){
+    var now=Date.now();
+    if(dur>=300 || drift>=1000) lastHeavyAt=now;
+    if(lite) return;
+    if(dur>=1500 || drift>=2000){ setLite(true); return; }
+    if(dur>=400){ heavyWin.push(now); heavyWin=heavyWin.filter(function(t){ return now-t<=10000; }); if(heavyWin.length>=3) setLite(true); }
+  }
+  window.__wbPerfNote=perfNote;
+  setInterval(function(){ if(lite && Date.now()-lastHeavyAt>=30000 && Date.now()-liteSince>=30000) setLite(false); }, 2000);
+
+  /* ===== 环形缓冲对外口 ===== */
+  window.__wbLagPush=function(e){
+    if(!e || !e.src) return;
+    var d=Math.round(e.d||0);
+    push({t:Date.now(), d:d, src:String(e.src), page:pageTag()});
+    if(e.src==='longtask') perfNote(d, 0);
+    else if(e.src==='heartbeat'){ window.__wbLagLastDriftMs=Date.now(); perfNote(0, d); }
+  };
+  window.__wbLagRing=buf;
+  window.__wbLagDump=function(){ return buf.slice(); };
+  window.__wbLagText=function(){ return buf.map(function(e){ var d=new Date(e.t); return d.toLocaleTimeString()+' ['+e.src+'] '+e.d+'ms '+(e.page||''); }).join('\n'); };
+
+  /* 导航/重载取证：每次文档入场记一条（含自动重载熔断计数） */
+  try{
+    var nav=null; try{ nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||null; }catch(e){}
+    var rg=0; try{ rg=(JSON.parse(sessionStorage.getItem('wb_auto_reload_log_v1')||'[]')||[]).length; }catch(e){}
+    push({t:Date.now(), d:0, src:'nav', page:pageTag(), nav:nav?(nav.type||'navigate'):'', reloads:rg});
+  }catch(e){}
+
+  /* 心跳漂移（全页面）：通话模块在通话态会转发同源漂移，1.5 秒内已有转发则不重复记 */
+  var last=Date.now();
+  setInterval(function(){
+    var now=Date.now(); var drift=now-last-1000; last=now;
+    if(drift>=800){
+      if(window.__wbLagLastDriftMs && now-window.__wbLagLastDriftMs<1500) return;
+      push({t:now, d:drift, src:'drift', page:pageTag()});
+      perfNote(0, drift);
+    }
+  }, 1000);
+
+  /* longtask 兜底：通话模块未建成（无转发器）时本模块自采 */
+  if(!window.__dcLagForwarder){
+    try{
+      if(window.PerformanceObserver && PerformanceObserver.supportedEntryTypes && PerformanceObserver.supportedEntryTypes.indexOf('longtask')>=0){
+        new PerformanceObserver(function(list){ list.getEntries().forEach(function(en){
+          if(en.duration>=200){ push({t:Date.now(), d:Math.round(en.duration), src:'longtask', page:pageTag()}); perfNote(en.duration, 0); }
+        }); }).observe({entryTypes:['longtask'], buffered:true});
+      }
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) flush(); });
+  window.addEventListener('pagehide', flush);
+
+  /* ===== 同步增量统计取证出口（v105.62 真账号验收追加，并入本批第 4 项） =====
+     节点 #wbSyncDiag 离屏放置（left:-9999px、aria-hidden），普通用户不可见、不打扰；
+     云端浏览器验收不开控制台即可读其 textContent。只读展示：不新增云调用、不改同步
+     逻辑本身；每 5 秒刷新一行，内容无变化不写 DOM（不给观察器添燃料）。 */
+  var diagEl=null, diagLast='';
+  function syncDiagLine(){
+    var st=window.__syncIncStats, n=-1;
+    try{ var lg=JSON.parse(localStorage.getItem('wb_sync_fallback_log_v1')||'[]'); n=Array.isArray(lg)?lg.length:-1; }catch(e){}
+    if(!st) return 'SYNC-DIAG unavailable fallbackLog='+n;
+    return 'SYNC-DIAG workerRuns='+(st.workerRuns|0)+' fallbacks='+(st.fallbacks|0)+' saveCoalesced='+(st.saveCoalesced|0)
+      +' checks='+(st.checks|0)+' fastSame='+(st.fastSame|0)+' legacyChecks='+(st.legacyChecks|0)+' legacyMismatch='+(st.legacyMismatch|0)
+      +' workerFails='+(st.workerFails|0)+' idleRuns='+(st.idleRuns|0)+' syncRuns='+(st.syncRuns|0)+' errors='+(st.errors|0)
+      +' fallbackLog='+n;
+  }
+  function syncDiagPaint(){
+    try{
+      if(!diagEl){
+        diagEl=document.createElement('div'); diagEl.id='wbSyncDiag'; diagEl.setAttribute('aria-hidden','true');
+        diagEl.style.cssText='position:absolute;left:-9999px;top:0;width:640px;font-size:11px;line-height:1.5;color:#666;white-space:nowrap;overflow:hidden;pointer-events:none';
+        (document.body||document.documentElement).appendChild(diagEl);
+      }
+      var line=syncDiagLine(); if(line!==diagLast){ diagLast=line; diagEl.textContent=line; }
+    }catch(e){}
+  }
+  window.__wbSyncDiagText=function(){ syncDiagPaint(); return diagLast; };
+  syncDiagPaint();
+  setInterval(syncDiagPaint, 5000);
+})();
 </script>
 <script>
 /* __WB_RT_TENCENT_STREAM_V1__ 腾讯实时识别：内嵌模块 + 统一会话层（2026-12-27，未推版） */
