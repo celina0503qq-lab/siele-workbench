@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.72-20261228004049',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.73-20261228004644',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.72-20261228004049';
+window.swVer = 'v105.73-20261228004644';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -10078,6 +10078,7 @@ function renderFlashGarden(){
   var claimBtn=guest?'':(claimed.length<3?'<button type="button" class="gt-claim-open" data-gt-claim-open="1">'+(claimed.length===0?'🌱 领取种子':'🌱 解锁下一颗')+'</button>':'');
   if(!st.loaded&&window.__gtFailed){msg='⚠️ '+window.__gtFailed;claimBtn+='<button type="button" class="gt-claim-open gt-retry" data-gt-retry="1">🔄 重试同步</button>';}
   if(!st.loaded&&!window.__gtFailed)setTimeout(gtFetch,0);
+  if(window.__treeStampSync)setTimeout(function(){try{window.__treeStampSync();}catch(e){}},0);
   return '<section class="flash-garden" aria-label="成长树" data-gt-skin="'+selected+'" data-gt-stage="'+tree.stage+'" data-gt-health="'+hl.cls+'">'+
     '<div class="garden-stage"><button type="button" class="gt-expand" data-gt-expand="1" aria-label="查看成长树大图">'+
       '<img class="gt-img'+(tree.stage<=3?' gt-card':'')+'" decoding="async" alt="'+GT_SKINS[selected].name+' · '+tree.name+'" src="'+(tree.stage<=3?gtCardImg(selected,tree.stage,wilt):gtImg(selected,tree.stage,wilt,true))+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'+
@@ -65573,6 +65574,7 @@ window.__dashStampSync = function () {
       st.server = (resp && resp.ok && Array.isArray(resp.events)) ? resp.events.map(function (e) { return e.stampId; }) : [];
       window.__dashStampSync();
       if (typeof window.__focusStampSync === 'function') window.__focusStampSync();
+      if (typeof window.__treeStampSync === 'function') window.__treeStampSync();
     }).catch(function () { st.fetching = false; st.server = []; window.__dashStampPaint(); });
   }
 };
@@ -65647,6 +65649,71 @@ window.__focusStampSync = function () {
   if (loggedIn && !st.server && !st.fetching && typeof window._deleCloudCall === 'function' && typeof window.__dashStampSync === 'function') {
     window.__dashStampSync();
   }
+};
+/* —— 邮册批4（2026-12-28）：成长树阶段邮票 10 枚（第 2–11 阶、三树种共享）触发闭合 ——
+   定版口径（议题材料）：阶段邮票共 10 枚，第 1 阶（播种中）是人人起点、不发邮票，
+   第 2–11 阶各 1 枚；阶段只由掌握进度决定、三树种共享（与认领哪棵树无关）。
+   阶段判定与 getDictationTree 同源：stage = min(10, floor(sqrt(掌握/5288)*10.99))，
+   掌握 = 计分词池内 vocabMastery>=3 的词数（5288 = 全库 5523 − noScore 235），
+   下表 min 为达到该阶的最小掌握数（与服务端 TREE_STAMPS 同表）。
+   登录态把本地已达阶段逐枚落服务端 stamp_events（source=tree、policy=tree-v1、
+   rewardState 恒 none，只记事实不发分）；stampRecord 服务端不采信前端上报的
+   阶段，而是按服务端学习快照里的 vocabMastery 重算掌握数复核——快照滞后被拒时
+   60 秒冷却后下次触发再补（幂等不重记）。游客只本机点亮、零云调用、不落账。
+   点亮取「服务端已记 ∪ 本地阶段达成」。成长树认领/解锁口径（100/200、三者
+   max、跨设备同步）本批零改动；阶段达成弹窗本批不加（只落账＋邮册展示）。 */
+window.__treeStampDefs = [
+  { stageNo: 2,  stageIdx: 1,  stampId: 'tree:stage2',  ic: '🌱', name: '刚发芽',   min: 44 },
+  { stageNo: 3,  stageIdx: 2,  stampId: 'tree:stage3',  ic: '🌱', name: '幼苗挺立', min: 176 },
+  { stageNo: 4,  stageIdx: 3,  stampId: 'tree:stage4',  ic: '🌿', name: '长出新叶', min: 395 },
+  { stageNo: 5,  stageIdx: 4,  stampId: 'tree:stage5',  ic: '🌿', name: '枝叶渐丰', min: 701 },
+  { stageNo: 6,  stageIdx: 5,  stampId: 'tree:stage6',  ic: '🪴', name: '小树成形', min: 1095 },
+  { stageNo: 7,  stageIdx: 6,  stampId: 'tree:stage7',  ic: '🌳', name: '茁壮成长', min: 1577 },
+  { stageNo: 8,  stageIdx: 7,  stampId: 'tree:stage8',  ic: '🌳', name: '枝繁叶茂', min: 2146 },
+  { stageNo: 9,  stageIdx: 8,  stampId: 'tree:stage9',  ic: '🌲', name: '树冠饱满', min: 2803 },
+  { stageNo: 10, stageIdx: 9,  stampId: 'tree:stage10', ic: '🌲', name: '开花结果', min: 3547 },
+  { stageNo: 11, stageIdx: 10, stampId: 'tree:stage11', ic: '🌳', name: '成长为大树', min: 4379 }
+];
+window.__treeStageLocal = function () {
+  try {
+    if (typeof VDATA === 'undefined' || !VDATA || !VDATA.length) return null;
+    if (typeof getDictationTree !== 'function') return null;
+    var t = getDictationTree();
+    if (!t || !t.totalWords) return null;
+    return t;
+  } catch (e) { return null; }
+};
+window.__treeStampEval = function () {
+  var t = window.__treeStageLocal();
+  var st = window.__dashStampState;
+  var server = (st && st.server) || null;
+  return window.__treeStampDefs.map(function (d) {
+    var onServer = !!(server && server.indexOf(d.stampId) >= 0);
+    var met = !!(t && t.stage >= d.stageIdx);
+    return { def: d, onServer: onServer, met: met, lit: onServer || met,
+             mastered: t ? t.mastered : null, totalWords: t ? t.totalWords : 5288 };
+  });
+};
+window.__treeStampSync = function () {
+  var st = window.__dashStampState;
+  if (!st) return;
+  var loggedIn = (typeof window.__wbIdentityNow === 'function') && window.__wbIdentityNow().indexOf('user:') === 0;
+  if (!loggedIn) return;
+  if (!st.server) {
+    if (!st.fetching && typeof window.__dashStampSync === 'function') window.__dashStampSync();
+    return;
+  }
+  if (typeof window._deleCloudCall !== 'function') return;
+  if (!st.treeTriedAt) st.treeTriedAt = {};
+  window.__treeStampEval().forEach(function (r) {
+    if (!r.met || r.onServer) return;
+    var last = st.treeTriedAt[r.def.stampId] || 0;
+    if (Date.now() - last < 60000) return;
+    st.treeTriedAt[r.def.stampId] = Date.now();
+    window._deleCloudCall('stampRecord', { stampId: r.def.stampId, snapshot: { stage: r.def.stageNo } }).then(function (resp) {
+      if (resp && resp.ok && st.server && st.server.indexOf(r.def.stampId) < 0) st.server.push(r.def.stampId);
+    }).catch(function () {});
+  });
 };
 window.__dashStampRows = function () {
   function stamp(s, i) {
@@ -69034,8 +69101,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
    数据源：登录态走服务端 stampAlbumGet 聚合投影（批1 账本 stamp_events，
    服务端带缓存、本页 60 秒内只拉一次）；勋章馆 9 枚无服务端事件，以既有
    medalItems 前端派生为权威源同源合并；仪表盘成就/番茄的点亮取「服务端
-   已记 ∪ 本地达成」、未达标进度取本地既有指标函数；成长树组只预留分组
-   位、未闭合先隐藏（批4 云同步并入后再显示，本批不渲染）。
+   已记 ∪ 本地达成」、未达标进度取本地既有指标函数；成长树组已于批4
+   并入：阶段邮票 10 枚（第 2–11 阶）走服务端投影 ∪ 本地阶段达成显示。
    游客：只看本机记录、零云调用，页内明示本机口径。 */
 (function () {
   'use strict';
@@ -69106,11 +69173,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
   }
   function render(proj) {
     var isUser = loggedIn();
-    var serverMap = {}, serverDash = {}, serverFocus = {};
+    var serverMap = {}, serverDash = {}, serverFocus = {}, serverTree = {};
     if (proj && proj.groups) {
       (proj.groups.map.stamps || []).forEach(function (s) { serverMap[s.stampId] = s; });
       (proj.groups.dashboard.stamps || []).forEach(function (s) { serverDash[s.stampId] = s; });
       (proj.groups.focus.stamps || []).forEach(function (s) { serverFocus[s.stampId] = s; });
+      ((proj.groups.tree && proj.groups.tree.stamps) || []).forEach(function (s) { serverTree[s.stampId] = s; });
     }
     var medals = medalList();
     var medalCells = medals.map(function (m) { return stampCell({ glyph: m.glyph, cap: m.cap, sub: m.sub, lit: m.lit }); });
@@ -69145,9 +69213,36 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
       var sub = sv ? ('已达成 · ' + fmtDate(sv.achievedAt)) : (litToday ? '今日已达成' : ('今日 ' + (ev ? ev.value : 0) + '/' + d.min + d.unit));
       return stampCell({ glyph: d.ic, cap: d.lb, sub: sub, lit: lit });
     });
-    /* 成长树组：预留分组位，未闭合先隐藏，批4 云同步并入后再显示（本批不渲染）。 */
-    var totalLit = mLit + mapLit + dashLit + focusLit;
-    var head = '<div class="mp-card"><p style="margin:0;line-height:1.8">已收集 <b>' + totalLit + '</b> / 27 枚邮票。</p>'
+    /* 成长树组（批4）：阶段邮票 10 枚（第 2–11 阶、三树种共享），
+       点亮取「服务端已记 ∪ 本地阶段达成」，未达标显示本地掌握进度。 */
+    var treeDefs = (window.__treeStampDefs && window.__treeStampDefs.length) ? window.__treeStampDefs : [
+      { stageNo: 2, stageIdx: 1, stampId: 'tree:stage2', ic: '🌱', name: '刚发芽', min: 44 },
+      { stageNo: 3, stageIdx: 2, stampId: 'tree:stage3', ic: '🌱', name: '幼苗挺立', min: 176 },
+      { stageNo: 4, stageIdx: 3, stampId: 'tree:stage4', ic: '🌿', name: '长出新叶', min: 395 },
+      { stageNo: 5, stageIdx: 4, stampId: 'tree:stage5', ic: '🌿', name: '枝叶渐丰', min: 701 },
+      { stageNo: 6, stageIdx: 5, stampId: 'tree:stage6', ic: '🪴', name: '小树成形', min: 1095 },
+      { stageNo: 7, stageIdx: 6, stampId: 'tree:stage7', ic: '🌳', name: '茁壮成长', min: 1577 },
+      { stageNo: 8, stageIdx: 7, stampId: 'tree:stage8', ic: '🌳', name: '枝繁叶茂', min: 2146 },
+      { stageNo: 9, stageIdx: 8, stampId: 'tree:stage9', ic: '🌲', name: '树冠饱满', min: 2803 },
+      { stageNo: 10, stageIdx: 9, stampId: 'tree:stage10', ic: '🌲', name: '开花结果', min: 3547 },
+      { stageNo: 11, stageIdx: 10, stampId: 'tree:stage11', ic: '🌳', name: '成长为大树', min: 4379 }
+    ];
+    var treeLocal = (typeof window.__treeStageLocal === 'function') ? window.__treeStageLocal() : null;
+    var treeLit = 0;
+    var treeCells = treeDefs.map(function (d) {
+      var sv = serverTree[d.stampId];
+      var met = !!(treeLocal && treeLocal.stage >= d.stageIdx);
+      var lit = !!sv || met;
+      if (lit) treeLit++;
+      var sub;
+      if (sv) sub = '已达成 · ' + fmtDate(sv.achievedAt);
+      else if (met) sub = '已达成';
+      else if (treeLocal) sub = '已掌握 ' + treeLocal.mastered + '/' + treeLocal.totalWords + ' 词 · 还差 ' + Math.max(0, d.min - treeLocal.mastered) + ' 词';
+      else sub = '还没长到这一阶';
+      return stampCell({ glyph: d.ic, cap: '第' + d.stageNo + '阶 · ' + d.name, sub: sub, lit: lit });
+    });
+    var totalLit = mLit + mapLit + dashLit + focusLit + treeLit;
+    var head = '<div class="mp-card"><p style="margin:0;line-height:1.8">已收集 <b>' + totalLit + '</b> / 37 枚邮票。</p>'
       + (isUser ? '' : '<p class="alb-note">游客进度只存这台设备，登录后以账号记录为准。</p>')
       + ((isUser && albumState.failed) ? '<p class="alb-note">账号记录暂时没读到，下面先按这台设备的进度显示。</p>' : '')
       + '<p class="alb-note">邮票只作收藏记录，不与计分挂钩，也没有兑换入口。</p></div>';
@@ -69155,11 +69250,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
       + groupHtml('勋章馆', medalCells, mLit, 9)
       + groupHtml('情景区 · 阿根廷', mapCells, mapLit, 8)
       + groupHtml('仪表盘成就', dashCells, dashLit, 6)
-      + groupHtml('专注番茄', focusCells, focusLit, 4);
+      + groupHtml('专注番茄', focusCells, focusLit, 4)
+      + groupHtml('成长树', treeCells, treeLit, 10);
     if (typeof window.__mpPanel === 'function') window.__mpPanel('我的邮册', body);
   }
   window.__mpAlbumOpen = function () {
     if (typeof window.__mpPanel !== 'function') return;
+    if (typeof window.__treeStampSync === 'function') { try { window.__treeStampSync(); } catch (e) {} }
     window.__mpPanel('我的邮册', '<div class="mp-card"><p style="margin:0;color:#A08B84">正在整理邮册…</p></div>');
     fetchAlbum(function (proj) { render(proj); });
   };
@@ -69177,8 +69274,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
       var done = sceneLocal(); var sl = CITIES.filter(function (c) { return done[c[0]]; }).length;
       var de = (typeof window.__dashStampEval === 'function') ? window.__dashStampEval().filter(function (r) { return r.lit; }).length : 0;
       var fe = (typeof window.__focusStampEval === 'function') ? window.__focusStampEval().filter(function (r) { return r.lit; }).length : 0;
+      var te = 0;
+      try { var tl2 = (typeof window.__treeStageLocal === 'function') ? window.__treeStageLocal() : null; if (tl2) te = Math.max(0, Math.min(10, tl2.stage)); } catch (e) {}
       var el = document.getElementById('mpAlbumCount');
-      if (el) el.textContent = '已收集 ' + (ml + sl + de + fe) + '/27';
+      if (el) el.textContent = '已收集 ' + (ml + sl + de + fe + te) + '/37';
     } catch (e) {}
   }
   var busy = false;
