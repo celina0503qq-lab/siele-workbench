@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.4-20261227102419',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.5-20261227102630',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.4-20261227102419';
+window.swVer = 'v105.5-20261227102630';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -29157,12 +29157,81 @@ window.__guestAnonId = function(){
     try{ console.warn('[cloud-budget] CLOUD_BUDGET_CAP used='+used); }catch(e){}
     return {ok:false,code:'CLOUD_BUDGET_CAP',message:msg};
   }
+
+  /* v105.5 云点降耗：会话撤销持久熔断+同参风暴刹车。
+     2026-12-26 11-13时某已登录页会话被撤销后以约21次/秒重试 siele-auth 约3小时，
+     全天环境调用216,400次、CLS日志写入1.17GB。旧熔断只存内存且仅 cloudSync 检查，
+     其他调用方/刷新/新标签继续刷。本层在 guard 入口统一拦截：撤销回包即把熔断
+     按令牌指纹持久化，同一令牌后续调用本地直接返回、零云调用；换令牌（重登录）
+     自动清熔断。另加同参风暴刹车（同 action+同参 60次/分、总量1200次/分）兜底
+     非撤销类死循环。登录/注册/找回/游客公开类永不拦截。 */
+  var FUSE_KEY='animo_kick_fuse_v1';
+  var FUSE_ALLOW=/^(login|platformLogin|register|platformRegister|claimAccount|send[A-Za-z]*Code|verify[A-Za-z]*Code|resetPassword[A-Za-z]*|health|getSiteConfig|getGuestBundle|getGuestPolicy)$/;
+  var fusedBlocked=0,stormBlocked=0,stormMap={},stormTotal={win:0,n:0};
+  function _tokHash(t){ t=String(t||''); if(!t) return ''; var x=5381,i; for(i=0;i<t.length;i++){ x=((x<<5)+x+t.charCodeAt(i))|0; } return 'h'+(x>>>0).toString(36)+':'+t.length; }
+  function _storedTok(){
+    var keys=['swa_cloud_session_v1','swa_admin_session_v1'],i;
+    for(i=0;i<keys.length;i++){ try{ var s=JSON.parse(localStorage.getItem(keys[i])||'null'); if(s&&(s.sessionToken||s.token)) return String(s.sessionToken||s.token); }catch(e){} }
+    return '';
+  }
+  function _readFuse(){ try{ var f=JSON.parse(localStorage.getItem(FUSE_KEY)||'null'); return (f&&f.th)?f:null; }catch(e){ return null; } }
+  function _writeFuse(code,reason,th){ try{ localStorage.setItem(FUSE_KEY,JSON.stringify({code:code,reason:reason||'revoked',th:th,at:Date.now()})); }catch(e){} }
+  function _clearFuse(){ try{ localStorage.removeItem(FUSE_KEY); }catch(e){} }
+  function _fuseCheck(action,params){
+    if(FUSE_ALLOW.test(action)) return null;
+    var f=_readFuse(); if(!f) return null;
+    var tok=(params&&params.sessionToken)?String(params.sessionToken):_storedTok();
+    if(!tok) return null;
+    if(_tokHash(tok)!==f.th){ _clearFuse(); return null; }
+    fusedBlocked++;
+    return {ok:false,code:f.code||'SESSION_REVOKED',reason:f.reason||'revoked',fused:true,
+      message:'登录状态已失效，已停止自动重试，请重新登录。'};
+  }
+  function _fuseObserve(action,params,v){
+    try{
+      if(!v||typeof v!=='object') return;
+      var tok=(params&&params.sessionToken)?String(params.sessionToken):_storedTok();
+      if(v.ok===false&&(v.code==='SESSION_REVOKED'||v.code==='USER_DISABLED')&&tok){
+        _writeFuse(v.code,v.reason||(v.code==='USER_DISABLED'?'disabled':'revoked'),_tokHash(tok));
+      }else if(v.ok&&tok){
+        var f=_readFuse(); if(f&&_tokHash(tok)!==f.th) _clearFuse();
+      }
+    }catch(e){}
+  }
+  function _stormKey(action,params){
+    var p={},src=params||{},k;
+    for(k in src){ if(!Object.prototype.hasOwnProperty.call(src,k)) continue;
+      if(/^(ts|timestamp|reqId|requestId|nonce|random|_t|clientTs)$/.test(k)) continue;
+      p[k]=src[k]; }
+    if(p.sessionToken) p.sessionToken=_tokHash(p.sessionToken);
+    if(typeof p.audioBase64==='string') p.audioBase64='len'+p.audioBase64.length;
+    var str; try{ str=JSON.stringify(p); }catch(e){ str=''; }
+    if(str.length>2000) str=str.slice(0,2000)+':'+str.length;
+    return action+':'+str;
+  }
+  function _stormCheck(action,params){
+    if(FUSE_ALLOW.test(action)) return null;
+    var now=Date.now(),win=Math.floor(now/60000);
+    if(stormTotal.win!==win){ stormTotal={win:win,n:0}; stormMap={}; }
+    stormTotal.n++;
+    var k=_stormKey(action,params);
+    stormMap[k]=(stormMap[k]||0)+1;
+    if(stormMap[k]>60||stormTotal.n>1200){
+      stormBlocked++;
+      if(stormBlocked===1||stormBlocked%100===0){ try{ console.warn('[cloud-budget] CLOUD_STORM_BLOCKED action='+action+' same='+stormMap[k]+' total='+stormTotal.n); }catch(e){} }
+      return {ok:false,code:'CLOUD_STORM_BLOCKED',message:'调用过于频繁，已自动刹车保护云点，请稍后再试。'};
+    }
+    return null;
+  }
   window.__cloudBudgetGuard={
     call:function(action,params,fn){
       action=String(action||'');
+      var _fb=_fuseCheck(action,params); if(_fb) return Promise.resolve(_fb);
+      var _sb=_stormCheck(action,params); if(_sb) return Promise.resolve(_sb);
       var ttl=TTL[action]||0,isCap=!!CAP[action],isDedupe=!!(ttl||isCap||DEDUPE[action]);
       if(!isDedupe){
         var r=fn();
+        if(r&&typeof r.then==='function') r=r.then(function(v){ _fuseObserve(action,params,v); return v; });
         if(BUST.test(action)&&r&&typeof r.then==='function'){
           r.then(function(v){ if(v&&v.ok) cache={}; },function(){});
         }
@@ -29179,6 +29248,7 @@ window.__guestAnonId = function(){
       var p;
       try{ p=Promise.resolve(fn()); }catch(e){ p=Promise.reject(e); }
       p=p.then(function(v){
+        _fuseObserve(action,params,v);
         delete inflight[k];
         if(ttl&&v&&v.ok) cache[k]={at:Date.now(),v:v};
         return v;
@@ -29187,7 +29257,8 @@ window.__guestAnonId = function(){
       return p;
     },
     shouldPoll:function(hidden,idleMs){ return !hidden&&idleMs<1800000; },
-    stats:function(){ return {used:used,cap:40,blocked:blocked,deduped:deduped,cached:cached}; },
+    stats:function(){ return {used:used,cap:40,blocked:blocked,deduped:deduped,cached:cached,fusedBlocked:fusedBlocked,stormBlocked:stormBlocked}; },
+    _fuseCheck:_fuseCheck,_fuseObserve:_fuseObserve,
     _classify:function(action){ return {ttl:TTL[action]||0,cap:!!CAP[action],dedupe:!!(TTL[action]||CAP[action]||DEDUPE[action])}; }
   };
   window.__cloudBudgetStats=function(){ return window.__cloudBudgetGuard.stats(); };
