@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.22-20261227131407',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.23-20261227131854',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6556,7 +6556,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.22-20261227131407';
+window.swVer = 'v105.23-20261227131854';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -17197,7 +17197,7 @@ function toggleSpeakRecordCloud(btn){
   if(recogEl) recogEl.innerHTML = '<span style="color:var(--soft);font-size:11px">☁️ 正在录音（' + window._wbAsrEngineName('speak') + '识别）…</span>';
   var liveEl = document.getElementById('speakLive');
   if(liveEl){ liveEl.style.display = 'block'; liveEl.innerHTML = '<span style="color:var(--soft);font-size:12px">🎙 正在录音，说完点「停止录音」提交识别…</span>'; }
-  var _t0 = Date.now();
+  var _t0 = Date.now(); window.__speakRecSec = 0; window.__speakRecStartAt = _t0;
   try{
     /* v95.66: 改用 Safe 包装器（原 API 返回 Promise，不是停止函数） */
     window.__speakCloudStop = window._wbAsrCloudRecordStartSafe(function(err, blob){
@@ -17210,6 +17210,7 @@ function toggleSpeakRecordCloud(btn){
       }
       btn.textContent = '☁️ 云识别中…';
       var _elapsed = Math.round((Date.now() - _t0) / 1000);
+      window.__speakRecSec = _elapsed;
       window._wbCloudAsrRun(blob, { scope:'speak', onProgress: function(i, n){
         if(liveEl) liveEl.innerHTML = '<span style="color:#7c3aed">☁️ 云识别中…第 ' + i + ' / ' + n + ' 段</span>';
       }}).then(function(text){
@@ -17251,6 +17252,7 @@ function toggleSpeakRecord(_gate){
     if(!SR){ alert('请使用Chrome或Edge浏览器进行语音识别'); return; }
     if(!_gate){ window._wbGoogleGate('speak', function(g){ toggleSpeakRecord(g); }, function(msg){ var _re=document.getElementById('speakRecog'); if(_re)_re.innerHTML='<span style="color:var(--bad)">'+esc(msg)+'</span>'; alert(msg); }); return; }
     _speakRecognition = new SR();
+    window.__speakRecSec = 0; window.__speakRecStartAt = Date.now();
     _speakRecognition.lang = 'es-ES';
     _speakRecognition.continuous = true;  // #235 改为 true: 持续识别
     _speakRecognition.interimResults = true;  // #235 改为 true: 实时中间结果
@@ -17839,6 +17841,55 @@ window._wbAsrSieleOralCloud = function(x){
     }
   }, function(sec){ var rr=document.getElementById('soRecognized'); if(rr && !(window.__wbRtPartial && window.__wbRtPartial.scope === 'sieleOral' && window.__wbRtPartial.text)) rr.textContent = '● 录音中 ' + sec + 's —— 点上方按钮停止并评分'; }, x.sec || 60, {scope:'sieleOral'});
 };
+/* DEBT-A topic-unified-engine v1：口语话题练习接统一本地评分引擎。
+   入口与口语单题 scoreSieleOral 完全同一条：
+   window.scoreOralLocalSegments || window.scoreOralLocal（引擎 v5.9，
+   Uso/Cumplimiento 各0-5、单题50分、五维 dims、连接词/虚拟式/句式证据）。
+   Tarea 判定：cat/prep 明示 SIELE Tn / TAREA n 优先；图片描述→T2；
+   A1→T1（个人短答口径）；A2→T2（独白描述口径）；其余观点/假设/辩论/
+   抽象/总结→T5（论证口径）。targetWords 按话题等级（A1 25/A2 40/
+   B1 60/B2+ 80，同旧 targetLen），seconds 用真实录音时长，
+   无时长时按词数/1.6 估（语速中性，不双重罚长度）。
+   mustRatio=话题必答关键词命中率（同单题 mustRatio 入参），
+   keywords=must+good，prompt=话题题面。score 仍落 0-100
+   （score50*2，同单题 total 口径），speakScores 历史结构不变只加字段。 */
+window._speakTopicTarea = function(topic){
+  if(!topic) return 5;
+  var cat = String(topic.cat || '');
+  var all = cat + ' ' + String(topic.prep || '');
+  var m = all.match(/SIELE\s*T([1-5])\b/i) || all.match(/TAREA\s*([1-5])\b/i);
+  if(m) return Number(m[1]);
+  if(/图片描述/.test(cat) || /describe una (foto|imagen)/i.test(String(topic.topic || ''))) return 2;
+  var lvl = String(topic.lvl || '');
+  if(lvl === 'A1') return 1;
+  if(lvl === 'A2') return 2;
+  return 5;
+};
+window._speakTopicScore = function(text, topic, kw, seconds){
+  var fn = (typeof window !== 'undefined')
+    ? (window.scoreOralLocalSegments || window.scoreOralLocal) : null;
+  if(typeof fn !== 'function') return null;
+  var tarea = window._speakTopicTarea(topic);
+  var lvl = (topic && topic.lvl) || '';
+  var target = lvl === 'A1' ? 25 : lvl === 'A2' ? 40 : lvl === 'B1' ? 60 : 80;
+  var wc = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+  var secs = Number(seconds);
+  if(!isFinite(secs) || secs < 5 || secs > 300)
+    secs = Math.max(8, Math.min(90, Math.round(wc / 1.6) || 8));
+  var must = (kw && kw.must) || [];
+  var low = String(text || '').toLowerCase();
+  var mustRatio = must.length
+    ? must.filter(function(k){ return low.indexOf(String(k).toLowerCase()) >= 0; }).length / must.length
+    : null;
+  var eng = fn({ text:text, seconds:secs, targetWords:target, tarea:tarea,
+    prompt:String((topic && topic.topic) || ''),
+    topic:String((topic && topic.cat) || ''),
+    keywords:must.concat((kw && kw.good) || []),
+    mustRatio:mustRatio,
+    rae:(window._raeCheck ? window._raeCheck(text) : null) });
+  return { eng:eng, tarea:tarea, seconds:secs, targetWords:target,
+    score:Math.max(0, Math.min(100, Math.round((Number(eng && eng.score50) || 0) * 2))) };
+};
 function scoreSpeaking(text){
   const res = document.getElementById('speakRes');
   const sc = document.getElementById('speakScore');
@@ -17854,72 +17905,45 @@ function scoreSpeaking(text){
   const mustHit = kw.must.filter(k => rec.includes(k)).length;
   const goodHit = kw.good.filter(k => rec.includes(k)).length;
   const bonusHit = kw.bonus.filter(k => rec.includes(k)).length;
-  const kwScore = Math.min(100, mustHit * 18 + goodHit * 8 + bonusHit * 4);
   const missingMust = kw.must.filter(k => !rec.includes(k));
-
-  let coverageScore = 0;
-  if(wc >= 15 && wc <= 200) coverageScore = 100;
-  else if(wc >= 10) coverageScore = 80;
-  else if(wc >= 6) coverageScore = 55;
-  else if(wc >= 3) coverageScore = 30;
-  else coverageScore = 10;
-
-  const funcWords = ['y','o','pero','porque','que','si','cuando','como','para','con','de','el','la','en','un','una','es','son','estoy','tengo','creo','pienso','me','te','se','a','del','las','los','al','lo','su','sus','le'];
-  const funcHit = recWords.filter(w => funcWords.includes(w)).length;
-  let funcBase = wc > 0 ? Math.min(70, Math.round(funcHit / Math.min(wc, 12) * 100)) : 0;
-  let bonus = 0;
-  if(/\b(creo|pienso|opino|considero|me parece)\b/.test(rec)) bonus += 10;
-  if(_wbDetect(_wbConnDict().cause, _wbNorm(rec)).length) bonus += 8;
-  if(/\b(si\s+(pudiera|tuviera|fuera|viajara)|ojalá|desearía|quisiera|me gustaría)\b/.test(rec)) bonus += 12;
-  const orderScore = Math.min(100, funcBase + bonus);
-
-  const targetLen = topic ? (topic.lvl === 'A1' ? 25 : topic.lvl === 'A2' ? 40 : topic.lvl === 'B1' ? 60 : 80) : 50;
-  let countScore = 0;
-  if(wc >= targetLen * 0.7 && wc <= targetLen * 2) countScore = 100;
-  else if(wc >= targetLen * 0.4) countScore = 70;
-  else if(wc > 0) countScore = 30;
-
-  let score = Math.round(kwScore * 0.35 + coverageScore * 0.25 + orderScore * 0.20 + countScore * 0.20);
-  score = Math.max(0, Math.min(100, score));
+  const _elapsedSec = window.__speakRecSec > 0 ? window.__speakRecSec
+    : (window.__speakRecStartAt ? Math.round((Date.now() - window.__speakRecStartAt) / 1000) : 0);
+  window.__speakRecSec = 0; window.__speakRecStartAt = 0;
+  const _uni = window._speakTopicScore ? window._speakTopicScore(text, topic, kw, _elapsedSec) : null;
+  const _eng = (_uni && _uni.eng) || { dims:{fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0},
+    uso:0, cumplimiento:0, score50:0,
+    tips:['统一本地评分引擎未就绪，本次未出分，请刷新页面后重录。'] };
+  const _dims = _eng.dims || {fluency:0,accuracy:0,vocabGrammar:0,cohesion:0,task:0};
+  let score = _uni ? _uni.score : 0;
 
   let cls = score >= 80 ? 'h' : score >= 55 ? 'm' : 'l';
   let advice = [];
   if(missingMust.length && missingMust.length >= 2){
     advice.push(`🔑 关键句型缺失: 尝试加入 <b>${missingMust.slice(0,3).map(m => esc(m)).join(' / ')}</b> (核心关键词,扣分会较多)`);
   }
-  if(orderScore < 60){
-    advice.push('💬 表达完整度: 句中多用连接词 (y / pero / porque / si) 和观点词 (creo / pienso / opino)');
-  }
-  if(coverageScore < 60){
-    if(wc < 10) advice.push('📏 词数太少, 建议至少说 15-20 个词,围绕题目展开 1-2 个要点');
-    else if(wc > 200) advice.push('📏 词数过多, 建议控制在 200 词内, 突出核心观点');
-  }
-  if(countScore < 60 && topic){
-    advice.push(`🎯 ${topic.lvl} 级建议词数: ${targetLen} 词左右, 当前 ${wc} 词`);
-  }
-  if(kwScore < 50 && kw.must.length > 0){
-    advice.push('📌 关注题目主题词, 用题目中的西语关键词构建你的回答 (如职业/动作/对象)');
-  }
-  if(topic && topic.lvl === 'B2' && !/\b(aunque|sin embargo|no obstante|por lo tanto|además)\b/.test(rec)){
-    advice.push('⭐ B2 话题建议加入高级连接词: sin embargo / no obstante / por lo tanto');
-  }
+  (_eng.tips || []).forEach(function(t){ advice.push(esc(t)); });
   if(advice.length === 0){
     advice.push('✓ 表达良好!继续保持, 尝试更自然的语速和更多细节描述。');
   }
 
   sc.className = 'sc ' + cls;
   sc.textContent = score + '%';
-  rt.innerHTML = esc(text) + '<br><span style="color:var(--tr);font-size:11px;font-weight:600">已识别: ' + wc + ' 词 · ' + (mustHit) + '/' + kw.must.length + ' 关键 · ' + goodHit + '/' + kw.good.length + ' 加分</span>';
+  rt.innerHTML = esc(text) + '<br><span style="color:var(--tr);font-size:11px;font-weight:600">已识别: ' + wc + ' 词 · Tarea ' + (_uni ? _uni.tarea : '—') + ' 口径 · ' + (mustHit) + '/' + kw.must.length + ' 关键 · ' + goodHit + '/' + kw.good.length + ' 加分</span>';
+
 
   const fb = document.getElementById('speakFeedback');
   if(fb){
     fb.innerHTML = `<b>评价：</b>${score >= 80 ? '<span style="color:var(--ok)">¡Excelente!</span>' : score >= 55 ? '<span style="color:var(--warn)">¡Bien!</span>' : '<span style="color:var(--bad)">¡Ánimo!</span>'}<br>
       <div id="aiCommentSlotO" style="margin:10px 0"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-size:11px">
-        <div>关键词命中：<b>${kwScore}%</b></div>
-        <div>内容覆盖：<b>${coverageScore}%</b></div>
-        <div>表达完整：<b>${orderScore}%</b></div>
-        <div>词数匹配：<b>${countScore}%</b></div>
+        <div>语言运用 Uso：<b>${_eng.uso}/5</b></div>
+        <div>任务完成 Cumplimiento：<b>${_eng.cumplimiento}/5</b></div>
+        <div>单题分：<b>${_eng.score50}/50</b>（Tarea ${_uni ? _uni.tarea : '—'} 口径）</div>
+        <div>流利 / 准确：<b>${Math.round(_dims.fluency || 0)} / ${Math.round(_dims.accuracy || 0)}</b></div>
+        <div>词汇语法：<b>${Math.round(_dims.vocabGrammar || 0)}</b>（虚拟式 ${(_eng.subjunctiveCount != null ? _eng.subjunctiveCount : '—')} 处 · 句式证据 ${(_eng.patternEvidence ? _eng.patternEvidence.length : '—')}）</div>
+        <div>衔接：<b>${Math.round(_dims.cohesion || 0)}</b>（连接词 ${(_eng.connectorCats != null ? _eng.connectorCats : '—')} 类）</div>
+        <div>任务维度：<b>${Math.round(_dims.task || 0)}</b></div>
+        <div>词数：<b>${wc}</b> / 目标 ${_uni ? _uni.targetWords : '—'} 词</div>
       </div>
       <div style="margin-top:8px;padding:8px;background:#fef9c3;border-radius:6px;font-size:11.5px;line-height:1.5">
         <b>改进建议：</b><br>${advice.map(a => '<div style="margin:3px 0">• ' + a + '</div>').join('')}
@@ -17936,7 +17960,7 @@ function scoreSpeaking(text){
       ST.speakScores = ST.speakScores || {};
       const _se = ST.speakScores[_sk] || {history:[]};
       _se.history = _se.history || [];
-      _se.history.push({ts:Date.now(), date:new Date().toLocaleDateString('zh-CN'), score:score, words:wc, lvl:topic.lvl||'', cat:topic.cat||'', text:String(text||'').slice(0,3000)});
+      _se.history.push({ts:Date.now(), date:new Date().toLocaleDateString('zh-CN'), score:score, words:wc, lvl:topic.lvl||'', cat:topic.cat||'', tarea:(_uni?_uni.tarea:null), score50:_eng.score50, uso:_eng.uso, cumplimiento:_eng.cumplimiento, dims:_dims, engine:(_eng.engine||'v5.9')+'-topic', text:String(text||'').slice(0,3000)});
       _se.history.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
       if(_se.history.length > 20) _se.history = _se.history.slice(-20);
       _se.bestScore = _se.history.reduce(function(m,a){return Math.max(m,a.score||0);},0);
@@ -65020,42 +65044,71 @@ function speakEs(text,done){
     setTimeout(fin,Math.max(2500,text.length*180));/* 兜底：onend不触发也续听 */
   }catch(e){if(done)done();}
 }
+/* DEBT-A call-history v1：通话上下文（仅本通话内，挂断/重拨清空）。
+   最近6轮用户句+吉祥物回复，单条截300字防爆 token；history 格式与站内
+   其他 ask 通道一致 {role:'user'|'assistant',content}。本地 judge 命中
+   只记录不调 API；当前句不进 history（它本身是 question）。 */
+var callTurns=[];
+function callHistReset(){callTurns.length=0;}
+function callHistPush(user,assistant){
+  var u=String(user||'').trim(),a=String(assistant||'').trim();
+  if(!u&&!a)return;
+  callTurns.push({user:u.slice(0,300),assistant:a.slice(0,300)});
+  if(callTurns.length>12)callTurns=callTurns.slice(-12);
+}
+function callHistory(){
+  var out=[];
+  callTurns.slice(-6).forEach(function(t){
+    if(t.user)out.push({role:'user',content:String(t.user).slice(0,300)});
+    if(t.assistant)out.push({role:'assistant',content:String(t.assistant).slice(0,300)});
+  });
+  return out;
+}
 /* 一段话真管线：ASR文本→本地判→(API)→字幕{user,es,zh}+朗读。失败不扣由后端执法 */
 function pipeline(text,sec,onSub,done){
   var nav=root.__mascotNav?root.__mascotNav.parse(text):null;
   if(nav&&nav.kind==='go'){
     onSub({user:text,es:'¡Vamos! Abro «'+nav.label+'».',zh:nav.reply,localHit:true});
+    callHistPush(text,nav.reply);
     speakEs('¡Vamos!',null);
     setTimeout(function(){ if(root.__mascotCallClose)root.__mascotCallClose(); root.__mascotNav.go(nav.id); },900);
     return Promise.resolve({kind:'go',id:nav.id,autoNav:true});
   }
   if(nav&&nav.kind==='clarify'){
     var opts=nav.options.map(function(o){return o.label;}).join('、');
-    onSub({user:text,es:'¿A cuál vamos?',zh:'你点了几个地方，先去哪个？'+opts+'。说「打开'+nav.options[0].label+'」我就带你去。',localHit:true});
+    var _clarifyZh='你点了几个地方，先去哪个？'+opts+'。说「打开'+nav.options[0].label+'」我就带你去。';
+    onSub({user:text,es:'¿A cuál vamos?',zh:_clarifyZh,localHit:true});
+    callHistPush(text,_clarifyZh);
     speakEs('¿A cuál vamos?',done);return Promise.resolve({kind:'clarify'});
   }
   var j=judge(text);
   if(j.kind!=='ask_api'&&j.kind!=='fallback'&&j.reply){
     var es1=extractEs(j.reply)||'¡Muy bien!';
     onSub({user:text,es:es1,zh:j.reply,localHit:true});
+    callHistPush(text,j.reply);
     speakEs(es1,done);return Promise.resolve(j);}
   if(typeof root._aiCall!=='function'){
     onSub({user:text,es:'Un momento, por favor.',zh:'AI通道暂不可用（失败不扣积分）。'});
+    callHistPush(text,'AI通道暂不可用（失败不扣积分）。');
     if(done)done();return Promise.resolve({kind:'ai_unavailable'});}
   var packed=j.packed||{};
   var _diff=root.__mascotNav?root.__mascotNav.difficulty(text):{hard:false};
   if(_diff.hard)onSub({user:text,es:'Un momento, pienso…',zh:'这句有点难，我自动请 AI 答（扣积分，失败不扣）…'});
   return root._aiCall('ask',{context:{stem:String(packed.system||'你是吉祥物'+mascotName()+'，用西语一句+中文一句双语回答，简短。').slice(0,2000)},
-    question:String(packed.user||text).slice(0,500),history:[],scene:'mascot-chat'},90000).then(function(r){
+    question:String(packed.user||text).slice(0,500),history:callHistory(),scene:'mascot-chat'},90000).then(function(r){
     if(r&&r.ok&&r.answer){var sp=splitBilingual(r.answer);
       var es2=sp.es||extractEs(r.answer)||'¡Perfecto!';
       onSub({user:text,es:es2,zh:sp.zh||r.answer,localHit:false});
+      callHistPush(text,r.answer);
       speakEs(es2,done);return {kind:'ai_reply',reply:r.answer};}
     onSub({user:text,es:'Un momento, por favor.',zh:'AI暂时答不了（失败不扣积分），稍后再问。'});
+    callHistPush(text,'AI暂时答不了（失败不扣积分），稍后再问。');
     if(done)done();return {kind:'api_degraded'};
   }).catch(function(){onSub({user:text,es:'Un momento, por favor.',zh:'AI暂时答不了（失败不扣积分），稍后再问。'});
+    callHistPush(text,'AI暂时答不了（失败不扣积分），稍后再问。');
     if(done)done();return {kind:'api_degraded'};});
 }
+
 function pickEngine(){
   var pick='';try{pick=root._wbAsrPick?root._wbAsrPick('mascot'):'';}catch(e){}
   return pick||'google';/* 谷歌实时为通话可选引擎,不再强换云引擎 */
@@ -65692,6 +65745,7 @@ function buildCall(){
   }
   $('dcMini').addEventListener('click',toggleMini);
   function closeAll(){
+    callHistReset();
     if(timer)clearInterval(timer);
     if(mirrorTimer)clearInterval(mirrorTimer);
     stopListen();queue=[];busy=false;
@@ -65719,6 +65773,7 @@ function buildCall(){
   var _dcp=$('dcClosePicker');if(_dcp)_dcp.addEventListener('click',function(){var d=$('dcDialog');if(d&&d.close)d.close();});
   $('dcFull').addEventListener('click',function(){try{if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen();}catch(e){}});
   root.__mascotCallOpen=function(){
+    callHistReset();
     $('dcName').textContent=mascotName();syncNameSel();
     if(root.__dcModelSync)root.__dcModelSync();
     w.classList.remove('mini');resetGeom();
@@ -65797,7 +65852,7 @@ function patchChat(){
 function init(){try{buildCall();}catch(e){try{console.warn('mascot call build',e);}catch(_e){}}patchChat();
   new MutationObserver(function(){patchChat();}).observe(document.body,{childList:true,subtree:true});}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();}
-root.MascotDotCall={pipeline:pipeline,judge:judge,createListener:createListener,usedToday:usedToday,CAP:CAP,
+root.MascotDotCall={pipeline:pipeline,judge:judge,createListener:createListener,usedToday:usedToday,CAP:CAP,callHistory:callHistory,callHistPush:callHistPush,callHistReset:callHistReset,
   SILENCE_MS:SILENCE_MS,SEG_MAX:SEG_MAX,splitBilingual:splitBilingual,mascotName:mascotName};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall;
 })(typeof window!=='undefined'?window:globalThis);
