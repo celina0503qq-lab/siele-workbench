@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.53-20261227203300',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.54-20261227203355',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.53-20261227203300';
+window.swVer = 'v105.54-20261227203355';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -51687,6 +51687,43 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     return (v==null||isNaN(Number(v)))?null:Number(v);
   }
   var acctState={data:null,at:0,loading:false,error:'',uid:''};
+  /* v105.54 明细收入行：情景区探索奖励此前只在发放账本里、明细只列扣分，用户看不到
+     入账与来源。数据走既有 sceneSettle 查询（回包 claims 逐城 granted/pending），
+     只展示不改账本；5 分钟缓存与账户账本同节奏，拉到后若正停在明细页自动重渲染。 */
+  var sceneIncomeState={claims:null,at:0,loading:false,uid:''};
+  function fetchSceneIncome(){
+    var s=sess();
+    if(!s||typeof window._deleCloudCall!=='function')return;
+    var uid=String(s.uid||'');
+    if(sceneIncomeState.loading)return;
+    if(sceneIncomeState.claims&&sceneIncomeState.uid===uid&&Date.now()-sceneIncomeState.at<300000)return;
+    sceneIncomeState.loading=true;
+    window._deleCloudCall('sceneSettle',{}).then(function(r){
+      sceneIncomeState.loading=false;
+      if(r&&r.ok){sceneIncomeState.claims=r.claims||[];sceneIncomeState.at=Date.now();sceneIncomeState.uid=uid;}
+      var page=document.getElementById('acctPage');
+      if(page&&page.style.display!=='none'&&window.__acctSec==='detail')window.openMyAccount('detail',true);
+    }).catch(function(){sceneIncomeState.loading=false;});
+  }
+  function sceneIncomeHtml(){
+    var names={buenos:'Buenos Aires',rosario:'Rosario',cordoba:'Córdoba',mendoza:'Mendoza',salta:'Salta',iguazu:'Iguazú',bariloche:'Bariloche',ushuaia:'Ushuaia','__country':'Argentina · 整国奖励'};
+    var claims=sceneIncomeState.claims;
+    if(!claims){
+      if(sceneIncomeState.loading)return '<div class="ac-group-title">收入 · 情景区探索奖励</div><section class="ac-list"><div class="ac-row"><span class="ic">⭐</span><div><div class="t">情景区收入读取中…</div><div class="d">正在与服务端发放账本对齐</div></div></div></section>';
+      return '';
+    }
+    var rows=[],tot=0;
+    claims.forEach(function(c){
+      var g=Number(c.grantedCredits||0),pd=Number(c.pendingCredits||0);
+      if(g<=0&&pd<=0)return;
+      tot+=g;
+      var d=(g>0?'探索奖励已入加量池':'探索奖励尚未入池')+(pd>0?(' · 待发放 '+fmtCreditsVal(pd)+'（达日/月上限，次日/次月自动入池）'):'');
+      rows.push('<div class="ac-row"><span class="ic">⭐</span><div><div class="t">情景区 · '+esc(names[c.city]||c.city)+'</div><div class="d">'+d+'</div></div><span class="v" style="color:#5F8A6D">'+(g>0?('入 +'+fmtCreditsVal(g)):('待发放 '+fmtCreditsVal(pd)))+'</span></div>');
+    });
+    if(!rows.length)return '';
+    return '<div class="ac-group-title">收入 · 情景区探索奖励（累计）</div><section class="ac-list">'+rows.join('')+'</section>'
+      +'<p class="ac-note">情景区收入共入 +'+fmtCreditsVal(tot)+'，进加量池（无到期日、用完为止）。与上方扣分同属一个积分池：上方是出账、这里是入账，来源以服务端发放账本为准。</p>';
+  }
   /* batch4降耗: 明细缓存落本机(按uid), 刷新5分钟内零调用且秒显, 过期后台刷新 */
   try{ var _ac=JSON.parse(localStorage.getItem('wb_acct_cache_v1')||'null');
     if(_ac&&_ac.data&&_ac.uid){acctState.data=_ac.data;acctState.at=_ac.at||0;acctState.uid=String(_ac.uid);} }catch(e){}
@@ -51905,6 +51942,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
       if(!sum.server)return head+'<section class="ac-list"><div class="ac-row"><span class="ic">◷</span><div><div class="t">'
         +(sum.loading?'计量读取中…':'计量暂时读不到')+'</div><div class="d">不展示估算数字，稍后重开本页再读</div></div></div></section>'
         +'<p class="ac-note">'+(sum.exempt?'不限额 · '+esc(sum.reset):'本周期积分 '+fmtCreditsVal(sum.totalCredits)+' · 未用完不结转，加量池结转')+'</p>';
+      try{fetchSceneIncome();}catch(e){}
       var grp=(window.__acctDetailGroup==='engine')?'engine':'day';
       /* 按日期每天一行含语音ASR+AI（她2026-12-22定）：不再单独显示今日AI行，防与逐日行重复误读。 */
       var bar='<div class="ac-groupbar" role="tablist" aria-label="额度明细分组">'
@@ -52035,7 +52073,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
           +(preRows||'<div class="ac-row"><span class="ic">◷</span><div><div class="t">会员生效前旧账</div><div class="d">'+(pre.calls||0)+' 次 · 不计入本周期</div></div><span class="v">旧账 '+fmtCreditsVal(pre.credits||0)+'</span></div>')
           +'</section><p class="ac-note">生效期前旧账只作记录展示，不扣本周期积分池；落在上方近 '+_rangeDays+' 天范围内的这部分已含在按日期/按用途合计里，不要重复加。原始账本不改。</p>';
       }
-      return head+bar+body+preHtml
+      return head+bar+body+sceneIncomeHtml()+preHtml
         +'<p class="ac-note">'+(sum.exempt
           ? '不限额 · 本周期已用 '+(sum.usedCredits==null?'—':fmtCreditsVal(sum.usedCredits))+' · '+esc(sum.reset)
           : '本周期 '+fmtCreditsVal(sum.quotaCredits)+'（'+esc(sum.cycleResetText)+'，未用完不结转）'
@@ -61403,7 +61441,7 @@ window.__animoDeviceTest=function(done){
 </style>
 <script>
 (function(){
- var URLS=['assets/lazy/scene-22e62b8797.js'];
+ var URLS=['assets/lazy/scene-1ff72bae41.js'];
  var loading=false;
  window.__sceneEntryHtml=function(){
   return '<div class="card" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(135deg,#fdf3f8,#f1eafd);border:1.5px dashed #d8c0d8;border-radius:20px;padding:16px 18px" onclick="go(\'scene\')"><h3 style="margin:0 0 4px">🗺️ 情景区 · 文化地图</h3><p style="margin:0;color:#7d6890;font-size:13.5px">América del Sur › Argentina · 探索 8 城，每城 +2、整国 +4 共 +20 积分入池 · 日上限 10 · 月上限 100 · 超上限待发放自动入池</p></div>';
