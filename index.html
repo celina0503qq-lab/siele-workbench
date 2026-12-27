@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.34-20261227152726',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.35-20261227153048',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.34-20261227152726';
+window.swVer = 'v105.35-20261227153048';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -63271,6 +63271,15 @@ html[data-animo-studio="1"] #mpDrop,html[data-animo-studio="1"] .search-drop,htm
  html[data-animo-view=focus] body:not([data-page="dash"]) #mascotMini,
  html[data-animo-studio="1"] body:not([data-page="dash"]) #mascotMini{display:block!important;z-index:10010!important;width:48px!important;height:48px!important;background:rgba(255,255,255,.97)!important}
 }
+/* v105.35 三模式选吉祥物可点选:选款钮全模式全方向常显可点,固定右上角不与电话/聊天/语音重叠;
+   选款面板层级高于菜单/聊天/同步条,限高内滚横屏不裁按钮,格子按钮44px触摸目标 */
+#dashMascotDrag #dashMascotPick{opacity:1!important;pointer-events:auto!important;right:2px!important;top:2px!important;left:auto!important;bottom:auto!important;width:32px!important;height:32px!important;z-index:46!important;background:rgba(255,255,255,.97)!important;touch-action:manipulation!important}
+#glbPicker{z-index:10030!important;pointer-events:auto!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+#glbPicker .glb-grid button,#glbOnboard .glb-grid button{min-height:44px!important;pointer-events:auto!important;touch-action:manipulation!important}
+#glbPicker button,#glbOnboard button{pointer-events:auto!important;touch-action:manipulation!important}
+@media(orientation:landscape){
+ #glbPicker{right:12px!important;bottom:12px!important;width:min(470px,calc(100vw - 24px))!important}
+}
 /* v105.34 横屏吉祥物气泡入口恢复:横屏触屏无悬停,三模式四角入口常显可点
    (移动左上/选款右上/语音左下/电话右下/聊天电话上方/调大小把手),
    问候区不裁切,词气泡层级在入口之下;桌面悬停收起口径不变 */
@@ -64127,7 +64136,9 @@ window.__dashSearchBuild = function () {
     g2.appendChild(drag);
     pick.addEventListener('click', function (e) {
       e.stopPropagation();
-      drag.classList.toggle('picker-open');
+      /* v105.35 三模式选吉祥物统一走 GLB 选款面板,旧 picker-open 只作未就绪兜底 */
+      if (window.__glbTogglePicker) window.__glbTogglePicker();
+      else drag.classList.toggle('picker-open');
     });
     /* 恢复上次拖到的位置（本机记忆，零云） */
     try {
@@ -65280,14 +65291,29 @@ function build(){
    if(note)note.textContent=(r&&r.message)||'领取没成功，稍后再试。';
    refresh();return false;
  }
- picker.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(){load(b.dataset.id)}});
+ picker.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(e){if(e)e.stopPropagation();load(b.dataset.id)}}); /* v105.35 点选不被空白关闭吞掉 */
  onboard.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(){load(b.dataset.id)}});
  document.getElementById('glbConfirm').onclick=function(){confirm(document.getElementById('glbCustomName2').value.trim().slice(0,12))};
  document.getElementById('glbConfirm2').onclick=function(){confirm(document.getElementById('glbCustomName').value.trim().slice(0,12))};
  document.getElementById('glbLater').onclick=function(){onboard.classList.remove('open');
    try{var s=sess();localStorage.setItem('animo_mascot_onboard_later_'+((s&&s.username)||''),new Date().toISOString())}catch(e){}};
+ /* v105.35 统一开关:350ms 去重防双监听双切;委托兜底仪表盘重渲后的新选款钮,三模式都可点开 */
+ window.__glbTogglePicker=function(){
+   var now=Date.now();
+   if(now-(window.__glbToggleAt||0)<350)return;
+   window.__glbToggleAt=now;
+   var pk=document.getElementById('glbPicker')||picker;
+   pk.classList.toggle('open');
+   if(pk.classList.contains('open'))refresh();
+ };
  var pickBtn=document.getElementById('dashMascotPick');
- if(pickBtn){var np=pickBtn.cloneNode(true);pickBtn.replaceWith(np);np.addEventListener('click',function(e){e.stopPropagation();picker.classList.toggle('open');refresh()})}
+ if(pickBtn){var np=pickBtn.cloneNode(true);pickBtn.replaceWith(np);np.addEventListener('click',function(e){e.stopPropagation();window.__glbTogglePicker()})}
+ if(!window.__glbPickDelegateWired){window.__glbPickDelegateWired=true;
+   document.addEventListener('click',function(e){
+     var t=e.target&&e.target.closest?e.target.closest('#dashMascotPick'):null;
+     if(t&&window.__glbTogglePicker)window.__glbTogglePicker();
+   });
+ }
  var down=null;
  canvas.addEventListener('pointerdown',function(e){e.stopPropagation();down={x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});
  canvas.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>4)down.moved=true;yaw+=dx*.014;tilt=Math.max(-.3,Math.min(.45,tilt+dy*.006));down.x=e.clientX;down.y=e.clientY});
