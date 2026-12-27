@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.69-20261227235140',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.70-20261228000818',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.69-20261227235140';
+window.swVer = 'v105.70-20261228000818';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7437,27 +7437,78 @@ function _wbSaveCore(){
    绕过。契约未修前 save() 整体回退逐笔同步（见下方开关），合并 machinery 原样保留不删死；
    治理批次按 Q3 契约（返回值分已排队/已持久化两态、队列带桶＋身份＋保存序号、失败保留
    标记并取消未落盘生成的 push）修好并验收后，翻 _WB_SAVE_COALESCE_ENABLED 才许恢复。 */
+/* v105.70 同步治理批次·save Q3 契约（dot 审查 F02＋API 两席 Q3 共识）：
+   ① 返回值两态——save() 返回 true 只代表「本笔已同步落盘」；同帧合并的入队笔返回 'queued'
+      （!==true：切桶/导入等 ===true 成功门天然不被排队笔绕过，不再以排队充成功）；
+   ② 队列条目带桶＋身份＋递增保存序号（seq）；帧末以落盘时刻最新 ST 一次写入队列所属桶键；
+      条目所属身份与当前不一致时拒绝跨桶写、保留条目并置 stuck 标记，绝不静默丢弃；
+   ③ 落盘失败保留条目＋失败标记（window._wbSaveQueuedFailed）；失败笔不派发 wb-saved、
+      不排云 push（push 只认已落盘，见 save 包装层 'queued' 分支与 drain 成功后的 wb-saved）；
+   ④ 切桶/导入/强冲刷入口先 _wbSaveFlush() 冲刷队列并传播真实结果，尾笔归属原桶。
+   开关 _WB_SAVE_COALESCE_ENABLED 的恢复条件：三情形模拟验收（落盘失败/切桶尾笔/导入强推）
+   全过，验收证据与开关定值见治理批次说明。 */
 var _wbSaveBurst=false,_wbSavePending=false,_wbSaveBurstTimer=null;
+var _wbSaveSeq=0,_wbSaveQueue=[],_wbSaveCoalesced=0;
+function _wbSaveIdentity(){
+  var u='anon';
+  try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');if(s&&s.username)u=String(s.username);}catch(e){}
+  return {bucket:(typeof _stBucket!=='undefined'?_stBucket:'account'),user:u};
+}
+function _wbSaveDrainQueue(){
+  if(!_wbSaveQueue.length)return true;
+  var head=_wbSaveQueue[0],idn=_wbSaveIdentity();
+  if(head.bucket!==idn.bucket||head.user!==idn.user){
+    try{window._wbSaveQueueStuck=true;}catch(e){}
+    return false; /* 身份已变：不拿新桶 ST 写旧桶键，条目保留待归属处理 */
+  }
+  var r=_wbSaveCore();
+  if(r===false){
+    try{window._wbSaveQueuedFailed=true;window._wbSaveQueuedFailTs=Date.now();}catch(e){}
+    return false; /* 失败留痕：条目保留，下次 save/flush/切桶入口再试 */
+  }
+  _wbSaveQueue.length=0;
+  try{window._wbSaveQueuedFailed=false;window._wbSaveQueueStuck=false;}catch(e){}
+  return true;
+}
 function _wbSaveBurstArm(){
-  var done=function(){_wbSaveBurstTimer=null;_wbSaveBurst=false;if(_wbSavePending){_wbSavePending=false;var r=_wbSaveCore();if(r!==false){_wbSaveBurst=true;_wbSaveBurstArm();}}};
+  var done=function(){
+    _wbSaveBurstTimer=null;_wbSaveBurst=false;
+    if(_wbSavePending){
+      _wbSavePending=false;
+      var ok=_wbSaveDrainQueue();
+      if(ok){_wbSaveBurst=true;_wbSaveBurstArm();}
+      /* drain 失败不重开 burst 窗口：后续 save 走直写路径（写成功即覆盖队列尾笔并清队列） */
+    }
+  };
   if(typeof requestAnimationFrame==='function')_wbSaveBurstTimer=requestAnimationFrame(done);
   else _wbSaveBurstTimer=setTimeout(done,16);
 }
-var _WB_SAVE_COALESCE_ENABLED=false; /* v105.65：false=逐笔同步保底（每笔当场落盘、返回真实结果，父版语义）；治理批次修好 Q3 契约并验收后才许改 true */
+var _WB_SAVE_COALESCE_ENABLED=true; /* v105.70 治理批次验收后定值（验收证据见治理批次说明） */
 function save(){
   if(!_WB_SAVE_COALESCE_ENABLED)return _wbSaveCore();
-  if(_wbSaveBurst){_wbSavePending=true;try{__syncIncStats.saveCoalesced++;}catch(e){}return true;}
+  var seq=++_wbSaveSeq;
+  if(_wbSaveBurst){
+    var idn=_wbSaveIdentity();
+    _wbSaveQueue.push({seq:seq,bucket:idn.bucket,user:idn.user,ts:Date.now()});
+    _wbSavePending=true;_wbSaveCoalesced++;try{__syncIncStats.saveCoalesced++;}catch(e){}
+    return 'queued'; /* Q3 两态：已排队未落盘，绝不返 true */
+  }
   var r=_wbSaveCore();
-  if(r!==false){_wbSaveBurst=true;_wbSavePending=false;_wbSaveBurstArm();}
+  if(r!==false){
+    if(_wbSaveQueue.length){var h=_wbSaveQueue[0],i2=_wbSaveIdentity();if(h.bucket===i2.bucket&&h.user===i2.user){_wbSaveQueue.length=0;try{window._wbSaveQueuedFailed=false;window._wbSaveQueueStuck=false;}catch(e){}}}
+    _wbSaveBurst=true;_wbSavePending=false;_wbSaveBurstArm();
+  }
   return r;
 }
 function _wbSaveFlush(){
-  if(!_wbSavePending)return;
-  _wbSavePending=false;_wbSaveBurst=false;
   if(_wbSaveBurstTimer){try{cancelAnimationFrame(_wbSaveBurstTimer);}catch(e){}try{clearTimeout(_wbSaveBurstTimer);}catch(e){}_wbSaveBurstTimer=null;}
-  try{_wbSaveCore();}catch(e){}
+  _wbSaveBurst=false;
+  if(!_wbSavePending&&!_wbSaveQueue.length)return true;
+  _wbSavePending=false;
+  return _wbSaveDrainQueue(); /* 返回真实落盘结果（旧调用方忽略返回值不受影响） */
 }
 try{window._wbSaveFlush=_wbSaveFlush;}catch(e){}
+try{window.__wbSaveQueueInfo=function(){return {pending:_wbSaveQueue.length,seq:_wbSaveSeq,coalesced:_wbSaveCoalesced,failed:!!window._wbSaveQueuedFailed,stuck:!!window._wbSaveQueueStuck};};}catch(e){}
 // 紧急备份：在关键操作后强制写备份（v98.62：与 save() 同走 _stSerialize 剔除，备份不再把 quizSession 全量塞进备份键）
 /* v105.11 N-15 配额紧急暂存恢复：sessionStorage 有更新的未落盘状态则优先恢复并重试落盘 */
 window.__wbQuotaRecover=function(){
@@ -7524,7 +7575,7 @@ function _stPendingRestore(bucket,key,fallbackFn){
 /* 进游客：先把账号 ST 落回账号桶，再把内存 ST 换成游客桶（同步完成，30s/beforeunload 的 save 只会写当前桶） */
 window._stEnterGuestBucket=function(){
   if(_stBucket==='guest') return;
-  var _ok=false; try{ _ok=(save()===true); saveBackup(); }catch(e){ _ok=false; }
+  var _ok=false; try{ _wbSaveFlush(); _ok=(save()===true); saveBackup(); }catch(e){ _ok=false; } /* v105.70 治理 Q3：切桶前先冲刷合并队列，尾笔以原桶落盘并传播真实结果 */
   if(!_ok)_stPendingStash('account');
   _stBucket='guest';
   ST=_stPendingRestore('guest',GUEST_STORE_KEY,_loadGuestState);
@@ -7534,7 +7585,7 @@ window._stEnterGuestBucket=function(){
 /* 出游客/去登录：游客 ST 落回游客桶，内存 ST 换回账号桶（其后 activate 的守卫/hydrate/doPush 只见账号态） */
 window._stExitGuestBucket=function(){
   if(_stBucket!=='guest') return;
-  var _ok=false; try{ _ok=(save()===true); saveBackup(); }catch(e){ _ok=false; }
+  var _ok=false; try{ _wbSaveFlush(); _ok=(save()===true); saveBackup(); }catch(e){ _ok=false; } /* v105.70 治理 Q3：切桶前先冲刷合并队列，尾笔以原桶落盘并传播真实结果 */
   if(!_ok)_stPendingStash('guest');
   _stBucket='account';
   ST=_stPendingRestore('account',STORE_KEY,load);
@@ -36479,6 +36530,34 @@ function _calcSigGrp(){
   return 'grp1:'+toks.join('|');
 }
 var _sigFallingBack=false;
+/* v105.70 同步治理批次·F01 回落全量保证（dot 审查 F01＋API 两席 Q3 共识）：回落发起时置
+   一次性 generation 待确认记录（独立键 wb_sync_fallback_pending_v1，不入 ST），cloudSync 对
+   发起身份强制全量 push（穿透载荷签名 skip 与 delta 层）、云端 ACK 后才消费；失败保留记录
+   随既有触发源重试（不新增轮询）；身份不符保持排队不消费，身份切换的 in-flight 由 cloudSync
+   既有身份门中止、记录不被他人 ACK 误消费。确认闭环写入 wb_sync_fallback_log_v1。 */
+var _WB_FB_PENDING_KEY='wb_sync_fallback_pending_v1';
+function _wbFbArm(reason){
+  var prev=null;try{prev=JSON.parse(localStorage.getItem(_WB_FB_PENDING_KEY)||'null');}catch(e){}
+  var gen=((prev&&prev.gen)||0)+1;
+  try{var gc=parseInt(localStorage.getItem('wb_sync_fallback_gen_v1')||'0',10)||0;if(gc>=gen)gen=gc+1;localStorage.setItem('wb_sync_fallback_gen_v1',String(gen));}catch(e){} /* 代次单调递增（独立计数键，ACK 删记录不回退，防旧 run 的 ACK 误消费新记录） */
+  var u='anon';try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');if(s&&s.username)u=String(s.username);}catch(e){}
+  var rec={gen:gen,ts:Date.now(),reason:String(reason||''),user:u};
+  try{localStorage.setItem(_WB_FB_PENDING_KEY,JSON.stringify(rec));}catch(e){}
+  return rec;
+}
+function _wbFbPending(){
+  /* 只读 localStorage 本体、不做内存缓存：待确认记录跨标签页共享，缓存会让另一标签页
+     刚 arm 的新记录被本页旧缓存顶替（身份门误判、ACK 误删新记录——治理批次真页验收实测抓到） */
+  var rec=null;try{rec=JSON.parse(localStorage.getItem(_WB_FB_PENDING_KEY)||'null');}catch(e){}
+  return (rec&&rec.gen)?rec:null;
+}
+function _wbFbAck(gen){
+  var rec=_wbFbPending();if(!rec||rec.gen!==gen)return false;
+  try{localStorage.removeItem(_WB_FB_PENDING_KEY);}catch(e){}
+  try{var lg=[];try{lg=JSON.parse(localStorage.getItem('wb_sync_fallback_log_v1')||'[]');}catch(e){}lg.push({ts:Date.now(),reason:'full-push-acked',gen:gen});if(lg.length>20)lg=lg.slice(-20);localStorage.setItem('wb_sync_fallback_log_v1',JSON.stringify(lg));}catch(e){}
+  try{__syncIncStats.fbAcked=(__syncIncStats.fbAcked||0)+1;}catch(e){}
+  return true;
+}
 function _sigAtomicFallback(reason){
   if(_sigFallingBack||_sigMode==='legacy')return;
   _sigFallingBack=true;__syncIncStats.fallbacks++;
@@ -36489,6 +36568,7 @@ function _sigAtomicFallback(reason){
   try{clearTimeout(pushT);}catch(e){}
   try{clearTimeout(_wbSavePushT);}catch(e){}
   try{var lg=[];try{lg=JSON.parse(localStorage.getItem('wb_sync_fallback_log_v1')||'[]');}catch(e){}lg.push({ts:Date.now(),reason:String(reason||''),oldSig:(oldSig==null?null:String(oldSig).slice(0,80))});if(lg.length>20)lg=lg.slice(-20);localStorage.setItem('wb_sync_fallback_log_v1',JSON.stringify(lg));}catch(e){} /* (3) 留痕独立键 */
+  try{_wbFbArm(reason);}catch(e){} /* 治理批次 F01：置一次性全量待确认，cloudSync 全量 ACK 后消费 */
   try{ /* (4) 强制老路径整包推一次；在 doPush 签名检查内触发时顺延一拍，防重入双推 */
     if(typeof doPush==='function'){
       if(doPush._inSig)setTimeout(function(){try{doPush(1);}catch(e){}},0);
@@ -36537,7 +36617,7 @@ function wbSnap(){
   delete c.vocabMastery;delete c.flashMastery;
   /* v94.13: 主站仪表盘汇总标量上行（admin 看板对齐主站口径：单词数=VDATA 全词库规模） */
   try{
-    var _vm=Object.assign({},ST.vocabMastery||{});/* v97.5：合并 ADB.words.mastery——管理员在后台编辑的进度走这条通道，此前 dash 只算 ST导致全 0 */try{(typeof ADB!=='undefined'&&ADB&&ADB.words||[]).forEach(function(w){if(w&&w.es&&w.mastery){var k=(w.es||'').toLowerCase().trim();_vm[k]=Math.max(_vm[k]||0,w.mastery);}});}catch(e){}var _dashFp=null;try{_dashFp=_sigFpStr([_vm,(typeof VDATA!=='undefined'?VDATA.length:0),(typeof VDATA!=='undefined'&&VDATA.length?VDATA[0].es:''),(typeof VDATA!=='undefined'&&VDATA.length?VDATA[VDATA.length-1].es:''),(typeof GFLAT!=='undefined'?GFLAT.length:0),(ST.quizResults||[]).slice(-20),ST.quizHistory||{},(ST.quizAnsweredLog||[]).map(function(q){return q&&q.key;}),ST.grammarDone||{},(ST.errors||[]).map(function(e){return e&&e.reviewed?1:0;})]);}catch(e){}
+    var _vm=Object.assign({},ST.vocabMastery||{});/* v97.5：合并 ADB.words.mastery——管理员在后台编辑的进度走这条通道，此前 dash 只算 ST导致全 0 */try{(typeof ADB!=='undefined'&&ADB&&ADB.words||[]).forEach(function(w){if(w&&w.es&&w.mastery){var k=(w.es||'').toLowerCase().trim();_vm[k]=Math.max(_vm[k]||0,w.mastery);}});}catch(e){}var _dashFp=null;try{_dashFp=_sigFpStr([_vm,(typeof VDATA!=='undefined'?VDATA.length:0),_wbVocabStampFp() /* v105.70 门5/W04：指纹补全 VDATA 全量 lvl/noScore 戳（原仅长度＋首尾词，内部变化不失效） */,(typeof GFLAT!=='undefined'?GFLAT.length:0),(ST.quizResults||[]).slice(-20),ST.quizHistory||{},(ST.quizAnsweredLog||[]).map(function(q){return q&&q.key;}),ST.grammarDone||{},(ST.errors||[]).map(function(e){return e&&e.reviewed?1:0;})]);}catch(e){}
     if(_dashFp&&wbSnap._dashCache&&wbSnap._dashCache.fp===_dashFp){c.dash=JSON.parse(wbSnap._dashCache.json);}
     else{
     var _vl=0,_vms=0;
@@ -36640,8 +36720,64 @@ function _snapWorkerMain(){
     }catch(err){self.postMessage({id:d.id,ok:0,error:String(err&&err.message||err)});}
   };
 }
-var _snapWorker=null,_snapWorkerSeq=0,_snapWorkerPending={},_snapWorkerHasData=false,_wbSnapWorkerFails=0,_wbSnapWorkerDisabled=false;
-var _WB_WORKER_SNAP_ENABLED=false; /* v105.65 显式关停（dot 审查 W01＋API 两席 2:0）：_wbSnap0 定义在备忘录 IIFE 内（var 局部、未挂 window），本块 typeof 检查恒为 false，Worker 主路径自上线起从未在真实页面进入——关停只是把名义开启变显式，行为与现状一致（本地 wbSnap 直跑）、零新增风险。治理批次修好全局入口桥并拿到真实 doPush 入口运行时证据（Q3 五门）后才许改 true。 */
+/* v105.70 同步治理批次·Worker 再启用五门（dot 审查 W01/W02/W03/W04/S02＋API 两席 Q3 共识）：
+   门1 入口桥：快照源只经 window._wbSnap0Bridge 访问——桥由本 IIFE 内部显式挂出（下方），
+       不再裸引用 IIFE 外不可见的 _wbSnap0（全局备忘录包装因 wbSnap 非全局从未执行，属既有死代码）；
+   门2 身份/世代双门：预取捕获 {sig,gen,au,adb,epoch,user,saveSeq,tomb}，回包与采纳双重校验，
+       世代作废/身份切换时迟到回包直接丢弃、不得 resume 新账户；
+   门3 三态＋forceSync：snapState idle→building→built→acked；构建中 forceSync 不被相等闸吞（doPush 侧接管作废在途预取）；
+   门4 快照冻结时序：doPush 先完成会改 ST/ADB/MIR/墓碑的阶段（Phase A）才冻结输入预取，
+       采纳时复验签名＋保存序号＋墓碑水线，不符重取本地；
+   门5 词库世代缓存键：VDATA/GFLAT 按内容世代（数量＋全量 lvl/noScore 戳＋noScore 规则源长度）失效，
+       回包 ACK 后才标记已缓存（_snapWorkerAckGen），失败/重建不置位。
+   五门验收证据与开关定值见治理批次说明。 */
+var _snapWorker=null,_snapWorkerSeq=0,_snapWorkerPending={},_wbSnapWorkerFails=0,_wbSnapWorkerDisabled=false;
+var _WB_WORKER_SNAP_ENABLED=true; /* v105.70 治理批次验收后定值（验收证据见治理批次说明） */
+var _wbSnapPre=null,_wbSnapPreBusy=false,_wbSnapBusyGen=0,_wbSnapGen=0,_wbSnapState='idle',_snapWorkerAckGen=null;
+try{window._wbSnap0Bridge=wbSnap;}catch(e){} /* 门1：桥从数据桥 IIFE 内部挂出（wbSnap 为本作用域函数声明） */
+function _wbVocabStampFp(){
+  try{
+    if(typeof VDATA==='undefined'||!VDATA||!VDATA.length)return 'v0';
+    var arr=new Array(VDATA.length);
+    for(var i=0;i<VDATA.length;i++){var w=VDATA[i];arr[i]=((w&&w.lvl)||'')+((window.__vocabNoScore&&w&&window.__vocabNoScore(w))?'#n':'#s');}
+    return _sigFpStr(arr);
+  }catch(e){return 'verr';}
+}
+function _wbSnapDataGen(){
+  try{
+    return 'vd'+((typeof VDATA!=='undefined'&&VDATA)?VDATA.length:0)+'|gf'+((typeof GFLAT!=='undefined'&&GFLAT)?GFLAT.length:0)+'|'+_wbVocabStampFp()+'|ns'+(window.__vocabNoScore?String(window.__vocabNoScore).length:0);
+  }catch(e){return 'generr';}
+}
+function _wbTombWatermark(){
+  try{
+    var parts=['errs:'+((ST.errors||[]).length)];
+    ['sieleOralScoresTomb','sieleOralScoresDel','writingScoresDel','speakScoresDel','mockHistDel'].forEach(function(k){var o=ST[k];parts.push(k+':'+(o?Object.keys(o).length:0));});
+    parts.push('errDel:'+((ST.errorDeleted&&ST.errorDeleted.length)||0));
+    parts.push('vr:'+((typeof _vocabResetFloor==='function')?_vocabResetFloor():0));
+    return parts.join('|');
+  }catch(e){return '';}
+}
+function _wbSnapCaptureCtx(sig){
+  var u='anon';try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');if(s&&s.username)u=String(s.username);}catch(e){}
+  return {sig:sig,gen:++_wbSnapGen,au:(typeof AU!=='undefined'?AU:null),adb:(typeof ADB!=='undefined'?ADB:null),epoch:(window.__wbIdentityEpoch||0),user:u,saveSeq:(typeof _wbSaveSeq==='number'?_wbSaveSeq:0),tomb:_wbTombWatermark()};
+}
+function _wbSnapCtxValid(ctx){
+  if(!ctx)return false;
+  if(ctx.gen!==_wbSnapGen)return false; /* 世代已作废（新冻结/强制接管） */
+  if(ctx.sig!==SIG)return false;
+  if(ctx.au!==(typeof AU!=='undefined'?AU:null))return false;
+  if(ctx.adb!==(typeof ADB!=='undefined'?ADB:null))return false;
+  if(ctx.epoch!==(window.__wbIdentityEpoch||0))return false;
+  if(ctx.saveSeq!==(typeof _wbSaveSeq==='number'?_wbSaveSeq:0))return false; /* 冻结后又有保存：输入已变 */
+  if(ctx.tomb!==_wbTombWatermark())return false; /* 墓碑水线变：重取 */
+  return true;
+}
+function _wbSnapInvalidate(){
+  _wbSnapGen++;
+  _wbSnapPre=null;_wbSnapPreBusy=false;_wbSnapBusyGen=0;
+  if(_wbSnapState==='building')_wbSnapState='idle';
+}
+try{window.__wbSnapMarkAcked=function(){_wbSnapState='acked';};}catch(e){}
 function _ensureSnapWorker(){
   if(_snapWorker)return _snapWorker;
   if(typeof Worker==='undefined')return null;
@@ -36651,10 +36787,12 @@ function _ensureSnapWorker(){
     _snapWorker.onmessage=function(e){
       var d=e.data||{};var p=_snapWorkerPending[d.id];if(!p)return;
       delete _snapWorkerPending[d.id];clearTimeout(p.to);
-      if(d.ok)p.res(d.result);else p.rej(new Error(d.error||'worker-error'));
+      if(d.ok){if(p.gen!=null)_snapWorkerAckGen=p.gen; /* 门5：回包 ACK 后才标记词库世代已缓存 */
+        p.res(d.result);}
+      else p.rej(new Error(d.error||'worker-error'));
     };
     _snapWorker.onerror=function(){
-      _wbSnapWorkerDisabled=true;
+      _wbSnapWorkerDisabled=true;_snapWorkerAckGen=null; /* 门5：Worker 重建后词库必须重传 */
       Object.keys(_snapWorkerPending).forEach(function(k){var p=_snapWorkerPending[k];delete _snapWorkerPending[k];clearTimeout(p.to);p.rej(new Error('worker-onerror'));});
       try{_snapWorker.terminate();}catch(e){}_snapWorker=null;
     };
@@ -36665,10 +36803,13 @@ function _wbSnapViaWorker(){
   return new Promise(function(res,rej){
     var w=_ensureSnapWorker();
     if(!w){rej(new Error('no-worker'));return;}
-    if(typeof _wbSnap0!=='function'){rej(new Error('no-snap-src'));return;}
+    var snapFn=(typeof window!=='undefined')?window._wbSnap0Bridge:null;
+    if(typeof snapFn!=='function'){rej(new Error('no-snap-src'));return;} /* 门1：只经桥访问快照源 */
     var id=++_snapWorkerSeq;
+    var gen=_wbSnapDataGen();
+    var sendData=(gen!==_snapWorkerAckGen); /* 门5：世代未变才省略词库重传 */
     var to=setTimeout(function(){delete _snapWorkerPending[id];rej(new Error('worker-timeout'));},4000);
-    _snapWorkerPending[id]={res:res,rej:rej,to:to};
+    _snapWorkerPending[id]={res:res,rej:rej,to:to,gen:sendData?gen:null};
     try{_migrateWordKeysInState(ST);}catch(e){} /* 与 wbSnap 首行同语义：迁移先在主线程收口，Worker 内为 noop */
     var lsmap={};
     try{
@@ -36678,36 +36819,43 @@ function _wbSnapViaWorker(){
       lsmap['siele_oral_notes_v1']=localStorage.getItem('siele_oral_notes_v1');
     }catch(e){}
     var msg={
-      kind:'snap',id:id,snapSrc:String(_wbSnap0),
+      kind:'snap',id:id,snapSrc:String(snapFn),
       st:ST,adbWords:(typeof ADB!=='undefined'&&ADB&&ADB.words)||[],
-      vdata:_snapWorkerHasData?null:(typeof VDATA!=='undefined'?VDATA:null),
-      gflat:_snapWorkerHasData?null:(typeof GFLAT!=='undefined'?GFLAT:null),
+      vdata:sendData?(typeof VDATA!=='undefined'?VDATA:null):null,
+      gflat:sendData?(typeof GFLAT!=='undefined'?GFLAT:null):null,
       lsmap:lsmap,refine:(typeof RefineQuizDB!=='undefined'?RefineQuizDB.load():{}),
       deleKey:_DELE_PROGRESS_KEY,
       mc:!!(window.__mockCloudOn&&window.__mockCloudOn()&&window.__wbSyncEntitled&&window.__wbSyncEntitled()),
       vnsSrc:(window.__vocabNoScore?String(window.__vocabNoScore):null)
     };
-    _snapWorkerHasData=true;
     try{w.postMessage(msg);}catch(e){clearTimeout(to);delete _snapWorkerPending[id];rej(e);}
   });
 }
-var _wbSnapPre=null,_wbSnapPreBusy=false;
-function _wbSnapForPush(){
-  if(_wbSnapPre&&_wbSnapPre.sig===SIG){
+function _wbSnapForPush(ctx){
+  if(_wbSnapPre&&ctx&&_wbSnapPre.ctx===ctx&&_wbSnapCtxValid(ctx)){
     var c=_wbSnapPre.c;_wbSnapPre=null;
-    try{c.oralMemo=memoLoad();}catch(e){} /* 与 wbSnap 包装层同一步：口语备忘覆盖为解析后对象 */
-    return c;
+    return c; /* 与本地直跑 wbSnap() 同源（桥的即本 IIFE 的 wbSnap），采纳不做二次加工，保 byte 等价 */
   }
   _wbSnapPre=null;
   return wbSnap();
 }
-function _wbSnapPreFetch(sig){
+function _wbSnapPreFetch(ctx){
   if(_wbSnapPreBusy)return;
-  _wbSnapPreBusy=true;
+  _wbSnapPreBusy=true;_wbSnapBusyGen=ctx.gen;_wbSnapState='building';
   var done=function(pre){
-    _wbSnapPreBusy=false;
-    _wbSnapPre=pre?{c:pre,sig:sig}:null;
-    doPush._resume=true;
+    if(_wbSnapBusyGen===ctx.gen){_wbSnapPreBusy=false;_wbSnapBusyGen=0;}
+    if(ctx.gen!==_wbSnapGen)return; /* 世代已作废：迟到回包直接丢弃，不 resume */
+    if(!_wbSnapCtxValid(ctx)){
+      var _idBad=(ctx.au!==(typeof AU!=='undefined'?AU:null))||(ctx.adb!==(typeof ADB!=='undefined'?ADB:null))||(ctx.epoch!==(window.__wbIdentityEpoch||0));
+      if(_idBad){_wbSnapState='idle';return;} /* 身份已变：丢弃不 resume（新身份自有激活推送） */
+      /* 仅内容漂移（签名/保存序号/墓碑）：同身份数据已变——本地直跑完成本轮 Phase B，防预取反复作废饿死推送 */
+      _wbSnapPre=null;_wbSnapState='idle';
+      doPush._resume=true;doPush._resumePhaseB=true;doPush._resumeCtx=null;
+      try{doPush(1);}catch(e){}
+      return;
+    }
+    _wbSnapPre=pre?{c:pre,ctx:ctx}:null;
+    doPush._resume=true;doPush._resumePhaseB=true;doPush._resumeCtx=ctx;
     try{doPush(1);}catch(e){}
   };
   _wbSnapViaWorker().then(function(c){
@@ -36788,15 +36936,15 @@ function doPush(forceSync){
     return;
   }
   doPush._inSig=true; var s2=calcSig(); doPush._inSig=false;
-  if(s2===SIG&&!doPush._resume)return; // 无实质变化（如番茄钟每秒计时）
+  if(s2===SIG&&!doPush._resume&&!(forceSync&&_wbSnapPreBusy))return; // 无实质变化（如番茄钟每秒计时）；v105.70 门3：快照构建中 forceSync 不得被相等闸吞掉
   var _wasResume=!!doPush._resume; doPush._resume=false;
   var _sigChanged=(s2!==SIG); if(_sigChanged)SIG=s2;
   try{_wbSyncMarkActivity();}catch(e){} /* r120: 实质变化才算活动 */
   try{window.__wbSyncPending=true;}catch(e){}
-  if(_WB_WORKER_SNAP_ENABLED&&_sigChanged&&!_wasResume&&!forceSync&&!document.hidden&&typeof Worker!=='undefined'&&!_wbSnapWorkerDisabled&&typeof _wbSnap0==='function'){
-    _wbSnapPreFetch(s2); /* v105.61 Worker 主路径：预快照就绪后以 _resume 重入主体（活动/待同步标记已先行登记） */
-    return;
-  }
+  var _phaseBOnly=!!doPush._resumePhaseB; doPush._resumePhaseB=false;
+  if(_phaseBOnly&&_sigChanged)_phaseBOnly=false; /* 预取期间状态又变：整段重跑（预快照在采纳端校验后丢弃） */
+  if(forceSync&&_wbSnapPreBusy)_wbSnapInvalidate(); /* 门3：强制同步接管——作废在途预快照（迟到回包按世代丢弃），本轮本地直跑 */
+  if(!_phaseBOnly){
   var now=Date.now(),dirty=false;
   var map={};ADB.words.forEach(function(w){if(w.es)map[w.es.toLowerCase()]=w;});
   var vm=ST.vocabMastery||{};
@@ -36887,11 +37035,20 @@ function doPush(forceSync){
       try{console.warn('[sync] 错题防缩水闸：本机 '+_curErr+' 条 vs 上份快照 '+_prevErr.length+' 条，已并集并回至 '+(ST.errors||[]).length+' 条');}catch(_e){}
     }
   }catch(_e2){}
-  var _wbSnapNow=_wbSnapForPush();
-  ADB.wb={ts:now,data:_wbSnapNow};
+  } /* —— Phase A 结束（_phaseBOnly 时整段跳过） —— */
+  if(!_phaseBOnly&&_WB_WORKER_SNAP_ENABLED&&_sigChanged&&!_wasResume&&!forceSync&&!document.hidden&&typeof Worker!=='undefined'&&!_wbSnapWorkerDisabled&&typeof window._wbSnap0Bridge==='function'){
+    if(_wbSnapPreBusy)return; /* 预取在途：待其 resume 完成本轮推送，不重复冻结 */
+    _wbSnapPreFetch(_wbSnapCaptureCtx(SIG)); /* 门4 冻结时序：会改 ST/ADB/MIR/墓碑的阶段（上方 Phase A）完成后才冻结输入预取 */
+    return;
+  }
+  var _snapCtx=_phaseBOnly?(doPush._resumeCtx||null):null; doPush._resumeCtx=null;
+  var _nowB=Date.now();
+  var _wbSnapNow=_wbSnapForPush(_snapCtx);
+  ADB.wb={ts:_nowB,data:_wbSnapNow};
+  _wbSnapState='built';
   /* 空壳快照不推进 MIR.wbTs：它只代表「本地尚无内容」，不能冒充已水合的最新云端版本，
      否则随后采纳回的云端 wb（时间戳较旧）会被 hydrate 时间戳门挡住。 */
-  if(_wbHasSubstance(_wbSnapNow))MIR.wbTs=now;
+  if(_wbHasSubstance(_wbSnapNow))MIR.wbTs=_nowB;
   ADB.meta.rev=(ADB.meta.rev||0)+1;
   lss(dataKey(AU),ADB);lss(mirKey(AU),MIR);
   if(ADB.syncCfg&&window.__wbSyncEntitled&&window.__wbSyncEntitled()){if(!cloudT){window.__wbSyncNextFlushAt=Date.now()+30000;cloudT=setTimeout(function(){cloudT=null;window.__wbSyncNextFlushAt=0;cloudSync(true);},30000);} /* v104.117 bug12 */ /* 快照30s聚合flush：窗口内多次变化只推一轮，切后台/手动立即冲刷 */}
@@ -37431,6 +37588,9 @@ async function cloudSync(silent){
   if(ADB.syncCfg&&ADB.syncCfg.provider!=='cloudbase'){await migrateLegacyGist(); if(_csStale())return _csAbort();}
   syncing=true;_syncRunDefer=_csDefer;setChip('ing');
   var _sigAtStart='';try{_sigAtStart=SIG;}catch(e){}
+  var _fbRec=_wbFbPending();
+  var _fbForMe=!!(_fbRec&&(_fbRec.user===_csAU||_fbRec.user==='anon')); /* 治理 F01：只对发起身份生效，他人身份保持排队不消费 */
+  var _fbGen=_fbForMe?_fbRec.gen:0,_fbFullPushed=false;
   var _wdGen=(window.__cloudSyncGen=(window.__cloudSyncGen||0)+1);
   try{ clearTimeout(window.__cloudSyncWatchdogT); window.__cloudSyncWatchdogT=setTimeout(function(){
     if(syncing && window.__cloudSyncGen===_wdGen){ syncing=false; _syncRunDefer=false; window.__cloudSyncWatchdogFired=Date.now(); setChip('err','同步超时，已释放可重试'); }
@@ -37459,10 +37619,11 @@ async function cloudSync(silent){
       var _payload=serializeCloud(ADB);
       var _sigLocal=_cloudPayloadSig(_payload);
       var _sigRemote=_unchanged?(window.__wbSyncSig||null):((remote&&remote.payload)?_cloudPayloadSig(remote.payload):null);
-      var _skipPush=!!(_sigLocal&&_sigRemote&&_sigLocal===_sigRemote);
-      var _deltaInfo=(!_skipPush&&revision>0&&window.__wbSyncKeySigs)?_wbDeltaPayload(_payload,window.__wbSyncKeySigs):null;
+      var _skipPush=!!(_sigLocal&&_sigRemote&&_sigLocal===_sigRemote); if(_fbForMe)_skipPush=false; /* 治理 F01：回落待确认期间穿透载荷签名 skip */
+      var _deltaInfo=(!_skipPush&&revision>0&&window.__wbSyncKeySigs&&!_fbForMe)?_wbDeltaPayload(_payload,window.__wbSyncKeySigs):null; /* 治理 F01：回落待确认走全量、穿透 delta 层 */
       if(_csStale())return _csAbort(); /* v104.58 上行前再核：旧载荷不得以新身份令牌发出 */
       var push=_skipPush?{ok:true,skipped:true}:(_deltaInfo&&_deltaInfo.changed===0?{ok:true,skipped:true}:await window._deleCloudCall('push',_deltaInfo&&_deltaInfo.delta?{revision:revision,payload:_deltaInfo.delta,delta:true}:{revision:revision,payload:_payload}));
+      if(_fbForMe&&!_skipPush&&!(_deltaInfo&&_deltaInfo.delta))_fbFullPushed=true;
       if(_csStale())return _csAbort();
       if(push&&push.ok===false&&push.code==='REVISION_CONFLICT'&&push.snapshot&&push.snapshot.payload){
         mergeData(ADB,push.snapshot.payload);
@@ -37473,6 +37634,7 @@ async function cloudSync(silent){
         if(_csStale())return _csAbort();
         if(!retry||retry.ok===false){var _re2=new Error(cloudSyncErrMsg(retry&&retry.code,retry&&retry.reason));_re2.code=retry&&retry.code;_re2.reason=retry&&retry.reason;throw _re2;}
         if(retry.revision)revision=Number(retry.revision);
+        if(_fbForMe)_fbFullPushed=true; /* 治理 F01：冲突重试的全量 push 同样满足回落全量确认 */
       }else if(!push||push.ok===false){
         var _pue=new Error(cloudSyncErrMsg(push&&push.code,push&&push.reason));_pue.code=push&&push.code;_pue.reason=push&&push.reason;throw _pue;
       }
@@ -37480,6 +37642,8 @@ async function cloudSync(silent){
       try{ var _newRev=(push&&push.revision)?Number(push.revision):revision;
         if(_newRev){window.__wbSyncRevision=_newRev;try{localStorage.setItem('wb_sync_rev_'+AU,String(_newRev));}catch(e){}}
         var _fullNow=serializeCloud(ADB);window.__wbSyncSig=_cloudPayloadSig(_fullNow);window.__wbSyncKeySigs=_wbKeySigs(_fullNow); }catch(e){}
+      try{ if(_fbForMe&&_fbFullPushed)_wbFbAck(_fbGen); }catch(e){} /* 治理 F01：全量 push 成功才消费待确认（失败保留、随既有触发重试） */
+      try{ if(window.__wbSnapMarkAcked)window.__wbSnapMarkAcked(); }catch(e){} /* Worker 三态：本轮云端确认完成（built→acked） */
       if(!_skipPull){window.__wbLastPullAt=Date.now();window.__wbCloudPulledOnce=true;}
       ADB.meta.lastSync=Date.now();ADB.meta.lastPushTs=Date.now();
       lss(dataKey(AU),ADB);
@@ -37560,6 +37724,7 @@ var _save0=save;
 save=function(){
   var _ok=_save0();
   if(_ok===false)return false; /* v104.58 dot第3批：保存失败不排云推送，防把未落盘状态当已同步 */
+  if(_ok==='queued')return _ok; /* v105.70 治理 Q3：排队未落盘不排 push；帧末 drain 落盘成功后由 _wbSaveCore 派发的 wb-saved 监听统一排 doPush，失败则不排 */
   if(!AU)return _ok;
   clearTimeout(pushT);
   pushT=setTimeout(doPush,2000); /* v102.98 降耗：防抖300ms→2s，连答合并一轮同步；切后台/关页仍即时冲刷 */
@@ -39580,7 +39745,7 @@ function importDataPrompt_(){
         /* v104.58 dot第3批：成功判据以 save() 落盘结果为准，保存失败绝不弹✅——
            回滚合并前快照并尝试把原数据写回，备份失败则单独提示（主数据已保存）。 */
         var _impSaveOk=false;
-        try{ _impSaveOk=(save()===true); }catch(e){ _impSaveOk=false; }
+        try{ _wbSaveFlush(); _impSaveOk=(save()===true); }catch(e){ _impSaveOk=false; } /* v105.70 治理 Q3：导入判成功前先冲刷合并队列，尾笔先落盘 */
         if(!_impSaveOk){
           if(_impSnap){ try{ ST=JSON.parse(_impSnap); }catch(e){} }
           try{ save(); }catch(e){}
@@ -51255,6 +51420,10 @@ if(typeof window._wbMemoMode==='function'){var _om=window._wbMemoMode;window._wb
 if(typeof window._wbMemoFold==='function'){window._wbMemoFold=function(){var all=memoLoad();all.__folded=!all.__folded;memoTouch(all);try{renderMain();}catch(e){}};}
 if(typeof wbSnap==='function'){var _wbSnap0=wbSnap;wbSnap=function(){var c=_wbSnap0();try{c.oralMemo=memoLoad();}catch(e){}return c;};}
 if(typeof calcSig==='function'){var _calcSig0=calcSig;calcSig=function(){return _calcSig0()+'|memo:'+JSON.stringify(memoLoad());};}
+/* v105.70 同步治理批次·门1 入口桥：wbSnap 与备忘录模块分属不同作用域——wbSnap 是数据桥
+   IIFE 的局部函数，全局作用域的同名包装（下方 if 守卫）因 typeof wbSnap!=='function' 从未
+   执行（v105.67 既有事实）；桥改由数据桥 IIFE 内部显式挂出（见 Worker 区域
+   window._wbSnap0Bridge=wbSnap），同步块只经桥访问。 */
 if(typeof mergeWbSnapshot==='function'){var _merge0=mergeWbSnapshot;mergeWbSnapshot=function(remote,ts){
   var r=_merge0.apply(this,arguments);
   try{if(remote&&remote.oralMemo&&typeof remote.oralMemo==='object'){
