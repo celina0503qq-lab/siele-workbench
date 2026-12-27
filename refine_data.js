@@ -1,4 +1,4 @@
-/* refine_data.js — 云端版（v102.26 缓存迁 IndexedDB，旧 LS 键迁移后删除；v101.14 外刊音频 manifest v5 接入：缓存键升 v2 强制重拉清单与单期包；原 v99.9，替代仓内索引直载版；旧索引改名 refine_data.legacy.js 仅作过渡回落）
+/* refine_data.js — 云端版（v105.59 清单哈希前置比对降耗；v102.26 缓存迁 IndexedDB，旧 LS 键迁移后删除；v101.14 外刊音频 manifest v5 接入：缓存键升 v2 强制重拉清单与单期包；原 v99.9，替代仓内索引直载版；旧索引改名 refine_data.legacy.js 仅作过渡回落）
  * 期目索引与单期数据改走 content_bundles 云包：
  *   refine_index（期目）/ refine_YYYY_MM_DD（单期）/ refine_tts_manifest（音频清单）
  * 登录 getDataBundle、游客 getGuestBundle，均带 knownUpdatedAt：
@@ -126,6 +126,22 @@
     return fetchBundleCloud(key);
   }
   function fetchBundleCloud(key){
+    var c=cache(), cur=c[key];
+    /* v105.59 降耗（后端 r184）：有本地缓存时先借清单 hashes 比对，
+       哈希一致证明本地即最新 → 零云函数调用直接用缓存；
+       不一致/清单未到/无缓存照旧走下方云端问询（knownUpdatedAt 短路）。 */
+    if(cur && cur.updatedAt && typeof window._wbBundleManifestFetch==='function'){
+      return window._wbBundleManifestFetch().then(function(manifest){
+        var h=manifest&&manifest.hashes&&manifest.hashes[key];
+        if(h&&String(h.u||'')===String(cur.updatedAt||'')){
+          try{ return JSON.parse(cur.data); }catch(e){}
+        }
+        return fetchBundleCloudDirect(key);
+      }).catch(function(){ return fetchBundleCloudDirect(key); });
+    }
+    return fetchBundleCloudDirect(key);
+  }
+  function fetchBundleCloudDirect(key){
     var c=cache(), cur=c[key];
     var action=hasSession()?'getDataBundle':'getGuestBundle';
     var params={key:key,knownUpdatedAt:(cur&&cur.updatedAt)||''};

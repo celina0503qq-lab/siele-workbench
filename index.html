@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.59-20261227212549',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.60-20261227213611',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6534,6 +6534,17 @@ function __topicFetchOnce(key){
         }).catch(function(){ cloudCall(); });
         return;
       }
+      /* v105.59 降耗：writing_bank 不走清单下发，但可借清单 hashes 比对——
+         哈希证明本地缓存即最新时直接用缓存，免一发云函数问询；
+         其余情形（无缓存/哈希不一致/清单未到）照旧走 cloudCall。 */
+      if(key==='writing_bank' && entry && known && typeof window._wbBundleManifestFetch==='function'){
+        window._wbBundleManifestFetch().then(function(manifest){
+          var h = manifest && manifest.hashes && manifest.hashes[key];
+          if(h && String(h.u||'')===String(known) && entry && typeof entry.data==='string'){ takeCache(); return; }
+          cloudCall();
+        }).catch(function(){ cloudCall(); });
+        return;
+      }
       cloudCall();
       function cloudCall(){
       var call = logged
@@ -6641,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.59-20261227212549';
+window.swVer = 'v105.60-20261227213611';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -30135,6 +30146,17 @@ window._wbBundleManifestFetch = function(){
   }).catch(function(){ return null; });
   return window.__bundleManifestPromise;
 };
+/* v105.59 降耗（后端 r184）：清单 hashes 全包哈希同步比对——本地缓存
+   updatedAt 与清单哈希一致即证明未变更（'current'），调用方零云函数调用
+   直接用本地持久缓存；不一致 'changed'；清单未到/无该键回 null（未知），
+   调用方回落现行 knownUpdatedAt 问询，不误判、不读旧包。 */
+window._wbHashState = function(key, updatedAt){
+  var m = window.__bundleManifest;
+  if(!m || !m.hashes || !updatedAt) return null;
+  var h = m.hashes[key];
+  if(!h) return null;
+  return String(h.u || '') === String(updatedAt) ? 'current' : 'changed';
+};
 /* 单包取数：清单给了签名 URL 先 CDN 直下，失败/无 URL 回落云函数内联通道 */
 window._wbBundleFetchOne = function(action, key, cur, entry){
   var viaCloud = function(){
@@ -44304,6 +44326,16 @@ window.__z4EnsureData=function(){
       var st=window.__bundleStore, known='';
       if(st){var e=st.peekEntry('siele_bundle_v1_'+z4cfg().key);if(e){known=e.updatedAt||'';var p=e.data;if(typeof p==='string'){try{p=JSON.parse(p);}catch(_){p=null;}}if(p&&validate(p))applyData(p);}}
       if(typeof window._deleCloudCall!=='function'){done(!!DATA);return;}
+      if(DATA && known && typeof window._wbBundleManifestFetch==='function'){
+        window._wbBundleManifestFetch().then(function(mf){
+          var h=mf&&mf.hashes&&mf.hashes[z4cfg().key];
+          if(h&&String(h.u||'')===String(known)){done(true);return;}
+          z4Reval();
+        }).catch(function(){z4Reval();});
+        return;
+      }
+      z4Reval();
+      function z4Reval(){
       window._deleCloudCall('getDataBundle',{key:z4cfg().key,knownUpdatedAt:known}).then(function(r){
         try{
           if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'){done(!!DATA);return;}
@@ -44314,6 +44346,7 @@ window.__z4EnsureData=function(){
           applyData(d);done(true);
         }catch(err){DATA_ERR='PARSE_FAILED';done(!!DATA);}
       }).catch(function(){DATA_ERR='NETWORK';done(!!DATA);});
+      }
     }catch(err){DATA_ERR='EXCEPTION';done(!!DATA);}
   });
   return window.__z4LoadP;
@@ -44352,6 +44385,16 @@ window.__z4EnsureTrialData=function(){
         if(e){known=e.updatedAt||'';var pp=e.data;if(typeof pp==='string'){try{pp=JSON.parse(pp);}catch(_){pp=null;}}
           if(pp&&validateTrial(pp))applyTrialData(pp);}}
       if(typeof window._deleCloudCall!=='function'){done(!!TRIAL_DATA);return;}
+      if(TRIAL_DATA && known && typeof window._wbBundleManifestFetch==='function'){
+        window._wbBundleManifestFetch().then(function(mf){
+          var h=mf&&mf.hashes&&mf.hashes[Z4_TRIAL_KEY];
+          if(h&&String(h.u||'')===String(known)){done(true);return;}
+          z4TrialReval();
+        }).catch(function(){z4TrialReval();});
+        return;
+      }
+      z4TrialReval();
+      function z4TrialReval(){
       window._deleCloudCall('getGuestBundle',{key:Z4_TRIAL_KEY,knownUpdatedAt:known}).then(function(r){
         try{
           if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'){done(!!TRIAL_DATA);return;}
@@ -44362,6 +44405,7 @@ window.__z4EnsureTrialData=function(){
           applyTrialData(d);done(true);
         }catch(err){TRIAL_ERR='PARSE_FAILED';done(!!TRIAL_DATA);}
       }).catch(function(){TRIAL_ERR='NETWORK';done(!!TRIAL_DATA);});
+      }
     }catch(err){TRIAL_ERR='EXCEPTION';done(!!TRIAL_DATA);}
   });
   return window.__z4TrialLoadP;
