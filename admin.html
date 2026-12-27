@@ -2357,10 +2357,11 @@ window.loadMainView = async function(force){
     if(_snapData.quizHistory) Object.keys(_snapData.quizHistory).forEach(function(k){ _doneSet[k] = 1; });
     (Array.isArray(_snapData.quizAnsweredLog) ? _snapData.quizAnsweredLog : []).forEach(function(qe){ if(qe && qe.key) _doneSet[qe.key] = 1; });
     qDedupeList(snap && snap.questions).filter(function(q){return q&&q.done&&(q.src==='wb-quiz'||q.source==='wb-quiz');}).forEach(function(q){ const _ik = qMirrorIdentity(q); if(_ik) _doneSet[_ik] = 1; });
+    qDedupeList(typeof DB!=='undefined'&&DB?DB.questions:null).filter(function(q){return q&&q.done&&(q.src==='wb-quiz'||q.source==='wb-quiz');}).forEach(function(q){ const _ik = qMirrorIdentity(q); if(_ik) _doneSet[_ik] = 1; });
     const qDone = Object.keys(_doneSet).length || Number((dash && dash.quizAnswered) || 0);
     const qRounds = Array.isArray(_snapData.quizResults) ? Math.min(20, _snapData.quizResults.length)
       : (dash && dash.quizRounds != null ? Math.min(20, Number(dash.quizRounds)) : Number((dash && dash.quizDone) || 0));
-    const errorsTotal = dash && dash.errorsTotal != null ? Number(dash.errorsTotal) : (Array.isArray(_snapData.errors) ? _snapData.errors.length : null);
+    const errorsTotal = Array.isArray(_snapData.errors) ? _snapData.errors.length : (dash && dash.errorsTotal != null ? Number(dash.errorsTotal) : null);
     const snapTs = Number((snap && snap.wb && snap.wb.ts) || (snap && snap.ts) || 0) || null;
     window._mvCache = { total, learned, mastered, byLvl, dist, qByLvl, qDone, qRounds, errorsTotal, dashSource, snapTs, qTotal: _mvQ.total, mismatch, at: new Date() };
     st.textContent = '数据加载完成（' + window._mvCache.at.toLocaleTimeString() + '）· 正本口径' + (dashSource ? ' · 汇总来源：' + dashSource : ' · 云端与本机均缺汇总字段，词汇进度暂缺') + (snapTs ? ' · 快照 ' + new Date(snapTs).toLocaleString() : '');
@@ -4339,7 +4340,7 @@ async function loadLearnerDash(){
       ['num',dash.vocabLearned!=null?dash.vocabLearned:'—','已学单词','共 '+(dash.vocabTotal!=null?dash.vocabTotal:'—')+' 词'],
       ['num t',dash.vocabMastered!=null?dash.vocabMastered:'—','已掌握','三颗星掌握'],
       ['num a',dash.grammarDone!=null?dash.grammarDone:'—','语法已学','共 '+(dash.grammarTotal!=null?dash.grammarTotal:'—')+' 条'],
-      ['num k',(dash.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+((dash.quizRounds!=null?dash.quizRounds:dash.quizDone)||0)+' 次'+(dash.quizAnswered!=null?' · 做过不同题目 '+dash.quizAnswered+' 题':'')+(dash.errorsTotal!=null?' · 当前错题 '+dash.errorsTotal+' 条':'')]
+      ['num k',(dash.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+Math.min(20,Number(dash.quizRounds!=null?dash.quizRounds:dash.quizDone)||0)+' 次'+(dash.quizAnswered!=null?' · 做过不同题目 '+dash.quizAnswered+' 题':'')+(dash.errorsTotal!=null?' · 当前错题 '+dash.errorsTotal+' 条':'')]
     ];
     box.innerHTML=cards.map(function(x){return '<div class="card stat"><div class="'+x[0]+'">'+x[1]+'</div><div class="lbl">'+x[2]+'</div><div class="sub">'+x[3]+'</div></div>';}).join('');
   }catch(e){
@@ -4616,7 +4617,7 @@ function qMirrorIdentity(q){
   if(q.key) return String(q.key);
   /* v105.14：旧镜像无 key 时按主站 quizQuestionKey 同式（ex::type::题干）算身份，
      不再把等级/选项序差异算成不同题。 */
-  var s=(q.ex||'')+'::'+(q.type||'')+'::'+(q.q||''), h=0;
+  var s=String(q.ex||'').toLowerCase()+'::'+qTypeNorm(String(q.type||'').toLowerCase())+'::'+String(q.q||'').trim(), h=0;
   for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; }
   return 'qh'+Math.abs(h).toString(36);
 }
