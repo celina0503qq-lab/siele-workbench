@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.36-20261227153500',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.37-20261227154255',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.36-20261227153500';
+window.swVer = 'v105.37-20261227154255';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -65060,12 +65060,19 @@ function getClient(){
 }
 async function refreshState(){
   serverGuest=isGuestNow();
-  if(serverGuest){serverState=null;stateLoaded=true;if(refreshFn)refreshFn();return null}
+  if(serverGuest){serverState=null;stateLoaded=true;
+    /* v105.37 游客无专属款:清掉被旧通话选款写脏的缓存款,回默认,不让试看落盘 */
+    try{localStorage.removeItem('animo_mascot_state_cache_v1')}catch(e){}
+    if(cur!=='toro'||candidate!=='toro'){cur='toro';candidate='toro';if(loadFn)loadFn(cur)}
+    if(refreshFn)refreshFn();return null}
   var c=getClient();if(!c){stateLoaded=true;if(refreshFn)refreshFn();return null}
   try{
     var st=await c.refresh(sess().sessionToken);
     if(st){serverState=st;serverGuest=!!st.guest;
-      if(st.claimed&&st.variant&&candidate===cur){cur=st.variant;candidate=st.variant;if(loadFn)loadFn(cur)}
+      /* v105.37 服务端状态为唯一真相(站长同规,无特权):已领取恒回专属款,
+         试看/脏缓存一律被覆盖;未领取回默认款 */
+      var target=(st.claimed&&st.variant)?st.variant:'toro';
+      if(cur!==target||candidate!==target){cur=target;candidate=target;if(loadFn)loadFn(cur)}
       if(st.claimed&&st.customName&&window.__mascotSetName)window.__mascotSetName(st.customName);
     }
   }catch(e){}
@@ -65298,13 +65305,27 @@ function build(){
    picker.querySelectorAll('button[data-id]').forEach(function(b){b.disabled=false});
    var pick=document.getElementById('dashMascotPick');if(pick)pick.textContent=locked?'🔒':'🎨';
  }
+ /* v105.37 试看不落盘:未确认的预览在关面板/领取失败时还原专属款。
+    还原目标只认服务端领取状态;状态未读到时暂用显示缓存,refreshState
+    读到后会再以服务端为准纠正。游客/未领取还原默认款。 */
+ function authoritativeVariant(){
+   var c=claim();if(c&&c.variant)return c.variant;
+   if(serverGuest||isGuestNow()||stateLoaded)return 'toro';
+   return cachedVariant()||'toro';
+ }
+ function revertPreview(){
+   var target=authoritativeVariant();
+   if(candidate!==target||cur!==target){cur=target;candidate=target;load(target)}
+   else refresh();
+ }
  async function confirm(custom){
    if(serverGuest||isGuestNow()){
      var n0=document.getElementById('glbPickNote');if(n0)n0.textContent='游客只能试看，登录后才能领取。';
+     revertPreview();
      return false;
    }
    var c=getClient();
-   if(!c){var n1=document.getElementById('glbPickNote');if(n1)n1.textContent='领取通道暂不可用，稍后再试。';return false}
+   if(!c){var n1=document.getElementById('glbPickNote');if(n1)n1.textContent='领取通道暂不可用，稍后再试。';revertPreview();return false}
    var btn=document.getElementById('glbConfirm');if(btn)btn.disabled=true;
    var r=null;
    try{r=await c.claim(sess().sessionToken,candidate,custom||'')}catch(e){r={ok:false,message:String(e&&e.message||e)}}
@@ -65315,15 +65336,17 @@ function build(){
      else if(custom&&window.__mascotSetName)window.__mascotSetName(custom);
      load(candidate);refresh();return true;
    }
+   /* v105.37 月锁拒绝(含站长,无特权)/领取失败:预览还原专属款,不留试看款在仪表盘 */
+   revertPreview();
    var note=document.getElementById('glbPickNote');
-   if(note)note.textContent=(r&&r.message)||'领取没成功，稍后再试。';
-   refresh();return false;
+   if(note&&(r&&r.message))note.textContent=r.message;
+   return false;
  }
  picker.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(e){if(e)e.stopPropagation();load(b.dataset.id)}}); /* v105.35 点选不被空白关闭吞掉 */
  onboard.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(){load(b.dataset.id)}});
  document.getElementById('glbConfirm').onclick=function(){confirm(document.getElementById('glbCustomName2').value.trim().slice(0,12))};
  document.getElementById('glbConfirm2').onclick=function(){confirm(document.getElementById('glbCustomName').value.trim().slice(0,12))};
- document.getElementById('glbLater').onclick=function(){onboard.classList.remove('open');
+ document.getElementById('glbLater').onclick=function(){onboard.classList.remove('open');revertPreview();
    try{var s=sess();localStorage.setItem('animo_mascot_onboard_later_'+((s&&s.username)||''),new Date().toISOString())}catch(e){}};
  /* v105.35 统一开关:350ms 去重防双监听双切;委托兜底仪表盘重渲后的新选款钮,三模式都可点开 */
  window.__glbTogglePicker=function(){
@@ -65332,7 +65355,7 @@ function build(){
    window.__glbToggleAt=now;
    var pk=document.getElementById('glbPicker')||picker;
    pk.classList.toggle('open');
-   if(pk.classList.contains('open'))refresh();
+   if(pk.classList.contains('open'))refresh();else revertPreview(); /* v105.37 关面板还原试看 */
  };
  var pickBtn=document.getElementById('dashMascotPick');
  if(pickBtn){var np=pickBtn.cloneNode(true);pickBtn.replaceWith(np);np.addEventListener('click',function(e){e.stopPropagation();window.__glbTogglePicker()})}
@@ -65350,16 +65373,30 @@ function build(){
  window.__glbReset=function(){yaw=Math.PI+.12;tilt=.1};window.__glbLoad=load;window.__glbConfirm=confirm;
  window.__mascotRefreshState=refreshState;window.__mascotServerState=function(){return {guest:serverGuest,loaded:stateLoaded,state:serverState}};
  window.__glbOpenPicker=function(){picker.classList.add('open');refresh()};
- window.__glbClosePicker=function(){picker.classList.remove('open')};
+ window.__glbClosePicker=function(){picker.classList.remove('open');revertPreview()};
+ window.__glbRevertPreview=revertPreview;
+ /* v105.37 通话页选款唯一入口:与仪表盘同走 mascotClaim 月锁执法,
+    站长/管理员同规无特权;锁定或游客直接拒且还原,不写本地缓存冒充换款。
+    换款保留已有自定义名。 */
+ window.__mascotClaimVariant=async function(v){
+   if(!NAMES[v])return false;
+   candidate=v;load(v);
+   var c=claim();
+   return confirm(c&&c.customName?c.customName:'');
+ };
  if(!window.__glbPickerBlankWired){window.__glbPickerBlankWired=true;
    document.addEventListener('pointerdown',function(e){
      var pk=document.getElementById('glbPicker');
-     if(pk&&pk.classList.contains('open')&&!pk.contains(e.target)&&!(e.target.closest&&e.target.closest('#dashMascotPick')))pk.classList.remove('open');
+     if(pk&&pk.classList.contains('open')&&!pk.contains(e.target)&&!(e.target.closest&&e.target.closest('#dashMascotPick'))){
+       pk.classList.remove('open');if(window.__glbRevertPreview)window.__glbRevertPreview();}
      var ob=document.getElementById('glbOnboard');
-     if(ob&&ob.classList.contains('open')&&e.target===ob)ob.classList.remove('open');
+     if(ob&&ob.classList.contains('open')&&e.target===ob){
+       ob.classList.remove('open');if(window.__glbRevertPreview)window.__glbRevertPreview();}
    },true);
    document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;
-     var pk=document.getElementById('glbPicker');if(pk)pk.classList.remove('open');});
+     var pk=document.getElementById('glbPicker');
+     if(pk&&pk.classList.contains('open')){pk.classList.remove('open');
+       if(window.__glbRevertPreview)window.__glbRevertPreview();}});
  }
  window.__glbOpenOnboard=function(){onboard.classList.add('open')};
  refreshFn=refresh;loadFn=load;load(candidate||cur);refresh();refreshState();
@@ -65469,8 +65506,13 @@ function isGuest(){try{if(sessionUser()&&!root.__guestActive)return false;
   if(root.__mascotChatForceLogin)return false;if(root.__guestActive)return true;
   if(root.GuestMode&&typeof root.GuestMode.isGuest==='function')return !!root.GuestMode.isGuest();
   return !sessionUser();}catch(e){return !sessionUser();}}
-function variant(){try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');
-  return (c&&c.variant)||'toro';}catch(e){return 'toro';}}
+function variant(){
+  /* v105.37 只认服务端领取状态;缓存仅在状态未读到且已领取时作显示兜底,
+     试看/未领取不冒充专属款 */
+  try{var st=root.__mascotServerState&&root.__mascotServerState();
+    if(st&&st.loaded)return (st.state&&st.state.claimed&&st.state.variant)||'toro';}catch(e){}
+  try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');
+    return (c&&c.claimed&&c.variant)||'toro';}catch(e){return 'toro';}}
 function mascotName(){return root.__mascotName||NAMES[variant()]||'Tomás';}
 function usedToday(){try{var d=JSON.parse(localStorage.getItem(DAY_KEY)||'null');
   var today=new Date().toDateString();return(d&&d.day===today)?(d.sec||0):0;}catch(e){return 0;}}
@@ -65760,7 +65802,7 @@ function buildCall(){
   +'<div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-top:2px"><button id="dcModelBtn" type="button" title="AI模型" aria-label="AI模型选择" style="border:0;background:transparent;color:#a58bb0;font-size:11px;cursor:pointer;padding:2px 6px">⚙ 模型</button><span id="dcModelRow" style="display:none;align-items:center;gap:5px;font-size:11px;color:#796783"><select id="dcModelSel" data-ai-model-pick="1" aria-label="选择AI模型" style="font:inherit;font-size:11.5px;border:1px solid rgba(190,170,225,.5);border-radius:999px;background:rgba(255,255,255,.85);color:#51345e;padding:3px 8px;max-width:62vw"></select></span></div>'
   +'<p class="record-status">静默2秒自动回复 · 谷歌实时0积分，云引擎与 AI 回复扣积分，短句更省，以实际扣分为准</p></div></section></main>'
   +'<div class="dc-resize" id="dcResize" aria-hidden="true"></div>'
-  +'<dialog id="dcDialog" class="mascot-dialog" aria-labelledby="dcPickerTitle"><div class="dialog-head"><div><p class="eyebrow">ELIGE TU COMPAÑERO</p><h2 id="dcPickerTitle">切换通话伙伴</h2></div><button id="dcClosePicker" class="square-button" aria-label="关闭选择">×</button></div><div id="dcGrid" class="mascot-grid"></div></dialog>';
+  +'<dialog id="dcDialog" class="mascot-dialog" aria-labelledby="dcPickerTitle"><div class="dialog-head"><div><p class="eyebrow">ELIGE TU COMPAÑERO</p><h2 id="dcPickerTitle">专属吉祥物（每月可换一次）</h2></div><button id="dcClosePicker" class="square-button" aria-label="关闭选择">×</button></div><div id="dcGrid" class="mascot-grid"></div></dialog>';
     document.body.appendChild(w);
   if(root._wbRtFillPickers)root._wbRtFillPickers();
   (function(){ /* 隐蔽模型选择: 默认只露小字⚙模型,点开选;资格与聊天同口径,无资格自动链 */
@@ -66219,10 +66261,24 @@ function buildCall(){
     _dcVariants.forEach(function(v){var b=document.createElement('button');b.type='button';b.dataset.id=v;
       b.setAttribute('aria-pressed',String(v===variant()));
       b.innerHTML='<img src="assets/mascot-call/'+v+'.jpg" alt="" loading="lazy"><b>'+NAMES[v]+'</b><small>'+(_dcLabels[v]||'')+'</small>';
-      b.addEventListener('click',function(){
-        try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'{}');c.variant=v;localStorage.setItem('animo_mascot_state_cache_v1',JSON.stringify(c));}catch(e){}
-        root.__mascotName=NAMES[v];$('dcName').textContent=NAMES[v];syncNameSel();mirror();
-        grid.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.id===v));});
+      b.addEventListener('click',async function(){
+        /* v105.37 通话选款与仪表盘同规:走服务端 mascotClaim 月锁,
+           站长无特权;本月已锁定/游客点选直接拒,不改缓存不改名不换图 */
+        if(v===variant()){var d0=$('dcDialog');if(d0&&d0.close)d0.close();return;}
+        b.disabled=true;
+        var ok=false;
+        try{ok=!!(root.__mascotClaimVariant&&await root.__mascotClaimVariant(v));}catch(e){ok=false;}
+        b.disabled=false;
+        if(!ok){
+          var st=root.__mascotServerState&&root.__mascotServerState();
+          var locked=st&&st.state&&st.state.claimed&&st.state.locked;
+          sub('¿Hablamos?',locked?'本月已锁定，下月1日可换一次，试看不改变专属款。':'游客只能试看，登录后才能领取专属吉祥物。',null,null);
+          grid.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.id===variant()));});
+          var d1=$('dcDialog');if(d1&&d1.close)d1.close();
+          syncNameSel();mirror();return;
+        }
+        $('dcName').textContent=mascotName();syncNameSel();mirror();
+        grid.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.id===variant()));});
         var d=$('dcDialog');if(d&&d.close)d.close();});
       grid.appendChild(b);});})();
   $('dcNameSel').addEventListener('click',function(){var d=$('dcDialog');if(d&&d.showModal)d.showModal();});
