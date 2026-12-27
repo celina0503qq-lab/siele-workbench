@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.76-20261228011152',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.77-20261228011722',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.76-20261228011152';
+window.swVer = 'v105.77-20261228011722';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -65987,6 +65987,69 @@ root.__mascotGrammarJump=function(hit){
 };
 })(typeof window!=='undefined'?window:globalThis);
 
+/* ===== v105.70 吉祥物本地易混词辨析：词汇库 VERB_USAGE 易混组直答 =====
+   核查（2026-12-28）：v105.42 只把语法库接进本地引擎；词汇库自有「动词用法详解·易混词辨析」
+   （VERB_USAGE 词条 + VERB_USAGE_GROUPS 易混组）此前只在词汇页内渲染与搜索，
+   聊天/通话管线从不引用。本匹配器与语法匹配器同款：同组两词同现 + 辨析意图（或短问句）
+   → 用词条自带 discrimination 原文组短答（0 积分，游客/AI 关可用），按钮直达词汇页对应词条。
+   排在语法匹配器之后：ser/estar、por/para 等已由语法侧接管的组不抢答。 */
+(function(root){'use strict';
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');}
+function strip(t){return String(t||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();}
+function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s;}
+function hasWord(t,w){return new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t);}
+var INTENT=/区别|介绍|讲讲|讲解|解释|怎么用|用法|为什么|什么意思|怎么区分|如何区分|辨析|vs\.?|和.+有什么不同/;
+root.__mascotVocabLocal=function(text){
+  var raw=String(text||'').trim(); if(!raw)return null;
+  var vu=null,groups=null;
+  try{ vu=(typeof getVerbUsage==='function')?getVerbUsage():null; }catch(e){}
+  try{ groups=(typeof VERB_USAGE_GROUPS!=='undefined')?VERB_USAGE_GROUPS:null; }catch(e){}
+  if(!vu||!groups)return null;
+  var t=norm(raw);
+  var seen={},pairs=[];
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k]; if(!Array.isArray(g)||g.length<2)return;
+    var sig=g.slice().sort().join('|'); if(seen[sig])return; seen[sig]=1;
+    var present=g.filter(function(w){return hasWord(t,norm(w));});
+    if(present.length>=2)pairs.push({group:g,present:present});
+  });
+  if(!pairs.length&&raw.indexOf('知道')>=0&&raw.indexOf('认识')>=0&&Array.isArray(groups['saber'])){
+    pairs.push({group:groups['saber'],present:groups['saber'].slice()});
+  }
+  if(!pairs.length)return null;
+  if(!INTENT.test(raw)&&raw.length>24)return null;
+  pairs.sort(function(a,b){return b.present.length-a.present.length;});
+  var g=pairs[0].group;
+  var title=g.map(cap).join(' vs. ');
+  var lines=[];
+  g.forEach(function(w){
+    var u=vu[w]; if(!u)return;
+    var d=strip(u.discrimination||'');
+    if(d)lines.push(cap(w)+'（'+strip(u.zh||'')+'）：'+d);
+  });
+  if(!lines.length)return null;
+  return {kind:'vocab_local',cost:0,title:title,keys:g.slice(),
+    vuId:'vu_'+String(g[0]).replace(/[^a-zA-Z0-9]/g,'_'),
+    answerText:lines.join('\n'),
+    reply:'本地词汇库先答你（不花积分）：\n【'+title+' · 易混词辨析】'+lines.join(' ')};
+};
+root.__mascotVocabJump=function(hit){
+  if(!hit)return false;
+  try{if(root.ensureIndexData)root.ensureIndexData('verb');}catch(e){}
+  if(typeof root.go==='function')root.go('vocab'); else location.hash='#vocab';
+  var tries=0;
+  (function attempt(){
+    tries++;
+    var el=document.getElementById(hit.vuId);
+    if(el&&typeof root._verbUsageJumpTo==='function'){root._verbUsageJumpTo(hit.vuId);return;}
+    if(tries<36){setTimeout(attempt,250);return;}
+    var acc=document.getElementById('verbUsageAcc');
+    if(acc)acc.classList.add('open');
+  })();
+  return true;
+};
+})(typeof window!=='undefined'?window:globalThis);
+
 /* ===== 吉祥物聊天页·发语音·本地判意图 2026-12-27 =====
    她定版: 发语音扣积分(聊天页明示,中性句「识别方式影响积分消耗,短句更省,以实际扣分为准」);
    游客不许发语音(按钮锁,只能打字/点快捷句),登录后才可按住说话。
@@ -66199,6 +66262,17 @@ root.__mascotGrammarJump=function(hit){
           b.addEventListener('click',function(){ toggle(false); window.__mascotGrammarJump(gram.alternatives[Number(b.getAttribute('data-grammar-alt'))]); });
         });
         return gram;
+      }
+      /* v105.70 本地易混词：语法没命中再查词汇库易混组，命中本地答+直达按钮，0积分 */
+      var voc=window.__mascotVocabLocal?window.__mascotVocabLocal(text):null;
+      if(voc){
+        var vhtml=esc(voc.reply)
+          +'<button class="cp-jump" type="button" data-vocab-jump="1"><span>➜ 去词汇库看「'+esc(voc.title)+'」辨析<small>本地直达对应词条 · 不花积分</small></span><span class="arr">›</span></button>';
+        var vr=addMascot(vhtml);persistPair(voc.reply);
+        try{ if(window.ragCount){window.ragCount('total','rag_local');window.ragCount('localHit');} }catch(e){}
+        var vbtn=vr.querySelector('[data-vocab-jump]');
+        if(vbtn)vbtn.addEventListener('click',function(){ toggle(false); window.__mascotVocabJump(voc); });
+        return voc;
       }
       var diff=window.__mascotNav?window.__mascotNav.difficulty(text):{hard:false};
       var effAi=aiOn||(!!diff.hard&&!guest); /* 高难度自动API: 不用先开开关,游客仍只本地 */
@@ -67137,6 +67211,16 @@ function pipelineInner(text,sec,onSub,done){
     if(gram.exText)speakSeq([{text:gram.exText,lang:'es-ES'},{text:gZhNarr,lang:'zh-CN'}],done);
     else speakMain(gEs,gFull,done);
     return Promise.resolve(gram);
+  }
+  var voc=root.__mascotVocabLocal?root.__mascotVocabLocal(text):null;
+  if(voc){
+    /* 易混词双语：字幕 Es 槽=套话、Zh 槽=中文辨析全文；朗读串读（套话西语、辨析中文） */
+    var vFull=voc.reply+' 想看完整辨析，挂断后在聊天里点词汇库按钮，或说「打开词汇库」。';
+    var vEs='Te lo explico con el vocabulario local.';
+    onSub({user:text,userAlt:'',replyEs:vEs,replyZh:vFull,localHit:true,viaSub:true});
+    callHistPush(text,vFull);
+    speakMain(vEs,vFull,done);
+    return Promise.resolve(voc);
   }
   var j=judge(text);
   function localShow(reply,kind){
