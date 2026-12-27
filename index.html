@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.56-20261227205411',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.57-20261227210031',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.56-20261227205411';
+window.swVer = 'v105.57-20261227210031';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -12580,6 +12580,7 @@ const SHADOW_SENTENCES = [
 
 let _shadowIdx = 0;
 let _recognition = null;
+let _shadowG = null; /* v105.55 跟读小批：谷歌跟读会话状态（final/interim 累积、提交守卫、停录兜底） */
 let _recording = false;
 let _shadowFilterLvl = 'all'; // P2-2: 跟读等级筛选
 let _shadowFilterCat = 'all'; // P2-2: 跟读主题筛选
@@ -12749,20 +12750,46 @@ function startRecord(btn,_gate){
   if(!_gate){ window._wbGoogleGate('shadow', function(g){ startRecord(btn,g); }, function(msg){ alert(msg); }); return; }
   _recognition = new SR();
   _recognition.lang = 'es-ES';
-  _recognition.continuous = false;
+  _recognition.continuous = true;   /* v105.55 跟读小批：持续聆听 + interim 实时出字，不再念完一句被自动掐断 */
   if(window._wbRecPlayCaptureStart)window._wbRecPlayCaptureStart('shadow',SHADOW_SENTENCES[_shadowIdx].es);
-  _recognition.interimResults = false;
+  _recognition.interimResults = true;
   _recording = true;
   btn.className = 'rb rec';
   btn.textContent = '⏹ 停止录音';
 
   var _recStartTs = Date.now();
+  var _gS = { final:'', interim:'', scored:false, startTs:_recStartTs, gate:_gate };
+  _shadowG = _gS;
+  var _gRender = function(){
+    var el = document.getElementById('recogText');
+    if(el){ el.style.display = 'block'; el.textContent = (_gS.final + ' ' + _gS.interim).replace(/\s+/g, ' ').trim(); }
+  };
+  var _gFinish = function(){
+    if(_gS.scored) return;
+    var t = (_gS.final || _gS.interim || '').replace(/\s+/g, ' ').trim();
+    if(!t) return;
+    _gS.scored = true;
+    if(window.__shadowGWatch){ clearTimeout(window.__shadowGWatch); window.__shadowGWatch = null; }
+    if(window._wbGoogleSuccess){ try{ window._wbGoogleSuccess(_gS.gate); }catch(e){} }
+    scoreShadow(t, (Date.now() - _gS.startTs) / 1000);
+  };
+  _gS.finish = _gFinish;
   _recognition.onresult = (event) => {
-    const result = event.results[0][0].transcript;
-    if(result && result.trim()) window._wbGoogleSuccess(_gate);
-    scoreShadow(result, (Date.now() - _recStartTs) / 1000);
+    var fin = '', inter = '';
+    for(var i = 0; i < event.results.length; i++){
+      var r = event.results[i];
+      if(r.isFinal) fin += r[0].transcript + ' ';
+      else if(i >= event.resultIndex) inter += r[0].transcript;
+    }
+    if(fin) _gS.final = fin;
+    _gS.interim = inter;
+    _gRender();
   };
   _recognition.onerror = (event) => {
+    if(_gS.scored) return;
+    if(event.error === 'aborted' || event.error === 'no-speech') return; /* stop() 触发的 aborted 不打扰；无语音由 onend 兜底复位 */
+    _gS.scored = true;
+    if(window.__shadowGWatch){ clearTimeout(window.__shadowGWatch); window.__shadowGWatch = null; }
     _recording = false;
     btn.className = 'rb idle';
     btn.innerHTML = icf('microphone') + ' 开始录音';
@@ -12776,9 +12803,11 @@ function startRecord(btn,_gate){
   };
   _recognition.onend = () => {
     if(window._wbRecPlayCaptureStop)window._wbRecPlayCaptureStop('shadow');
+    if(window.__shadowGWatch){ clearTimeout(window.__shadowGWatch); window.__shadowGWatch = null; }
     _recording = false;
     btn.className = 'rb idle';
     btn.innerHTML = icf('microphone') + ' 开始录音';
+    _gFinish(); /* 浏览器自行结束（自动暂停）时，已说出的内容照常提交评价，不再静默丢弃 */
   };
 
   try{ _recognition.start(); }catch(e){
@@ -12791,6 +12820,14 @@ function startRecord(btn,_gate){
 /* v95.60: 跟读训练 · 腾讯云识别版本——录音 → _wbCloudAsrRun → scoreShadow（同评分引擎） */
 function startRecordCloud(btn){
   var _t0 = Date.now();
+  var _rtFailShown = false;
+  function _shadowRtFailEarly(info){
+    if(_rtFailShown) return; _rtFailShown = true;
+    var msg = window._wbRtFailMsg ? window._wbRtFailMsg(info && info.code, info && info.message) : '腾讯实时识别失败（未扣积分），请切回原引擎重试';
+    try{ alert(msg); }catch(e){}
+    /* 连接已死：立即停掉本次录音，别让用户对着空气念完；停录回调里的报错由 _rtFailShown 守卫不再重复弹 */
+    try{ var _h = window.__shadowCloudStop; window.__shadowCloudStop = null; if(_h) _h(); }catch(e){}
+  }
   _recording = true;
   btn.className = 'rb rec';
   btn.textContent = '⏹ 停止录音（云识别）';
@@ -12820,11 +12857,13 @@ function startRecordCloud(btn){
         scoreShadow(spoken, _elapsed);
       }).catch(function(e){
         btn.innerHTML = icf('microphone') + ' 开始录音';
+        if(_rtFailShown) return; /* ready 阶段已弹过分文案提示，不重复弹 */
+        _rtFailShown = true;
         alert('云识别失败：' + String(e && e.message || e) + '\n可切回「🌐 在线」识别重试。');
       });
     }, function(sec){
       btn.textContent = '⏹ 停止录音（云识别 ' + sec + 's）';
-    }, 60, {scope:'shadow'});
+    }, 60, {scope:'shadow', noOverlay:true, onReadyFail:function(info){ _shadowRtFailEarly(info); }});
   }catch(e){
     _recording = false;
     btn.className = 'rb idle';
@@ -12847,6 +12886,22 @@ function stopRecord(btn){
   _recording = false;
   btn.className = 'rb idle';
   btn.innerHTML = icf('microphone') + ' 开始录音';
+  /* v105.55 跟读小批：谷歌 final/onend 迟到兜底——停录 2.5 秒后仍未提交评价，
+     用已累积的 interim/final 文本提交；什么都没识别到才提示重试，不许无限卡在处理中 */
+  if(_shadowG && !_shadowG.scored && _shadowG.finish){
+    if(window.__shadowGWatch) clearTimeout(window.__shadowGWatch);
+    window.__shadowGWatch = setTimeout(function(){
+      window.__shadowGWatch = null;
+      var g = _shadowG;
+      if(!g || g.scored) return;
+      var t = (g.final || g.interim || '').replace(/\s+/g, ' ').trim();
+      if(t.length >= 2){ g.finish(); return; }
+      g.scored = true;
+      try{ if(_recognition){ _recognition.abort(); } }catch(e){}
+      _recognition = null;
+      alert('未识别到内容（识别结果未返回），请重试');
+    }, 2500);
+  }
 }
 
 function scoreShadow(recognized, elapsedSec){
@@ -17902,6 +17957,16 @@ window._wbAsrDecode16k = async function(blob){
   try{ ac.close(); }catch(e){}
   return out;
 };
+/* v105.55 跟读小批：腾讯实时失败回码→人话（6001=境外出口被拦）。失败不扣分口径不变。 */
+window._wbRtFailMsg = function(code, msg){
+  var c = (code != null && code !== '') ? String(code) : '';
+  var m = String(msg || '');
+  if (c === '6001') return '腾讯实时这次没连上（回码 6001）：这类拦截多是间歇性的，与网络出口线路有关——开着代理/VPN、或线路临时波动都会触发，同一网络有时能通有时被拦。已经自动重试一次仍未连上，可以稍后再试，或切到腾讯站直连，或换谷歌实时。失败未扣积分。';
+  if (/UNAUTHORIZED|SESSION|GUEST/.test(c)) return '登录状态已失效，腾讯实时连不上（未扣积分）。请退出重新登录后再试。';
+  if (c === 'mic' || /NotAllowed|getUserMedia|麦克风/.test(c + ' ' + m)) return '麦克风未授权或不可用（未扣积分）。请在浏览器里允许麦克风权限后重试。';
+  if (/SIGN/.test(c)) return '腾讯实时签名失败（未扣积分）' + (m ? '：' + m : '') + '。请稍后重试，或换一个识别引擎。';
+  return '腾讯实时识别失败（未扣积分）' + (c ? '（错误码 ' + c + '）' : '') + '，请切回原引擎或换谷歌实时重试。';
+};
 window._wbCloudAsrRun = async function(blob, opts){
   opts = opts || {}; var onP = opts.onProgress || function(){}; window._wbAsrLastBilledSec=0;
   /* 腾讯实时：录音期已推流定稿，此处直接取定稿全文走原评分/发送链，不再整段识别；失败不扣、提示切回原引擎 */
@@ -17909,7 +17974,12 @@ window._wbCloudAsrRun = async function(blob, opts){
   if(_rtEng === 'tencentStream'){
     var _rtLast = (window.__wbRtLast && window.__wbRtLast[opts.scope]) || null;
     if(window.__wbRtLast) delete window.__wbRtLast[opts.scope];
-    if(!_rtLast || _rtLast.failed) throw new Error('腾讯实时识别失败（未扣积分），请切回原引擎重试');
+    if(!_rtLast || _rtLast.failed){
+      var _rtErr = new Error(window._wbRtFailMsg ? window._wbRtFailMsg(_rtLast && _rtLast.failCode, _rtLast && _rtLast.message) : '腾讯实时识别失败（未扣积分），请切回原引擎重试');
+      _rtErr.code = (_rtLast && _rtLast.failCode) || 'RT_FAILED';
+      _rtErr.failCode = _rtErr.code;
+      throw _rtErr;
+    }
     if(_rtLast.session && _rtLast.deferred) await _rtLast.session.settle(false, _rtLast.text);
     window._wbAsrLastMeta = { durSec:_rtLast.seconds || 0, words:String(_rtLast.text || '').split(/\s+/).filter(Boolean).length, mode:'tencent-realtime', engine:'tencentStream' };
     window._wbAsrLastMode = 'tencent-realtime';
@@ -18052,19 +18122,39 @@ window._wbAsrCloudRecordStartSafe = function(onStop, onTick, maxSec, rtOpts){
     var _rtPick = window.__wbRtEffectiveEngine ? window.__wbRtEffectiveEngine(rtOpts.scope, rtOpts.engine) : rtOpts.engine;
     if(_rtPick === 'tencentStream'){
       var _billingScope = (rtOpts.scope === 'sieleOral' && window.__wbRtMockEngineFor && window.__wbRtMockEngineFor('sieleOral')) ? 'oralMock' : rtOpts.scope;
-      _rtSess = window._wbRtAsrStart({ scope:_billingScope, maxSec:maxSec || 60, deferSettle:!!rtOpts.deferSettle, silent:!!rtOpts.silent || _billingScope === 'oralMock', noOverlay:!!rtOpts.noOverlay,
-        onPartial:rtOpts.onPartial, onLevel:rtOpts.onLevel,
-        onSegment:function(e){ if(_billingScope === 'oralMock'){ if(window.__wbMockLiveSet) window.__wbMockLiveSet(e.fullText || ''); if(window.__wbRtMockSink) window.__wbRtMockSink(e.fullText || ''); } if(rtOpts.onSegment) rtOpts.onSegment(e); },
-        onPartialFull:function(e){ if(_billingScope === 'oralMock'){ if(window.__wbMockLiveSet) window.__wbMockLiveSet(e.fullText || ''); if(window.__wbRtMockSink) window.__wbRtMockSink(e.fullText || ''); } } });
-      _rtSess.ready.catch(function(){}); /* 失败在 stop 时以 failed 定稿呈现，不打断录音 */
+      var _rtStart = function(){
+        return window._wbRtAsrStart({ scope:_billingScope, maxSec:maxSec || 60, deferSettle:!!rtOpts.deferSettle, silent:!!rtOpts.silent || _billingScope === 'oralMock', noOverlay:!!rtOpts.noOverlay,
+          onPartial:rtOpts.onPartial, onLevel:rtOpts.onLevel,
+          onSegment:function(e){ if(_billingScope === 'oralMock'){ if(window.__wbMockLiveSet) window.__wbMockLiveSet(e.fullText || ''); if(window.__wbRtMockSink) window.__wbRtMockSink(e.fullText || ''); } if(rtOpts.onSegment) rtOpts.onSegment(e); },
+          onPartialFull:function(e){ if(_billingScope === 'oralMock'){ if(window.__wbMockLiveSet) window.__wbMockLiveSet(e.fullText || ''); if(window.__wbRtMockSink) window.__wbRtMockSink(e.fullText || ''); } } });
+      };
+      _rtSess = _rtStart();
+      var _rtRetryUsed = false, _rtGone = false;
+      var _rtWatchReady = function(sess){
+        sess.ready.catch(function(e){
+          /* v105.56 跟读小批追加：腾讯实时失败多为间歇性（网络出口线路波动，同网有时通有时拦），
+             ready 失败先换新签名自动重连一轮；仍失败才即时通知调用方（跟读不等停录才报）。
+             未传 onReadyFail 的入口保持原行为——stop 时以 failed 定稿呈现，不打断录音。 */
+          if(!_rtRetryUsed && !_rtGone){
+            _rtRetryUsed = true;
+            try{ var _dp = sess.discard(); if(_dp && _dp.catch) _dp.catch(function(){}); }catch(_de){}
+            _rtSess = _rtStart();
+            _rtWatchReady(_rtSess);
+            return;
+          }
+          if(rtOpts.onReadyFail){ try{ rtOpts.onReadyFail({ code:(e && e.code) || (e && e.stage) || 'RT_START', message:String(e && e.message || e) }); }catch(_rf){} }
+        });
+      };
+      _rtWatchReady(_rtSess);
       var _origOnStop = onStop;
       onStop = function(err, blob){
+        _rtGone = true;
         if(err){ _rtSess.discard(); _origOnStop(err, blob); return; }
         _rtSess.stop(!!rtOpts.deferSettle).then(function(r){
           window.__wbRtLast = window.__wbRtLast || {};
-          window.__wbRtLast[rtOpts.scope] = { text:r.fullText || '', failed:!!r.failed, seconds:r.seconds || 0, session:_rtSess, deferred:!!rtOpts.deferSettle, ts:Date.now() };
+          window.__wbRtLast[rtOpts.scope] = { text:r.fullText || '', failed:!!r.failed, failCode:r.failCode || '', message:r.message || '', seconds:r.seconds || 0, session:_rtSess, deferred:!!rtOpts.deferSettle, ts:Date.now() };
           _origOnStop(null, blob);
-        }).catch(function(){ window.__wbRtLast = window.__wbRtLast || {}; window.__wbRtLast[rtOpts.scope] = { text:'', failed:true, ts:Date.now() }; _origOnStop(null, blob); });
+        }).catch(function(){ window.__wbRtLast = window.__wbRtLast || {}; window.__wbRtLast[rtOpts.scope] = { text:'', failed:true, failCode:'RT_STOP', message:'实时会话停止异常', ts:Date.now() }; _origOnStop(null, blob); });
       };
     }
   }
@@ -67660,7 +67750,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
     opts = opts || {};
     var scope = opts.scope || 'mascot';
     var maxSec = Math.max(5, Math.min(900, Number(opts.maxSec) || 60));
-    var sid = '', signInfo = null, rt = null, failed = false, failMsg = '';
+    var sid = '', signInfo = null, rt = null, failed = false, failMsg = '', failCode = '';
     var settled = false, settlePromise = null, stopped = false;
     var activeMs = 0, activeSince = 0, paused = false;
     var lastFull = '', lastSegs = [];
@@ -67708,6 +67798,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
             if (opts.onSegment) { try { opts.onSegment(e); } catch (err) {} }
           },
           onError: function (e) {
+            if (e && e.code != null && e.code !== '') failCode = String(e.code);
             if (!lastFull) { failed = true; failMsg = ((e && e.code) ? '[' + e.code + '] ' : '') + ((e && e.message) || '实时识别连接失败'); }
             if (opts.onError) { try { opts.onError(e); } catch (err) {} }
           }
@@ -67724,7 +67815,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
       })
       .catch(function (e) {
         failed = true; failMsg = String(e && e.message || e);
-        if (opts.onError) { try { opts.onError({ code: (e && e.code) || (e && e.stage) || 'RT_START', message: failMsg }); } catch (err) {} }
+        failCode = String((e && e.code) || (e && e.stage) || failCode || 'RT_START');
+        if (opts.onError) { try { opts.onError({ code: failCode, message: failMsg }); } catch (err) {} }
         throw e;
       });
 
@@ -67754,14 +67846,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
         if (activeSince) { activeMs += Date.now() - activeSince; activeSince = 0; }
         overlay('', false);
         session._stopPromise = ready.catch(function () { return null; }).then(function () {
-          if (!rt) return { fullText: '', segments: [], seconds: activeSeconds(), sid: sid, failed: true, message: failMsg };
+          if (!rt) return { fullText: '', segments: [], seconds: activeSeconds(), sid: sid, failed: true, message: failMsg, failCode: failCode };
           return rt.stop().then(function (done) {
             lastFull = done.fullText || lastFull;
             lastSegs = done.segments || lastSegs;
             var isFailed = failed && !String(lastFull || '').trim();
             var result = {
               fullText: lastFull, segments: lastSegs, seconds: activeSeconds(),
-              sid: sid, failed: isFailed, message: failMsg,
+              sid: sid, failed: isFailed, message: failMsg, failCode: failCode,
               credits: isFailed ? 0 : creditsFor(activeSeconds())
             };
             if (!deferSettle) {
