@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.43-20261227162251',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.44-20261227165500',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.43-20261227162251';
+window.swVer = 'v105.44-20261227165500';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9875,21 +9875,105 @@ function getDictationTree(){
   var nextCount=stage>=10?0:Math.max(1,Math.ceil(totalWords*Math.pow((stage+1)/10.99,2))-mastered);
   var learned=0;pool.forEach(function(v){if(v&&v.es&&(ST.vocabMastery[v.es]||0)>=1)learned++;});return {pct:Math.round(ratio*100),stage:stage,icon:icons[stage],name:names[stage],health:health,mastered:mastered,learned:learned,totalWords:totalWords,nextCount:nextCount,redeem:countRedeemPool(),next:Math.min(100,(stage+1)*10)};
 }
+/* v105.44 成长树 B 全套:三树种(橄榄/蓝花楹/星夜)Blender 离线 3D 渲染图,
+   首次认领一颗、默写累计答对 100/200 解锁其余,认领/选中走 siele-auth
+   growthTreeGet/Claim/Select 服务端原子校验+跨设备同步(站长同规无特权);
+   阶段/健康/救赎口径不变;游客仅演示橄榄。 */
+var GT_SKINS={olive:{name:'安达卢西亚橄榄庭院',short:'🫒 橄榄'},jacaranda:{name:'蓝花楹花园',short:'🪻 蓝花楹'},starlight:{name:'星夜守护树',short:'✨ 星夜'}};
+var GT_ORDER=['olive','jacaranda','starlight'];
+function gtUser(){try{var s=(typeof sess==='function')?sess():null;return (s&&s.username)||'';}catch(e){return '';}}
+function gtLocalCorrect(){var n=0;try{Object.values(ST.vocabDictation||{}).forEach(function(r){n+=Math.max(0,Number(r&&r.correct)||0);});}catch(e){}return n;}
+function gtCacheKey(){return 'animo_growth_tree_v1_'+(gtUser()||'guest');}
+function gtState(){
+  if(window.__gtState)return window.__gtState;
+  var st=null;try{st=JSON.parse(localStorage.getItem(gtCacheKey())||'null');}catch(e){}
+  window.__gtState=(st&&Array.isArray(st.claimed))?st:{loaded:false,guest:!gtUser(),claimed:[],selected:'olive',correctTotal:0};
+  window.__gtState.loaded=false;
+  return window.__gtState;
+}
+function gtSave(){try{localStorage.setItem(gtCacheKey(),JSON.stringify(window.__gtState));}catch(e){}}
+function gtRerender(){var g=document.querySelector('.flash-garden');if(g)g.outerHTML=renderFlashGarden();}
+function gtApply(r){
+  if(!r||!r.ok||!r.state)return false;
+  window.__gtState={loaded:true,guest:!!r.guest,claimed:r.state.claimed||[],selected:r.state.selected||'olive',correctTotal:Number(r.state.correctTotal)||0};
+  gtSave();return true;
+}
+function gtFetch(){
+  var st=gtState();if(st.loaded||window.__gtFetching)return;
+  if(typeof window._deleCloudCall!=='function')return;
+  window.__gtFetching=true;
+  window._deleCloudCall('growthTreeGet',{clientCorrectTotal:gtLocalCorrect()}).then(function(r){
+    window.__gtFetching=false;if(gtApply(r))gtRerender();
+  }).catch(function(){window.__gtFetching=false;});
+}
+function gtImg(skin,stage,wilt,thumb){
+  var n=String(stage).padStart(2,'0');
+  return 'assets/growth-tree/'+skin+'/'+(thumb?(wilt?'wilt-thumb-':'thumb-'):(wilt?'wilt-':'stage-'))+n+'.webp';
+}
 function renderFlashGarden(){
-  var tree=getDictationTree();
-  var hl=tree.health;
+  var tree=getDictationTree();var hl=tree.health;
   var barPct=Math.min(100,Math.round(Math.sqrt(tree.mastered/tree.totalWords)*100));
   var healthBadge=hl.pct==null?'<span class="garden-health calm">尚未默写</span>':('<span class="garden-health '+hl.cls+'">近100题 '+hl.pct+'% · '+hl.label+'</span>');
   var nextInfo=tree.stage>=10?'开花结果,已长成大树 🌸':('再掌握 '+tree.nextCount+' 词进下一阶');
-     var _praN=0;try{_praN=Object.keys(ST.vocabErrorBank||{}).length;}catch(e){}
-   var redeemInfo=(tree.redeem.pending>0?('默写错词待救赎 '+tree.redeem.pending):('默写错词池 '+tree.redeem.pool))+' · 练习错题本 '+_praN;
-  return '<section class="flash-garden" aria-label="成长树">'+
-    '<div class="garden-stage"><span class="garden-tree '+hl.cls+'" data-stage="'+tree.stage+'" role="img" aria-label="'+tree.name+'">'+tree.icon+
-      (tree.stage>=10?'<i class="v65deco" style="top:2%;left:68%;font-size:30px">🌸</i><i class="v65deco" style="top:22%;left:8%;font-size:26px">🌸</i><i class="v65deco" style="top:38%;left:72%;font-size:28px">🍎</i><i class="v65deco" style="top:46%;left:14%;font-size:24px">🍎</i>':(tree.stage===9?'<i class="v65deco" style="top:4%;left:70%;font-size:24px">🌸</i><i class="v65deco" style="top:34%;left:10%;font-size:19px">🌸</i>':''))+
-      '</span>'+((tree.stage>=9)?'<i class="v65-petal" style="left:30%;animation-delay:0s"></i><i class="v65-petal" style="left:45%;animation-delay:.9s"></i><i class="v65-petal" style="left:60%;animation-delay:1.8s"></i>'+(tree.stage===10?'<i class="v65-petal" style="left:38%;animation-delay:.45s"></i><i class="v65-petal" style="left:52%;animation-delay:1.35s"></i><i class="v65-petal" style="left:68%;animation-delay:2.2s"></i>':''):'')+'</div>'+
-    '<div class="garden-copy"><h3>成长树 · '+tree.name+'</h3><p>已掌握 <b>'+tree.mastered+'</b> / '+tree.totalWords+' 计分词（全库 5,523 词中专名/短语不计成长树），掌握越多树越大；近段默写越准，状态越好。</p>'+
+  var _praN=0;try{_praN=Object.keys(ST.vocabErrorBank||{}).length;}catch(e){}
+  var redeemInfo=(tree.redeem.pending>0?('默写错词待救赎 '+tree.redeem.pending):('默写错词池 '+tree.redeem.pool))+' · 练习错题本 '+_praN;
+  var st=gtState();var guest=!gtUser();
+  var claimed=guest?[]:(st.claimed||[]);
+  var selected=(!guest&&claimed.indexOf(st.selected)>=0)?st.selected:(claimed[0]||'olive');
+  var correct=Math.max(gtLocalCorrect(),Number(st.correctTotal)||0);
+  var wilt=hl.cls==='wilt';
+  var weather=hl.cls==='bloom'?'☀️🌸':(hl.cls==='lush'?'🍃':(hl.cls==='wilt'?'🌧️':'☁️'));
+  var chips=GT_ORDER.map(function(sk,i){
+    var owned=claimed.indexOf(sk)>=0;
+    var need=claimed.length===0?0:(claimed.length===1?100:200);
+    var locked=!owned&&!(claimed.length===0&&!guest)&&correct<need;
+    var label=GT_SKINS[sk].short+(owned?(sk===selected?' ✓':''):(guest?' 🔒':(claimed.length===0?' · 选它':(locked?' 🔒 '+need+'次':' · 可认领'))));
+    return '<button type="button" class="gt-chip'+(sk===selected?' gt-selected':'')+(locked||guest&&!owned?' gt-locked':'')+'" data-gt-skin="'+sk+'" aria-pressed="'+(sk===selected)+'" title="'+GT_SKINS[sk].name+'">'+label+'</button>';
+  }).join('');
+  var msg=guest?'游客演示橄榄树 · 登录后可选一颗种子，默写答对累计 100 / 200 次解锁另外两棵':
+    (claimed.length===0?'🌱 选一颗种子开始：首次免费认领一颗，之后默写答对累计 100 次解锁第二颗、200 次第三颗':
+    (claimed.length===1?('已认领 '+GT_SKINS[claimed[0]].name+' · 默写答对累计 '+correct+' / 100 次解锁第二颗'):
+    (claimed.length===2?('默写答对累计 '+correct+' / 200 次解锁第三颗'):'三棵树都已解锁，点上方随时切换（跨设备同步）')));
+  if(!st.loaded)setTimeout(gtFetch,0);
+  return '<section class="flash-garden" aria-label="成长树" data-gt-skin="'+selected+'" data-gt-stage="'+tree.stage+'" data-gt-health="'+hl.cls+'">'+
+    '<div class="garden-stage"><button type="button" class="gt-expand" data-gt-expand="1" aria-label="查看成长树大图">'+
+      '<img class="gt-img'+(tree.stage<=3?' gt-early':'')+'" decoding="async" alt="'+GT_SKINS[selected].name+' · '+tree.name+'" src="'+gtImg(selected,tree.stage,wilt,true)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'+
+      '<span class="gt-fallback" role="img" aria-label="'+tree.name+'">'+tree.icon+'</span></button>'+
+      '<span class="gt-weather" aria-hidden="true">'+weather+'</span></div>'+
+    '<div class="garden-copy"><h3>成长树 · '+GT_SKINS[selected].name+' · '+tree.name+'</h3><p>已掌握 <b>'+tree.mastered+'</b> / '+tree.totalWords+' 计分词（全库 5,523 词中专名/短语不计成长树），掌握越多树越大；近段默写越准，状态越好。</p>'+
       '<div class="garden-meter" aria-label="成长进度 '+barPct+'%"><i style="width:'+barPct+'%"></i></div>'+
-      '<div class="garden-meta"><span class="garden-stage-badge">第 '+(tree.stage+1)+' / 11 阶</span>'+healthBadge+'<span>'+redeemInfo+'</span><span>'+nextInfo+'</span></div></div></section>';
+      '<div class="garden-meta"><span class="garden-stage-badge">第 '+(tree.stage+1)+' / 11 阶</span>'+healthBadge+'<span>'+redeemInfo+'</span><span>'+nextInfo+'</span></div>'+
+      '<div class="gt-chips" role="group" aria-label="成长树种类">'+chips+'</div>'+
+      '<div class="gt-msg" data-gt-msg="1">'+msg+'</div></div></section>';
+}
+if(!window.__gtWired){window.__gtWired=true;
+  document.addEventListener('click',function(e){
+    var ex=e.target.closest&&e.target.closest('[data-gt-expand]');
+    if(ex){var g=ex.closest('.flash-garden');if(!g)return;
+      var sk=g.getAttribute('data-gt-skin'),stage=Number(g.getAttribute('data-gt-stage'))||0,wilt=g.getAttribute('data-gt-health')==='wilt';
+      var d=document.createElement('dialog');d.className='gt-dialog';
+      d.innerHTML='<button type="button" class="gt-close" aria-label="关闭大图">关闭</button><h3>'+GT_SKINS[sk].name+'</h3><img alt="成长树大图" src="'+gtImg(sk,stage,wilt,false)+'">';
+      document.body.appendChild(d);
+      d.querySelector('.gt-close').addEventListener('click',function(){d.close();});
+      d.addEventListener('click',function(ev){if(ev.target===d)d.close();});
+      d.addEventListener('close',function(){d.remove();ex.focus();});
+      if(typeof d.showModal==='function')d.showModal();else{d.remove();window.open(gtImg(sk,stage,wilt,false),'_blank','noopener');}
+      return;}
+    var btn=e.target.closest&&e.target.closest('[data-gt-skin]');if(!btn)return;
+    var skin=btn.getAttribute('data-gt-skin');if(!GT_SKINS[skin])return;
+    var msgEl=document.querySelector('[data-gt-msg]');
+    if(!gtUser()){if(msgEl)msgEl.textContent='游客只能演示橄榄树，登录后才能认领和切换。';return;}
+    var st=gtState();var owned=(st.claimed||[]).indexOf(skin)>=0;
+    if(owned&&st.selected===skin)return;
+    btn.disabled=true;
+    var action=owned?'growthTreeSelect':'growthTreeClaim';
+    window._deleCloudCall(action,{skin:skin,clientCorrectTotal:gtLocalCorrect(),
+      clientRequestId:'gt_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10)}).then(function(r){
+      btn.disabled=false;
+      if(gtApply(r)){gtRerender();}
+      else if(msgEl){msgEl.textContent=(r&&r.message)||'还没解锁：默写答对累计达到要求后再来认领。';}
+    }).catch(function(){btn.disabled=false;if(msgEl)msgEl.textContent='网络没通，稍后再试。';});
+  });
 }
 function startDictationTest(options){
   options=options||{};
@@ -63392,6 +63476,34 @@ html[data-animo-view=focus] .fca button{min-height:44px!important;min-width:96px
  html[data-animo-view=focus] .garden-stage{height:56px!important}
  html[data-animo-view=focus] .garden-tree{font-size:38px!important}
 }
+
+/* v105.44 成长树 B 全套:3D 渲染图+三树种认领/解锁,标准/简洁/专注三皮肤+横竖屏 */
+.flash-garden .garden-stage{overflow:hidden}
+.gt-expand{border:0;background:transparent;padding:0;width:100%;height:100%;cursor:zoom-in;display:flex;align-items:flex-end;justify-content:center;position:relative;z-index:1}
+.gt-img{max-width:100%;max-height:118px;object-fit:contain;pointer-events:none}
+.gt-img.gt-early{transform:scale(1.7) translateY(14%)}
+.gt-fallback{display:none;font-size:64px;line-height:1.15}
+.gt-weather{position:absolute;top:4px;right:6px;font-size:17px;z-index:2;pointer-events:none}
+.gt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.gt-chip{font:inherit;font-size:11px;font-weight:700;border:1px solid #d8cdb4;background:#fffdf8;color:#5b4a2f;border-radius:99px;padding:4px 10px;cursor:pointer;min-height:28px}
+.gt-chip.gt-selected{background:#81936d;border-color:#81936d;color:#fff}
+.gt-chip.gt-locked{opacity:.62}
+.gt-chip:disabled{cursor:wait;opacity:.6}
+.gt-msg{font-size:11px;color:#8a6d3b;margin-top:5px;min-height:14px}
+.gt-dialog{max-width:min(92vw,560px);width:100%;border:0;border-radius:16px;padding:16px;text-align:center;background:#fffdf9;color:#342e29}
+.gt-dialog::backdrop{background:#211c2070}
+.gt-dialog img{display:block;max-width:100%;max-height:68vh;object-fit:contain;margin:auto}
+.gt-close{float:right;cursor:pointer;font:inherit;border:1px solid #ddd2cd;background:#fff;border-radius:8px;padding:4px 12px}
+html[data-animo-view=focus] .gt-img{max-height:62px!important}
+html[data-animo-view=focus] .gt-chips{margin-top:4px!important;gap:4px!important}
+html[data-animo-view=focus] .gt-chip{font-size:10px!important;padding:2px 8px!important;min-height:24px!important}
+html[data-animo-view=focus] .gt-msg{margin-top:2px!important;font-size:10px!important;min-height:0!important}
+html[data-animo-studio="1"] .flash-garden{grid-template-columns:76px 1fr!important;gap:10px!important;padding:8px 12px!important}
+html[data-animo-studio="1"] .garden-stage{height:76px!important}
+html[data-animo-studio="1"] .gt-img{max-height:74px!important}
+html[data-animo-studio="1"] .gt-chip{font-size:10.5px;padding:3px 9px;min-height:26px}
+@media(max-width:600px){.gt-img{max-height:98px}.gt-chip{font-size:10.5px;padding:4px 8px}}
+@media(orientation:landscape) and (max-height:500px){.flash-garden .garden-stage{height:92px}.gt-img{max-height:90px}html[data-animo-view=focus] .garden-stage{height:56px!important}html[data-animo-studio="1"] .garden-stage{height:64px!important}}
 /* v105.32 横屏同步浮窗:层级高于卡片、低于菜单/聊天,三皮肤一致不被卡片压 */
 #wbSyncChip,html[data-animo-studio="1"] #wbSyncChip{z-index:9995!important;max-width:min(92vw,400px)!important;box-sizing:border-box!important}
 #wbSyncChip:not([data-collapsed="1"]){white-space:normal!important;word-break:break-word!important;text-overflow:clip!important;line-height:1.45!important}
