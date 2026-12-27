@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.55-20261227204608',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.56-20261227205411',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6634,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.55-20261227204608';
+window.swVer = 'v105.56-20261227205411';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -51698,7 +51698,7 @@ run(); setTimeout(run,800); setTimeout(run,2000);
   /* v105.54 明细收入行：情景区探索奖励此前只在发放账本里、明细只列扣分，用户看不到
      入账与来源。数据走既有 sceneSettle 查询（回包 claims 逐城 granted/pending），
      只展示不改账本；5 分钟缓存与账户账本同节奏，拉到后若正停在明细页自动重渲染。 */
-  var sceneIncomeState={claims:null,at:0,loading:false,uid:''};
+  var sceneIncomeState={claims:null,at:0,loading:false,uid:'',seq:0};
   function fetchSceneIncome(){
     var s=sess();
     if(!s||typeof window._deleCloudCall!=='function')return;
@@ -51706,13 +51706,33 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     if(sceneIncomeState.loading)return;
     if(sceneIncomeState.claims&&sceneIncomeState.uid===uid&&Date.now()-sceneIncomeState.at<300000)return;
     sceneIncomeState.loading=true;
+    var startSeq=sceneIncomeState.seq;
     window._deleCloudCall('sceneSettle',{}).then(function(r){
       sceneIncomeState.loading=false;
-      if(r&&r.ok){sceneIncomeState.claims=r.claims||[];sceneIncomeState.at=Date.now();sceneIncomeState.uid=uid;}
+      /* v105.56：取数期间若已被同步/失效推进过（seq 变化），以新者为准，不拿本次旧回包覆盖 */
+      if(r&&r.ok&&sceneIncomeState.seq===startSeq){sceneIncomeState.claims=r.claims||[];sceneIncomeState.at=Date.now();sceneIncomeState.uid=uid;}
       var page=document.getElementById('acctPage');
       if(page&&page.style.display!=='none'&&window.__acctSec==='detail')window.openMyAccount('detail',true);
     }).catch(function(){sceneIncomeState.loading=false;});
   }
+  /* v105.56 收入组同源同步：情景区每次 settle 成功把最新 claims 推给这里（scene JS 调用），
+     新领分（如新盖一城）立刻反映到收入组，不再等 5 分钟缓存过期；云同步完成回到明细页同理。
+     只收不旧于现存的（按 granted+pending 总额比），防乱序回包把新账盖回旧账。 */
+  window.__sceneIncomeSync=function(claims){
+    if(!Array.isArray(claims))return;
+    var s=sess();var uid=s?String(s.uid||''):'';
+    var tot=function(cs){return (cs||[]).reduce(function(a,c){return a+Number(c.grantedCredits||0)+Number(c.pendingCredits||0)},0)};
+    if(sceneIncomeState.claims&&sceneIncomeState.uid===uid&&tot(claims)<tot(sceneIncomeState.claims))return;
+    sceneIncomeState.claims=claims;sceneIncomeState.at=Date.now();sceneIncomeState.uid=uid;sceneIncomeState.seq++;
+    var page=document.getElementById('acctPage');
+    if(page&&page.style.display!=='none'&&window.__acctSec==='detail')window.openMyAccount('detail',true);
+  };
+  /* v105.56 领分成功兜底失效：scene 领分成功即调用，缓存作废；正停在明细页则立刻重拉 */
+  window.__sceneIncomeDirty=function(){
+    sceneIncomeState.at=0;sceneIncomeState.seq++;
+    var page=document.getElementById('acctPage');
+    if(page&&page.style.display!=='none'&&window.__acctSec==='detail')fetchSceneIncome();
+  };
   function sceneIncomeHtml(){
     var names={buenos:'Buenos Aires',rosario:'Rosario',cordoba:'Córdoba',mendoza:'Mendoza',salta:'Salta',iguazu:'Iguazú',bariloche:'Bariloche',ushuaia:'Ushuaia','__country':'Argentina · 整国奖励'};
     var claims=sceneIncomeState.claims;
@@ -61449,7 +61469,7 @@ window.__animoDeviceTest=function(done){
 </style>
 <script>
 (function(){
- var URLS=['assets/lazy/scene-1ff72bae41.js'];
+ var URLS=['assets/lazy/scene-1694107c9a.js'];
  var loading=false;
  window.__sceneEntryHtml=function(){
   return '<div class="card" style="grid-column:1/-1;cursor:pointer;background:linear-gradient(135deg,#fdf3f8,#f1eafd);border:1.5px dashed #d8c0d8;border-radius:20px;padding:16px 18px" onclick="go(\'scene\')"><h3 style="margin:0 0 4px">🗺️ 情景区 · 文化地图</h3><p style="margin:0;color:#7d6890;font-size:13.5px">América del Sur › Argentina · 探索 8 城，每城 +2、整国 +4 共 +20 积分入池 · 日上限 10 · 月上限 100 · 超上限待发放自动入池</p></div>';
