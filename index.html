@@ -155,7 +155,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.32-20261227145559',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.33-20261227151354',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -5899,7 +5899,7 @@ window.__bundleStore=(function(){
   window.__vocabHydrateApply = function(){ window.__VOCAB_LVLS.forEach(function(l){ window.__vocabPeekApply(l); }); };
   window.__vocabFetchOnce = function(lvl){
     return new Promise(function(resolve){
-      var done=false; function finish(ok){ if(!done){ done=true; resolve(ok); } }
+      var done=false,_to=null; function finish(ok){ if(!done){ done=true; if(_to)clearTimeout(_to); resolve(ok); } } /* v105.33 总超时计时器,完成即清 */
       try{
         if(window.__vocabReady[lvl] && window.__vocabChecked[lvl]){ finish(true); return; }
         if(typeof window._deleCloudCall!=='function'){ finish(false); return; }
@@ -6451,6 +6451,30 @@ function __topicStoreGet(key, guest){
     return st.peekEntry((guest?'siele_guest_bundle_v1_':'siele_bundle_v1_')+key) || null;
   }catch(e){ return null; }
 }
+/* v105.33 缓存先行后的后台刷新:仅清单+CDN 直下(不额外调云函数省云点),
+   清单显示有新版才拉,校验通过写缓存并静默应用,下次进页生效;每包每会话至多一次。 */
+window.__topicBgRefreshed = window.__topicBgRefreshed || {};
+function __topicBgRefresh(key, logged, entry){
+  try{
+    if(window.__topicBgRefreshed[key]) return;
+    if(typeof window._wbBundleManifestFetch!=='function' || typeof window._wbBundleFetchOne!=='function') return;
+    window.__topicBgRefreshed[key]=1;
+    window._wbBundleManifestFetch().then(function(manifest){
+      var ent = manifest && manifest.bundles && manifest.bundles[key];
+      if(!ent || !ent.url) return;
+      if(entry && entry.updatedAt && String(ent.updatedAt)===String(entry.updatedAt)) return;
+      return window._wbBundleFetchOne(logged?'getDataBundle':'getGuestBundle', key, entry, ent).then(function(r){
+        try{
+          if(!r || !r.ok || typeof r.data!=='string' || !r.data) return;
+          var pkg; try{ pkg=JSON.parse(r.data); }catch(e){ return; }
+          if(!window.__topicValidatePkg(pkg, key)) return;
+          try{ window.__bundleStore.setEntry((logged?'siele_bundle_v1_':'siele_guest_bundle_v1_')+key, {updatedAt: r.updatedAt||ent.updatedAt||'', data: r.data}); }catch(e){}
+          window.__topicApplyPkg(pkg, key);
+        }catch(e){}
+      });
+    }).catch(function(){});
+  }catch(e){}
+}
 function __topicFetchOnce(key){
   return new Promise(function(resolve){
     var done=false; function finish(ok){ if(!done){ done=true; resolve(ok); } }
@@ -6473,6 +6497,17 @@ function __topicFetchOnce(key){
           if(window.__topicValidatePkg(pkg, key)){ finish(window.__topicApplyPkg(pkg, key)); return; }
         }
         finish(false);
+      }
+      /* v105.33 总超时:清单/CDN/云函数任一挂住,12秒后有缓存用缓存、无缓存判失败走重试/报错卡,不再无限卡加载页 */
+      _to=setTimeout(function(){ if(entry && typeof entry.data==='string' && entry.data){ takeCache(); } else { finish(false); } }, 12000);
+      /* v105.33 缓存先行:有可用缓存立即应用放行页面(语法页不再被练习包拉取挡住),新版后台刷新 */
+      if(entry && typeof entry.data==='string' && entry.data){
+        var _cp=null; try{ _cp=JSON.parse(entry.data); }catch(e){}
+        if(_cp && window.__topicValidatePkg(_cp, key) && window.__topicApplyPkg(_cp, key)){
+          finish(true);
+          try{ __topicBgRefresh(key, logged, entry); }catch(e){}
+          return;
+        }
       }
       /* r123/v103.39 公开包 CDN 直下：writing_bank 付费/登录门绝不走清单；
          清单未变更+有缓存零调用，变更走签名URL直下，失败回落云函数。 */
@@ -6543,6 +6578,19 @@ function __topicLoadScript(src){
 window.ensureIndexData = function(key){
   if (window.__idxDataState[key] === 'ready') return Promise.resolve(true);
   if (window.__idxDataPromise[key]) return window.__idxDataPromise[key];
+  /* v105.33 数据已在内存(如语法练习包已应用)直接就绪,不再走拉包门卡加载页 */
+  try{
+    var _bs = window.__TOPIC_BUNDLES[key] || [];
+    var _inMem = _bs.length && _bs.every(function(bk){
+      return (window.__TOPIC_GLOBALS[bk]||[]).every(function(name){
+        var v = window[name];
+        return !!v && (Array.isArray(v) ? v.length>0 : Object.keys(v).length>0);
+      });
+    });
+    if(_inMem){ window.__idxDataState[key] = 'ready'; return Promise.resolve(true); }
+  }catch(e){}
+  window.__idxDataGen = window.__idxDataGen || {};
+  var _gen = (window.__idxDataGen[key] = (window.__idxDataGen[key]||0) + 1); /* v105.33 代际守卫:旧在途结果不覆盖手动重试 */
   window.__idxDataState[key] = 'loading';
   var bundles = window.__TOPIC_BUNDLES[key] || [];
   var jobs = bundles.map(function(bk){ return __topicFetchRetry(bk, 0); });
@@ -6557,9 +6605,11 @@ window.ensureIndexData = function(key){
     return chain.then(function(){ return true; });
   });
   window.__idxDataPromise[key] = p.then(function(){
+    if(window.__idxDataGen && window.__idxDataGen[key] !== _gen) return true;
     window.__idxDataState[key] = 'ready';
     return true;
   }).catch(function(e){
+    if(window.__idxDataGen && window.__idxDataGen[key] !== _gen) throw e;
     window.__idxDataState[key] = 'error'; window.__idxDataPromise[key] = null;
     try{ console.warn('[topic-backend] 数据加载失败:', key, e); }catch(_e){}
     throw e;
@@ -6567,6 +6617,8 @@ window.ensureIndexData = function(key){
   return window.__idxDataPromise[key];
 };
 window.__idxDataRetry = function(key){
+  window.__idxDataGen = window.__idxDataGen || {};
+  window.__idxDataGen[key] = (window.__idxDataGen[key]||0) + 1; /* v105.33 作废旧在途尝试 */
   window.__idxDataState[key] = 'idle'; window.__idxDataPromise[key] = null;
   try{ if (typeof renderMain === 'function') renderMain(); }catch(e){}
 };
@@ -6582,7 +6634,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.32-20261227145559';
+window.swVer = 'v105.33-20261227151354';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -29752,13 +29804,16 @@ window._wbBundleFetchOne = function(action, key, cur, entry){
     return window._deleCloudCall(action, {key:key, __bg:1, knownUpdatedAt:(cur && cur.updatedAt) || ''});
   };
   if(entry && entry.url && typeof fetch === 'function'){
-    return fetch(entry.url, {credentials:'omit'}).then(function(r){
+    var _ac=null,_act=null; /* v105.33 CDN 直下8秒超时,挂住即回落云函数,不再无限等 */
+    try{ if(typeof AbortController!=='undefined'){ _ac=new AbortController(); _act=setTimeout(function(){ try{_ac.abort();}catch(e){} },8000); } }catch(e){}
+    return fetch(entry.url, {credentials:'omit', signal:_ac?_ac.signal:undefined}).then(function(r){
+      if(_act)clearTimeout(_act);
       if(!r.ok) throw new Error('cdn '+r.status);
       return r.text();
     }).then(function(txt){
       if(!txt) throw new Error('cdn empty');
       return {ok:true, data:txt, updatedAt:entry.updatedAt || '', via:'cdn'};
-    }).catch(function(){ return viaCloud(); });
+    }).catch(function(){ if(_act)clearTimeout(_act); return viaCloud(); });
   }
   return viaCloud();
 };
@@ -46392,10 +46447,10 @@ try{
 
 /* ---------- P1-4 E1 失败/加载态品牌化（结构在 p1-patch.js） ---------- */
 .p1-state{text-align:center;padding:30px 18px}
-.p1-state .p1-logo{width:52px;height:52px;border-radius:50%;margin:0 auto 12px;
-  background:linear-gradient(135deg,#D9502A,#B93A16);color:#fff;font-family:Georgia,serif;
-  font-weight:800;font-size:25px;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 6px 16px rgba(194,65,12,.28)}
+.p1-state .p1-logo{width:52px;height:52px;border-radius:16px;margin:0 auto 12px;overflow:hidden;
+  background:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 16px rgba(194,65,12,.22)} /* v105.33 光面图标图,撤红圈Ñ */
+.p1-state .p1-logo img{width:100%;height:100%;object-fit:cover;display:block}
 .card.p1-state h3{text-align:center !important;margin:0 0 6px;font-size:16px;color:#2B2118}
 .p1-state .p1-desc{color:#6B5D4F;font-size:13px;line-height:1.7;margin:0 auto 16px;max-width:34em}
 .p1-state .p1-acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -46444,10 +46499,11 @@ try{
         + '<button class="btn" onclick="' + retryJs + '">重新加载</button>'
         + '<button class="btn gh" onclick="try{go(\'dash\')}catch(e){}">返回仪表盘</button></div>';
     } else {
-      acts = '<div class="p1-skel" aria-hidden="true"><i></i><i></i><i></i></div>';
+      acts = '<div class="p1-skel" aria-hidden="true"><i></i><i></i><i></i></div>'
+        + (retryJs ? '<div class="p1-acts" style="margin-top:14px"><button class="btn gh" onclick="' + retryJs + '">等太久了，重新加载</button></div>' : ''); /* v105.33 加载卡可手动重试,不再只能干等 */
     }
     return '<div class="card p1-state" role="' + (kind === 'fail' ? 'alert' : 'status') + '">'
-      + '<div class="p1-logo">Ñ</div><h3>' + title + '</h3>'
+      + '<div class="p1-logo"><img src="icon-glossy-192.png?v=1054" alt="Ánimo"></div><h3>' + title + '</h3>' /* v105.33 加载图标换新光面Ánimo,与顶栏/启动图同款 */
       + '<p class="p1-desc">' + desc + '</p>' + acts + '</div>';
   }
   window.__p1StateHtml = stateHtml;
@@ -46493,7 +46549,7 @@ try{
         "window.__idxDataRetry('" + key + "')");
     }
     if(typeof origIdx === 'function'){ try{ origIdx(key, page); }catch(e){} }
-    return stateHtml('load', '数据加载中…', '首次进入本页需按需加载数据，加载完成后自动显示。');
+    return stateHtml('load', '数据加载中…', '首次进入本页需按需加载数据，加载完成后自动显示。', "window.__idxDataRetry('" + key + "')"); /* v105.33 带手动重试 */
   };
 })();
 
