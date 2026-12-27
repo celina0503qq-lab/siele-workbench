@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.70-20261228000818',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.71-20261228001657',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.70-20261228000818';
+window.swVer = 'v105.71-20261228001657';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -50530,6 +50530,7 @@ setInterval(function(){
         +medals.map(m=>'<div><div style="width:58px;height:58px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;'+(m[1]?'background:linear-gradient(135deg,#F6C9A8,#F3A8B8);color:#fff;box-shadow:0 6px 16px rgba(214,150,168,.3)':'background:#F3ECE6;color:#C9B3AB')+'">★</div><div style="font-weight:700;font-size:13px;margin-top:7px">'+m[0]+'</div><div style="color:#A08B84;font-size:12px">'+(m[1]?'已解锁':m[2])+'</div></div>').join('')
         +'</div><p style="line-height:1.7;color:#A08B84;margin:16px 0 0">勋章按真实学习数据自动解锁，达成条件即可点亮。</p></div>'
         +'<div class="mp-card mp-list"><div class="row" data-act="leaderboard"><span class="e" style="background:#F6E8DE;color:#B06A4E">♛</span>查看排行榜<span class="c">›</span></div></div>');}
+      else if(act==='album'){ if(typeof window.__mpAlbumOpen==='function')window.__mpAlbumOpen(); else if(window.toast)toast('邮册正在加载，请稍后再试','err'); }
       else if(act==='sound'){ window.__sndPanel(); }
       else if(act==='pron')go('pron');
       else if(act==='accent'){ST.globalAccent=el.dataset.acc; if(typeof save==='function')save();
@@ -50954,7 +50955,7 @@ setInterval(function(){
      +'<div class="mpd-sub">词汇量 '+learned+' 已学 · '+mastered+' 已掌握</div>'
      +'<span class="mpd-chev" aria-hidden="true">›</span></div>'+sep
      +row('errors','错题集')+row('fav','收藏')+row('book','生词本')+sep
-     +row('medal','勋章馆')+row('detail','学习详情')+sep
+     +row('medal','勋章馆')+row('album','我的邮册')+row('detail','学习详情')+sep
      +row('settings','学习设置')+row('sound','声音设置')+row('account','账号设置')
      +row('privacy','隐私设置')+row('sync','云同步')+row('about','关于我们')
      +(isAdmin?row('admin','用户管理 / 后台'):'')+sep
@@ -69017,5 +69018,166 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
 
 </script>
 <link rel="stylesheet" href="flashcard-redesign.css" id="dot-fc-redesign">
+<script>
+/* —— 邮册批3（2026-12-28）：「我的」六分类聚合邮册 ——
+   定版口径：邮册只展示、不发放，无兑换入口；情景区邮票只读服务端事实，
+   本页无任何领取/发放调用，严禁与 scene 入池双发。
+   数据源：登录态走服务端 stampAlbumGet 聚合投影（批1 账本 stamp_events，
+   服务端带缓存、本页 60 秒内只拉一次）；勋章馆 9 枚无服务端事件，以既有
+   medalItems 前端派生为权威源同源合并；仪表盘成就/番茄的点亮取「服务端
+   已记 ∪ 本地达成」、未达标进度取本地既有指标函数；成长树组只预留分组
+   位、未闭合先隐藏（批4 云同步并入后再显示，本批不渲染）。
+   游客：只看本机记录、零云调用，页内明示本机口径。 */
+(function () {
+  'use strict';
+  if (window.__albumInstalled) return; window.__albumInstalled = 1;
+  var CITIES = [['buenos', 'Buenos Aires', '布宜诺斯艾利斯'], ['rosario', 'Rosario', '罗萨里奥'],
+    ['cordoba', 'Córdoba', '科尔多瓦'], ['mendoza', 'Mendoza', '门多萨'], ['salta', 'Salta', '萨尔塔'],
+    ['iguazu', 'Iguazú', '伊瓜苏'], ['bariloche', 'Bariloche', '巴里洛切'], ['ushuaia', 'Ushuaia', '乌斯怀亚']];
+  var css = '.alb-gh{display:flex;align-items:center;margin-bottom:10px}'
+    + '.alb-gh b{font-size:15px}.alb-gh span{margin-left:auto;color:#A08B84;font-size:13px;font-weight:600}'
+    + '.alb-note{line-height:1.7;color:#A08B84;margin:6px 2px 0;font-size:13px}'
+    + '.alb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px;text-align:center}'
+    + '@media(min-width:900px){.alb-grid{grid-template-columns:repeat(4,1fr)}}'
+    + '.alb-cell{position:relative;padding:4px 2px}'
+    + '.alb-ic{width:58px;height:58px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:#F3ECE6;color:#C9B3AB}'
+    + '.alb-cell.lit .alb-ic{background:linear-gradient(135deg,#F6C9A8,#F3A8B8);color:#fff;box-shadow:0 6px 16px rgba(214,150,168,.3)}'
+    + '.alb-cap{font-weight:700;font-size:13px;margin-top:7px}'
+    + '.alb-sub{color:#A08B84;font-size:12px;line-height:1.5}'
+    + '.alb-post{position:absolute;top:0;right:6px;font-size:10px;font-weight:800;color:#B4554D;border:1.5px solid #E8A49C;border-radius:6px;padding:1px 4px;transform:rotate(10deg);background:rgba(255,255,255,.75)}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function sess() { try { return JSON.parse(localStorage.getItem('swa_cloud_session_v1') || 'null'); } catch (e) { return null; } }
+  function loggedIn() { return (typeof window.__wbIdentityNow === 'function') && window.__wbIdentityNow().indexOf('user:') === 0 && !!sess(); }
+  function fmtDate(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function medalList() {
+    if (window.__stBatch1 && typeof window.__stBatch1.medalItems === 'function') {
+      try { return window.__stBatch1.medalItems(); } catch (e) {}
+    }
+    var S = (typeof ST !== 'undefined' ? ST : window.ST) || {};
+    var words = Object.values(S.vocabMastery || {}).filter(function (v) { return v >= 1; }).length;
+    var ci = (S.checkIns || []).length;
+    var raw = [['连续学习7天', '🔥', S.streak || 0, 7, 'RACHA · 连续'], ['已学单词100词', '📖', words, 100, 'VOCABULARIO'],
+      ['学习300分钟', '⏱️', S.totalStudy || 0, 300, 'TIEMPO'], ['坚持28天', '🌱', ci, 28, 'CONSTANCIA'],
+      ['连续学习30天', '🏆', S.streak || 0, 30, 'RACHA · 连续'], ['已学单词1000词', '🎓', words, 1000, 'VOCABULARIO'],
+      ['累计签到7天', '📅', ci, 7, 'FIRMA · 签到'], ['累计签到100天', '💯', ci, 100, 'FIRMA · 签到'],
+      ['累计签到365天', '👑', ci, 365, 'FIRMA · 签到']];
+    return raw.map(function (m) {
+      var lit = m[2] >= m[3];
+      return { cap: m[0], glyph: m[1], lit: lit, val: '★', sub: lit ? '已解锁 · ' + m[4] : m[2] + '/' + m[3] + ' · ' + m[4], prog: lit ? null : Math.round(m[2] / m[3] * 100), key: 'medal:' + m[0] };
+    });
+  }
+  function sceneLocal() {
+    var done = {};
+    try { var p = JSON.parse(localStorage.getItem('animo_scene_arg_v1') || 'null'); if (p && p.done) done = p.done; } catch (e) {}
+    return done;
+  }
+  var albumState = { at: 0, data: null, failed: false };
+  function fetchAlbum(cb) {
+    if (!loggedIn()) { cb(null); return; }
+    if (albumState.data && Date.now() - albumState.at < 60000) { cb(albumState.data); return; }
+    if (typeof window._deleCloudCall !== 'function') { albumState.failed = true; cb(null); return; }
+    window._deleCloudCall('stampAlbumGet', {}).then(function (resp) {
+      if (resp && resp.ok && resp.groups) { albumState = { at: Date.now(), data: resp, failed: false }; cb(resp); }
+      else { albumState.failed = true; cb(null); }
+    }).catch(function () { albumState.failed = true; cb(null); });
+  }
+  function stampCell(o) {
+    return '<div class="alb-cell' + (o.lit ? ' lit' : '') + '"><div class="alb-ic">' + o.glyph + '</div>'
+      + '<div class="alb-cap">' + esc(o.cap) + '</div><div class="alb-sub">' + esc(o.sub) + '</div>'
+      + (o.lit ? '<span class="alb-post">Ánimo</span>' : '') + '</div>';
+  }
+  function groupHtml(title, cells, lit, total) {
+    return '<div class="mp-card"><div class="alb-gh"><b>' + title + '</b><span>' + lit + '/' + total + '</span></div>'
+      + '<div class="alb-grid">' + cells.join('') + '</div></div>';
+  }
+  function render(proj) {
+    var isUser = loggedIn();
+    var serverMap = {}, serverDash = {}, serverFocus = {};
+    if (proj && proj.groups) {
+      (proj.groups.map.stamps || []).forEach(function (s) { serverMap[s.stampId] = s; });
+      (proj.groups.dashboard.stamps || []).forEach(function (s) { serverDash[s.stampId] = s; });
+      (proj.groups.focus.stamps || []).forEach(function (s) { serverFocus[s.stampId] = s; });
+    }
+    var medals = medalList();
+    var medalCells = medals.map(function (m) { return stampCell({ glyph: m.glyph, cap: m.cap, sub: m.sub, lit: m.lit }); });
+    var mLit = medals.filter(function (m) { return m.lit; }).length;
+    var localDone = sceneLocal();
+    var mapLit = 0;
+    var mapCells = CITIES.map(function (c) {
+      var sv = serverMap['map:ar_' + c[0]];
+      var lit = !!sv || !!localDone[c[0]];
+      if (lit) mapLit++;
+      var sub;
+      if (sv) sub = sv.rewardState === 'granted' ? '已点亮 · 已入池' : (sv.rewardState === 'pending' ? '已点亮 · 待发放' : (sv.rewardState === 'partial' ? '已点亮 · 部分入池' : '已点亮'));
+      else sub = lit ? '已点亮' : '还没去过';
+      return stampCell({ glyph: '⭐', cap: c[1], sub: c[2] + ' · ' + sub, lit: lit });
+    });
+    var dashEvals = (typeof window.__dashStampEval === 'function') ? window.__dashStampEval() : [];
+    var dashLit = 0;
+    var dashCells = (window.__dashStampDefs || []).map(function (d, i) {
+      var ev = dashEvals[i]; var sv = serverDash[d.stampId];
+      var lit = !!sv || !!(ev && ev.lit);
+      if (lit) dashLit++;
+      var sub = lit ? ('已达成' + (sv && sv.achievedAt ? ' · ' + fmtDate(sv.achievedAt) : '')) : (ev ? ('进度 ' + ev.value + '/' + d.min + d.unit) : d.desc);
+      return stampCell({ glyph: d.ic, cap: d.lb, sub: sub, lit: lit });
+    });
+    var focusEvals = (typeof window.__focusStampEval === 'function') ? window.__focusStampEval() : [];
+    var focusLit = 0;
+    var focusCells = (window.__focusStampDefs || []).map(function (d, i) {
+      var ev = focusEvals[i]; var sv = serverFocus[d.stampId];
+      var litToday = !!(ev && ev.lit);
+      var lit = !!sv || litToday;
+      if (lit) focusLit++;
+      var sub = sv ? ('已达成 · ' + fmtDate(sv.achievedAt)) : (litToday ? '今日已达成' : ('今日 ' + (ev ? ev.value : 0) + '/' + d.min + d.unit));
+      return stampCell({ glyph: d.ic, cap: d.lb, sub: sub, lit: lit });
+    });
+    /* 成长树组：预留分组位，未闭合先隐藏，批4 云同步并入后再显示（本批不渲染）。 */
+    var totalLit = mLit + mapLit + dashLit + focusLit;
+    var head = '<div class="mp-card"><p style="margin:0;line-height:1.8">已收集 <b>' + totalLit + '</b> / 27 枚邮票。</p>'
+      + (isUser ? '' : '<p class="alb-note">游客进度只存这台设备，登录后以账号记录为准。</p>')
+      + ((isUser && albumState.failed) ? '<p class="alb-note">账号记录暂时没读到，下面先按这台设备的进度显示。</p>' : '')
+      + '<p class="alb-note">邮票只作收藏记录，不与计分挂钩，也没有兑换入口。</p></div>';
+    var body = head
+      + groupHtml('勋章馆', medalCells, mLit, 9)
+      + groupHtml('情景区 · 阿根廷', mapCells, mapLit, 8)
+      + groupHtml('仪表盘成就', dashCells, dashLit, 6)
+      + groupHtml('专注番茄', focusCells, focusLit, 4);
+    if (typeof window.__mpPanel === 'function') window.__mpPanel('我的邮册', body);
+  }
+  window.__mpAlbumOpen = function () {
+    if (typeof window.__mpPanel !== 'function') return;
+    window.__mpPanel('我的邮册', '<div class="mp-card"><p style="margin:0;color:#A08B84">正在整理邮册…</p></div>');
+    fetchAlbum(function (proj) { render(proj); });
+  };
+  /* 我的页入口行注入（幂等）：宫格卡后加一行「我的邮册」，计数为本机口径 */
+  function injectEntry() {
+    var mp = document.querySelector('.mp'); if (!mp || document.getElementById('mpAlbumRow')) return;
+    var grid = mp.querySelector('.mp-grid'); if (!grid) return;
+    var card = grid.closest ? (grid.closest('.mp-card') || grid.parentElement) : grid.parentElement;
+    if (!card || !card.parentElement) return;
+    var wrap = document.createElement('div'); wrap.className = 'mp-card mp-list'; wrap.id = 'mpAlbumRow';
+    wrap.innerHTML = '<div class="row" data-act="album" role="button" tabindex="0"><span class="e" style="background:#F6E7EC;color:#A96A80">📮</span>我的邮册<span class="v" id="mpAlbumCount"></span><span class="c">›</span></div>';
+    card.parentElement.insertBefore(wrap, card.nextSibling);
+    try {
+      var ml = medalList().filter(function (m) { return m.lit; }).length;
+      var done = sceneLocal(); var sl = CITIES.filter(function (c) { return done[c[0]]; }).length;
+      var de = (typeof window.__dashStampEval === 'function') ? window.__dashStampEval().filter(function (r) { return r.lit; }).length : 0;
+      var fe = (typeof window.__focusStampEval === 'function') ? window.__focusStampEval().filter(function (r) { return r.lit; }).length : 0;
+      var el = document.getElementById('mpAlbumCount');
+      if (el) el.textContent = '已收集 ' + (ml + sl + de + fe) + '/27';
+    } catch (e) {}
+  }
+  var busy = false;
+  function scan() { if (busy) return; busy = true; try { injectEntry(); } catch (e) {} busy = false; }
+  new MutationObserver(function () { scan(); }).observe(document.body, { childList: true, subtree: true });
+  scan();
+})();
+</script>
+
 </body>
 </html>
