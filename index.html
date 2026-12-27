@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.6-20261227102751',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.7-20261227110030',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.6-20261227102751';
+window.swVer = 'v105.7-20261227110030';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -43608,7 +43608,7 @@ var Z4_TAB='papers';
    2025结构不同：自动76（笔试56+听力20）+翻译自评16=92，听写8分对照自查暂不计（满分100口径待裁） */
 var Z4_YEARS={
  '2019':{key:'zhuan4_2019',qcount:110,limitMin:162,autoMax:70,selfMax:20,dictMax:10,totalMax:100,
-   desc:'听写＋听力 1–20＋笔试 1–90＋翻译 2 篇。客观题自动判分 70 分，翻译 20 分（自动参考分与自评取均值），听写 10 分按细则自动扣分计入，整卷满分 100。限时草案 162 分钟（听力音频约 35 分＋笔试 120 分），中途自动存草稿，手机电脑接着做。',
+   desc:'听写＋听力 1–20＋笔试 1–90＋翻译 2 篇。客观题自动判分 70 分，翻译 20 分（本地采分点计总分、API 参考分并排），听写 10 分按细则自动扣分计入，整卷满分 100。限时草案 162 分钟（听力音频约 35 分＋笔试 120 分），中途自动存草稿，手机电脑接着做。',
    audio:{'dictado':{key:'oral/zhuan4/2019/dictado.mp3',label:'听写 Salamanca（报标点重录）',dur:400,wait:'尾含 1 分钟检查等候（静音保留）'},
           'escucha-1':{key:'oral/zhuan4/2019/texto1.mp3',label:'Texto 1 亚马逊传说',dur:819,wait:'尾含 2 分钟填涂答题卡等候（静音保留）'},
           'escucha-2':{key:'oral/zhuan4/2019/texto2.mp3',label:'Texto 2 墨西哥原住民青年',dur:855,wait:'尾含 2 分钟填涂答题卡等候（静音保留）'}},
@@ -43619,7 +43619,7 @@ var Z4_YEARS={
          {id:'cloze',ico:'🕳️',name:'完形填空',desc:'41–60 篇章分栏',secs:['lexico-III']},
          {id:'writing',ico:'✍️',name:'写作（翻译）',desc:'2019 无独立作文：西译汉＋汉译西评分',secs:['tr-es-zh','tr-zh-es']}]},
  '2025':{key:'zhuan4_2025',qcount:78,limitMin:150,autoMax:76,selfMax:16,dictMax:8,totalMax:100,
-   desc:'听写＋听力 1–20＋笔试 1–58＋翻译 2 篇。客观题自动判分 76 分（笔试 56＋听力 20），翻译 16 分（自动参考分与自评取均值），听写 8 分按细则自动扣分计入，整卷满分 100。听力为合成音补录三段（等候静音保留）。限时 150 分钟，中途自动存草稿，手机电脑接着做。',
+   desc:'听写＋听力 1–20＋笔试 1–58＋翻译 2 篇。客观题自动判分 76 分（笔试 56＋听力 20），翻译 16 分（本地采分点计总分、API 参考分并排），听写 8 分按细则自动扣分计入，整卷满分 100。听力为合成音补录三段（等候静音保留）。限时 150 分钟，中途自动存草稿，手机电脑接着做。',
    audio:{'dictado':{key:'oral/zhuan4/2025/dictado.mp3',label:'听写 El oso panda（合成音·报标点重录）',dur:304,wait:'尾含 60 秒检查等候（静音保留）'},
           'escucha-1':{key:'oral/zhuan4/2025/texto1.mp3',label:'Audición 1 玛雅玉米神话（合成音）',dur:662,wait:'尾含 120 秒填涂答题卡等候（静音保留）'},
           'escucha-2':{key:'oral/zhuan4/2025/texto2.mp3',label:'Audición 2 信息茧房（合成音）',dur:693,wait:'尾含 120 秒填涂答题卡等候（静音保留）'}},
@@ -43900,10 +43900,12 @@ function gradeQ(q,my){
 }
 /* 专四听写+翻译评分（2026-12-14 按站长图细则施工，预览批）
    听写：满分 max（2025=8 / 2019=10），扣完为止；小错 max*2.5%（8分制0.2/10分制0.25），
-   大错 max*5%（0.4/0.5）。小错=单复数/重音/大小写/标点/段落/介冠缩合/同音节换行(拆分字母全对)；
-   大错=错写/遗漏/添加/连写（连写字母全对共1大错，拼写错涉及词各1大错）。
+   大错 max*5%（0.4/0.5）。小错=重音(不改变词义)/大小写/标点/数字拼写/介冠缩合；
+   大错=错写/遗漏/添加/连写/拆分/单复数/段落/重音改变词义(si/si、el/el升格)。
    同一词同一错误不重复计算；介词/冠词/连词重复计算；大小写由标点引起不重复。
-   翻译：采分点+同义白名单自动参考分，与自评并排，最终取均值。 */
+   封顶(2026-12-25定版,8分制基准按满分比例缩放)：小错类合计封顶0.5、每句封顶1、
+   错漏大错合计封顶4、扣到0为止。数字 cifra/letra 互通不扣。
+   翻译：本地采分点计总分，API参考分并排不合并。 */
 (function(){
 'use strict';
 var FUNC={a:1,de:1,en:1,con:1,por:1,para:1,sin:1,sobre:1,entre:1,hasta:1,desde:1,ante:1,bajo:1,contra:1,hacia:1,tras:1,
@@ -43924,6 +43926,16 @@ function isPluralPair(a,b){
   a=lowNoAcc(a);b=lowNoAcc(b);
   return a+'s'===b||b+'s'===a||a+'es'===b||b+'es'===a;
 }
+var NUMWORD={cero:0,uno:1,una:1,un:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,
+  once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,
+  veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,mil:1000};
+function numVal(w){
+  w=lowNoAcc(w);
+  if(NUMWORD[w]!=null)return NUMWORD[w];
+  if(/^[0-9][0-9.,]*$/.test(w))return parseFloat(w.replace(/\./g,'').replace(',','.'));
+  return null;
+}
+function isNumEquiv(a,b){var x=numVal(a),y=numVal(b);return x!=null&&y!=null&&x===y;}
 /* 单词对分类：返回错误数组 [{type,size:'small'|'big'}]，空=全对 */
 function classifyPair(refTok,myTok){
   var errs=[];
@@ -43936,12 +43948,20 @@ function classifyPair(refTok,myTok){
     var accDiff=rc.toLowerCase()!==mc.toLowerCase();
     var caseDiff=stripAcc(rc)!==stripAcc(mc);
     if(caseDiff)errs.push({type:'大小写',size:'small'});
-    if(accDiff)errs.push({type:'重音',size:'small'});
+    if(accDiff){
+      var MEANING={si:1,el:1,mas:1,tu:1,mi:1,se:1,de:1,te:1};
+      if(MEANING[lowNoAcc(rc)])errs.push({type:'重音改变词义',size:'big'});
+      else errs.push({type:'重音',size:'small'});
+    }
+    if(leadOf(refTok.raw)!==leadOf(myTok.raw)||trailOf(refTok.raw)!==trailOf(myTok.raw))errs.push({type:'标点',size:'small'});
+    return errs;
+  }
+  if(isNumEquiv(rc,mc)){
     if(leadOf(refTok.raw)!==leadOf(myTok.raw)||trailOf(refTok.raw)!==trailOf(myTok.raw))errs.push({type:'标点',size:'small'});
     return errs;
   }
   if(isPluralPair(rc,mc)){
-    errs.push({type:'单复数',size:'small'});
+    errs.push({type:'单复数',size:'big'});
     if(leadOf(refTok.raw)!==leadOf(myTok.raw)||trailOf(refTok.raw)!==trailOf(myTok.raw))errs.push({type:'标点',size:'small'});
     return errs;
   }
@@ -43975,7 +43995,7 @@ function dictGrade(reference,my,maxScore){
     }
     if(i<n&&j+1<mm){ /* 拆分候选 */
       var joined2=lowNoAcc(m[j].core+m[j+1].core),ref1=lowNoAcc(r[i].core);
-      if(joined2===ref1||lev(joined2,ref1)<=2)relax(i+1,j+2,dp[i][j]+(joined2===ref1?1:2),{k:'split',i:i,j:j});
+      if(joined2===ref1||lev(joined2,ref1)<=2)relax(i+1,j+2,dp[i][j]+2,{k:'split',i:i,j:j});
     }
   }
   function lev(a,b){
@@ -44003,7 +44023,7 @@ function dictGrade(reference,my,maxScore){
       addErr('遗漏','big',r[op.i].core,'',op.i);
     }else if(op.k==='ins'){
       items.push({ref:'',my:m[op.j].raw,state:'bad',note:'添加'});
-      addErr('添加','big',m[op.j].core,m[op.j].core,-1);
+      addErr('添加','big',m[op.j].core,m[op.j].core,op.i);
     }else if(op.k==='merge'){
       var joined=lowNoAcc(r[op.i].core+r[op.i+1].core),mine=lowNoAcc(m[op.j].core);
       var contract=(lowNoAcc(r[op.i].core)==='a'&&lowNoAcc(r[op.i+1].core)==='el'&&mine==='al')
@@ -44026,17 +44046,17 @@ function dictGrade(reference,my,maxScore){
         items.push({ref:r[op.i].raw,my:m[op.j].raw+' '+m[op.j+1].raw,state:'warn',note:'介冠缩合'});
         addErr('介冠缩合','small',r[op.i].core,m[op.j].core+' '+m[op.j+1].core,op.i);
       }else if(joined2===ref1){
-        items.push({ref:r[op.i].raw,my:m[op.j].raw+' '+m[op.j+1].raw,state:'warn',note:'拆分'});
-        addErr('拆分','small',r[op.i].core,m[op.j].core+' '+m[op.j+1].core,op.i);
+        items.push({ref:r[op.i].raw,my:m[op.j].raw+' '+m[op.j+1].raw,state:'bad',note:'拆分'});
+        addErr('拆分','big',r[op.i].core,m[op.j].core+' '+m[op.j+1].core,op.i);
       }else{
         items.push({ref:r[op.i].raw,my:m[op.j].raw+' '+m[op.j+1].raw,state:'bad',note:'错写'});
         addErr('错写','big',r[op.i].core,m[op.j].core+' '+m[op.j+1].core,op.i);
       }
     }
   });
-  /* 段落：原文段数与作答段数不一致，每差一段一小错 */
+  /* 段落：原文段数与作答段数不一致，每差一段一大错(定版) */
   var paraDiff=Math.abs(R.paras-M.paras);
-  for(var p=0;p<paraDiff;p++)addErr('段落','small','','',-1);
+  for(var p=0;p<paraDiff;p++)addErr('段落','big','','',-1);
   /* 大小写由标点引起不重复：句首词大小写错且前一原文词标点错 -> 免大小写 */
   var punctIdx={};
   errors.forEach(function(e){if(e.type==='标点')punctIdx[e.refIdx]=1;});
@@ -44053,10 +44073,35 @@ function dictGrade(reference,my,maxScore){
     if(seen[key]){e.repeat=true;e.deduct=0;e.note='同一词错误不重复计算';}
     else seen[key]=1;
   });
+  /* 封顶对齐定版(2026-12-25 Celina定)：8分制基准按满分比例缩放。
+     顺序: 每句封顶1 -> 小错类合计封顶0.5 -> 错漏大错合计封顶4; 超限部分逐条削减并标注。 */
+  var capSent=Math.round(maxScore*1/8*100)/100,capSmall=Math.round(maxScore*0.5/8*100)/100,capBig=Math.round(maxScore*4/8*100)/100;
+  var sentOf=[],sentN=0;
+  r.forEach(function(tok){sentOf.push(sentN);if(/[.!?…]+[»”’)]*$/.test(tok.raw))sentN++;});
+  function applyCap(list,cap,note){
+    var used=0;
+    list.forEach(function(e){
+      if(e.deduct<=0)return;
+      var room=Math.max(0,Math.round((cap-used)*100)/100);
+      if(e.deduct>room){e.cappedFrom=e.deduct;e.deduct=room;e.note=(e.note?e.note+'；':'')+note;}
+      used=Math.round((used+e.deduct)*100)/100;
+    });
+  }
+  var bySent={};
+  errors.forEach(function(e){
+    if(e.refIdx>=0&&e.refIdx<sentOf.length){var sn=sentOf[e.refIdx];(bySent[sn]=bySent[sn]||[]).push(e);}
+  });
+  Object.keys(bySent).forEach(function(sn){applyCap(bySent[sn],capSent,'每句封顶'+capSent+'分');});
+  applyCap(errors.filter(function(e){return e.type==='重音'||e.type==='标点'||e.type==='大小写'||e.type==='数字拼写';}),
+    capSmall,'小错类合计封顶'+capSmall+'分');
+  applyCap(errors.filter(function(e){return e.type==='错写'||e.type==='遗漏'||e.type==='添加'||e.type==='连写拼写';}),
+    capBig,'错漏大错合计封顶'+capBig+'分');
   var deduct=0;errors.forEach(function(e){deduct+=e.deduct;});
   deduct=Math.min(maxScore,Math.round(deduct*100)/100);
   var score=Math.round((maxScore-deduct)*100)/100;
   return {score:score,max:maxScore,deduct:deduct,blank:false,items:items,errors:errors,
+    caps:{sent:capSent,small:capSmall,big:capBig},
+    cappedN:errors.filter(function(e){return e.cappedFrom!=null;}).length,
     bigN:errors.filter(function(e){return e.size==='big'&&e.deduct>0;}).length,
     smallN:errors.filter(function(e){return e.size==='small'&&e.deduct>0;}).length};
 }
@@ -44150,9 +44195,9 @@ function z4DictHtml(d){
   }).join(' ');
   var errs=d.errors.filter(function(e){return e.type!=='未作答';}).map(function(e){
     return '<li>'+esc(e.type)+'：'+esc(e.word||'')+(e.my&&e.my!==e.word?'（写成 '+esc(e.my)+'）':'')
-      +(e.deduct>0?' −'+fmt(e.deduct)+' 分':'（'+esc(e.note||'不重复扣')+'）')+'</li>';
+      +(e.deduct>0?' −'+fmt(e.deduct)+' 分'+(e.note?'（'+esc(e.note)+'）':''):'（'+esc(e.note||'不重复扣')+'）')+'</li>';
   }).join('');
-  return '<div class="z4expl"><b>听写评分 '+fmt(d.score)+' / '+fmt(d.max)+' 分</b>（扣 '+fmt(d.deduct)+' 分：大错 '+d.bigN+' 处、小错 '+d.smallN+' 处；小错每处 '+fmt(d.max*0.025)+'、大错每处 '+fmt(d.max*0.05)+'，同一词错误不重复、介词冠词连词重复计算）'
+  return '<div class="z4expl"><b>听写评分 '+fmt(d.score)+' / '+fmt(d.max)+' 分</b>（扣 '+fmt(d.deduct)+' 分：大错 '+d.bigN+' 处、小错 '+d.smallN+' 处；小错每处 '+fmt(d.max*0.025)+'、大错每处 '+fmt(d.max*0.05)+'，同一词错误不重复、介词冠词连词重复计算；封顶：每句最多扣 '+fmt(d.caps?d.caps.sent:d.max/8)+' 分、小错类合计最多 '+fmt(d.caps?d.caps.small:d.max/16)+' 分、错漏大错合计最多 '+fmt(d.caps?d.caps.big:d.max/2)+' 分）'
     +'<p class="z4dw-wrap">'+chips+'</p>'
     +(errs?'<ul class="z4derr">'+errs+'</ul>':'<p class="z4muted">全对，无扣分。</p>')
     +'<details><summary><b>听写原文</b></summary><p class="z4passage">'+esc((secById('dictado')||{}).reference||'')+'</p></details></div>';
