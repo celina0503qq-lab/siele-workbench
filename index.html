@@ -130,7 +130,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.12-20261227115038',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.13-20261227120809',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6554,7 +6554,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.12-20261227115038';
+window.swVer = 'v105.13-20261227120809';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -9772,7 +9772,7 @@ function getDictationTree(){
   var icons=['🌰','🌱','🌱','🌿','🌿','🪴','🌳','🌳','🌲','🌲','🌳'];
   var names=['播种中','刚发芽','幼苗挺立','长出新叶','枝叶渐丰','小树成形','茁壮成长','枝繁叶茂','树冠饱满','开花结果','成长为大树'];
   var nextCount=stage>=10?0:Math.max(1,Math.ceil(totalWords*Math.pow((stage+1)/10.99,2))-mastered);
-  return {pct:Math.round(ratio*100),stage:stage,icon:icons[stage],name:names[stage],health:health,mastered:mastered,totalWords:totalWords,nextCount:nextCount,redeem:countRedeemPool(),next:Math.min(100,(stage+1)*10)};
+  var learned=0;pool.forEach(function(v){if(v&&v.es&&(ST.vocabMastery[v.es]||0)>=1)learned++;});return {pct:Math.round(ratio*100),stage:stage,icon:icons[stage],name:names[stage],health:health,mastered:mastered,learned:learned,totalWords:totalWords,nextCount:nextCount,redeem:countRedeemPool(),next:Math.min(100,(stage+1)*10)};
 }
 function renderFlashGarden(){
   var tree=getDictationTree();
@@ -9786,7 +9786,7 @@ function renderFlashGarden(){
     '<div class="garden-stage"><span class="garden-tree '+hl.cls+'" data-stage="'+tree.stage+'" role="img" aria-label="'+tree.name+'">'+tree.icon+
       (tree.stage>=10?'<i class="v65deco" style="top:2%;left:68%;font-size:30px">🌸</i><i class="v65deco" style="top:22%;left:8%;font-size:26px">🌸</i><i class="v65deco" style="top:38%;left:72%;font-size:28px">🍎</i><i class="v65deco" style="top:46%;left:14%;font-size:24px">🍎</i>':(tree.stage===9?'<i class="v65deco" style="top:4%;left:70%;font-size:24px">🌸</i><i class="v65deco" style="top:34%;left:10%;font-size:19px">🌸</i>':''))+
       '</span>'+((tree.stage>=9)?'<i class="v65-petal" style="left:30%;animation-delay:0s"></i><i class="v65-petal" style="left:45%;animation-delay:.9s"></i><i class="v65-petal" style="left:60%;animation-delay:1.8s"></i>'+(tree.stage===10?'<i class="v65-petal" style="left:38%;animation-delay:.45s"></i><i class="v65-petal" style="left:52%;animation-delay:1.35s"></i><i class="v65-petal" style="left:68%;animation-delay:2.2s"></i>':''):'')+'</div>'+
-    '<div class="garden-copy"><h3>成长树 · '+tree.name+'</h3><p>已掌握 <b>'+tree.mastered+'</b> / '+tree.totalWords+' 词，掌握越多树越大；近段默写越准，状态越好。</p>'+
+    '<div class="garden-copy"><h3>成长树 · '+tree.name+'</h3><p>已掌握 <b>'+tree.mastered+'</b> / '+tree.totalWords+' 计分词（全库 5,523 词中专名/短语不计成长树），掌握越多树越大；近段默写越准，状态越好。</p>'+
       '<div class="garden-meter" aria-label="成长进度 '+barPct+'%"><i style="width:'+barPct+'%"></i></div>'+
       '<div class="garden-meta"><span class="garden-stage-badge">第 '+(tree.stage+1)+' / 11 阶</span>'+healthBadge+'<span>'+redeemInfo+'</span><span>'+nextInfo+'</span></div></div></section>';
 }
@@ -10091,7 +10091,7 @@ function finishDictation(){
   var overlay=document.createElement('div');overlay.id='dictOverlay';overlay.className='dictation-overlay';
   var title=pct===100?'🎊 ¡Perfecto! 全部正确！':pct>=80?'🎉 ¡Excelente! 默写很稳！':'📝 默写测试完成！';
   overlay.innerHTML='<div class="dictation-modal">'+
-    '<h3>'+title+'</h3><div class="dm-score"><div class="big">'+pct+'%</div><div>答对 '+correct+'/'+total+' 题</div><div style="font-size:11px;color:var(--soft);margin-top:5px">成长树当前：'+tree.icon+' '+tree.name+' · 已掌握 '+tree.mastered+'/'+tree.totalWords+' 词'+(tree.health.pct==null?'':' · 近100题 '+tree.health.pct+'% '+tree.health.label)+'</div></div>'+
+    '<h3>'+title+'</h3><div class="dm-score"><div class="big">'+pct+'%</div><div>答对 '+correct+'/'+total+' 题</div><div style="font-size:11px;color:var(--soft);margin-top:5px">成长树当前：'+tree.icon+' '+tree.name+' · 已掌握 '+tree.mastered+'/'+tree.totalWords+' 计分词'+(tree.health.pct==null?'':' · 近100题 '+tree.health.pct+'% '+tree.health.label)+'</div></div>'+
     '<div style="text-align:center;margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+
       (state.wrong?'<button class="btn ol" onclick="document.getElementById(\'dictOverlay\').remove();_flashSubView=\'reinforce\';currentPage=\'flash\';renderNav();renderMain()">查看错词巩固</button>':'')+
       '<button class="btn" onclick="continueFlashLearning()">继续学习</button></div></div>';
@@ -11003,7 +11003,7 @@ function renderFlashWrongPeekSide(){
     var tree=null, learned=0;
     try{ tree=getDictationTree(); learned=Object.keys(ST.vocabMastery||{}).filter(function(k){ return (ST.vocabMastery[k]||0)>=1; }).length; }catch(e){}
     h2+='<div class="fc-peek-empty">还没有错词，也还没有掌握的词——从第一张卡开始，这里会留下你最近掌握的词。</div>';
-    if(tree) h2+='<div class="fc-peek-meta">成长树 · 第 '+(tree.stage+1)+' / 11 阶（'+tree.name+'）<br>已学 '+learned+' / '+tree.totalWords+' 词 · 再掌握 '+tree.nextCount+' 词进下一阶</div>';
+    if(tree) h2+='<div class="fc-peek-meta">成长树 · 第 '+(tree.stage+1)+' / 11 阶（'+tree.name+'）<br>已学计分词 '+(tree.learned!=null?tree.learned:learned)+' / '+tree.totalWords+' · 再掌握 '+tree.nextCount+' 词进下一阶</div>';
     return h2+'</section>';
   }
   data.slice(0,5).forEach(function(w){ /* 预览八：速览条数回预览六口径上限 5 */
@@ -12644,8 +12644,20 @@ function nextShadowSentence(){
 }
 
 // ===== PAGE: QUIZ =====
+window._quizBankMetaText = function(){
+  var loaded = ['A1','A2','B1','B2'].filter(function(lv){ return Array.isArray(window['QDATA_' + lv + '_REPLACE']); }).length;
+  var failed = ['a1','a2','b1','b2'].filter(function(lv){ return window.__qbankLoadFailed && window.__qbankLoadFailed[lv]; }).length;
+  var sieleN = 0, listeningN = 0;
+  try{ QDATA.forEach(function(q){ if(q && q.ex === 'siele') sieleN++; if(q && q.type === 'listening') listeningN++; }); }catch(e){}
+  var state;
+  if(loaded >= 4) state = '分级题库 6,000 道已载齐 · 当前可用 ' + QDATA.length + ' 道（含基础题）';
+  else if(window.__qbankLoadInFlight) state = '正在补齐分级题库（已载入 ' + loaded + '/4 级）· 当前可用 ' + QDATA.length + ' 道，可先做已载入题目';
+  else if(failed) state = '部分分级题库未载入（已载入 ' + loaded + '/4 级）· 当前可用 ' + QDATA.length + ' 道';
+  else state = '分级题库已载入 ' + loaded + '/4 级 · 当前可用 ' + QDATA.length + ' 道';
+  return state + ' · DELE A1–B2 语法/词汇' + (listeningN ? ' · 基础听力 ' + listeningN + ' 道' : '') + (sieleN ? ' · SIELE ' + sieleN + ' 道' : ' · SIELE 专项题不在本页') + ' · 即时反馈';
+};
 function renderQuiz(){
-  let h = `<div class="tb"><div><h2>题库测验</h2><div class="d">${QDATA.length>=6000?'共 6,000 道题（全库）':'题库加载中… 全库 6,000 题 · 当前可用 '+QDATA.length+' 题'} · DELE & SIELE · A1-B2 · 即时反馈</div></div></div>`;
+  let h = `<div class="tb"><div><h2>题库测验</h2><div class="d" id="quizBankMeta">${window._quizBankMetaText()}</div></div></div>`;
 
   // Filters（UI 预览·数据修 2：选项附题数、零题选项置灰不可选——不删项不藏项，去向待站长终裁）
   var _qf0 = ST.quizFilter || {ex:'all',lvl:'all',type:'all'};
@@ -12700,6 +12712,8 @@ function renderQuiz(){
 }
 
 function initQuiz(){
+  /* v105.13：开页只懒加载当前级；进题库页必须补齐四级，否则页头长期停在 1563 道。 */
+  try{ if(typeof window.__qbankFetchNow === 'function') window.__qbankFetchNow(); }catch(e){}
   // Restore filter values
   if(document.getElementById('qEx')) document.getElementById('qEx').value = ST.quizFilter.ex;
   if(document.getElementById('qLvl')) document.getElementById('qLvl').value = ST.quizFilter.lvl;
@@ -12888,6 +12902,7 @@ function resetQuiz(){
   renderQuizQuestion();
 }
 function _quizRefreshFilterCounts(){
+  try{ var _qm = document.getElementById('quizBankMeta'); if(_qm && window._quizBankMetaText) _qm.textContent = window._quizBankMetaText(); }catch(e){}
   var f = ST.quizFilter || {ex:'all',lvl:'all',type:'all'};
   var cnt = function(dim, val){ return QDATA.filter(function(q){
     if(dim!=='ex' && f.ex!=='all' && q.ex!==f.ex) return false;
@@ -35808,7 +35823,7 @@ function wbSnap(){
     c.dash={vocabTotal:(typeof VDATA!=='undefined')?VDATA.length:0,vocabLearned:_vl,vocabMastered:_vms,byLevel:_byL,masteryDist:{m3:_d3,m2:_d2,m1:_d1,m0:_d0},
       grammarTotal:(typeof GFLAT!=='undefined')?GFLAT.length:0,
       grammarDone:Object.values(ST.grammarDone||{}).filter(function(v){return v;}).length,
-      quizDone:(function(){var _d=_qr.length;try{(typeof ADB!=='undefined'&&ADB&&ADB.questions||[]).forEach(function(q){if(q&&q.done)_d++;});}catch(e){}return _d;})(),quizAvg:_qr.length?Math.round(_qs/_qr.length):0};
+      quizDone:_qr.length,quizRounds:_qr.length,quizAnswered:Object.keys(ST.quizHistory||{}).length,errorsTotal:(ST.errors||[]).length,errorsMastered:(ST.errors||[]).filter(function(e){return e&&e.reviewed;}).length,vocabScoringTotal:(function(){try{return (typeof VDATA!=='undefined'?VDATA:[]).filter(function(v){return v&&v.es&&!(window.__vocabNoScore&&window.__vocabNoScore(v));}).length;}catch(e){return 0;}})(),quizAvg:_qr.length?Math.round(_qs/_qr.length):0};
   }catch(e){}
   c.pomodoro=Object.assign({},ST.pomodoro,{running:false});
   // Trim sieleOralScores for sync: keep full history (capped at 20) + latest attempt snapshot
@@ -36533,6 +36548,8 @@ function _wbDeltaPayload(payload,baseSigs){
   Object.keys(payload).forEach(function(k){if(k==='ts'||k==='device'||k==='v')return;
     if(k==='wb'){var d=(payload.wb&&payload.wb.data)||{},bd=baseSigs.__wb||{},wd={};
       Object.keys(d).forEach(function(sk){if(bd[sk]!==sigs.__wb[sk]){wd[sk]=d[sk];changed++;}});
+      /* v105.13：dash 是后台口径汇总，增量包恒带，避免服务端合并/替换差异让后台误报旧口径。 */
+      if(d.dash&&!Object.prototype.hasOwnProperty.call(wd,'dash')){wd.dash=d.dash;changed++;}
       if(Object.keys(wd).length)delta.wb={ts:payload.wb&&payload.wb.ts,data:wd};
     }else if(baseSigs[k]!==sigs[k]){delta[k]=payload[k];changed++;}
   });
@@ -48823,9 +48840,11 @@ function apply(idx,seekT,autoplay){
   var _vis=!_sec0||(getComputedStyle(_sec0).display!=='none'&&box.getClientRects().length>0);
   var wasPlaying=_vis&&!v.paused&&!v.ended;
   if(!_vis){v.muted=true;v.pause();}else{v.muted=false;}
-  v.pause(); v.poster=item.poster; v.dataset.src=item.src;
+  /* v105.13：切条原子化——先清旧片画面/进度，再换标题、目录、封面与片源，防标题新片、画面旧片。 */
+  v.pause(); try{v.currentTime=0;}catch(e){}
+  if(v.getAttribute('src')){v.removeAttribute('src'); try{v.load();}catch(e){}}
+  v.poster=item.poster; v.dataset.src=item.src; box.dataset.fcvTitle=item.title; box.dataset.fcvSrc=item.src;
   v.setAttribute('aria-label','单词讲解视频：'+item.title);
-  if(v.getAttribute('src')&&v.getAttribute('src')!==item.src){v.removeAttribute('src');}
   var cover=box.querySelector('.fcv-cover'); if(cover)cover.hidden=false; /* v101.83 未播放显封面，不黑屏/Unable */
   var fr=box.querySelector('.fcv-frame'); if(fr&&window.__mediaWmAttach)window.__mediaWmAttach(fr);
   var wm=fr&&fr.querySelector('.mwm');
@@ -48852,9 +48871,9 @@ function apply(idx,seekT,autoplay){
    if(list)list.innerHTML='<div class="fc-video-list-h">讲解目录（'+(cur+1)+'/'+LIST.length+'）</div>'+item.chapters.map(function(c,i){return '<button type="button" class="fc-video-item" data-chapter="'+i+'"><span class="w">'+c.w+'</span><span class="z">'+c.z+'</span><span class="d">'+fmt(c.t)+'</span></button>'}).join('');
   }
   if(seekT!=null){
-   var doSeek=function(){try{v.currentTime=seekT}catch(e){} if(autoplay&&_vis){if(cover)cover.hidden=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}};
-   if(v.readyState>=1)doSeek(); else v.addEventListener('loadedmetadata',function h(){v.removeEventListener('loadedmetadata',h);doSeek()});
+   var doSeek=function(){try{v.currentTime=seekT}catch(e){} if(autoplay&&_vis){if(cover)cover.hidden=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}else if(cover){cover.hidden=false}};
    v.src=item.src; v.load();
+   if(v.readyState>=1)doSeek(); else v.addEventListener('loadedmetadata',function h(){v.removeEventListener('loadedmetadata',h);doSeek()});
   }else if((autoplay||wasPlaying)&&_vis){
    v.src=item.src; if(cover)cover.hidden=true; var pr2=v.play(); if(pr2&&pr2.catch)pr2.catch(function(){});
   }
@@ -48875,7 +48894,8 @@ setInterval(function(){
   var r=f.getBoundingClientRect();
   if(r.width&&r.bottom>0&&r.top<innerHeight){vis=true;fr=f;
    var v=box.querySelector('.fcv-video');
-   if(v&&v.paused&&!v.ended&&(v.currentTime||0)>0.5&&v.getAttribute('src'))engaged=true;}
+   var _cov=box.querySelector('.fcv-cover');
+   if(v&&v.paused&&!v.ended&&v.getAttribute('src')&&((v.currentTime||0)>0.05||(_cov&&_cov.hidden)))engaged=true;}
  });
  if(!vis||engaged)return;
  apply(cur+1);
@@ -48923,7 +48943,8 @@ setInterval(function(){
   var w=LIST[i].chapters[j].w.toLowerCase();
   if(text.indexOf(w)>=0){
    if(dockedWord!==w){dockedWord=w;lockWord=w;lockUntil=Date.now()+12000;
-    if(cur!==i)apply(i,LIST[i].chapters[j].t,false);}
+    var _busy=false;document.querySelectorAll('.fcv-video').forEach(function(v){var sc=v.closest('.fc-video-slot');if(sc&&getComputedStyle(sc).display==='none')return;var cov=v.closest('[data-fcv]')&&v.closest('[data-fcv]').querySelector('.fcv-cover');if(v.getAttribute('src')&&(!v.paused||(v.currentTime||0)>0.05||(cov&&cov.hidden)))_busy=true;});
+    if(cur!==i&&!_busy)apply(i,LIST[i].chapters[j].t,false);}
    return;
   }
  }}

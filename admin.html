@@ -885,7 +885,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
 <!-- ===== 单词管理 ===== -->
 <section class="page" id="pg-words">
   <div class="tb">
-    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-books"></use></svg> 单词管理</h2><div class="d">用户词 <b id="wUserCount" style="color:var(--accent)">'+(DB?DB.words.length:0)+'</b> · 种子词 <b id="wSeedCount" style="color:var(--tr)">'+_vdataSeedCount+'</b> · 合计 <b id="wTotalCount" style="color:var(--ok)">'+(DB?DB.words.length+_vdataSeedCount:0)+'</b> <span style="color:var(--soft);font-weight:400">（种子词为主站推送只读，不入库、不导出）</span> · 掌握度点击星星即改</div></div>
+    <div><h2><svg class="icn" aria-hidden="true"><use href="#ic-books"></use></svg> 单词管理</h2><div class="d">用户/基础词 <b id="wUserCount" style="color:var(--accent)">'+(DB?DB.words.length:0)+'</b> · 云端正本词 <b id="wSeedCount" style="color:var(--tr)">'+_vdataSeedCount+'</b> · 去重合计 <b id="wTotalCount" style="color:var(--ok)">'+(DB?DB.words.length+_vdataSeedCount:0)+'</b> <span style="color:var(--soft);font-weight:400">（正本词只读；与用户/基础词重叠的按词面去重，不重复计数）</span> · 掌握度点击星星即改</div></div>
     <div class="acts"><button class="btn sm dgr hide" id="wBatchDel" onclick="batchDelWords()">🗑 删除选中</button><button class="btn sm" onclick="openWordForm()">＋ 新增单词</button></div>
   </div>
   <div class="tabs" id="wTabs" style="display:flex;gap:6px;margin:8px 0 12px 0">
@@ -2332,27 +2332,33 @@ window.loadMainView = async function(force){
     let snap = null;
     if(pull && pull.ok && pull.snapshot && pull.snapshot.payload) snap = pull.snapshot.payload;
     /* v97.0：进度改读主站 wb.data.dash（主站算好的权威口径，不再本地拼 id→es 桥——SEED 旧版与扩容库错位导致全 0） */
-    const dash = (snap && snap.wb && snap.wb.data && snap.wb.data.dash) || null;
-    const total = vAll.length;
-    let learned = 0, mastered = 0, byLvl = {}, dist = null;
-    if(!dash){
-      window._mvDashMissing = true;
-      st.textContent = '⚠️ 主站数据尚未更新到新口径：请在主站（Ánimo 学苑）强刷到 v97.2+ 并登录同步一次，然后回来点「刷新数据」';
-      body.style.display = 'none';
-      return;
+    const _snapData = (snap && snap.wb && snap.wb.data) || {};
+    let dash = _snapData.dash || null;
+    let dashSource = dash ? '云端快照' : '';
+    if(!dash && DB && DB.wb && DB.wb.data && DB.wb.data.dash){
+      dash = DB.wb.data.dash;
+      dashSource = '本机主站快照（云端快照缺汇总字段）';
     }
-    window._mvDashMissing = false;
+    const total = vAll.length;
+    let learned = '—', mastered = '—', byLvl = {}, dist = null;
+    vAll.forEach(function(w){ const l=w.lvl||'general'; if(!byLvl[l])byLvl[l]={t:0,l:null,m:null}; byLvl[l].t++; });
+    window._mvDashMissing = !dash;
     if(dash){
       learned = Number(dash.vocabLearned || 0);
       mastered = Number(dash.vocabMastered || 0);
-      byLvl = dash.byLevel || {};
+      if(dash.byLevel && Object.keys(dash.byLevel).length) byLvl = dash.byLevel;
       dist = dash.masteryDist || null;
     }
-    // 题库（批5：qbank 四包计数；做过=主站 dash.quizDone）
+    // 题库：做过=不同题目数，测验次数=完成轮次，两口径分开（旧 dash.quizDone 曾把两者相加）
     const qByLvl = _mvQ.byLvl;
-    const qDone = dash ? Number(dash.quizDone || 0) : 0;
-    window._mvCache = { total, learned, mastered, byLvl, dist, qByLvl, qDone, qTotal: _mvQ.total, mismatch, at: new Date() };
-    st.textContent = '数据加载完成（' + window._mvCache.at.toLocaleTimeString() + '）· 正本口径';
+    const _histN = _snapData.quizHistory ? Object.keys(_snapData.quizHistory).length : null;
+    const _mirrorDoneN = qDedupeList(snap && snap.questions).filter(function(q){return q&&q.done;}).length;
+    const qDone = dash && dash.quizAnswered != null ? Number(dash.quizAnswered) : (_histN != null ? _histN : _mirrorDoneN);
+    const qRounds = dash && dash.quizRounds != null ? Number(dash.quizRounds) : (Array.isArray(_snapData.quizResults) ? _snapData.quizResults.length : Number((dash && dash.quizDone) || 0));
+    const errorsTotal = dash && dash.errorsTotal != null ? Number(dash.errorsTotal) : (Array.isArray(_snapData.errors) ? _snapData.errors.length : null);
+    const snapTs = Number((snap && snap.wb && snap.wb.ts) || (snap && snap.ts) || 0) || null;
+    window._mvCache = { total, learned, mastered, byLvl, dist, qByLvl, qDone, qRounds, errorsTotal, dashSource, snapTs, qTotal: _mvQ.total, mismatch, at: new Date() };
+    st.textContent = '数据加载完成（' + window._mvCache.at.toLocaleTimeString() + '）· 正本口径' + (dashSource ? ' · 汇总来源：' + dashSource : ' · 云端与本机均缺汇总字段，词汇进度暂缺') + (snapTs ? ' · 快照 ' + new Date(snapTs).toLocaleString() : '');
     body.style.display = '';
     window.renderMainView(window._mvCache);
   }catch(e){
@@ -2368,17 +2374,20 @@ window.renderMainView = function(c){
     document.getElementById('mvQuizTotal').textContent = window.__COUNTS.quiz;
     // donut（复用现有样式）
     const R = 48, C = 2 * Math.PI * R;
-    const seg = [[c.dist.m3,'#2E7D32','★★★ 掌握'],[c.dist.m2,'#E08E0B','★★ 熟悉'],[c.dist.m1,'#C0392B','★ 初学'],[c.dist.m0,'#f0e6d2','未学']];
+    const _dist = c.dist || {m3:0,m2:0,m1:0,m0:0};
+    const seg = [[_dist.m3||0,'#2E7D32','★★★ 掌握'],[_dist.m2||0,'#E08E0B','★★ 熟悉'],[_dist.m1||0,'#C0392B','★ 初学'],[_dist.m0||0,'#f0e6d2','未学']];
     let off = 0;
     document.getElementById('mvDonut').innerHTML =
       '<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="#f0e6d2" stroke-width="14"/>' +
       seg.map(function(s){ const len = s[0]/(c.total||1)*C;
         const el = '<circle cx="60" cy="60" r="48" fill="none" stroke="'+s[1]+'" stroke-width="14" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-off)+'"/>'; off += len; return el; }).join('') + '</svg>';
-    document.getElementById('mvDonutLegend').innerHTML = seg.map(function(s){
-      return '<div class="li"><span class="sw" style="background:'+s[1]+'"></span>'+s[2]+' · '+s[0]+' 词（'+Math.round(s[0]/(c.total||1)*100)+'%）</div>'; }).join('');
+    document.getElementById('mvDonutLegend').innerHTML = c.dist ? seg.map(function(s){
+      return '<div class="li"><span class="sw" style="background:'+s[1]+'"></span>'+s[2]+' · '+s[0]+' 词（'+Math.round(s[0]/(c.total||1)*100)+'%）</div>'; }).join('')
+      : '<div class="empty">词汇掌握分布暂缺：云端与本机快照均缺汇总字段；回主站同步一次后点「刷新数据」。</div>';
     // 等级进度条
     document.getElementById('mvLvlBars').innerHTML = ['A1','A2','B1','B2','C1','general'].map(function(l){
       const d = c.byLvl[l]; if(!d || !d.t) return '';
+      if(d.l == null) return '<div class="prow"><div class="pl"><span><span class="tm l'+l+'">'+l+'</span></span><span class="r">共 '+d.t+' 词 · 已学暂缺</span></div><div class="pbar"><i style="width:0%"></i></div></div>';
       const pct = Math.round(d.l/d.t*100);
       return '<div class="prow"><div class="pl"><span><span class="tm l'+l+'">'+l+'</span></span><span class="r">'+d.l+'/'+d.t+'（'+pct+'%）</span></div><div class="pbar"><i style="width:'+pct+'%"></i></div></div>';
     }).join('') || '<div class="empty">暂无词汇</div>';
@@ -2388,7 +2397,7 @@ window.renderMainView = function(c){
       const n = c.qByLvl[L] || 0, pct = Math.round(n/maxQ*100);
       return '<div class="prow"><div class="pl"><span><span class="tm l'+L+'">'+L+'</span></span><span class="r">'+n+' 题</span></div><div class="pbar"><i style="width:'+pct+'%"></i></div></div>';
     }).join('');
-    document.getElementById('mvQuizMeta').textContent = '其中做过（有状态）' + c.qDone + ' 题 · 剩余 ' + (c.qTotal - c.qDone) + ' 题未动';
+    document.getElementById('mvQuizMeta').textContent = '其中做过不同题目 ' + c.qDone + ' 题 · 完成测验 ' + (c.qRounds||0) + ' 次' + (c.errorsTotal!=null?' · 当前错题 '+c.errorsTotal+' 条':'') + ' · 剩余 ' + Math.max(0,c.qTotal - c.qDone) + ' 题未动';
   }catch(e){ try{ console.warn('[mainview] render failed', e); }catch(e2){} }
 };
 
@@ -3865,12 +3874,7 @@ window.addEventListener('message',function(ev){
   if(ev.data&&ev.data.type==='siele-vdata-count'){
     _vdataSeedCount=parseInt(ev.data.count,10)||0;
     if(typeof refreshBadges==='function')refreshBadges();
-    var seedEl=document.getElementById('wSeedCount');
-    if(seedEl){
-      seedEl.textContent=_vdataSeedCount;
-      var totalEl=document.getElementById('wTotalCount');
-      if(totalEl&&DB)totalEl.textContent=window.__COUNTS.vocab;
-    }
+    if(typeof renderWords==='function'){ try{renderWords();}catch(e){} }
   }
   // v95.80: 主站「我已拿到邀请码，去注册」→ 后台直接切到注册页
   if(ev.data&&ev.data.type==='siele-open-reg'){
@@ -4168,8 +4172,9 @@ function refreshBadges(){
   $('bdgPlan').textContent=DB.plans.length;
   var seedEl=document.getElementById('wSeedCount');
   var totalEl=document.getElementById('wTotalCount');
-  if(seedEl)seedEl.textContent=_vdataSeedCount;
-  if(totalEl)totalEl.textContent=window.__COUNTS.vocab;
+  var _vlen=(typeof VDATA!=='undefined'&&Array.isArray(VDATA))?VDATA.length:0;
+  if(seedEl)seedEl.textContent=Math.max(_vdataSeedCount,_vlen);
+  if(totalEl)totalEl.textContent=_vlen?wMergedSource().length:window.__COUNTS.vocab;
 }
 function renderAll(){renderDash();}
 
@@ -4207,6 +4212,7 @@ function renderPgn(el,total,pages,st,rerender){
 // ================= 数据看板 =================
 function renderDash(){
   if(!DB)return;
+  try{__adminAdoptNewerLocalDB(false);}catch(e){}
   const d=new Date();
   $('dashDate').textContent='今天是 '+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' · '+['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]+(DB.settings.examDate?' · 距考试 '+Math.max(0,Math.ceil((new Date(DB.settings.examDate)-d)/86400000))+' 天':'');
   const learned=DB.words.filter(w=>w.mastery>0).length;
@@ -4216,8 +4222,9 @@ function renderDash(){
   const wbAgo=(function(){if(!DB.wb||!DB.wb.ts)return '';const m=Math.round((Date.now()-DB.wb.ts)/60000);if(m<1)return '刚刚';if(m<60)return m+' 分钟前';const h=Math.round(m/60);if(h<24)return h+' 小时前';return Math.round(h/24)+' 天前';})();
   const syncTag=(DB.wb&&DB.wb.ts)?' · 同步于 '+wbAgo:'';
   $('dashDate').textContent='今天是 '+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' · '+['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]+(DB.settings.examDate?' · 距考试 '+Math.max(0,Math.ceil((new Date(DB.settings.examDate)-d)/86400000))+' 天':'')+(DB.wb&&DB.wb.ts?' · 主站快照更新于 '+wbAgo+'（'+fmtDT(DB.wb.ts)+'，管理员本人·本机浏览器）':' · 看板=管理员本人数据；学员数据见「用户管理」');
-  const qDone=DB.questions.filter(q=>q.done).length;
-  const qCorrect=DB.questions.filter(q=>q.done&&q.correct).length;
+  const _qDedup=qDedupeList(DB.questions);
+  const qDone=_qDedup.filter(q=>q.done).length;
+  const qCorrect=_qDedup.filter(q=>q.done&&q.correct).length;
   const accuracy=qDone?Math.round(qCorrect/qDone*100):0;
   const plans=DB.plans;
   const planPct=plans.length?Math.round(plans.reduce((s,p)=>s+Math.min(1,(p.done||0)/(p.target||1)),0)/plans.length*100):0;
@@ -4228,10 +4235,10 @@ function renderDash(){
     ['num',md.vocabLearned,'已学单词','管理员本人主站数据 · 共 '+md.vocabTotal+' 词'+syncTag],
     ['num t',md.vocabMastered,'已掌握','三颗星掌握 · 主站口径'+syncTag],
     ['num a',md.grammarDone,'语法已学','共 '+md.grammarTotal+' 条 · 管理员本人'+syncTag],
-    ['num k',(md.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+md.quizDone+' 次 · 管理员本人'+syncTag]
+    ['num k',(md.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+(md.quizRounds!=null?md.quizRounds:md.quizDone)+' 次'+(md.quizAnswered!=null?' · 做过不同题目 '+md.quizAnswered+' 题':'')+(md.errorsTotal!=null?' · 当前错题 '+md.errorsTotal+' 条':'')+' · 管理员本人'+syncTag]
   ]:[
     ['num',learned,'已学单词（后台库）','后台自有词库 '+DB.words.length+' 词 · '+mastered+' 词已掌握 · 非学员主站数据'],
-    ['num t',qDone,'完成题目','正确率 '+accuracy+'% · 共 '+DB.questions.length+' 题 · 后台题库口径'],
+    ['num t',qDone,'完成题目','正确率 '+accuracy+'% · 去重共 '+_qDedup.length+' 题 · 后台题库口径'],
     ['num a',planPct+'<span style="font-size:14px">%</span>','计划完成率',plans.length+' 个计划 · 与主站双向同步'],
     ['num k',rev7,'近7天复习','累计学习 '+Math.round(minutes/60*10)/10+' 小时 · 后台复习记录口径']
   ]).map(x=>'<div class="card stat"><div class="'+x[0]+'">'+x[1]+'</div><div class="lbl">'+x[2]+'</div><div class="sub">'+x[3]+'</div></div>').join('');
@@ -4327,7 +4334,7 @@ async function loadLearnerDash(){
       ['num',dash.vocabLearned!=null?dash.vocabLearned:'—','已学单词','共 '+(dash.vocabTotal!=null?dash.vocabTotal:'—')+' 词'],
       ['num t',dash.vocabMastered!=null?dash.vocabMastered:'—','已掌握','三颗星掌握'],
       ['num a',dash.grammarDone!=null?dash.grammarDone:'—','语法已学','共 '+(dash.grammarTotal!=null?dash.grammarTotal:'—')+' 条'],
-      ['num k',(dash.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+(dash.quizDone||0)+' 次']
+      ['num k',(dash.quizAvg||0)+'<span style="font-size:14px">分</span>','测验均分','完成 '+((dash.quizRounds!=null?dash.quizRounds:dash.quizDone)||0)+' 次'+(dash.quizAnswered!=null?' · 做过不同题目 '+dash.quizAnswered+' 题':'')+(dash.errorsTotal!=null?' · 当前错题 '+dash.errorsTotal+' 条':'')]
     ];
     box.innerHTML=cards.map(function(x){return '<div class="card stat"><div class="'+x[0]+'">'+x[1]+'</div><div class="lbl">'+x[2]+'</div><div class="sub">'+x[3]+'</div></div>';}).join('');
   }catch(e){
@@ -4473,12 +4480,13 @@ function renderWords(){
   var uc=document.getElementById('wUserCount'),sc=document.getElementById('wSeedCount');
   if(uc)uc.textContent=userWords.length;
   if(sc)sc.textContent=_vdataEffective;
+  var _mergedCount=_vdataLen?wMergedSource().length:Math.max(window.__COUNTS.vocab,_vdataEffective);
   var tc=document.getElementById('wTotalCount');
-  if(tc)tc.textContent=window.__COUNTS.vocab;
-  // tab 角标（独立计算：用户词 + 实际 VDATA 长度，避开 _vdataSeedCount 未推送的边界）
+  if(tc)tc.textContent=_mergedCount;
+  // tab 角标与去重合计同口径：用户/基础词与正本重叠不重复加（旧口径 62+5523=5585 为双计）
   var tu=document.getElementById('wTabUser'),ta=document.getElementById('wTabAll');
   if(tu)tu.textContent=userWords.length;
-  if(ta)ta.textContent=userWords.length+_vdataEffective;
+  if(ta)ta.textContent=_mergedCount;
   // tab 激活态
   var tabs=document.querySelectorAll('#wTabs .tabbtn');
   tabs.forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view')===(W.view||'user')); });
@@ -4597,9 +4605,29 @@ const Q={kw:'',ex:'all',lvl:'all',type:'all',done:'all',page:1,size:20};
    仅当列表真有此类记录时才动态进筛选下拉（见 renderQuiz），不加死选项误导 */
 const QTYPES={grammar:'语法',reading:'阅读',vocab:'词汇',word:'词汇',listening:'听力',writing:'写作',oral:'口语'};
 function qTypeNorm(t){return t==='word'?'vocab':(t||'');}
+/* v105.13：作答镜像按题目身份折叠展示（同题重答/旧重放只留最新一条）；自建/导入题不折叠，原始记录不删。 */
+function qMirrorKey(q){
+  if(!q||!(q.src==='wb-quiz'||q.source==='wb-quiz'))return '';
+  if(q.key)return 'k:'+q.key;
+  return 'q:'+[q.ex||'',q.lvl||'',q.type||'',String(q.q||'').trim().toLowerCase(),(Array.isArray(q.opts)?q.opts:[]).join('\u0001')].join('|');
+}
+function qDedupeList(list){
+  const seen=new Map(), out=[];
+  (Array.isArray(list)?list:[]).forEach(function(q){
+    const k=qMirrorKey(q);
+    if(!k){out.push(q);return;}
+    const old=seen.get(k);
+    if(!old){seen.set(k,q);out.push(q);return;}
+    const nt=Number(q.updatedAt||0), ot=Number(old.updatedAt||0);
+    if(nt>ot||(nt===ot&&String(q.id||'')>String(old.id||''))){
+      out[out.indexOf(old)]=q; seen.set(k,q);
+    }
+  });
+  return out;
+}
 function qFiltered(){
   const kw=Q.kw.trim().toLowerCase();
-  return (Array.isArray(DB.questions)?DB.questions:[]).filter(q=>q&&
+  return qDedupeList(DB.questions).filter(q=>q&&
     (Q.ex==='all'||q.ex===Q.ex)&&(Q.lvl==='all'||q.lvl===Q.lvl)&&(Q.type==='all'||qTypeNorm(q.type)===qTypeNorm(Q.type))&&
     (Q.done==='all'||(Q.done==='done')===!!q.done)&&
     (!kw||((q.q||'')+' '+(Array.isArray(q.opts)?q.opts:[]).join(' ')+' '+(q.fb||'')).toLowerCase().includes(kw)));
@@ -4608,11 +4636,13 @@ function qJump(p,size){if(size)Q.size=size;Q.page=p;renderQuiz();}
 function renderQuiz(){
   if(!DB)return;
   /* 口径注记：徽标 6000=qbank 四包正本总量；本表=作答镜像+自建/导入+种子存根，两口径不同物 */
-  const _all=Array.isArray(DB.questions)?DB.questions:[];
+  const _raw=Array.isArray(DB.questions)?DB.questions:[];
+  const _all=qDedupeList(_raw);
   const _mir=_all.filter(q=>q&&(q.src==='wb-quiz'||q.source==='wb-quiz')).length;
   const _seed=_all.filter(q=>q&&q.src==='seed').length;
+  const _folded=_raw.length-_all.length;
   const _note=$('qScopeNote');
-  if(_note)_note.textContent='本表共 '+_all.length+' 条（作答镜像 '+_mir+' · 自建/导入 '+(_all.length-_mir-_seed)+' · 种子存根 '+_seed+'）；侧栏 6000 为 qbank 四包正本总量，正本题目不在本表逐条列出。';
+  if(_note)_note.textContent='本表展示 '+_all.length+' 条（作答镜像按题去重 '+_mir+' · 自建/导入 '+(_all.length-_mir-_seed)+' · 种子存根 '+_seed+(_folded?' · 已折叠重复镜像 '+_folded+' 条（原始记录保留）':'')+'）；侧栏 6000 为 qbank 四包正本总量，正本题目不在本表逐条列出。';
   const _sel=$('qTypeSel');
   if(_sel){['writing','oral'].forEach(t=>{
     if(_all.some(q=>q&&q.type===t)&&!_sel.querySelector('option[value="'+t+'"]')){
@@ -5392,13 +5422,40 @@ const PROVIDERS={
   },
 };
 
+/* v105.13：内嵌后台与主站同源共用 localStorage；主站同步回写后，后台内存 DB 必须采纳新快照，
+   否则看板停在旧时间、同步页误报「数据最新」。只采纳时间更新的同账号数据，不写盘、不触发第二同步引擎。 */
+function __adminAdoptNewerLocalDB(render){
+  try{
+    if(!CUR||!DB)return false;
+    const raw=localStorage.getItem(dataKey(CUR)); if(!raw)return false;
+    const next=JSON.parse(raw); if(!next||typeof next!=='object')return false;
+    const curTs=Math.max(Number(DB.meta&&DB.meta.lastSync||0),Number(DB.wb&&DB.wb.ts||0));
+    const nextTs=Math.max(Number(next.meta&&next.meta.lastSync||0),Number(next.wb&&next.wb.ts||0));
+    if(!(nextTs>curTs))return false;
+    DB=next;
+    if(render!==false){
+      try{refreshBadges();}catch(e){}
+      try{renderDash();}catch(e){}
+      try{updateSyncUI();renderSyncDetail();}catch(e){}
+      try{renderWords();}catch(e){}
+      try{renderQuiz();}catch(e){}
+    }
+    return true;
+  }catch(e){return false;}
+}
+window.__adminAdoptNewerLocalDB=__adminAdoptNewerLocalDB;
+try{
+  window.addEventListener('storage',function(ev){
+    try{ if(CUR&&ev.key===dataKey(CUR))__adminAdoptNewerLocalDB(true); }catch(e){}
+  });
+}catch(e){}
 function setSyncState(st,msg){
   syncState=st;
   const dot=$('syncDot');dot.className='sync-dot '+(st==='ok'?'ok':st==='ing'?'ing':st==='err'?'err':'off');
   $('syncPillTxt').textContent=msg||({off:'未开启云同步',ok:'云同步正常',ing:'正在同步…',err:'同步失败，点击重试'})[st];
   const big=$('syncBigDot');
   if(big){big.className='sync-big-dot '+st;big.textContent=({off:'☁️',ok:'✅',ing:'🔄',err:'⚠️'})[st];
-    $('syncStateTitle').textContent=({off:'未开启云同步',ok:'云同步已开启 · 数据最新',ing:'正在同步…',err:'同步失败'})[st];
+    $('syncStateTitle').textContent=({off:'未开启云同步',ok:'云同步已开启',ing:'正在同步…',err:'同步失败'})[st];
     $('syncStateDesc').textContent=msg||({off:'选择下方一种云端，配置后即可自动同步',ok:'上次同步：'+fmtSyncDT(DB&&DB.meta.lastSync),ing:'正在与云端交换数据',err:'请检查网络与令牌，点击「立即同步」重试'})[st];
   }
   const ms=$('msyncBtn');if(ms)ms.textContent=({off:'☁️',ok:'☁️',ing:'🔄',err:'⚠️'})[st];
@@ -5432,9 +5489,25 @@ async function syncNow(silent){
   /* 统一管线：内嵌态手动「立即同步」转交主站 cloudSync（唯一引擎）；独立打开照常本页同步 */
   if(window.__sieleEmbeddedSyncOff()){
     if(!silent&&!__adminManualSyncGate())return;
+    __adminAdoptNewerLocalDB(false);
+    const _beforeTs=Math.max(Number(DB.meta&&DB.meta.lastSync||0),Number(DB.wb&&DB.wb.ts||0));
     try{window.parent.postMessage({type:'siele-admin-request-sync',mode:window.__sieleEmbedMode},location.origin);}catch(e){}
-    setSyncState('ok','已交主站统一同步 · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
-    if(!silent)toast('已交主站同步（统一管线）','info');
+    setSyncState('ing','已交主站统一同步，等待主站回写… · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
+    if(!silent)toast('已交主站同步，等待回写确认','info');
+    const _t0=Date.now();
+    const _poll=setInterval(function(){
+      const adopted=__adminAdoptNewerLocalDB(true);
+      const nowTs=Math.max(Number(DB.meta&&DB.meta.lastSync||0),Number(DB.wb&&DB.wb.ts||0));
+      if(adopted||nowTs>_beforeTs){
+        clearInterval(_poll);
+        setSyncState('ok','主站同步已回写 · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
+        if(!silent)toast('同步完成，后台数据已刷新','ok');
+      }else if(Date.now()-_t0>30000){
+        clearInterval(_poll);
+        setSyncState('err','主站尚未回写同步结果 · 上次同步：'+fmtSyncDT(DB.meta.lastSync)+'（请回主站确认同步状态）');
+        if(!silent)toast('主站尚未回写同步结果，未标为最新','err');
+      }
+    },500);
     return;
   }
   if(!DB.syncCfg){if(!silent){go('sync');toast('请先在下方配置云端存储','info');}return;}
@@ -7666,19 +7739,21 @@ function unbindSync(){
 }
 function updateSyncUI(){
   if(!DB)return;
+  try{__adminAdoptNewerLocalDB(false);}catch(e){}
   $('btnUnbind')&&$('btnUnbind').classList.toggle('hide',!DB.syncCfg);
   if(!DB.syncCfg)setSyncState('off');
   else if(window.__sieleEmbeddedSyncOff())setSyncState('ok','主站统一同步 · 上次同步：'+fmtSyncDT(DB.meta.lastSync));
   else if(syncState==='off')setSyncState('ok','上次同步：'+fmtSyncDT(DB.meta.lastSync));
 }
 function renderSyncDetail(){
+  try{__adminAdoptNewerLocalDB(false);}catch(e){}
   const el=$('syncDetail');if(!el)return;
   const c=DB.syncCfg;
   el.innerHTML=c?
     '<div class="kv"><span class="k">云端</span><span class="v">'+(PROVIDERS[c.provider]?PROVIDERS[c.provider].name:'旧同步服务（已下线）')+'</span></div>'+
     '<div class="kv"><span class="k">同步标识</span><span class="v" style="font-family:monospace;font-size:11px;max-width:60%;word-break:break-all">'+esc(c.provider==='cloudbase'?'CloudBase 独立同步令牌':(c.gistId||'（首次同步时自动创建）'))+'</span></div>'+
     '<div class="kv"><span class="k">上次同步</span><span class="v">'+fmtSyncDT(DB.meta.lastSync)+'</span></div>'+
-    '<div class="kv"><span class="k">同步内容</span><span class="v">'+DB.words.length+' 词 · '+DB.questions.length+' 题 · '+DB.reviews.length+' 记录 · '+DB.plans.length+' 计划</span></div>'+
+    '<div class="kv"><span class="k">同步内容</span><span class="v">'+DB.words.length+' 用户/基础词 · '+qDedupeList(DB.questions).length+' 题（镜像去重） · '+DB.reviews.length+' 记录 · '+DB.plans.length+' 计划</span></div>'+
     '<div class="note" style="margin-top:10px">📱 <b>在手机上使用：</b>用手机浏览器打开本系统网址 → 注册/登录任意账号 → 云同步页选择腾讯云 CloudBase，填入<b>同一同步令牌</b> → 立即同步，即可接续电脑进度。</div>'
     :'<div class="empty" style="padding:14px"><span class="big">🔌</span>尚未配置云端<br><span style="font-size:11px">配置后这里会显示同步详情</span></div>';
 }
