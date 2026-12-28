@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.81-20261228082113',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.82-20261228085018',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.81-20261228082113';
+window.swVer = 'v105.82-20261228085018';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -25349,9 +25349,19 @@ function readDailyBilingualCache(){
   return current;
 }
 function writeDailyBilingualCache(data){
-  // 日更阅读是学习档案：不按天数淘汰，只有用户主动清理浏览器数据才会删除。
+  /* v105.82 存储修复：日更阅读改滚动上限。此前不按天数淘汰（日增约 1–2.5 万字符、
+     受保护不可回收），单键数月即可吃满配额并挤压主档保存（见 storage-fix-20261228
+     说明）。保留最近 180 天且序列化总量 ≤900,000 字符，先到为准、丢最老日期，
+     最新一天必留。文章为联网生成内容、非用户自产数据；阅读进度在主档
+     readingProgress，不受影响。 */
   var clean=normalizeDailyCache(data),days=Object.keys(clean).sort().reverse(),kept={};
-  days.forEach(function(day){kept[day]=clean[day];});
+  var _capChars=0;
+  days.forEach(function(day){
+    if(Object.keys(kept).length>=180) return;
+    var _sz=JSON.stringify(clean[day]).length+day.length+2;
+    if(Object.keys(kept).length && _capChars+_sz>900000) return;
+    kept[day]=clean[day]; _capChars+=_sz;
+  });
   try{ localStorage.setItem(READING_DAILY_CACHE_KEY,JSON.stringify(kept)); }
   catch(e){ try{ if(window._wbStorageGuard)window._wbStorageGuard.evict(1,'daily-retry'); localStorage.setItem(READING_DAILY_CACHE_KEY,JSON.stringify(kept)); }catch(e2){} }
   ST.readingArticles=Object.keys(kept).reduce(function(all,day){return all.concat(kept[day].articles||[]);},[]);
@@ -38695,6 +38705,69 @@ if(typeof renderDash==='function'){
   }catch(_mbE){} return h; };
 }
 
+/* v105.82 存储修复·isobak 防多份叠加（站长 2026-12-28「存储空间这个问题也要修」）：
+   此前同一账号已有隔离备份时，每次隔离事件都新增一份时间戳副本且永不清——多账号
+   共用浏览器（验收档案）反复切换即可叠满配额（2026-12-28 晨 Miky1011 登录态存不下
+   实证）。改轮换制：每账号最多保留最新 2 份，写入/启动收口时删同族更老的时间戳副本。
+   v104.40「isobak 不清」口径不变：不清整份、只防叠加；恢复扫描按账号前缀读全部自有
+   备份并按记录 ts 合并，留新去老不改变合并结果。 */
+window._wbIsobakFamily = function(acct){
+  var base = 'dele_siele_wb_v3_isobak_' + acct, out = [];
+  try{
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i); if(!k) continue;
+      if(k === base) out.push({ k: k, ts: 0 });
+      else if(k.indexOf(base + '_') === 0){
+        var suf = k.slice(base.length + 1);
+        if(/^\d{13}$/.test(suf)) out.push({ k: k, ts: Number(suf) });
+      }
+    }
+  }catch(e){}
+  out.sort(function(a, b){ return a.ts - b.ts; });
+  return out;
+};
+window._wbIsobakPrune = function(acct){
+  try{
+    var fam = window._wbIsobakFamily(acct);
+    while(fam.length > 2){
+      var v = fam.shift();
+      try{ localStorage.removeItem(v.k); }catch(e){}
+    }
+  }catch(e){}
+};
+window._wbIsobakWrite = function(acct, json){
+  var base = 'dele_siele_wb_v3_isobak_' + acct;
+  var target = base;
+  if(window._wbIsobakFamily(acct).length){
+    var ts = Date.now();
+    target = base + '_' + ts;
+    while(localStorage.getItem(target) !== null){ ts++; target = base + '_' + ts; } /* 同毫秒连写不撞键 */
+  }
+  localStorage.setItem(target, json); /* 抛错由调用方按「备份未落盘」处理（v104.14 语义不变） */
+  try{ window._wbIsobakPrune(acct); }catch(e){}
+  return target;
+};
+/* 存量收口：全部 isobak 家族（键尾剥 13 位时间戳后缀归族）每族只留最新 2 份。 */
+window._wbIsobakConsolidate = function(){
+  var removed = [];
+  try{
+    var fams = {};
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i); if(!k) continue;
+      var m = k.match(/^dele_siele_wb_v3_isobak_(.+)$/); if(!m) continue;
+      var rest = m[1], fam = rest, ts = 0, tm = rest.match(/^(.*)_(\d{13})$/);
+      if(tm){ fam = tm[1]; ts = Number(tm[2]); }
+      (fams[fam] = fams[fam] || []).push({ k: k, ts: ts });
+    }
+    Object.keys(fams).forEach(function(f){
+      var arr = fams[f].sort(function(a, b){ return a.ts - b.ts; });
+      while(arr.length > 2){ var v = arr.shift(); try{ localStorage.removeItem(v.k); removed.push(v.k); }catch(e){} }
+    });
+  }catch(e){}
+  return removed;
+};
+try{ window._wbIsobakConsolidate(); }catch(e){}
+
 /* ---------- 账号隔离守卫（2026-09-26 新增）----------
    ST 用的键 dele_siele_wb_v3 是【全局键】，不区分账号；而云同步的 ADB/MIR 是按账号隔离的。
    同一浏览器换账号时，上一位用户的进度会残留在 ST 里 ⇒ 仪表盘串号。
@@ -38718,8 +38791,7 @@ window._deleStOwnerGuard=function(){
     var _bakKey='dele_siele_wb_v3_isobak_'+(prev||'unknown'); /* v104.11改前缀避启动清理；存量backup_<账号>由启动纯时间戳正则保护 */
     var _bakOk=false;
     try{
-      if(localStorage.getItem(_bakKey)) _bakKey=_bakKey+'_'+Date.now();
-      localStorage.setItem(_bakKey, _stSerialize()); _bakOk=true; /* v104.58 dot第3批：隔离备份与主档同序列化（剔 quizSession 等），防备份键被巨型会话撑爆写失败 */
+      _bakKey=window._wbIsobakWrite(prev||'unknown', _stSerialize()); _bakOk=true; /* v104.58 dot第3批：隔离备份与主档同序列化（剔 quizSession 等），防备份键被巨型会话撑爆写失败；v105.82 改走轮换写（每账号最新 2 份），_wbIsobakWrite 抛错即 _bakOk 保持 false（v104.14 语义不变） */
     }catch(e){}
     if(!_bakOk){ try{console.warn('[账号隔离] 备份写入失败，禁止重建ST保数据');}catch(e){} try{ if(typeof toast==='function')toast('⚠️ 本机存储写入失败，账号隔离未完成、原记录保留未动，请清理浏览器存储空间后重新登录','err'); }catch(e2){} return 'failed'; } /* v104.14 备份没落盘不许隔离重建；v105.8 失败三态停激活防串号 */
     try{ var _defSt=getDefaultState(); localStorage.setItem(STORE_KEY, JSON.stringify(_defSt)); ST=_defSt; }
@@ -56250,6 +56322,9 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
       quizAvg: c.quizAvg, checkIn: c.checkIn || !!prev.checkIn,
       streak: c.streak, updatedAt: Date.now()
     };
+    /* v105.82 存储修复：快照按日累积此前无上限（约 150 字符/天），保留最近 400 天
+       （周报最长回看 92 天＋对比期，足够；云端另有存档），更老日期写前删除。 */
+    try{ var _snapCutoff = dayStr(addDays(new Date(), -400)); Object.keys(snaps).forEach(function(d){ if(d < _snapCutoff) delete snaps[d]; }); }catch(e){}
     writeSnaps(snaps);
     return snaps;
   }
