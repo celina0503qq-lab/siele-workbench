@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.87-20261228131000',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.88-20261228152254',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6690,7 +6690,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.87-20261228131000';
+window.swVer = 'v105.88-20261228152254';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -18451,9 +18451,14 @@ window._wbAsrCloudRecordStartSafe = function(onStop, onTick, maxSec, rtOpts){
              未传 onReadyFail 的入口保持原行为——stop 时以 failed 定稿呈现，不打断录音。 */
           if(!_rtRetryUsed && !_rtGone){
             _rtRetryUsed = true;
-            try{ var _dp = sess.discard(); if(_dp && _dp.catch) _dp.catch(function(){}); }catch(_de){}
-            _rtSess = _rtStart();
-            _rtWatchReady(_rtSess);
+            /* v105.88：先等旧会话 discard/settle 落定再签新会话，避免旧锁未放、新签发自撞 CALL_BUSY；3 秒兜底不长等 */
+            var _dp2 = null;
+            try{ _dp2 = sess.discard(); }catch(_de){}
+            Promise.race([ Promise.resolve(_dp2).catch(function(){}), new Promise(function(res){ setTimeout(res, 3000); }) ]).then(function(){
+              if(_rtGone) return;
+              _rtSess = _rtStart();
+              _rtWatchReady(_rtSess);
+            });
             return;
           }
           if(rtOpts.onReadyFail){ try{ rtOpts.onReadyFail({ code:(e && e.code) || (e && e.stage) || 'RT_START', message:String(e && e.message || e) }); }catch(_rf){} }
@@ -64807,7 +64812,11 @@ html[data-animo-studio="1"] #main :is(.tb h2,.s4-head h1,.sm-head h1,.home-grid 
    吉祥物本体（GLB canvas／2D 按钮）、缩放把手、气泡照常接点击，拖动经本体冒泡与移动把手不变，
    移动/聊天/选款三钮的 hover 显隐口径（其自有 pointer-events 规则）不覆盖 */
 #dashMascotDrag{pointer-events:none}
-#dashMascotDrag #glbMascot,#dashMascotDrag #glbSize,#dashMascotDrag .glb-bubble,#dashMascotDrag .am-button,#dashMascotDrag .am-controls{pointer-events:auto}
+#dashMascotDrag #glbMascot,#dashMascotDrag #glbSize,#dashMascotDrag .glb-bubble,#dashMascotDrag .am-button,#dashMascotDrag .am-controls,#dashMascotDrag #glbMove{pointer-events:auto}
+/* v105.88 手柄命中与显隐脱钩：#glbMove 的 pointer-events 改常开（上行 #glbMove 规则特异性更高、
+   压过「控件默认收起」规则的 none），opacity 仍由 hover/focus/show-controls 控制显隐。
+   此前控件未显形时按压手柄会落到下方 canvas 上、被其 pointerdown 的 stopPropagation 吞掉，
+   拖盒收不到按下，拖动偶发不跟手（点本体翻转 show-controls 后尤甚）。 */
 
 /* 横屏吉祥物放大（仪表盘+选款页），竖屏不变 */
 @media(min-width:900px){
@@ -69255,6 +69264,46 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
     });
   }
 
+  /* v105.88 通话锁泄漏修复（CALL_BUSY 自堵）：活会话注册表＋页面生命周期兜底释放。
+     后端 mascot_call_locks 一人一锁、唯一释放出口是 settle；此前关页/刷新/崩溃、切后台被杀、
+     待确认会话被放弃、切视图离开都不发 settle，锁只能等最长约 17 分钟自然过期，
+     单页单设备即可自撞 CALL_BUSY。此处只补释放路径：锁粒度与计费口径零改动。 */
+  var __rtLive = {}, __rtSeq = 0;
+  function __rtRegister(s) { try { s.__rtKey = 'k' + (++__rtSeq); __rtLive[s.__rtKey] = s; } catch (e) {} }
+  function __rtUnregister(s) { try { if (s && s.__rtKey) delete __rtLive[s.__rtKey]; } catch (e) {} }
+  function __rtFlushDeferred() {
+    try {
+      Object.keys(root.__wbRtLast || {}).forEach(function (sc) {
+        try { root._wbRtDiscard(sc); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  function __rtFlushAll() {
+    try {
+      Object.keys(__rtLive).forEach(function (k) {
+        var s = __rtLive[k]; if (!s) return;
+        try {
+          if (s.isSettled && s.isSettled()) return;
+          if (s.isStopped && s.isStopped()) { s.discard(); }
+          else if (s.settleNow) { s.settleNow(); }
+          else { s.discard(); }
+        } catch (e) {}
+      });
+    } catch (e) {}
+    __rtFlushDeferred();
+  }
+  var __rtHiddenFlushed = false;
+  try {
+    window.addEventListener('pagehide', __rtFlushAll);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        if (!__rtHiddenFlushed) { __rtHiddenFlushed = true; __rtFlushAll(); }
+      } else { __rtHiddenFlushed = false; }
+    });
+    /* 离开录音界面（SPA 切视图）＝待确认会话被放弃：强制结算待确认会话，进行中的会话不动 */
+    window.addEventListener('hashchange', __rtFlushDeferred);
+  } catch (e) {}
+
   /* 统一实时会话：_wbRtAsrStart({scope,maxSec,onPartial,onSegment,onLevel,silent,noOverlay,stream})
      返回 session {ready, stop(deferSettle)->Promise<result>, discard(), pause(), resume(),
      settle(failed), fullText(), sid()}。
@@ -69283,10 +69332,27 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
         transcriptFinal: String(finalText != null ? finalText : lastFull || ''),
         segments: lastSegs, failed: !!isFailed
       }).catch(function (e) { return { ok: false, code: 'SETTLE_NET', message: String(e && e.message || e) }; });
+      settlePromise.then(function () { __rtUnregister(session); }, function () { __rtUnregister(session); });
       return settlePromise;
     }
 
-    var ready = cloudCall('asrTencentStreamSign', { scope: scope, purpose: scope, maxSec: maxSec, asrLang: (opts && opts.lang === 'zh') ? 'zh' : '' })
+    /* v105.88：签发前先结算同 scope 被放弃的待确认会话（停录后既没确认也没叉掉、又直接开新会话时，
+       旧锁不放、新签发必自撞 CALL_BUSY）；等旧 settle 落定再签，3 秒兜底不长等 */
+    var ready = Promise.resolve()
+      .then(function () {
+        var stale = null;
+        try { stale = root.__wbRtLast && root.__wbRtLast[scope]; } catch (e) {}
+        if (stale && stale.deferred && stale.session && stale.session !== session) {
+          return Promise.race([
+            Promise.resolve(stale.session.discard()).catch(function () {}),
+            new Promise(function (res) { setTimeout(res, 3000); })
+          ]);
+        }
+        return null;
+      })
+      .then(function () {
+        return cloudCall('asrTencentStreamSign', { scope: scope, purpose: scope, maxSec: maxSec, asrLang: (opts && opts.lang === 'zh') ? 'zh' : '' });
+      })
       .then(function (r) {
         if (!r || r.ok === false || !r.tencentUrl) {
           var _se = new Error((r && (r.message || r.code)) || '腾讯实时签名失败');
@@ -69351,6 +69417,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
         if (rt) rt.resume();
       },
       settle: settle,
+      isStopped: function () { return stopped; },
+      isSettled: function () { return settled; },
+      /* 关页/切后台兜底：不等 WS 定稿，立即以 failed 发起结算释放后端锁（settle 幂等，重复无副作用）；
+         签名未回（sid 未知）时等 ready 落定再结算，避免把未持锁的会话误标 settled */
+      settleNow: function () {
+        try { if (maxTimer) clearTimeout(maxTimer); } catch (e) {}
+        if (sid) return settle(true, lastFull || '');
+        return ready.catch(function () { return null; }).then(function () { return settle(true, lastFull || ''); });
+      },
       /* deferSettle=true：只定稿不结算（吉祥物聊天确定/叉掉时再 settle/discard） */
       stop: function (deferSettle) {
         if (stopped && session._stopPromise) return session._stopPromise;
@@ -69385,6 +69460,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
         });
       }
     };
+    __rtRegister(session);
     return session;
   };
 
