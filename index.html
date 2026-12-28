@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.91-20261228191537',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.92-20261228201052',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -5037,7 +5037,7 @@ button.btn.sm[onclick*="deleA"],button.btn.sm[onclick*="deleB"]{min-height:44px;
 </style>
 <link rel="stylesheet" href="assets/lazy/animo-view-8b14d54fb5.css">
 <link rel="stylesheet" href="assets/lazy/animo-studio-a8aa7e9bcd.css">
-<script src="assets/lazy/animo-view-4f3fad1823.js"></script>
+<script src="assets/lazy/animo-view-journal-20a3159f43b1.js"></script>
 </head>
 <body>
 <script>
@@ -6658,7 +6658,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.91-20261228191537';
+window.swVer = 'v105.92-20261228201052';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -35432,7 +35432,7 @@ window._wbInsertLanding = function(){
   d.innerHTML =
   '<div class="ln-nav"><div class="in">'+
     '<div class="ln-brand"><div class="ln-logo"><img src="icon-glossy-192.png?v=1054" alt="Ánimo" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></div><span class="ln-btxt"><b>Ánimo · Academia de Español</b><small>西班牙语学苑</small></span></div>'+
-    '<a class="mi" href="#ln-feats">功能</a><span class="sp"></span>'+
+    '<a class="mi" href="#ln-feats">功能</a><a class="mi" href="javascript:void(0)" onclick="if(window.openMemberPay)window.openMemberPay()">会员</a><span class="sp"></span>'+
     '<button class="btn ghost" id="lnLogin" onclick="_wbLandingToLogin()">登录</button>'+
     '<button type="button" class="fbx-land-btn" title="意见与建议 · Tu opinión" aria-label="意见与建议">✉<span class="fbx-badge fbx-land-badge" style="display:none"></span></button>'+
     '<button class="btn grad" id="lnReg" onclick="_wbLandingToLogin()">免费注册</button>'+
@@ -36841,6 +36841,11 @@ function calcSig(){
   try{ _sigShadowLegacy=_calcSigLegacy(); }catch(e){ _sigShadowLegacy=null; }
   return s;
 }
+function _wbAppearanceStamp(){
+  try{var m=localStorage.getItem('animo_ui_appearance_v1')||'standard';var t=Number(localStorage.getItem('animo_ui_appearance_ts_v1')||0)||0;return m+':'+t;}catch(e){return 'standard:0';}
+}
+var _wbAppearanceSigBase=calcSig;
+calcSig=function(){return _wbAppearanceSigBase()+'|ui:'+_wbAppearanceStamp();};
 
 function wbSnap(){
   try{ _migrateWordKeysInState(ST); }catch(e){} /* 批2：快照上行前收口（幂等） */
@@ -36931,6 +36936,13 @@ function wbSnap(){
   // 外刊精炼笔记 + 做题答案历史（存独立 localStorage swa_quiz_v1，随 wb 快照跨设备同步）
   try{ c.refineQuizData = (typeof RefineQuizDB!=='undefined') ? RefineQuizDB.load() : {}; }catch(e){ c.refineQuizData = {}; }
   try{ c.oralMemo = JSON.parse(localStorage.getItem('siele_oral_notes_v1')||'{}'); }catch(e){ c.oralMemo = {}; }
+  /* Existing uiAppearance snapshot field: only appearance preference, not learning data. */
+  try{
+    var _am=localStorage.getItem('animo_ui_appearance_v1')||'standard';
+    if(['standard','focus','studio','journal'].indexOf(_am)<0)_am='standard';
+    var _at=Number(localStorage.getItem('animo_ui_appearance_ts_v1')||0)||0;
+    c.uiAppearance={mode:_am,ts:_at};
+  }catch(e){c.uiAppearance={mode:'standard',ts:0};}
   return c;
 }
 /* v105.61 Worker 主路径（两席校准）：wbSnap 核心（_wbSnap0 同源码）在 Worker 内以注入的
@@ -37000,7 +37012,7 @@ function _wbTombWatermark(){
 }
 function _wbSnapCaptureCtx(sig){
   var u='anon';try{var s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');if(s&&s.username)u=String(s.username);}catch(e){}
-  return {sig:sig,gen:++_wbSnapGen,au:(typeof AU!=='undefined'?AU:null),adb:(typeof ADB!=='undefined'?ADB:null),epoch:(window.__wbIdentityEpoch||0),user:u,saveSeq:(typeof _wbSaveSeq==='number'?_wbSaveSeq:0),tomb:_wbTombWatermark()};
+  return {sig:sig,gen:++_wbSnapGen,au:(typeof AU!=='undefined'?AU:null),adb:(typeof ADB!=='undefined'?ADB:null),epoch:(window.__wbIdentityEpoch||0),user:u,saveSeq:(typeof _wbSaveSeq==='number'?_wbSaveSeq:0),tomb:_wbTombWatermark(),ui:_wbAppearanceStamp()};
 }
 function _wbSnapCtxValid(ctx){
   if(!ctx)return false;
@@ -37010,7 +37022,8 @@ function _wbSnapCtxValid(ctx){
   if(ctx.adb!==(typeof ADB!=='undefined'?ADB:null))return false;
   if(ctx.epoch!==(window.__wbIdentityEpoch||0))return false;
   if(ctx.saveSeq!==(typeof _wbSaveSeq==='number'?_wbSaveSeq:0))return false; /* 冻结后又有保存：输入已变 */
-  if(ctx.tomb!==_wbTombWatermark())return false; /* 墓碑水线变：重取 */
+  if(ctx.tomb!==_wbTombWatermark())return false;
+  if(ctx.ui!==_wbAppearanceStamp())return false; /* appearance preference changed during existing worker prefetch */ /* 墓碑水线变：重取 */
   return true;
 }
 function _wbSnapInvalidate(){
@@ -37058,6 +37071,8 @@ function _wbSnapViaWorker(){
       lsmap['pron_done_v1']=localStorage.getItem('pron_done_v1');
       lsmap['pron_done_ts_v1']=localStorage.getItem('pron_done_ts_v1');
       lsmap['siele_oral_notes_v1']=localStorage.getItem('siele_oral_notes_v1');
+      lsmap['animo_ui_appearance_v1']=localStorage.getItem('animo_ui_appearance_v1');
+      lsmap['animo_ui_appearance_ts_v1']=localStorage.getItem('animo_ui_appearance_ts_v1');
     }catch(e){}
     var msg={
       kind:'snap',id:id,snapSrc:String(snapFn),
@@ -37429,6 +37444,7 @@ window._wbApplyResetEpochs=function(remote){
 };
 function mergeWbSnapshot(remote, wbTs){
   if(!remote || typeof remote!=='object') return;
+  try{if(remote.uiAppearance&&window.__animoAppearance&&window.__animoAppearance.mergePref)window.__animoAppearance.mergePref(remote.uiAppearance);}catch(e){}
   try{ if(window.__mockCloudMergeRemote)window.__mockCloudMergeRemote(remote); }catch(e){} /* v104.54 批次3下行逐题合并回落 */
   try{window._wbApplyResetEpochs(remote);}catch(e){}
   try{ _migrateWordKeysInState(remote); }catch(e){} /* 批2：旧设备/旧快照错形键下行先迁移再字段合并 */
@@ -37922,7 +37938,19 @@ async function cloudSync(silent){
      window._wbSyncFailMsg='云端数据获取失败：'+(lastErr&&lastErr.message||'网络异常')+'（已重试 3 次）';
 }
 
-window.cloudSync=cloudSync; /* v101.44:我的页/底栏经 window.cloudSync 调用,此前未挂恒报不可用 */
+window.cloudSync=cloudSync;
+window.__animoQueueAppearanceSync=function(){
+  if(!AU||!ADB||!window.__wbSyncEntitled||!window.__wbSyncEntitled())return false;
+  if(window.__wbSyncEnabled&&!window.__wbSyncEnabled())return false;
+  clearTimeout(pushT);pushT=setTimeout(doPush,2000);return true;
+};
+window.addEventListener('animo:skinGuest',function(){
+  try{if(typeof toast==='function')toast('先注册或登录，再选择皮肤','err');}catch(e){}
+  try{if(typeof window.showLoginOverlay==='function')setTimeout(function(){window.showLoginOverlay();},350);}catch(e){}
+});
+window.addEventListener('animo:skinOff',function(){
+  try{if(typeof toast==='function')toast('该皮肤已下架，暂时不可用','err');}catch(e){}
+}); /* v101.44:我的页/底栏经 window.cloudSync 调用,此前未挂恒报不可用 */
 /* v102.18 云同步子页：竖屏我的行/横屏下拉行直达，状态与立即同步结果可见 */
 window.__mpSyncPanel=function(){
   var sess=null; try{sess=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');}catch(e){}
@@ -51577,6 +51605,9 @@ css.textContent=[
 ".pw-card.rec .pw-cta{background:linear-gradient(135deg,rgba(253,251,254,.66),rgba(233,225,242,.50));border-color:#D8CBEA;color:#4E4260}",
 ".pw-addon{display:flex;align-items:center;gap:14px;margin-top:26px;padding:6px 4px 2px;font-size:13.5px;color:#4A3828;flex-wrap:wrap}.pw-addon button{margin-left:auto;border:none;border-bottom:1px solid rgba(154,140,174,.65);background:none;color:#5A4E66;padding:6px 2px;font-weight:700;cursor:pointer}",
 ".pw-addon button.on{border-bottom:2px solid #B9A6D6}.pw-foot{margin-top:14px;font-size:12px;line-height:1.7;color:#9A8878}.pw-toast{display:none;margin-top:12px;font-size:13px;color:#5A4E66;font-weight:700}",
+".pw-about{margin-top:26px;padding:20px 22px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.42),rgba(252,250,254,.18) 46%,rgba(233,226,242,.24));border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 42px rgba(125,105,160,.12),inset 0 1px 0 rgba(255,255,255,.98)}",
+".pw-about h3{margin:0 0 12px;font-size:16.5px;color:#2B2118}.pw-about-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}.pw-about b{font-size:13.5px;color:#4E4260}.pw-about ul{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;line-height:1.85;color:#4A3828}.pw-about p{margin:8px 0 0;font-size:12.5px;line-height:1.85;color:#4A3828}",
+"@media(max-width:700px){.pw-about-grid{grid-template-columns:1fr}}",
 ".pw-reward{margin-top:22px;padding:20px 22px;border-radius:26px;display:flex;gap:22px;align-items:center;background:linear-gradient(150deg,rgba(255,255,255,.42),rgba(252,250,254,.18) 46%,rgba(233,226,242,.26));border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 42px rgba(125,105,160,.14),inset 0 1px 0 rgba(255,255,255,.98)}",
 ".pw-reward img{width:188px;height:188px;object-fit:cover;border-radius:18px;background:#fff;flex:0 0 auto}",
 ".pw-reward h3{margin:0 0 6px;font-size:17px}.pw-reward p{margin:0;font-size:13.5px;line-height:1.75;color:#6B5546;font-weight:600}",
@@ -51726,6 +51757,11 @@ window.openMemberPay=function(){
   +'<ul class="pw-feats" id="pwAdvFeats"></ul><button class="pw-cta" id="pwAdvCta">选进阶 Pro</button></div>'
   +'</div>'
   +'<div class="pw-addon"><span><b>积分加量包</b> · +1800 积分（语音测评与 AI 共用），¥9.9（Pro+ 八折 ¥7.9），可叠加任意付费档（到限自动切免费引擎，不超额扣费）</span><button id="pwAddon">加购加量包</button></div>'
+  +'<div class="pw-about"><h3>会员说明 · 皮肤、积分与开通</h3><div class="pw-about-grid">'
+  +'<div><b>界面皮肤 · 四款</b>'+(window.__animoSkinAboutSkins?window.__animoSkinAboutSkins():'<ul><li>标准模式：原有 Ánimo 视觉，清爽熟悉，永久免费。（全员可用）</li><li>简洁模式：低装饰，保留全部功能，永久免费。（全员可用）</li><li>专注模式：目录侧栏与中性内容区，沉浸专注，永久免费。（全员可用）</li><li>手账风：杏色午后 · 学习手册，是另一种风格取向，和其它皮肤只有风格之别，没有高下之分。（Lite 及以上可用）</li></ul><p>四款皮肤共用同一份学习数据：功能、进度、计分、云同步完全互通，换皮肤不重拉数据、不丢进度。</p><p>手账风不单独定价、不设单独购买入口，随 Lite 及以上档位开通。</p>')+'<p>外观偏好默认只存本机；Lite 及以上账号随账号跨设备同步。</p></div>'
+  +'<div><b>积分说明</b><ul><li>全站共用一个积分池，语音测评与 AI 共用</li><li>每月按档发放：免费 100 · Lite 1200 · Plus 3600 · Pro 6000 · Pro+ 9600</li><li>积分加量包 +1800 积分（¥9.9，Pro+ 八折 ¥7.9），可叠加付费档</li><li>你看到的积分都是整数；识别方式影响积分消耗，短句更省，以实际扣分为准，超额不自动扣费</li></ul></div>'
+  +'<div><b>兑换码开通</b><p>有兑换码的话，登录后到「我的账户 · 兑换码」输入兑换码，即可开通对应档位与时长；高档先走、低档排队不流失，已有权益不会被清掉。会员也可由站长直设开通。</p></div>'
+  +'</div></div>'
   +'<div class="pw-toast" id="pwToast"></div>'
   +'<div class="pw-reward" id="pwReward"><img src="reward-qr.jpg" alt="微信收款码">'
   +'<div><h3 id="pwRewardTitle">扫微信收款码开通会员</h3>'
