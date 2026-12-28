@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.89-20261228164804',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.90-20261228171228',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6658,7 +6658,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.89-20261228164804';
+window.swVer = 'v105.90-20261228171228';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8818,6 +8818,14 @@ window.__wbRoleExpText=function(s){
 try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
 window.__wbFirstRenderDone=false; window.__wbLastRenderPage='';
 function renderMain(){
+  /* v105.90 吉祥物拖动守卫：拖动态与 pointer capture 寄生在 #dashMascotDrag 节点上，
+     拖动中整页重渲会销毁重建该节点、令拖动静默冻结（核查 handle-drag-recheck-20261228）。
+     拖动期间推迟本次渲染，松手（pointerup/cancel 清标记）后 300ms 补渲；
+     同型先例 __oralRenderPend / _rmPlayerDeferT（均无年龄阀，拖动多长都不误放行）。 */
+  if(window.__mascotDragging){
+    if(!window.__mascotRenderDeferT){ window.__mascotRenderDeferT=setTimeout(function(){ window.__mascotRenderDeferT=null; try{ renderMain(); }catch(_md){} },300); }
+    return;
+  }
   const main = document.getElementById('main');
   /* v104.44 B1 身份门：身份变化递增 epoch、游客强制切桶、清账号残留 DOM（我的页/账户页） */
   try{
@@ -64271,8 +64279,8 @@ html[data-animo-studio="1"] body[data-page=dash]:not(.mp-open) #wbBackBtn{displa
 #wbSyncChip{background:#fffdf8!important;opacity:1!important;z-index:9980!important;border:1px solid #e7ddcb!important;box-shadow:0 8px 22px rgba(90,60,40,.18)!important}
 #wbSyncChip[data-collapsed="1"]{background:#fffdf8!important}
 /* v105.31 菜单透明修复:下拉/我的菜单/搜索下拉/外观面板实底不透字 */
-html:not([data-animo-studio="1"]) .nav-drop,#mpDrop,.search-drop,.animo-view-panel{background:#fffdf9!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;border:1px solid #e9ddcb!important;box-shadow:0 16px 40px rgba(90,60,40,.18)!important}
-html[data-animo-studio="1"] #mpDrop,html[data-animo-studio="1"] .search-drop,html[data-animo-studio="1"] .animo-view-panel{background:#fffdf9!important;background-image:none!important;backdrop-filter:none!important;opacity:1!important}
+html:not([data-animo-studio="1"]) .nav-drop,.search-drop,.animo-view-panel{background:#fffdf9!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;border:1px solid #e9ddcb!important;box-shadow:0 16px 40px rgba(90,60,40,.18)!important}
+html[data-animo-studio="1"] .search-drop,html[data-animo-studio="1"] .animo-view-panel{background:#fffdf9!important;background-image:none!important;backdrop-filter:none!important;opacity:1!important}
 /* v105.31 竖屏简洁/专注气泡按钮入口恢复:触屏无悬停,四角入口常显可点,
    位置收进角内不被问候区裁切;词气泡层级在入口之下、问候区不裁气泡 */
 @media(max-width:899px){
@@ -65338,6 +65346,15 @@ window.__dashSearchBuild = function () {
       var r = drag.getBoundingClientRect();
       down = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
       moved = false;
+      /* v105.90：进入拖动态即置标记，renderMain 在此期间推迟（见 renderMain 入口守卫）；
+         window 级 pointerup/cancel 兜底清标记只绑一次——节点若被非 renderMain 路径
+         销毁，endDrag 无从触发，靠兜底保证标记不滞留、推迟的渲染不被永久挂起。 */
+      window.__mascotDragging = true;
+      if (!window.__mascotDragClearBound) {
+        window.__mascotDragClearBound = 1;
+        window.addEventListener('pointerup', function () { window.__mascotDragging = false; }, true);
+        window.addEventListener('pointercancel', function () { window.__mascotDragging = false; }, true);
+      }
     });
     drag.addEventListener('pointermove', function (e) {
       if (!down) return;
@@ -65357,6 +65374,7 @@ window.__dashSearchBuild = function () {
       } catch (err) {}
     });
     function endDrag(e) {
+      window.__mascotDragging = false; /* v105.90：拖动结束先清标记（先于判空，防早退跳过），推迟的 renderMain 随即补渲 */
       if (!down) return;
       down = null;
       drag.classList.remove('dragging');
