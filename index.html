@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.78-20261228012144',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.79-20261228075752',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.78-20261228012144';
+window.swVer = 'v105.79-20261228075752';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -7136,6 +7136,7 @@ function getDefaultState(){
     sieleOralProgress: {tarea:1, question:0, topic:'tecnología'},
     pomodoro: {mode:'work', remaining: 25*60, running:false, completed:0},
     errors: [],
+    errorsArchive: [],         // v105.79 错题本机归档：活跃集超 200 条时最老条目移入此处，仅本机留存、不上云、不打墓碑
     readingProgress: {},
     errorFilter: 'all',
     dailyTasks: {},
@@ -25978,8 +25979,11 @@ function mergeErrorTombstones(remote){
   return before - ST.errors.length;
 }
 // 错题合并总入口（两条同步路径共用）：先合并墓碑 → 并集合并 → 裁剪 → 再按墓碑剔除
+// v105.79：并集时本机已归档条目不回灌活跃集（归档仅本机、不上云），只在本机同步其掌握标记
 function mergeErrorsFromRemote(remote){
   mergeErrorTombstones(remote);
+  var _archKeys = {};
+  if(Array.isArray(ST.errorsArchive)) ST.errorsArchive.forEach(function(e){ if(e && e.question) _archKeys[_errKeyE(e)] = e; });
   if(remote && Array.isArray(remote.errors) && remote.errors.length){
     if(!ST.errors) ST.errors = [];
     var seen = {};
@@ -25987,6 +25991,8 @@ function mergeErrorsFromRemote(remote){
     remote.errors.forEach(function(e){
       if(!e || !e.question) return;
       var k = _errKeyE(e);
+      var _arch = _archKeys[k];
+      if(_arch){ if(e.reviewed) _arch.reviewed = true; return; } // 已归档：不回灌活跃集
       if(seen[k]){ if(e.reviewed) seen[k].reviewed = true;
         if(!seen[k].options && e.options) seen[k].options = e.options;
         if(typeof seen[k].myIdx!=='number' && typeof e.myIdx==='number') seen[k].myIdx = e.myIdx;
@@ -25994,6 +26000,15 @@ function mergeErrorsFromRemote(remote){
       }   // reviewed 取或,完整题面补齐
       else { seen[k] = e; ST.errors.push(e); }
     });
+    // 活跃集若混入已归档条目（本机同 key 重入/导入路径），收回归档，活跃集与归档集保持不交
+    if(Object.keys(_archKeys).length && ST.errors.length){
+      var _rest = [];
+      ST.errors.forEach(function(e){
+        if(e && e.question && _archKeys[_errKeyE(e)]) _errArchiveAbsorb(e);
+        else _rest.push(e);
+      });
+      ST.errors = _rest;
+    }
     _errTrim();
   }
   mergeErrorTombstones(null); // 二次剔除：本轮合并进来的已删项
@@ -26001,18 +26016,50 @@ function mergeErrorsFromRemote(remote){
   if(ST.errors && ST.errors.length) ST.errors.sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
   return ST.errors ? ST.errors.length : 0;
 }
-// 裁剪到 200 条：按 ts 保留最新，被丢弃项打墓碑（避免下次 pull 复活）
+// 把一条错题收进本机归档：同 key 已有归档副本时保留较新一份（reviewed 取或），全程不打墓碑
+function _errArchiveAbsorb(e){
+  if(!e || !e.question) return;
+  if(!Array.isArray(ST.errorsArchive)) ST.errorsArchive = [];
+  var k = _errKeyE(e);
+  for(var i=0;i<ST.errorsArchive.length;i++){
+    var a = ST.errorsArchive[i];
+    if(a && _errKeyE(a) === k){
+      if(e.reviewed) a.reviewed = true;
+      if((e.ts||0) > (a.ts||0)){ var _rv = a.reviewed || e.reviewed; ST.errorsArchive[i] = e; ST.errorsArchive[i].reviewed = !!_rv; }
+      return;
+    }
+  }
+  ST.errorsArchive.push(e);
+}
+// 裁剪到 200 条：按 ts 保留最新，超出条目移入本机归档（errorsArchive，仅本机留存、不上云）。
+// v105.79 机制修复：裁剪/合并/上限一律不得产生删除墓碑——墓碑只由 deleteError 的显式删除产生。
+// 此前裁剪逐条打墓碑，墓碑随同步传播后会在其他设备连带删题（错题 200→67 丢失案根因）。
+// 已被墓碑覆盖的条目（显式删除项）不进归档、直接丢弃；归档本机上限 1000 条，超出丢最老归档
+// 副本（仅本机、不打墓碑、不影响其他设备与云端）。
 function _errTrim(){
   if(!ST.errors) return;
   if(ST.errors.length <= 200) return;
   ST.errors.sort(function(a,b){ return (a.ts||0) - (b.ts||0); });
   var drop = ST.errors.slice(0, ST.errors.length-200);
-  drop.forEach(_errMarkDeleted);
   ST.errors = ST.errors.slice(-200);
+  drop.forEach(function(e){
+    var t = (ST.errorDeleted && e) ? ST.errorDeleted[_errKeyE(e)] : 0;
+    if(t && t >= (e.ts || 0)) return; // 显式删除项：不归档
+    _errArchiveAbsorb(e);
+  });
+  if(Array.isArray(ST.errorsArchive) && ST.errorsArchive.length > 1000){
+    ST.errorsArchive.sort(function(a,b){ return (a.ts||0) - (b.ts||0); });
+    ST.errorsArchive = ST.errorsArchive.slice(-1000);
+  }
 }
 function deleteError(i){
   _errMarkDeleted(ST.errors[i]); // 记录删除墓碑，随云同步传播（否则会被其他设备回拉复活）
+  var _dk = ST.errors[i] ? _errKeyE(ST.errors[i]) : '';
   ST.errors.splice(i, 1);
+  // v105.79: 本机归档中的同 key 副本一并移除，免得归档抑制挡住删除后同日重做的新条目
+  if(_dk && Array.isArray(ST.errorsArchive) && ST.errorsArchive.length){
+    ST.errorsArchive = ST.errorsArchive.filter(function(e){ return !e || _errKeyE(e) !== _dk; });
+  }
   save();
   renderMain();
 }
@@ -36733,6 +36780,7 @@ function wbSnap(){
     if(!_mcOn){ delete c.sieleMockProgress; delete c.sieleQuizBackPos; }
     else c.sieleMockDrafts={}; }catch(e){ delete c.sieleMockProgress; delete c.sieleQuizBackPos; }
   delete c.readingArticles; /* 与独立键重复、只写不读，不随云快照复制 */
+  delete c.errorsArchive; /* v105.79: 错题本机归档仅本机留存，不随云快照上行 */
   delete c.vocabMastery;delete c.flashMastery;
   /* v94.13: 主站仪表盘汇总标量上行（admin 看板对齐主站口径：单词数=VDATA 全词库规模） */
   try{
@@ -37272,7 +37320,7 @@ window._wbResetScopeFields={
  frases:['frases','frasesLog','frasesDone','dailySentence'],
  writing:['writingScores','writingScoresDel','wexam','wexamLast','sieleWritingMockHistory'],
  speaking:['speakScores','speakScoresDel','sieleOralScores','sieleOralScoresDel','sieleOralScoresTomb','sieleOralProgress','sieleOralProgressTs','speakModelEssays','oralMemo'],
- errors:['errors','errorDeleted','vocabErrorBank','vocabErrorBankDel','conjErrorBank','conjErrorBankDel','dictationErrorBank','sieleWrongItems'],
+ errors:['errors','errorDeleted','errorsArchive','vocabErrorBank','vocabErrorBankDel','conjErrorBank','conjErrorBankDel','dictationErrorBank','sieleWrongItems'],
  planner:['tasks','plannerStart','weeklyPlan','weeklyGoals','weeklyPlanTs','weeklyGoalsTs','dailyTasks','dailyTodos','dailyTodoDates','checkIns','streak','lastStudy','totalStudy','pomodoro'],
  refine:['refineQuizData','refineQuizState','refineShadowScores','readingProgress','readingArticles','readingLastUpdate'],
  siele:['sieleMock','sieleMockHistory','sieleReadingMockHistory','sieleListeningMockHistory','sieleWritingMockHistory','mockHistDel','sieleWrongItems','sieleOralScores','sieleOralScoresDel','sieleOralScoresTomb','sieleOralProgress','sieleOralProgressTs','aiComments'],
