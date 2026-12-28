@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.82-20261228085018',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.83-20261228090915',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -5262,7 +5262,9 @@ var VDATA_BY_LVL = {A1:[],A2:[],B1:[],B2:[],'专四':[]};
 <script>
 /* ===== 存储配额守卫（storage-full-fix 备包，基线 v104.38）=====
    只淘汰可再生缓存，绝不触碰学习数据存量：主档/备份/游客桶/隔离备份/
-   当前与他人 swa_data/镜像/登录态/每日阅读 v3/外刊包/vocab 种子一律保护。
+   当前与他人 swa_data/镜像/登录态/每日阅读 v3/外刊包 v2 一律保护。
+   v105.83 起 vocab 包 LS 镜像移出保护：正本在 IDB、删后水合补灌或自动重拉
+   （见 isProtected 内注）；此前受保护使游客+登录双份镜像约 3.8MB 清不掉。
    可回收清单单一出处：瘦身、存储面板、save 失败重试共用 isReclaimable，
    新增可再生缓存键必须在此注册，否则重蹈签名缓存不在清理名单的覆辙。
    不新增轮询：仅 load 后瘦身、save/lss 写失败、面板手动三处触发。 */
@@ -5280,7 +5282,10 @@ window._wbStorageGuard = (function(){
     if(k.indexOf('swa_data_v1_') === 0 || k.indexOf('swa_wb_mirror_v1_') === 0) return true;
     if(k === 'swa_cloud_session_v1' || k === 'swa_admin_session_v1' || k === 'siele_guest_v1') return true;
     if(k === 'siele_daily_bilingual_reading_v3' || k === 'swa_refine_bundle_cache_v2') return true;
-    if(/_vocab_[ab][12]$/.test(k)) return true; /* vocab 种子：启动同步预置依赖，不自动删 */
+    /* v105.83：vocab 包 LS 镜像不再列保护。它只是开页同步预置种子，正本恒在 IDB
+       （__bundleStore.setEntry/migrate 均写 IDB），删镜像后由 IDB 水合补灌、无 IDB
+       时走既有拉包通道重拉（闸门/版本问询不变）。此前受保护导致游客+登录双份镜像
+       约 3.8MB 任何清理入口都清不掉、登录态写不进（2026-12-28 验收实证）。 */
     return false;
   }
   /* level1=日常可回收（可重拉/重复副本）；level2=紧急（save 重试仍满时，含审计日志本地副本，云端另有存档） */
@@ -5288,7 +5293,8 @@ window._wbStorageGuard = (function(){
     if(isProtected(k)) return false;
     if(k === SIGN_KEY || k === 'wb_ai_comments_v1' || k === 'wb_acct_cache_v1' || k === 'siele_bundle_fail_v1') return true;
     if(k.indexOf('wb_ce_cache_v1_') === 0 || k.indexOf('wb_manifest_v1_') === 0) return true;
-    if(k.indexOf('siele_bundle_v1_') === 0 || k.indexOf('siele_guest_bundle_v1_') === 0) return true; /* 非 vocab 包 LS 残留，IDB 为主存 */
+    if(k.indexOf('siele_bundle_v1_') === 0 || k.indexOf('siele_guest_bundle_v1_') === 0) return true; /* 数据包 LS 缓存（含 vocab 镜像），IDB 为主存、删后自动重拉 */
+    if(k === 'swa_refine_bundle_cache_v1') return true; /* 外刊旧版缓存键：现行只用 v2/IDB，v1 无任何读取方，属遗留残留 */
     if(k === 'dele_siele_wb_v2'){ try{ return !!localStorage.getItem('dele_siele_wb_v3'); }catch(e){ return false; } }
     if(k === 'siele_daily_bilingual_reading_v2'){ try{ return !!localStorage.getItem('siele_daily_bilingual_reading_v3'); }catch(e){ return false; } }
     if(level >= 2 && k === 'wb_content_edits_audit_v1') return true;
@@ -5328,7 +5334,7 @@ window._wbStorageGuard = (function(){
       return true;
     }catch(e){ return false; }
   }
-  function evict(level, source){
+  function evict(level, source, skipPrefixes){
     var res = { freedKB: 0, removed: [], source: source || '', level: level || 1 };
     if(_evicting) return res;
     _evicting = true;
@@ -5336,6 +5342,7 @@ window._wbStorageGuard = (function(){
       var keys = [];
       try{ for(var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); }catch(e){}
       keys.forEach(function(k){
+        if(skipPrefixes && skipPrefixes.some(function(p){ return k.indexOf(p) === 0; })) return; /* v105.83：调用方已自行处置的前缀跳过 */
         if(!isReclaimable(k, level)) return;
         if(k === SIGN_KEY){
           if(level >= 2){ res.freedKB += kbOf(k); try{ localStorage.removeItem(k); res.removed.push(k); }catch(e){} }
@@ -5480,6 +5487,36 @@ window.__bundleStore=(function(){
     }catch(e){}
     try{ if(typeof window._dsBannerSync === 'function') window._dsBannerSync(); }catch(e){} /* v98.93：水合补灌后回关横幅（数据达标即自灭） */
   }
+  /* v105.83 启动收口（存量收敛）：总占用超守卫配额时，清「IDB 已有正本」的包 LS
+     镜像——游客版优先、种子大包优先，清到回落配额内即停。IDB 无正本的 LS 键不动
+     （那是唯一副本，留给瘦身/拉包口径）。镜像删后同步预置未命中由下方水合补灌，
+     主档/登录态等关键小键因此永远有地方写。收口前后口径记入 _wbStorageGuardLog。 */
+  function _mirrorPri(k){
+    var guest = k.indexOf('siele_guest_bundle_v1_') === 0, vocab = /_vocab_[ab][12]$/.test(k);
+    return (guest ? 0 : 2) + (vocab ? 0 : 1);
+  }
+  function convergeLsMirrors(){
+    try{
+      var G = window._wbStorageGuard; if(!G) return;
+      var before = G.usageKB(); if(before <= G.QUOTA_KB) return;
+      var order = [];
+      ['siele_guest_bundle_v1_', 'siele_bundle_v1_'].forEach(function(pfx){
+        KNOWN.forEach(function(key){ var k = pfx + key; if(mem[k]) order.push(k); });
+      });
+      order.sort(function(a, b){ return _mirrorPri(a) - _mirrorPri(b); });
+      var freed = 0, removed = [];
+      for(var i = 0; i < order.length; i++){
+        if(G.usageKB() <= G.QUOTA_KB) break;
+        var k = order[i];
+        try{ if(localStorage.getItem(k)){ freed += G.kbOf(k); localStorage.removeItem(k); removed.push(k); } }catch(e){}
+      }
+      try{
+        window._wbStorageGuardLog = window._wbStorageGuardLog || [];
+        window._wbStorageGuardLog.push({ ts: Date.now(), source: 'startup-converge', level: 1, freedKB: freed, removed: removed, beforeKB: before, afterKB: G.usageKB() });
+        if(window._wbStorageGuardLog.length > 20) window._wbStorageGuardLog = window._wbStorageGuardLog.slice(-20);
+      }catch(e){}
+    }catch(e){}
+  }
   var ready=idbGetAll().then(function(all){
     Object.keys(all||{}).forEach(function(k){ mem[k]=all[k]; });
     var jobs=[];
@@ -5490,6 +5527,7 @@ window.__bundleStore=(function(){
       });
     });
     return Promise.all(jobs).then(function(){
+      try{ convergeLsMirrors(); }catch(e){}
       var tries=0;
       var timer=setInterval(function(){
         tries++;
@@ -6652,7 +6690,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.82-20261228085018';
+window.swVer = 'v105.83-20261228090915';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -43750,14 +43788,14 @@ window._aiCommentMount = function(slot, payloadFn){
 
 <script>
 /* v102.26 storage slimming: LS water level >70% auto-removes only re-pullable
-   caches (bundle caches except vocab seeds, migrated daily legacy, old
+   caches (bundle caches incl. vocab LS mirrors since v105.83, migrated daily legacy, old
    timestamp backups, superseded v2 main) and slims backup copies in place
    (quizSession fields, same semantics as admin rebuild). >85% additionally
    prompts. v103.61: also auto-removes OTHER accounts' swa_data_v1_* when
    >70%/force (current account from swa_cloud_session_v1 retained; guest or
    no session = no account data touched). NEVER touches current swa_data,
    dele_siele_wb_v3(+guest main),
-   swa_cloud_session_v1, vocab seeds, daily reading archive v3, or the
+   swa_cloud_session_v1, daily reading archive v3, or the
    refine cache key (refine_data.js migrates it to IndexedDB first). */
 window._wbStorageSlim = function(force){
   function kbOf(k){ try{ var v=localStorage.getItem(k)||''; return Math.round((k.length+v.length)*2/1024); }catch(e){ return 0; } }
@@ -43769,7 +43807,7 @@ window._wbStorageSlim = function(force){
     if(k==='swa_cloud_session_v1') return false;
     if(k==='swa_refine_bundle_cache_v2') return false;
     if(k==='siele_daily_bilingual_reading_v3') return false;
-    if(/_vocab_[ab][12]$/.test(k)) return false;
+    /* v105.83：vocab 包 LS 镜像同归可清（正本 IDB/可重拉），不再排除 */
     if(k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0) return true;
     if(k==='siele_bundle_v1_vocab'||k==='siele_guest_bundle_v1_vocab') return true;
     if(k==='dele_siele_wb_v2') return true;
@@ -43786,8 +43824,17 @@ window._wbStorageSlim = function(force){
   if(force || pct > 70){
     var keys = [];
     try{ for(var i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){}
+    /* v105.83：包缓存键游客版优先清；非 force 时总占用回落到 70% 后不再清包键，保住现用种子 */
+    function _bundlePri(k){
+      if(k.indexOf('siele_guest_bundle_v1_')===0) return /_vocab_[ab][12]$/.test(k)?0:1;
+      if(k.indexOf('siele_bundle_v1_')===0) return /_vocab_[ab][12]$/.test(k)?2:3;
+      return 4;
+    }
+    keys.sort(function(a,b){ return _bundlePri(a)-_bundlePri(b); });
     keys.forEach(function(k){
-      if(safeKey(k)){ freed += kbOf(k); try{ localStorage.removeItem(k); removed.push(k); }catch(e){} }
+      if(!safeKey(k)) return;
+      if(!force && _bundlePri(k)<4 && Math.round((before-freed)/((window._wbStorageGuard&&window._wbStorageGuard.QUOTA_KB)||5120)*100)<=70) return;
+      freed += kbOf(k); try{ localStorage.removeItem(k); removed.push(k); }catch(e){}
     });
     try{
       var _cur=null;
@@ -43804,7 +43851,7 @@ window._wbStorageSlim = function(force){
         });
       }
     }catch(e){}
-    try{ if(window._wbStorageGuard){ var _ge=window._wbStorageGuard.evict(1,'slim'); freed+=_ge.freedKB; removed=removed.concat(_ge.removed); } }catch(e){}
+    try{ if(window._wbStorageGuard){ var _ge=window._wbStorageGuard.evict(1,'slim',['siele_bundle_v1_','siele_guest_bundle_v1_']); freed+=_ge.freedKB; removed=removed.concat(_ge.removed); } }catch(e){} /* v105.83：包键已由上方有序循环处置，evict 只补签名/aiComments */
     ['dele_siele_wb_v3_bak','dele_siele_wb_v3_guest_bak'].forEach(function(k){
       try{
         var raw = localStorage.getItem(k); if(!raw) return;

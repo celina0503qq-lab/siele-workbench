@@ -2508,9 +2508,9 @@ function openStoragePanel(){
     '<div style="margin:12px 0 4px"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink2, #64748b);margin-bottom:4px"><span>存储水位</span><b style="color:'+barColor+'">'+pct+'%</b></div>'+
     '<div style="height:10px;background:#f1e8da;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:'+barColor+';border-radius:5px;transition:width .4s"></i></div>'+
     '<div style="font-size:10.5px;color:'+barColor+';margin-top:4px;font-weight:600">'+levelMsg+'</div></div>'+
-    '<div style="font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:8px 10px;margin:10px 0">⚠️ 存储空间不足会导致：登录后无法进入学苑、进度保存失败。建议先「一键清理旧账号数据」（只保留当前账号'+(cur?'「'+cur+'」':'')+'），或逐个删除不需要的大键。</div>'+
-    '<div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pr" onclick="safeSlimStorage()">✨ 一键安全瘦身</button><button class="btn sm" onclick="cleanOtherAccountData()">🧹 一键清理旧账号数据</button><button class="btn sm" onclick="rebuildSlimBackups()">🗜 重建备份（瘦身）</button></div>'+
-    '<div style="font-size:11px;color:#94a3b8;margin:2px 0 8px;line-height:1.6">口径：本面板只算 localStorage；页面缓存与 IndexedDB（数据包/外刊缓存已迁入）不在此列，清页面缓存不会改变这里的数字。安全瘦身只删可重新拉取的缓存并瘦身备份副本，不动账号数据、主数据、游客主数据、登录状态与双语阅读档案。</div>'+
+    '<div style="font-size:12px;color:#b45309;background:#fef3c7;border-radius:8px;padding:8px 10px;margin:10px 0">⚠️ 存储空间不足会导致：登录后无法进入学苑、进度保存失败。建议先「一键安全瘦身」释放可重拉缓存'+(cur?('，或「一键清理旧账号数据」（只保留当前账号「'+cur+'」）'):'（旧账号清理需登录后可用）')+'，或逐个删除不需要的大键。</div>'+
+    '<div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm pr" onclick="safeSlimStorage()">✨ 一键安全瘦身</button>'+(cur?'<button class="btn sm" onclick="cleanOtherAccountData()">🧹 一键清理旧账号数据</button>':'<button class="btn sm" disabled title="未登录时无当前账号可保留，此功能不可用" style="opacity:.5;cursor:not-allowed">🧹 一键清理旧账号数据（未登录不可用）</button>')+'<button class="btn sm" onclick="rebuildSlimBackups()">🗜 重建备份（瘦身）</button></div>'+
+    '<div style="font-size:11px;color:#94a3b8;margin:2px 0 8px;line-height:1.6">口径：本面板只算 localStorage（含词汇包的本机镜像，其正本在 IndexedDB）；页面缓存与 IndexedDB 本体不在此列，清页面缓存不会改变这里的数字。安全瘦身只删可重新拉取的缓存（含数据包缓存，删后自动重拉）并瘦身备份副本，不动账号数据、主数据、游客主数据、登录状态与双语阅读档案。</div>'+
     '<div style="overflow-y:auto;border:1px solid #f0e2c8;border-radius:10px;padding:4px 12px">'+rows+'</div></div>';
   document.body.appendChild(overlay);
 }
@@ -2550,7 +2550,8 @@ function rebuildSlimBackups(){
 }
 
 /* v102.26 一键安全瘦身：先预览可释放 KB，确认后只删可重拉缓存 +
-   备份副本瘦身；账号/主数据/游客主数据/登录态/阅读档案/词汇种子不动 */
+   备份副本瘦身；账号/主数据/游客主数据/登录态/阅读档案不动
+   （v105.83 起含词汇包 LS 镜像：正本在 IDB、删后自动重拉） */
 function safeSlimPlan(){
   const rep=storageReport();
   const del=[],slim=[];
@@ -2561,9 +2562,11 @@ function safeSlimPlan(){
     if(k==='dele_siele_wb_v3'||k==='dele_siele_wb_v3_guest')return;
     if(k==='swa_cloud_session_v1')return;
     if(k==='siele_daily_bilingual_reading_v3')return;
-    if(/_vocab_[ab][12]$/.test(k))return;
+    /* v105.83：vocab 包 LS 镜像不再排除（正本在 IDB、删后自动重拉）；此前排除使
+       游客+登录双份镜像约 3.8MB 清不掉、登录写入失败后紧急瘦身也腾不出地方 */
     let hit=false;
     if(k==='swa_refine_bundle_cache_v2')hit=true;
+    else if(k==='swa_refine_bundle_cache_v1')hit=true; /* 旧版外刊缓存键，现行无任何读取方，遗留残留 */
     else if(k.indexOf('siele_bundle_v1_')===0||k.indexOf('siele_guest_bundle_v1_')===0)hit=true;
     else if(k.indexOf('dele_siele_wb_v3_backup_')===0)hit=true;
     else if(k==='dele_siele_wb_v2')hit=true;
@@ -2597,6 +2600,10 @@ function safeSlimStorage(){
 }
 function cleanOtherAccountData(){
   const cur=CUR||(cloudSession()&&cloudSession().username)||'';
+  /* v105.83：未登录态无「当前账号」可保留——旧口径把全部账号都算作旧账号，
+     待保留账号会被列为删除目标（2026-12-28 验收实证）。未登录直接禁用返回，
+     不生成删除名单、不弹确认；释放空间走一键安全瘦身。已登录行为不变。 */
+  if(!cur){toast('当前未登录，没有可保留的当前账号，旧账号清理不可用；如需释放空间请用「一键安全瘦身」','info');return;}
   const others=[];
   for(let i=0;i<localStorage.length;i++){
     const k=localStorage.key(i);
