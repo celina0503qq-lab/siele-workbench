@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.80-20261228080715',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.81-20261228082113',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6652,7 +6652,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.80-20261228080715';
+window.swVer = 'v105.81-20261228082113';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -37859,7 +37859,7 @@ window.__mpSyncPanel=function(){
     +'<div class="row"><span class="e" style="background:#E7EDF1;color:#5F7D8F">☁</span>云同步<span class="v" id="mpSyncState">'+(sess?(window.__wbSyncEntitled&&window.__wbSyncEntitled()?(window.__wbSyncUserOff&&window.__wbSyncUserOff()?'已关闭·只本地':'已开启'):'Lite 及以上开启·当前只本地'):'登录后开启')+'</span></div>'
     +'<div class="row"><span class="e" style="background:#F6E8DE;color:#B06A4E">◉</span>同步账号<span class="v">'+(sess?sess.username:'未登录')+'</span></div>'
     +'<div class="row"><span class="e" style="background:#E9EFE4;color:#6D8A5F">◷</span>上次同步<span class="v" id="mpSyncLast">'+lastStr+'</span></div></div>'
-    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">云同步为 Lite 及以上会员功能（免费档与游客数据保存在本机，云端旧数据不删，恢复会员后自动恢复同步）。学习进度、错题、收藏与做题记录会在做题或数据变化时自动同步到账号，并每 10 分钟自动同步一次作监管兜底；15 分钟没有操作会自动暂停监管同步，回来操作即恢复。点右下角云朵或下面按钮可立即同步一次，手动同步 1 分钟内只记一次，连点不会重复烧点。</p>'
+    +'<div class="mp-card"><p style="line-height:1.8;margin:0 0 14px">云同步为 Lite 及以上会员功能（免费档与游客数据保存在本机，云端旧数据不删，恢复会员后自动恢复同步）。学习进度、错题、收藏与做题记录会在做题或数据变化时自动同步到账号，并每 15 分钟自动同步一次作监管兜底；15 分钟没有操作会自动暂停监管同步，回来操作即恢复。点右下角云朵或下面按钮可立即同步一次，手动同步 1 分钟内只记一次，连点不会重复烧点。</p>'
     +'<button type="button" class="mp-sync-now" id="mpSyncNow" style="border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;box-shadow:0 4px 14px rgba(160,120,110,.14);cursor:pointer" '+(sess?'':'disabled style="opacity:.5"')+'>立即同步</button> <button type="button" onclick="window.__wbSyncToggle();window.__mpSyncPanel();" style="border:0;background:rgba(255,255,255,.75);border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;cursor:pointer">'+(window.__wbSyncUserOff&&window.__wbSyncUserOff()?'开启云同步':'关闭云同步')+'</button>'
     +'<div id="mpSyncMsg" style="margin-top:12px;color:#8A857D;font-size:13px;line-height:1.7"></div>'
     +((sess&&sess.role!=='admin'&&sess.role!=='owner')?'<div style="margin-top:14px;border-top:1px solid rgba(0,0,0,.06);padding-top:14px"><p style="line-height:1.8;margin:0 0 10px">换新设备？生成 24 小时有效的传输码，在新设备登录页输入即可整体搬家。</p><button type="button" id="mpTransferBtn" style="border:1px solid #DCCFB4;background:#fff;border-radius:999px;padding:10px 20px;font-weight:800;color:#8a5a44;cursor:pointer">设备迁移 · 生成传输码</button></div>':'')
@@ -38363,10 +38363,10 @@ function triggerCloudKickCheck(reason){
   if(_wbPingInFlight)return;
   var now=Date.now();
   if(reason==='timer' && !_wbHeartbeatTimerDue(now))return;
-  if(now-_wbLastPingAt<120000)return; /* batch9 ping120s */
+  if(now-_wbLastPingAt<300000)return; /* r190降耗B ping 300s(原120s) */
   /* v102.70 降耗·多标签选主：共享上次 ping 时刻，别的标签刚 ping 过
      本标签定时轮次跳过（主动触发不拦）；ping 回包经广播同步各标签。 */
-  if(reason!=='first'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',120000))return; /* batch7: 多标签共享ping,点击/切页/回前台不重复 */
+  if(reason!=='first'&&window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_ping_at',300000))return; /* batch7: 多标签共享ping,点击/切页/回前台不重复 */
   var cloud=lsg('swa_cloud_session_v1',null);
   if(!cloud || !cloud.sessionToken || !cloud.username)return;
   /* v100.1：心跳前先查 exp，过期清半登录态、芯片转「登录已过期」，不再带死令牌 ping */
@@ -38420,7 +38420,7 @@ function startWorkbenchStatusPing(){
   // 启动 5s 后立即发一次（不等到第一个 60s 周期），把"已停用但漏过 broadcast"的用户快速踢出
   setTimeout(function(){triggerCloudKickCheck('first');},5000);
   // 定时心跳 60s 一跳 (v102.19 降耗, 原 20s; 隐藏页/静默降频在 triggerCloudKickCheck 入口跳过, 静默满 30 分钟后实际每 30 分钟发一次)
-  _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},120000); /* batch9 */
+  _wbStatusPingTimer=setInterval(function(){triggerCloudKickCheck('timer');},300000); /* r190降耗B */
   // 用户回到标签页时（visibilitychange→visible）立即检查一次，常发生在 admin 改完切回来看
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible')triggerCloudKickCheck('visible');
@@ -38860,8 +38860,8 @@ window.addEventListener('storage',function(e){
    本机同步失败/待同步也会被监管轮次自动补上。切子菜单本身不触发额外同步。
    隐藏页不跑（省点）；回前台若距上次监管已满 5 分钟或有待同步，立即补查一次。
    连续失败 ≥6 次退避到每 15 分钟一轮（3 跳一次），成功清零恢复 5 分钟，防故障时空转烧点。 */
-window.__wbSyncSuperviseMs=600000; /* batch9监管10分钟,数据变化即时推不变 */
-window.__wbSyncPullDueMs=300000; /* 回前台/联网/恢复操作补拉门槛仍5分钟 */
+window.__wbSyncSuperviseMs=900000; /* r190降耗C监管15分钟(原10分钟),数据变化即时推不变 */
+window.__wbSyncPullDueMs=900000; /* r190降耗C 回前台/联网/恢复操作补拉门槛15分钟(原5分钟);回落强制全量不变 */
 window.__wbSyncLastSuperviseAt=Date.now();
 /* v102.34 站长定版：静默 30 分钟无变化自动停云同步监管（2026-12-19 12:01）。
    无操作（点按/按键/触摸/滚轮）且无数据变化满 30 分钟，5 分钟监管轮次自动停跑，
@@ -38891,7 +38891,7 @@ setInterval(function(){
   if(!AU||!ADB||!ADB.syncCfg||syncing)return;
   /* v102.70 降耗·多标签选主：别的标签 5 分钟内已监管同步，本标签跳过；
      本机数据变化的即时同步（wb-saved）不受影响。 */
-  if(window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='degraded'&&Date.now()-(window.__wbSyncLastSuperviseAt||0)<600000)return; /* batch7闲置5分钟监管降10分钟 */
+  if(window.__animoIdleTier&&window.__animoIdleTier(window.__animoIdleMs())==='degraded'&&Date.now()-(window.__wbSyncLastSuperviseAt||0)<(window.__wbSyncSuperviseMs||900000))return; /* r190降耗C:降级档随监管周期 */
    if(window.__animoTabSharedFresh&&window.__animoTabSharedFresh('animo_last_supervise_at',window.__wbSyncSuperviseMs))return;
   try{localStorage.setItem('animo_last_supervise_at',String(Date.now()));}catch(e){}
   if(Date.now()-window.__wbSyncLastActivityAt>=window.__wbSyncIdleStopMs){window.__wbSyncIdleStopped=true;return;}
@@ -53172,7 +53172,7 @@ window.__animoApplyPing=function(p){
   if(p.frontendVersion){window.__animoPingFrontendVersion=String(p.frontendVersion);
    if(window.__animoVerFromPing)window.__animoVerFromPing(window.__animoPingFrontendVersion);}
  }catch(e){}};
-window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-window.__animoPingAt<150000)}; /* batch9 */
+window.__animoPingFresh=function(){return !!(window.__animoPingAt&&Date.now()-window.__animoPingAt<330000)}; /* r190降耗B:随ping间隔300s+30s */
 var _vbPollBusy=false,_vbPollAt=0,_vbPollLast=0;
 /* v104.7 红点：轮询关闭时刷新/开页也查一次（只一次、不恢复轮询），
    登录用户直查 communityUnreadCount 绕 ping 与开关，游客无未读不查。 */
@@ -67461,7 +67461,7 @@ function pipelineInner(text,sec,onSub,done){
   }
   function pollStream(st){
     return new Promise(function(resolve){
-      var since=0,accMain=[],accAlt=[],uAlt='',tries=0,t0=Date.now(),healTried=false,doneFired=false;
+      var since=0,accMain=[],accAlt=[],uAlt='',tries=0,t0=Date.now(),healTried=false,doneFired=false,emptyStreak=0;
       var speakChain=Promise.resolve(),speakStarted=false;
       var mainLang=_lang==='zh'?'zh-CN':'es-ES';
       function fireDone(){ if(doneFired)return; doneFired=true; if(done)done(); }
@@ -67530,6 +67530,7 @@ function pipelineInner(text,sec,onSub,done){
             showAcc();
             queueSpeak(String(p.main||''));
           }
+          if(chunks.length)emptyStreak=0; else emptyStreak++;
           if(typeof pr.total==='number')since=pr.total; else since+=chunks.length;
           if(pr.status==='done'){ finishOk(pr); return; }
           if(pr.status==='error'){
@@ -67546,7 +67547,7 @@ function pipelineInner(text,sec,onSub,done){
             }catch(e){}
           }
           if(tries>90){ if(_gotPair)finishPartial({timings:null}); else resolve(null); return; }
-          setTimeout(tick,800);
+          setTimeout(tick,emptyStreak?Math.min(800+emptyStreak*150,1300):800); /* r190降耗E:空回退避,有新块回800ms */
         }).catch(function(){
           if(_gen!==callGen){ resolve({handled:true,res:{kind:'dropped_after_hangup'}}); return; }
           if(tries<=3){ setTimeout(tick,900); return; }
