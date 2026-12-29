@@ -475,7 +475,8 @@
       sessionStorage.removeItem('animo_guest_reg_intent');
       setTimeout(function () {
         try { if (_regIntent === 'reg' && window.openAdminPanel) { openAdminPanel('reg'); return; } } catch (e) {}
-        if (typeof window.showLoginOverlay === 'function') { try { window.showLoginOverlay(); } catch (e) {} }
+        if (typeof window._wbLandingToLogin === 'function') { try { window._wbLandingToLogin(); } catch (e) {} }
+        else if (typeof window.showLoginOverlay === 'function') { try { window.showLoginOverlay(); } catch (e) {} }
       }, 600);
     }
   } catch (e) {}
