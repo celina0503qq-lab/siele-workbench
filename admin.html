@@ -10748,6 +10748,22 @@ async function auSaveTaxRate(){
     else toast('保存失败：'+((r&&r.code)||'未知'),'err');
   }catch(e){toast('保存失败，请检查网络','err');}
 }
+async function auSavePlatformCost(monthKey){
+  var ses=cloudSession(); if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){toast('仅管理员可填平台成本','err');return;}
+  var pkg=$('platPkg')?$('platPkg').value:'';
+  var over=$('platOver')?$('platOver').value:'';
+  var asOf=$('platAsOf')?$('platAsOf').value:'';
+  var note=$('platNote')?$('platNote').value:'';
+  var cfg={};
+  if(pkg!==''){ var pv=Number(pkg); if(!Number.isFinite(pv)||pv<0){toast('套餐费须为不小于 0 的数字','err');return;} cfg.packageFeeYuan=pv; }
+  if(over!==''){ var ov=Number(over); if(!Number.isFinite(ov)||ov<0){toast('按量费须为不小于 0 的数字','err');return;} cfg.month=monthKey; cfg.overageYuan=ov; cfg.overageAsOf=asOf||''; cfg.overageNote=note||'后台手填（用量汇报口径）'; }
+  if(!('packageFeeYuan' in cfg)&&!('overageYuan' in cfg)){toast('没有要保存的修改','err');return;}
+  try{
+    var r=await callSieleAuth({action:'adminSetPlatformCost',sessionToken:ses.sessionToken,config:cfg});
+    if(r&&r.ok){toast('平台成本已保存','ok');renderAdminCostByUser();}
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){toast('保存失败，请检查网络','err');}
+}
 /* ---- 成本按用户 tab（日结快照） ---- */
 async function renderAdminCostByUser(){
   var el=$('adminCostContent');if(!el)return;
@@ -10765,19 +10781,37 @@ async function renderAdminCostByUser(){
         +'<td style="padding:7px 10px">'+Math.ceil(x.adjustCredits||0)+'</td>'
         +'<td style="padding:7px 10px;text-align:right;font-weight:700">'+_auYuan(x.costYuan)+'</td></tr>';
     }).join('');
-    var m=r.month||null, mi=(m&&m.income)||{}, mt=(m&&m.tax)||{};
+    var m=r.month||null, mi=(m&&m.income)||{}, mt=(m&&m.tax)||{}, mp=(m&&m.platformCost)||{};
     var monthHtml='';
     if(m){
+      var convList=(mi.convertedCodes||[]).map(function(c){return _auEsc(c.username||'')+' '+_auEsc(c.plan||'')+(c.days?(' '+c.days+'天'):'')+' '+_auMoney2(c.yuan)+'（码尾 '+_auEsc(c.tail||'')+'）';}).join('；');
+      var exclList=(mi.excludedAdminCodes||[]).map(function(c){return _auEsc(c.username||'')+'（'+_auEsc(c.role||'')+'）'+_auEsc(c.plan||'')+(c.days?(' '+c.days+'天'):'')+' '+_auMoney2(c.yuan)+'（码尾 '+_auEsc(c.tail||'')+'）';}).join('；');
+      var voiceList=(mi.unpricedVoiceCodes||[]).map(function(c){return _auEsc(c.username||'')+' 语音 '+(c.voiceMinutes||0)+' 分钟（码尾 '+_auEsc(c.tail||'')+'）';}).join('；');
       monthHtml='<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:13px;background:var(--paper)">'
       +'<div style="font-weight:800;margin-bottom:6px">当月汇总（'+_auEsc(m.month||'')+' · '+_auEsc(m.fromDay||'')+' → '+_auEsc(m.toDay||'')+'）</div>'
       +'<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;line-height:1.8">'
-      +'<span>当月总成本 <b>'+_auMoney2(m.costYuan)+'</b></span>'
-      +'<span>当月实收 <b>'+_auMoney2(mi.totalYuan)+'</b>（兑换码 '+_auMoney2(mi.redeemYuan)+' · '+(mi.pricedCodeCount||0)+' 张带金额；商户号 '+_auMoney2(mi.merchantYuan||0)+'，未接入）</span>'
+      +'<span>当月总成本 <b>'+_auMoney2(m.costYuan)+'</b>（账本成本 '+_auMoney2(m.apiCostYuan)+' ＋ 云平台 '+_auMoney2(mp.totalYuan||0)+'）</span>'
+      +'<span>云平台成本：套餐 '+(mp.packageYuan==null?'未配置':_auMoney2(mp.packageYuan))+' ＋ 按量 '+(mp.overageYuan==null?'未填':_auMoney2(mp.overageYuan))+(mp.overageAsOf?('（数据时点 '+_auEsc(mp.overageAsOf)+'）'):'')+'</span>'
+      +'<span>当月实收 <b>'+_auMoney2(mi.redeemYuan)+'</b>（兑换码带金额 '+(mi.pricedCodeCount||0)+' 张；商户号 '+_auMoney2(mi.merchantYuan||0)+'，未接入）</span>'
+      +'<span>折算收入 <b>'+_auMoney2(mi.convertedYuan||0)+'</b>（无金额码发给非管理员用户、按牌价折算 '+(mi.convertedCodes||[]).length+' 张）</span>'
+      +'<span>合计收入 <b>'+_auMoney2(mi.totalYuan)+'</b></span>'
       +'<span>当月毛利 <b>'+_auMoney2(m.grossProfitYuan)+'</b></span>'
-      +'<span>历史无金额码当月兑换牌价参考 '+_auMoney2(mi.legacyRedeemedRefYuan||0)+'（'+(mi.legacyRedeemedRefCount||0)+' 张，不计入实收）</span>'
+      +'</div>'
+      +(convList?'<div style="font-size:11.5px;color:var(--soft);line-height:1.7;margin-top:4px">折算明细（标注「折算」，非真实现金收入）：'+convList+'</div>':'')
+      +(exclList?'<div style="font-size:11.5px;color:var(--soft);line-height:1.7">站长/管理员本人兑换的无金额码不计收入（合计 '+_auMoney2(mi.excludedAdminYuan||0)+'）：'+exclList+'</div>':'')
+      +(voiceList?'<div style="font-size:11.5px;color:var(--soft);line-height:1.7">语音码无牌价、未折算：'+voiceList+'</div>':'')
+      +'<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:12.5px;line-height:1.8">'
+      +'<b>云平台成本（手填）</b>：套餐费按计费周期计入当月；按量费按用量汇报累计填入（1000 点＝1 元），计费周期与自然月错位约 4 天、按周期口径对齐。'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">'
+      +'<label style="font-size:12px;color:var(--soft)">套餐费 ¥/周期 <input id="platPkg" type="number" min="0" step="0.01" value="'+(mp.packageYuan==null?'':mp.packageYuan)+'" style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
+      +'<label style="font-size:12px;color:var(--soft)">当月按量费 ¥ <input id="platOver" type="number" min="0" step="0.01" value="'+(mp.overageYuan==null?'':mp.overageYuan)+'" style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
+      +'<label style="font-size:12px;color:var(--soft)">数据时点 <input id="platAsOf" type="text" placeholder="2026-12-29" value="'+_auEsc(mp.overageAsOf||'')+'" style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
+      +'<label style="font-size:12px;color:var(--soft)">来源备注 <input id="platNote" type="text" value="'+_auEsc(mp.overageNote||'')+'" style="width:170px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
+      +'<button class="btn xs" type="button" onclick="auSavePlatformCost(\''+_auEsc(m.month||'')+'\')">保存平台成本</button>'
+      +'<span style="font-size:11.5px;color:var(--soft)">管理员可填，保存留安全审计。</span></div>'
       +'</div>'
       +'<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:12.5px;line-height:1.8">'
-      +'<b>报税额（预估，以税务口径为准）</b>：'+(mt.ratePct==null?'税率未配置，暂不计算。':('当月实收 '+_auMoney2(mi.totalYuan)+' × '+mt.ratePct+'% ＝ <b>'+_auMoney2(mt.estimateYuan)+'</b>'))
+      +'<b>报税额（预估，以税务口径为准）</b>：'+(mt.ratePct==null?'税率未配置，暂不计算。':('当月实收 '+_auMoney2(mi.redeemYuan)+' × '+mt.ratePct+'% ＝ <b>'+_auMoney2(mt.estimateYuan)+'</b>（基数只用实收，折算收入不计入）'))
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><label style="font-size:12px;color:var(--soft)">税率 % <input id="taxRatePct" type="number" min="0" max="100" step="0.0001" value="'+(mt.ratePct==null?'':mt.ratePct)+'" '+(cloudIsOwnerSes(ses)?'':'disabled')+' style="width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
       +(cloudIsOwnerSes(ses)?'<button class="btn xs" type="button" onclick="auSaveTaxRate()">保存税率</button>':'<span style="font-size:11.5px;color:var(--soft)">税率仅站长可改</span>')
       +'<span style="font-size:11.5px;color:var(--soft)">此栏只是按后台配置税率做的预估，不是官方税务数；清空税率保存即清除。</span></div>'
@@ -10788,7 +10822,7 @@ async function renderAdminCostByUser(){
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
       +[7,30,90].map(function(d){return '<button class="btn sm '+(_auState.costDays===d?'':'gh')+'" onclick="_auState.costDays='+d+';renderAdminCostByUser()">近 '+d+' 天</button>';}).join('')
       +(cloudIsOwnerSes(ses)?'<button class="btn sm gh" onclick="auRunSnapshot()">手动跑昨日日结</button><button class="btn sm gh" onclick="auBackfillSnapshot()">回填近 '+_auState.costDays+' 天日结</button>':'')
-      +'<span style="font-size:11.5px;color:var(--soft)">统一口径：'+_auEsc(r.fromDay)+' → '+_auEsc(r.toDay)+'（含当日实时账，缺日结的天实时补算）；显示应扣=max(应扣,实扣)，次数=ASR+AI不含转写；本月应扣与前台「本周期已用」同源。加量抵扣=相邻日结累计差。</span></div>'
+      +'<span style="font-size:11.5px;color:var(--soft)">统一口径：'+_auEsc(r.fromDay)+' → '+_auEsc(r.toDay)+'（含当日实时账，缺日结的天实时补算）；显示应扣=max(应扣,实扣)，次数=全部计费调用（AI＋ASR＋转写；TTS 为离线预生成音频、无按次计费）；本月应扣与前台「本周期已用」同源。加量抵扣=相邻日结累计差。</span></div>'
       +((r.snapshotDays||[]).length
         ?'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px">日结 '+(r.snapshotDays||[]).length+' 天 + 实时补算 '+((r.liveDays||[]).length)+' 天（含今日），范围 '+r.days+' 天全覆盖不再缺天；合计应扣 '+Math.ceil((r.totals.displayCredits!=null?r.totals.displayCredits:r.totals.creditsDeducted)||0)+'（实扣 '+Math.ceil(r.totals.creditsDeducted||0)+'）· '+(r.totals.displayCalls!=null?r.totals.displayCalls:r.totals.calls)+' 次 · 成本 '+_auYuan(r.totals.costYuan)+'</div>'
         :'<div class="note" style="margin-bottom:10px">尚无日结快照：已按实时账补算显示；站长点「手动跑昨日日结」或等定时日结后转为快照口径。</div>')
