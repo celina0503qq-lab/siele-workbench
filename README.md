@@ -32,6 +32,14 @@
 
 </div>
 
+<div align="center">
+
+<img src="assets/brand/demo-guest-quiz.gif" width="100%" alt="Ánimo 游客实录：免注册进站、题库测验、即时反馈" />
+
+</div>
+
+> **游客实录** · 不注册也能先练：进入游客模式 → 打开题库测验 → 答一题，立刻看到对错、解析与得分。（录制于 v105.103）
+
 <p align="center">
   <a href="#scenes">学习场景</a> ·
   <a href="#features">模块地图</a> ·
