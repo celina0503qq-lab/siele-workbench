@@ -1984,9 +1984,9 @@ function cloudAuthMessage(code){
     adminGetRedDotPoll:1,getAiConfig:1,getAsrConfig:1,getGuestPolicy:1,
     getBundleGateConfig:1,getMediaSignConfig:1,communityAdminListReports:1,
     redeemAdminList:1,listMediaUserLimits:1,getAiUserLimit:1,getAsrUserLimit:1,
-    getMediaUserLimit:1,adminUserDetail:1,adminListMascots:1,adminRagStats:1,adminCostByUser:1,adminStampEvents:1,adminGetMgmtConfig:1,adminGetCallConfig:1,adminGetReadonlyGuardConfig:1,adminGetSceneConfig:1,adminGetControlConfig:1};
+    getMediaUserLimit:1,adminUserDetail:1,adminListMascots:1,adminRagStats:1,adminCostByUser:1,adminStampEvents:1,adminGetMgmtConfig:1,adminGetCallConfig:1,adminGetReadonlyGuardConfig:1,adminGetSceneConfig:1,adminGetControlConfig:1,adminGetSkinConfig:1,adminGetTaxConfig:1};
   var DEDUPE={getDataBundle:1,getGuestBundle:1,getDeleBundle:1,getMediaUrls:1,
-    getMyAccount:1,getMyEmail:1,mascotGet:1,growthTreeGet:1,stampList:1,stampAlbumGet:1,adminGetMgmtConfig:1,adminGetCallConfig:1,adminGetReadonlyGuardConfig:1,adminGetSceneConfig:1,adminGetControlConfig:1,getUserFlags:1,getPublicBoard:1,pull:1,
+    getMyAccount:1,getMyEmail:1,mascotGet:1,growthTreeGet:1,stampList:1,stampAlbumGet:1,adminGetMgmtConfig:1,adminGetCallConfig:1,adminGetReadonlyGuardConfig:1,adminGetSceneConfig:1,adminGetControlConfig:1,adminGetSkinConfig:1,adminGetTaxConfig:1,getUserFlags:1,getPublicBoard:1,pull:1,
     pullLearningSession:1,checkStatus:1,health:1,listSyncTokens:1,getLegacyRegister:1};
   var BUST=/^(set[A-Z]|adminSet|adminUpdate|adminSync|adminAdjustCredits|adminResetUserPassword|adminDeleteUser|adminRestoreUser|adminPurgeUser|adminResetMascot|adminDailySnapshotRun|revokeAllSessions|growthTreeClaim|growthTreeSelect|login|platformLogin|register|platformRegister|claimAccount|changePassword)/;
   var cache={},inflight={},windowStart=Date.now(),used=0,blocked=0,deduped=0,cached=0;
@@ -4060,7 +4060,7 @@ window.addEventListener('message',function(ev){
             ||['communityVoiceInit','communityVoiceCommit','communityVoiceTranscript',
                'communityReplyPost','communityCreateReply','communityListReplies','communityDeleteReply',
                'redeemAdminCreate','redeemAdminList','redeemAdminVoid','redeemCode','redeemInboxList','redeemInboxAck',
-               'getOralGuideHigh','mascotGet','mascotClaim','growthTreeGet','growthTreeClaim','growthTreeSelect','mascotCallUse','asrTencentStreamSign','asrTencentStreamSettle','mascotCallTencentSign','mascotCallTencentSettle','mascotCallToken','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','stampList','stampAlbumGet','adminStampEvents','stampRecord','sceneClaim','sceneSettle','adminGetMgmtConfig','adminSetMgmtConfig','adminGetCallConfig','adminSetCallConfig','adminGetReadonlyGuardConfig','adminSetReadonlyGuardConfig','adminGetSceneConfig','adminSetSceneConfig','adminGetControlConfig','adminSetControlConfig','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
+               'getOralGuideHigh','mascotGet','mascotClaim','growthTreeGet','growthTreeClaim','growthTreeSelect','mascotCallUse','asrTencentStreamSign','asrTencentStreamSettle','mascotCallTencentSign','mascotCallTencentSettle','mascotCallToken','getMyEmail','startEmailRebind','requestEmailBindCode','confirmEmailBind','changePasswordWithOld','requestPasswordResetCodeAuth','confirmPasswordResetAuth','adminGetRedDotPoll','adminSetRedDotPoll','adminGetAntibrushConfig','adminSetAntibrushConfig','adminResetAntibrushCounters','adminSetUserPlan','adminRepairFoldedPlan','adminUserDetail','adminAdjustCredits','adminResetUserPassword','adminDeleteUser','adminRestoreUser','adminPurgeUser','adminListMascots','adminResetMascot','adminRagStats','adminCostByUser','adminDailySnapshotRun','stampList','stampAlbumGet','adminStampEvents','stampRecord','sceneClaim','sceneSettle','adminGetMgmtConfig','adminSetMgmtConfig','adminGetCallConfig','adminSetCallConfig','adminGetReadonlyGuardConfig','adminSetReadonlyGuardConfig','adminGetSceneConfig','adminSetSceneConfig','adminGetControlConfig','adminSetControlConfig','adminGetSkinConfig','adminSetSkinConfig','adminGetTaxConfig','adminSetTaxConfig','reportMascotChatEvent','revokeAllSessions'].indexOf(lAct)>=0){
           // v105.52 情景区领分修复：补 sceneClaim/sceneSettle——r167 积分入池上线以来漏登记，
           // 前端完成调用在桥本地回 UNKNOWN_BRIDGE_ACTION 从未到云函数（scene_claims/ledger 至今 0 行）。
           // v101.66 桥白名单补齐：讨论/私聊/周报/清单/DELE包（此前漏登记回 UNKNOWN_BRIDGE_ACTION，
@@ -5842,6 +5842,42 @@ function _capMeta(r){
     ? '配置版本 v'+(r.version||0)+(r.updatedAt?' · 上次保存 '+fmtDT(r.updatedAt):'')
     : '尚未保存过，当前为定版缺省值。';
 }
+function _skinTierOpts(sel){
+  var tiers=[['guest','游客'],['free','注册免费'],['lite','Lite'],['plus','Plus'],['pro','Pro'],['proplus','Pro+']];
+  return tiers.map(function(t){ return '<option value="'+t[0]+'"'+(t[0]===sel?' selected':'')+'>'+t[1]+'</option>'; }).join('');
+}
+function _skinCfgRow(label,key,c){
+  c=c||{};
+  return '<div class="fld"><label>'+label+'</label>'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding-top:6px">'
+    +'<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="skin_'+key+'_on" type="checkbox" style="width:auto"'+(c.on!==false?' checked':'')+'> 启用</label>'
+    +'<span style="font-size:12px;color:var(--soft)">最低可用档位</span>'
+    +'<select id="skin_'+key+'_min" style="max-width:180px">'+_skinTierOpts(c.min||'guest')+'</select>'
+    +'</div></div>';
+}
+function _skinCopyRow(label,key,val){
+  return '<div class="fld"><label>'+label+'</label><textarea id="skin_copy_'+key+'" rows="2" maxlength="300" style="width:100%">'+esc(val||'')+'</textarea></div>';
+}
+async function capsSaveSkin(){
+  var ses = cloudSession(); if(!ses || !cloudIsAdminSes(ses)){ toast('只有管理员能保存','err'); return; }
+  var cfg = { copy:{} };
+  ['standard','focus','studio','journal'].forEach(function(k){
+    cfg[k] = { on: !!($('skin_'+k+'_on') && $('skin_'+k+'_on').checked),
+      min: (($('skin_'+k+'_min')||{}).value || 'guest') };
+  });
+  cfg.journal.preview = !!($('skin_journal_preview') && $('skin_journal_preview').checked);
+  var bad = false;
+  ['standard','focus','studio','journal','interop','journalPrice'].forEach(function(k){
+    var v = String((($('skin_copy_'+k)||{}).value || '')).trim();
+    cfg.copy[k] = v; if(!v) bad = true;
+  });
+  if(bad){ toast('皮肤说明不能留空','err'); return; }
+  try{
+    var r = await callSieleAuth({action:'adminSetSkinConfig', sessionToken:ses.sessionToken, config:cfg});
+    if(r && r.ok){ toast('皮肤配置已保存','ok'); renderAdminCaps(); }
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){ toast('保存失败，请检查网络','err'); }
+}
 async function renderAdminCaps(){
   var el = $('adminCapsContent'); if(!el) return;
   var ses = cloudSession();
@@ -5850,18 +5886,20 @@ async function renderAdminCaps(){
   }
   var owner = cloudIsOwnerSes(ses);
   el.innerHTML = '<div class="empty">正在读取各项上限配置…</div>';
-  var mgmt, call, scene, ctl, rg;
+  var mgmt, call, scene, ctl, rg, skin;
   try{
     mgmt = await callSieleAuth({action:'adminGetMgmtConfig', sessionToken:ses.sessionToken});
     call = await callSieleAuth({action:'adminGetCallConfig', sessionToken:ses.sessionToken});
     scene = await callSieleAuth({action:'adminGetSceneConfig', sessionToken:ses.sessionToken});
     ctl = await callSieleAuth({action:'adminGetControlConfig', sessionToken:ses.sessionToken});
     rg = await callSieleAuth({action:'adminGetReadonlyGuardConfig', sessionToken:ses.sessionToken});
+    try{ skin = await callSieleAuth({action:'adminGetSkinConfig', sessionToken:ses.sessionToken}); }catch(e){ skin = null; }
   }catch(e){ el.innerHTML = '<div class="note err">读取失败，请检查网络后刷新。</div>'; return; }
   if(!mgmt || !mgmt.ok || !call || !call.ok){
     el.innerHTML = '<div class="note err">读取失败（'+(((mgmt&&mgmt.code)||(call&&call.code))||'未知')+'）。后端 r183 未部署时这里会失败，先部署云函数再刷新。</div>'; return;
   }
   var mc = mgmt.config, cc = call.config, sc = (scene && scene.config) || {}, rgc = (rg && rg.config) || {capPerHour:40};
+  var sk = (skin && skin.config) || {standard:{on:true,min:'guest'},focus:{on:true,min:'guest'},studio:{on:true,min:'guest'},journal:{on:true,min:'lite',preview:true},copy:{standard:'原有 Ánimo 视觉，清爽熟悉，永久免费。',focus:'低装饰，保留全部功能，永久免费。',studio:'目录侧栏与中性内容区，沉浸专注，永久免费。',journal:'杏色午后 · 学习手册，是另一种风格取向，和其它皮肤只有风格之别，没有高下之分。',interop:'四款皮肤共用同一份学习数据：功能、进度、计分、云同步完全互通，换皮肤不重拉数据、不丢进度。',journalPrice:'手账风不单独定价、不设单独购买入口，随 Lite 及以上档位开通。'}};
   window._ctlCfgCache = ctl;
   var ctlLayers = ['global','guest','registered','plan:free','plan:entry','plan:plus','plan:pro','plan:proplus'];
   var ctlOpts = ctlLayers.map(function(l){ return '<option value="'+l+'">'+l+'</option>'; }).join('');
@@ -5898,6 +5936,25 @@ async function renderAdminCaps(){
     +_capNum('scene_daily','每日入池上限',sc.dailyCap==null?10:sc.dailyCap,0,1000,'积分/天')
     +_capNum('scene_monthly','每月入池上限',sc.monthlyCap==null?100:sc.monthlyCap,0,10000,'积分/月')
     +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveScene()">保存情景区上限</button></div></fieldset>'
+    +'</div>'
+    +'<div class="card" style="margin-bottom:13px">'
+    +'<h3><span class="ic">🎨</span>皮肤档位与说明</h3>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">四款皮肤的开关、最低可用档位、手账风未达档单页预览与会员页说明都在这里改；保存后经站点配置下发，新打开的页面即时读取，本机已缓存页面最迟约 1 小时跟随。管理员可保存，改动留安全审计。</div>'
+    +(skin && skin.ok ? '' : '<div class="hint" style="font-size:11.5px;color:var(--warn);margin-bottom:8px">皮肤配置未读到存档（或后端未更新），当前显示内置默认；保存需后端 r192。</div>')
+    +'<fieldset id="skinFs" style="border:0;padding:0;margin:0;min-width:0">'
+    +_skinCfgRow('标准模式','standard',sk.standard)
+    +_skinCfgRow('简洁模式','focus',sk.focus)
+    +_skinCfgRow('专注模式','studio',sk.studio)
+    +_skinCfgRow('手账风','journal',sk.journal)
+    +'<div class="fld"><label>手账风未达档单页预览</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;padding-top:6px"><input id="skin_journal_preview" type="checkbox" style="width:auto"'+(sk.journal && sk.journal.preview!==false?' checked':'')+'> 允许未达档用户预览仪表盘单页</label></div>'
+    +_skinCopyRow('标准模式说明','standard',sk.copy && sk.copy.standard)
+    +_skinCopyRow('简洁模式说明','focus',sk.copy && sk.copy.focus)
+    +_skinCopyRow('专注模式说明','studio',sk.copy && sk.copy.studio)
+    +_skinCopyRow('手账风说明','journal',sk.copy && sk.copy.journal)
+    +_skinCopyRow('互通说明','interop',sk.copy && sk.copy.interop)
+    +_skinCopyRow('手账风价格说明','journalPrice',sk.copy && sk.copy.journalPrice)
+    +'<div style="margin-top:12px"><button class="btn" type="button" onclick="capsSaveSkin()">保存皮肤配置</button></div></fieldset>'
+    +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:10px">'+(skin && skin.ok ? ('配置版本 v'+(skin.version||0)+(skin.source==='config'?' · 已存档':' · 尚未保存过，当前为内置默认')) : '')+'</div>'
     +'</div>'
     +'<div class="card" style="margin-bottom:13px">'
     +'<h3><span class="ic">🤖</span>AI 分层调控</h3>'
@@ -6708,6 +6765,17 @@ function _rdListOf(result){
   var arr=(result&&(result.codes||result.items||result.list||result.created||(result.data&&(result.data.codes||result.data.items||result.data.list))))||[];
   return (Array.isArray(arr)?arr:[]).map(function(x){return (x&&typeof x==='object')?x:{code:String(x)};});
 }
+var RD_PLAN_PRICE={entry:{m:9.9,y:99},plus:{m:19.9,y:168},pro:{m:29.9,y:258},proplus:{m:49.9,y:398}};
+function _rdDaysVal(){var sel=$('rdDays')?$('rdDays').value:'30';return sel==='custom'?(parseInt($('rdDaysCustom')&&$('rdDaysCustom').value,10)||0):(parseInt(sel,10)||0);}
+function rdAmountPrefill(){
+  var aEl=$('rdAmount'); if(!aEl||aEl.dataset.auto==='manual')return;
+  var t=$('rdType')?$('rdType').value:'plan';
+  if(t==='voice')return; /* 语音码无公开牌价口径，实收由站长按实填 */
+  var p=RD_PLAN_PRICE[$('rdTier')?$('rdTier').value:'pro']; if(!p)return;
+  var d=_rdDaysVal();
+  aEl.value=(d>=360?p.y:(d<=31?p.m:Math.round(p.m*Math.max(1,Math.round(d/30))*100)/100));
+  aEl.dataset.auto='plan';
+}
 function rdTypeChange(){
   var t=$('rdType'),voice=t&&t.value==='voice';
   if($('rdTierWrap'))$('rdTierWrap').style.display=voice?'none':'';
@@ -6782,12 +6850,13 @@ async function renderAdminRedeem(){
     +'<div style="font-size:11.5px;color:var(--soft);line-height:1.6;margin-bottom:12px">兑换码与注册邀请码是两套：邀请码管注册，兑换码管会员等级／积分加量，兑换后即时到账。'+(owner?'':'<b style="color:var(--warn)">当前为普通管理员，只读查看；生成与作废仅站长可操作。</b>')+'</div>'
     +'<fieldset '+(owner?'':'disabled ')+'style="border:none;margin:0;padding:0">'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">'
-    +'<label style="'+lbl+'">类型<br><select id="rdType" onchange="rdTypeChange()" style="'+inp+'"><option value="plan">会员等级</option><option value="voice">积分加量</option></select></label>'
-    +'<label id="rdTierWrap" style="'+lbl+'">会员等级<br><select id="rdTier" style="'+inp+'"><option value="entry">入门 Lite</option><option value="plus">Plus</option><option value="pro" selected>Pro</option><option value="proplus">Pro+</option></select></label>'
+    +'<label style="'+lbl+'">类型<br><select id="rdType" onchange="rdTypeChange();rdAmountPrefill()" style="'+inp+'"><option value="plan">会员等级</option><option value="voice">积分加量</option></select></label>'
+    +'<label id="rdTierWrap" style="'+lbl+'">会员等级<br><select id="rdTier" onchange="rdAmountPrefill()" style="'+inp+'"><option value="entry">入门 Lite</option><option value="plus">Plus</option><option value="pro" selected>Pro</option><option value="proplus">Pro+</option></select></label>'
     +'<label id="rdVoiceWrap" style="'+lbl+';display:none">积分数量（10 的倍数）<br><input id="rdVoiceMin" type="number" min="10" max="1000000" step="10" value="1800" style="'+inp+';width:120px"></label>'
-    +'<label style="'+lbl+'"><span id="rdDaysLabel">会员天数</span><br><select id="rdDays" onchange="rdDaysChange()" style="'+inp+'"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option><option value="custom">自定义天数</option></select></label>'
-    +'<label id="rdDaysCustomWrap" style="'+lbl+';display:none">自定义天数<br><input id="rdDaysCustom" type="number" min="1" max="3650" step="1" value="180" style="'+inp+';width:110px"></label>'
+    +'<label style="'+lbl+'"><span id="rdDaysLabel">会员天数</span><br><select id="rdDays" onchange="rdDaysChange();rdAmountPrefill()" style="'+inp+'"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option><option value="custom">自定义天数</option></select></label>'
+    +'<label id="rdDaysCustomWrap" style="'+lbl+';display:none">自定义天数<br><input id="rdDaysCustom" type="number" min="1" max="3650" step="1" value="180" oninput="rdAmountPrefill()" style="'+inp+';width:110px"></label>'
     +'<label style="'+lbl+'">数量（1–100）<br><input id="rdCount" type="number" min="1" max="100" step="1" value="1" style="'+inp+';width:90px"></label>'
+    +'<label style="'+lbl+'">实收金额（元/张，必填）<br><input id="rdAmount" type="number" min="0" max="100000" step="0.01" value="29.9" data-auto="plan" oninput="this.dataset.auto=\'manual\'" style="'+inp+';width:130px"><span style="font-size:11px;color:var(--soft)">按牌价预填、可改；赠送/测试填 0；语音码按实收填</span></label>'
     +'<label style="'+lbl+'">兑换截止（留空不限）<br><input id="rdDeadline" type="date" style="'+inp+'"></label>'
     +'<label style="'+lbl+';flex:1;min-width:230px">指定用户（站内发放，下拉选或手填，留空不指定）<br>'
     +'<select id="rdAssigneePick" onchange="rdAssigneePickChange()" style="'+inp+';width:100%"><option value="">不指定（留空）</option><option value="__manual__">手填用户名 / 邮箱 / 站内 ID…</option></select>'
@@ -6800,6 +6869,7 @@ async function renderAdminRedeem(){
     +'<div id="rdGenResult" style="margin-top:12px"></div>'
     +'</div>';
   el.innerHTML=genPanel+'<div class="empty">正在加载兑换码列表…</div>';
+  rdAmountPrefill();
   try{
     var result=await callSieleAuth({action:'redeemAdminList',sessionToken:ses.sessionToken});
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
@@ -6854,7 +6924,7 @@ function renderRedeemRows(){
       +'<td data-l="兑换人" style="'+td+'">'+whoCell+'</td>'
       +'<td data-l="收件人" style="'+td+';font-size:11.5px">'+(c.assigneeUid?('<b>'+esc(c.assigneeUsername||'指定用户')+'</b>'+(c.assigneeEmail?'<div style="word-break:break-all">'+esc(c.assigneeEmail)+'</div>':'')+'<div style="color:var(--soft);font-family:monospace;font-size:10.5px;word-break:break-all">ID '+esc(c.assigneeUid)+'</div><div style="color:var(--soft)">通知：'+esc({unread:'未读',folded:'已折叠',read:'已读',redeemed:'已兑换',void:'已作废'}[c.noticeState]||c.noticeState||'—')+'</div>'):'<span style="color:var(--soft)">未指定</span>')+'</td>'
       +'<td data-l="备注" style="'+td+';font-size:11.5px;color:var(--soft)">'+esc(c.note||c.remark||'—')+'</td>'
-      +'<td data-l="生成" style="'+td+';font-size:11.5px;color:var(--soft);white-space:nowrap">'+fmtDT(c.createdAt) +((c.createdByName||c.createdBy)?'<div>'+esc(c.createdByName||(/^usr_/.test(String(c.createdBy))?'站长':c.createdBy))+'</div>':'')+'</td>'
+      +'<td data-l="生成" style="'+td+';font-size:11.5px;color:var(--soft);white-space:nowrap">'+fmtDT(c.createdAt) +((c.createdByName||c.createdBy)?'<div>'+esc(c.createdByName||(/^usr_/.test(String(c.createdBy))?'站长':c.createdBy))+'</div>':'')+(c.amountYuan!=null?'<div>实收 ¥'+Number(c.amountYuan).toFixed(2)+'/张</div>':'<div>实收未记</div>')+'</td>'
       +'<td data-l="操作" style="'+td+';white-space:nowrap">'+ops+'</td>'
       +'</tr>';
   }).join('');
@@ -6873,6 +6943,10 @@ async function genAdminRedeemCodes(){
   var daysSel=$('rdDays')?$('rdDays').value:'30';
   var days=daysSel==='custom'?parseInt($('rdDaysCustom')&&$('rdDaysCustom').value,10):parseInt(daysSel,10);
   var count=parseInt($('rdCount')&&$('rdCount').value,10);
+  var amountRaw=$('rdAmount')?$('rdAmount').value:'';
+  if(amountRaw===''||amountRaw==null){toast('请填写实收金额（赠送/测试填 0）','err');return;}
+  var amountYuan=Number(amountRaw);
+  if(!isFinite(amountYuan)||amountYuan<0||amountYuan>100000){toast('实收金额不合法','err');return;}
   var dlVal=$('rdDeadline')?$('rdDeadline').value:'';
   var note=$('rdNote')?$('rdNote').value.trim():'';
   var pick=$('rdAssigneePick')?$('rdAssigneePick').value:'';
@@ -6899,7 +6973,7 @@ async function genAdminRedeemCodes(){
       type:type,kind:type,tier:tier,plan:tier,days:days,durationDays:days,
       voiceMinutes:type==='voice'?voiceMin:0,voiceSec:type==='voice'?voiceMin*60:0,
       count:count,redeemBy:redeemBy,redeemDeadline:redeemBy,expiresAt:redeemBy||null,
-      note:note,remark:note,assignee:assignee,assigneeUid:assigneeUid,channel:channel});
+      note:note,remark:note,amountYuan:amountYuan,assignee:assignee,assigneeUid:assigneeUid,channel:channel});
     if(!result.ok)throw new Error(cloudAuthMessage(result.code));
     var made=_rdListOf(result);
     _rdSavePlain(made);
@@ -10231,8 +10305,8 @@ function _auSearchBarHtml(viewerIsOwner){
   };
   return '<div class="card" style="margin-bottom:13px;padding:13px 15px">'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-    +sel('auSearchField',_auState.searchField,[['username','用户名前缀'],['uid','uid 精确']].concat(viewerIsOwner?[['email','邮箱前缀（站长）']]:[]))
-    +'<input id="auQ" type="text" value="'+_auEsc(_auState.q)+'" placeholder="搜索（前缀匹配，走索引）" style="flex:1;min-width:170px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px" onkeydown="if(event.key===\'Enter\')auSearchSubmit()">'
+    +sel('auSearchField',_auState.searchField,[['username','用户名'],['uid','uid 精确']].concat(viewerIsOwner?[['email','邮箱（站长）']]:[]))
+    +'<input id="auQ" type="text" value="'+_auEsc(_auState.q)+'" placeholder="搜索（前缀优先，无结果自动子串）" style="flex:1;min-width:170px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:13px" onkeydown="if(event.key===\'Enter\')auSearchSubmit()">'
     +sel('auRole',_auState.role,[['','全部角色'],['learner','学习者'],['admin','管理员'],['owner','站长']])
     +sel('auStatus',_auState.status,[['','全部状态'],['active','正常'],['disabled','已停用']])
     +sel('auPlan',_auState.plan,[['','全部档位'],['free','免费档'],['entry','Lite'],['plus','Plus'],['pro','Pro'],['proplus','Pro+']])
@@ -10240,7 +10314,7 @@ function _auSearchBarHtml(viewerIsOwner){
     +sel('auSort',_auState.sort+':'+_auState.dir,[['createdAt:desc','注册时间↓'],['createdAt:asc','注册时间↑'],['lastLoginAt:desc','最近登录↓'],['lastActiveAt:desc','最近活跃↓'],['username:asc','用户名 A→Z'],['username:desc','用户名 Z→A']])
     +'<button class="btn sm" type="button" onclick="auSearchSubmit()">搜索</button>'
     +'<button class="btn sm gh" type="button" onclick="auSearchReset()">重置</button>'
-    +'</div><div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">服务端游标分页（每页 '+_auState.pageSize+' 人，不再截断 100 人）；搜索只做前缀/精确，邮箱搜索仅站长。管理员只能管理学习者，站长全权；删号站长专属。打开才拉、手动刷新，不轮询。</div></div>';
+    +'</div><div class="hint" style="font-size:11.5px;color:var(--soft);margin-top:8px;line-height:1.6">服务端游标分页（每页 '+_auState.pageSize+' 人，不再截断 100 人）；搜索先做前缀匹配，前缀无结果时自动按子串包含再查（至少 2 个字符），uid 精确，邮箱搜索仅站长。管理员只能管理学习者，站长全权；删号站长专属。打开才拉、手动刷新，不轮询。</div></div>';
 }
 async function renderAdminUsers(){
   var el=$('adminUsersContent');
@@ -10286,6 +10360,7 @@ async function renderAdminUsers(){
         ? '站长设会员分两种：「发放一段（叠加）」默认，往账户加一段、高档先走低档冻结排队；「覆盖纠错」仅站长，清段重设须填原因。积分纠错走只增流水冲正、事由必填；重置密码后旧会话全失效并强制改密；删号软删冷静期、可恢复。'
         : '管理员只能管理学习者：叠加发放 Lite／Plus、积分纠错（单次上限内）、重置密码、强制下线；Pro／Pro+、覆盖纠错、删号只有站长能做。')
       +'</div>'
+      +(result.searchMode==='contains'?'<div class="hint" style="font-size:11.5px;color:var(--warn);margin-bottom:10px;line-height:1.6">本次搜索前缀无命中，已自动按子串包含匹配。</div>':'')
       +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">积分余额为打开本页时按本页用户实时拉取（语音与 AI 共用同一积分池）：剩余＝本周期档位积分剩余＋加量池剩余；抵扣先本周期、超出才扣加量包。'+(_quotaAt?('更新于 '+fmtDT(_quotaAt)+'。'):('积分读取失败：'+_auEsc(_quotaErr||'未知')+'。'))+'</div>'
       +'<div id="adminUserDetailPanel"></div>';
     if(!users.length){
@@ -10593,7 +10668,7 @@ async function renderAdminMascots(){
         +'<td style="padding:8px 10px">'+(cloudIsOwnerSes(ses)?'<button class="btn xs gh" onclick="auResetMascot(\''+_auEsc(m.uid)+'\',\''+_auEsc(m.username||m.uid)+'\')">重置（解锁）</button>':'')+'</td></tr>';
     }).join('');
     el.innerHTML='<div class="card" style="padding:15px 17px"><h3 style="margin:0 0 6px">🐂 吉祥物领取记录</h3>'
-      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">游标分页按领取时间倒序；管理员只看学习者。重置为站长专属：清领取档、解除本月锁，用户可重新领取，写审计。</div>'
+      +'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px;line-height:1.6">游标分页按领取时间倒序；列表与各款统计同为全量口径（站长、管理员、学习者都计）。重置为站长专属：清领取档、解除本月锁，用户可重新领取，写审计。</div>'
       +countHtml
       +(rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:2px solid var(--line)"><th style="text-align:left;padding:8px 10px">用户</th><th style="text-align:left;padding:8px 10px">吉祥物</th><th style="text-align:left;padding:8px 10px">领取日</th><th style="text-align:left;padding:8px 10px">本月锁</th><th style="text-align:left;padding:8px 10px">历史</th><th style="text-align:left;padding:8px 10px">操作</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
         :'<div class="empty">暂无领取记录</div>')
@@ -10650,6 +10725,29 @@ async function renderAdminRag(){
       +'</div>';
   }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
 }
+function _auMoney2(y){return '¥'+Number(y||0).toFixed(2);}
+function _auCostDayTable(rows){
+  if(!rows||!rows.length)return '<div class="empty">暂无逐日数据</div>';
+  var body=rows.map(function(d){
+    return '<tr><td style="padding:6px 10px">'+_auEsc(d.day)+'</td>'
+      +'<td style="padding:6px 10px">'+Math.ceil(d.displayCredits||0)+'（实扣 '+Math.ceil(d.creditsDeducted||0)+'）</td>'
+      +'<td style="padding:6px 10px">'+(d.displayCalls||0)+'</td>'
+      +'<td style="padding:6px 10px">'+Math.ceil(d.asrCredits||0)+' / '+Math.ceil(d.aiCredits||0)+'</td>'
+      +'<td style="padding:6px 10px;text-align:right;font-weight:700">'+_auYuan(d.costYuan)+'</td></tr>';
+  }).join('');
+  return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="border-bottom:1px solid var(--line)"><th style="text-align:left;padding:6px 10px">日期</th><th style="text-align:left;padding:6px 10px">应扣（实扣）</th><th style="text-align:left;padding:6px 10px">次数</th><th style="text-align:left;padding:6px 10px">ASR / AI 积分</th><th style="text-align:right;padding:6px 10px">成本</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+}
+async function auSaveTaxRate(){
+  var ses=cloudSession(); if(!ses||!cloudIsOwnerSes(ses)){toast('只有站长能改税率','err');return;}
+  var raw=$('taxRatePct')?$('taxRatePct').value:'';
+  var rate=(raw===''?null:Number(raw));
+  if(raw!==''&&(!Number.isFinite(rate)||rate<0||rate>100)){toast('税率须为 0–100，或留空清除','err');return;}
+  try{
+    var r=await callSieleAuth({action:'adminSetTaxConfig',sessionToken:ses.sessionToken,config:{ratePct:rate}});
+    if(r&&r.ok){toast('税率已保存','ok');renderAdminCostByUser();}
+    else toast('保存失败：'+((r&&r.code)||'未知'),'err');
+  }catch(e){toast('保存失败，请检查网络','err');}
+}
 /* ---- 成本按用户 tab（日结快照） ---- */
 async function renderAdminCostByUser(){
   var el=$('adminCostContent');if(!el)return;
@@ -10667,6 +10765,25 @@ async function renderAdminCostByUser(){
         +'<td style="padding:7px 10px">'+Math.ceil(x.adjustCredits||0)+'</td>'
         +'<td style="padding:7px 10px;text-align:right;font-weight:700">'+_auYuan(x.costYuan)+'</td></tr>';
     }).join('');
+    var m=r.month||null, mi=(m&&m.income)||{}, mt=(m&&m.tax)||{};
+    var monthHtml='';
+    if(m){
+      monthHtml='<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:13px;background:var(--paper)">'
+      +'<div style="font-weight:800;margin-bottom:6px">当月汇总（'+_auEsc(m.month||'')+' · '+_auEsc(m.fromDay||'')+' → '+_auEsc(m.toDay||'')+'）</div>'
+      +'<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;line-height:1.8">'
+      +'<span>当月总成本 <b>'+_auMoney2(m.costYuan)+'</b></span>'
+      +'<span>当月实收 <b>'+_auMoney2(mi.totalYuan)+'</b>（兑换码 '+_auMoney2(mi.redeemYuan)+' · '+(mi.pricedCodeCount||0)+' 张带金额；商户号 '+_auMoney2(mi.merchantYuan||0)+'，未接入）</span>'
+      +'<span>当月毛利 <b>'+_auMoney2(m.grossProfitYuan)+'</b></span>'
+      +'<span>历史无金额码当月兑换牌价参考 '+_auMoney2(mi.legacyRedeemedRefYuan||0)+'（'+(mi.legacyRedeemedRefCount||0)+' 张，不计入实收）</span>'
+      +'</div>'
+      +'<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:12.5px;line-height:1.8">'
+      +'<b>报税额（预估，以税务口径为准）</b>：'+(mt.ratePct==null?'税率未配置，暂不计算。':('当月实收 '+_auMoney2(mi.totalYuan)+' × '+mt.ratePct+'% ＝ <b>'+_auMoney2(mt.estimateYuan)+'</b>'))
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><label style="font-size:12px;color:var(--soft)">税率 % <input id="taxRatePct" type="number" min="0" max="100" step="0.0001" value="'+(mt.ratePct==null?'':mt.ratePct)+'" '+(cloudIsOwnerSes(ses)?'':'disabled')+' style="width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
+      +(cloudIsOwnerSes(ses)?'<button class="btn xs" type="button" onclick="auSaveTaxRate()">保存税率</button>':'<span style="font-size:11.5px;color:var(--soft)">税率仅站长可改</span>')
+      +'<span style="font-size:11.5px;color:var(--soft)">此栏只是按后台配置税率做的预估，不是官方税务数；清空税率保存即清除。</span></div>'
+      +'</div></div>';
+    }
+    var byDayHtml='<div style="margin:13px 0"><b style="font-size:12.5px">按日成本明细（请求范围逐日底账）</b>'+_auCostDayTable(r.byDay||[])+'</div>';
     el.innerHTML='<div class="card" style="padding:15px 17px"><h3 style="margin:0 0 6px">🧾 积分抵扣 / 成本按用户拆</h3>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'
       +[7,30,90].map(function(d){return '<button class="btn sm '+(_auState.costDays===d?'':'gh')+'" onclick="_auState.costDays='+d+';renderAdminCostByUser()">近 '+d+' 天</button>';}).join('')
@@ -10675,6 +10792,7 @@ async function renderAdminCostByUser(){
       +((r.snapshotDays||[]).length
         ?'<div class="hint" style="font-size:11.5px;color:var(--soft);margin-bottom:10px">日结 '+(r.snapshotDays||[]).length+' 天 + 实时补算 '+((r.liveDays||[]).length)+' 天（含今日），范围 '+r.days+' 天全覆盖不再缺天；合计应扣 '+Math.ceil((r.totals.displayCredits!=null?r.totals.displayCredits:r.totals.creditsDeducted)||0)+'（实扣 '+Math.ceil(r.totals.creditsDeducted||0)+'）· '+(r.totals.displayCalls!=null?r.totals.displayCalls:r.totals.calls)+' 次 · 成本 '+_auYuan(r.totals.costYuan)+'</div>'
         :'<div class="note" style="margin-bottom:10px">尚无日结快照：已按实时账补算显示；站长点「手动跑昨日日结」或等定时日结后转为快照口径。</div>')
+      + monthHtml + byDayHtml
       +(rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="border-bottom:2px solid var(--line)"><th style="text-align:left;padding:7px 10px">用户</th><th style="text-align:left;padding:7px 10px">扣分合计</th><th style="text-align:left;padding:7px 10px">ASR 积分</th><th style="text-align:left;padding:7px 10px">AI 积分</th><th style="text-align:left;padding:7px 10px">加量抵扣</th><th style="text-align:left;padding:7px 10px">纠错调整</th><th style="text-align:right;padding:7px 10px">成本</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
         :'<div class="empty">该范围暂无按用户成本数据</div>')
       +(r.truncated?'<div class="hint" style="color:var(--warn);margin-top:8px">快照超封顶已截断。</div>':'')
