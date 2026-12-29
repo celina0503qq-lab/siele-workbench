@@ -10726,6 +10726,7 @@ async function renderAdminRag(){
   }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
 }
 function _auMoney2(y){return '¥'+Number(y||0).toFixed(2);}
+function _auFmtTs(ts){var d=new Date(ts);if(!ts||isNaN(d))return '';function p(n){return (n<10?'0':'')+n;}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function _auCostDayTable(rows){
   if(!rows||!rows.length)return '<div class="empty">暂无逐日数据</div>';
   var body=rows.map(function(d){
@@ -10764,6 +10765,33 @@ async function auSavePlatformCost(monthKey){
     else toast('保存失败：'+((r&&r.code)||'未知'),'err');
   }catch(e){toast('保存失败，请检查网络','err');}
 }
+async function auRefreshPlatformCost(auto){
+  var ses=cloudSession(); if(!ses||!ses.sessionToken||!cloudIsAdminSes(ses)){ if(!auto)toast('仅管理员可刷新平台成本','err'); return; }
+  var st=$('platRefreshStatus'); if(st)st.textContent=auto?'正在自动刷新按量费…':'正在从腾讯云用量接口刷新…';
+  try{
+    var r=await callSieleAuth({action:'adminRefreshPlatformCost',sessionToken:ses.sessionToken});
+    if(r&&r.ok){
+      if(!auto)toast('按量费已刷新：'+_auMoney2(r.oldYuan)+' → '+_auMoney2(r.newYuan)+'（'+(r.month||'')+'）','ok');
+      renderAdminCostByUser();
+    }else{
+      if(st)st.textContent='刷新失败（'+((r&&r.code)||'未知')+'），仍显示上次数据。';
+      if(!auto)toast('刷新失败：'+((r&&r.code)||'未知')+'，已保留旧值','err');
+    }
+  }catch(e){
+    if(st)st.textContent='刷新失败（网络），仍显示上次数据。';
+    if(!auto)toast('刷新失败，请检查网络；已保留旧值','err');
+  }
+}
+function auTaxPreview(){
+  var inp=$('taxRatePct'), box=$('taxPreview'); if(!inp||!box)return;
+  var raw=inp.value;
+  if(raw===''){box.innerHTML='';return;}
+  var rate=Number(raw);
+  if(!Number.isFinite(rate)||rate<0||rate>100){box.innerHTML='<span style="color:var(--warn)">税率须为 0–100，无法试算。</span>';return;}
+  var baseYuan=Number(window._auTaxBaseYuan||0);
+  var est=Math.round(baseYuan*rate)/100;
+  box.innerHTML='试算预览：当月实收 '+_auMoney2(baseYuan)+' × '+rate+'% ＝ <b>'+_auMoney2(est)+'</b> <span style="color:var(--warn);font-weight:700">（预览，未保存）</span><span style="color:var(--soft)">；基数只用实收，点「保存税率」后才生效。</span>';
+}
 /* ---- 成本按用户 tab（日结快照） ---- */
 async function renderAdminCostByUser(){
   var el=$('adminCostContent');if(!el)return;
@@ -10782,6 +10810,7 @@ async function renderAdminCostByUser(){
         +'<td style="padding:7px 10px;text-align:right;font-weight:700">'+_auYuan(x.costYuan)+'</td></tr>';
     }).join('');
     var m=r.month||null, mi=(m&&m.income)||{}, mt=(m&&m.tax)||{}, mp=(m&&m.platformCost)||{};
+    window._auTaxBaseYuan=(mi&&mi.redeemYuan!=null)?Number(mi.redeemYuan):0;
     var monthHtml='';
     if(m){
       var convList=(mi.convertedCodes||[]).map(function(c){return _auEsc(c.username||'')+' '+_auEsc(c.plan||'')+(c.days?(' '+c.days+'天'):'')+' '+_auMoney2(c.yuan)+'（码尾 '+_auEsc(c.tail||'')+(c.ruling?' · 站长裁定计入':'')+'）';}).join('；');
@@ -10791,7 +10820,7 @@ async function renderAdminCostByUser(){
       +'<div style="font-weight:800;margin-bottom:6px">当月汇总（'+_auEsc(m.month||'')+' · '+_auEsc(m.fromDay||'')+' → '+_auEsc(m.toDay||'')+'）</div>'
       +'<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;line-height:1.8">'
       +'<span>当月总成本 <b>'+_auMoney2(m.costYuan)+'</b>（账本成本 '+_auMoney2(m.apiCostYuan)+' ＋ 云平台 '+_auMoney2(mp.totalYuan||0)+'）</span>'
-      +'<span>云平台成本：套餐 '+(mp.packageYuan==null?'未配置':_auMoney2(mp.packageYuan))+' ＋ 按量 '+(mp.overageYuan==null?'未填':_auMoney2(mp.overageYuan))+(mp.overageAsOf?('（数据时点 '+_auEsc(mp.overageAsOf)+'）'):'')+'</span>'
+      +'<span>云平台成本：套餐 '+(mp.packageYuan==null?'未配置':_auMoney2(mp.packageYuan))+' ＋ 按量 '+(mp.overageYuan==null?'未填':_auMoney2(mp.overageYuan))+(mp.overageAsOf?('（数据时点 '+_auEsc(mp.overageAsOf)+'）'):'')+(mp.overageRefreshedAt?(' · 刷新于 '+_auEsc(_auFmtTs(mp.overageRefreshedAt))):'')+'</span>'
       +'<span>当月实收 <b>'+_auMoney2(mi.redeemYuan)+'</b>（兑换码带金额 '+(mi.pricedCodeCount||0)+' 张；商户号 '+_auMoney2(mi.merchantYuan||0)+'，未接入）</span>'
       +'<span>折算收入 <b>'+_auMoney2(mi.convertedYuan||0)+'</b>（无金额码发给非管理员用户、按牌价折算 '+(mi.convertedCodes||[]).length+' 张）</span>'
       +'<span>合计收入 <b>'+_auMoney2(mi.totalYuan)+'</b></span>'
@@ -10801,20 +10830,22 @@ async function renderAdminCostByUser(){
       +(exclList?'<div style="font-size:11.5px;color:var(--soft);line-height:1.7">站长/管理员本人兑换的无金额码不计收入（合计 '+_auMoney2(mi.excludedAdminYuan||0)+'）：'+exclList+'</div>':'')
       +(voiceList?'<div style="font-size:11.5px;color:var(--soft);line-height:1.7">语音码无牌价、未折算：'+voiceList+'</div>':'')
       +'<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:12.5px;line-height:1.8">'
-      +'<b>云平台成本（手填）</b>：套餐费按计费周期计入当月；按量费按用量汇报累计填入（1000 点＝1 元），计费周期与自然月错位约 4 天、按周期口径对齐。'
+      +'<b>云平台成本</b>：套餐费手填、按计费周期计入当月；按量费已接腾讯云用量接口自动更新（本页打开时快照超 24 小时自动刷新一次，也可随时点「立即刷新按量费」），用量为腾讯云账面数、本身约有一天滞后，刷新取接口最新值；计费周期与自然月错位约 4 天、按周期口径对齐。手填保存仍可覆盖当月按量费。'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">'
       +'<label style="font-size:12px;color:var(--soft)">套餐费 ¥/周期 <input id="platPkg" type="number" min="0" step="0.01" value="'+(mp.packageYuan==null?'':mp.packageYuan)+'" style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
       +'<label style="font-size:12px;color:var(--soft)">当月按量费 ¥ <input id="platOver" type="number" min="0" step="0.01" value="'+(mp.overageYuan==null?'':mp.overageYuan)+'" style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
       +'<label style="font-size:12px;color:var(--soft)">数据时点 <input id="platAsOf" type="text" placeholder="2026-12-29" value="'+_auEsc(mp.overageAsOf||'')+'" style="width:100px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
       +'<label style="font-size:12px;color:var(--soft)">来源备注 <input id="platNote" type="text" value="'+_auEsc(mp.overageNote||'')+'" style="width:170px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
       +'<button class="btn xs" type="button" onclick="auSavePlatformCost(\''+_auEsc(m.month||'')+'\')">保存平台成本</button>'
+      +'<button class="btn xs gh" type="button" onclick="auRefreshPlatformCost(false)">立即刷新按量费</button><span id="platRefreshStatus" style="font-size:11.5px;color:var(--soft)"></span>'
       +'<span style="font-size:11.5px;color:var(--soft)">管理员可填，保存留安全审计。</span></div>'
       +'</div>'
       +'<div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;font-size:12.5px;line-height:1.8">'
       +'<b>报税额（预估，以税务口径为准）</b>：'+(mt.ratePct==null?'税率未配置，暂不计算。':('当月实收 '+_auMoney2(mi.redeemYuan)+' × '+mt.ratePct+'% ＝ <b>'+_auMoney2(mt.estimateYuan)+'</b>（基数只用实收，折算收入不计入）'))
-      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><label style="font-size:12px;color:var(--soft)">税率 % <input id="taxRatePct" type="number" min="0" max="100" step="0.0001" value="'+(mt.ratePct==null?'':mt.ratePct)+'" '+(cloudIsOwnerSes(ses)?'':'disabled')+' style="width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><label style="font-size:12px;color:var(--soft)">税率 % <input id="taxRatePct" type="number" min="0" max="100" step="0.0001" oninput="auTaxPreview()" value="'+(mt.ratePct==null?'':mt.ratePct)+'" '+(cloudIsOwnerSes(ses)?'':'disabled')+' style="width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)"></label>'
       +(cloudIsOwnerSes(ses)?'<button class="btn xs" type="button" onclick="auSaveTaxRate()">保存税率</button>':'<span style="font-size:11.5px;color:var(--soft)">税率仅站长可改</span>')
       +'<span style="font-size:11.5px;color:var(--soft)">此栏只是按后台配置税率做的预估，不是官方税务数；清空税率保存即清除。</span></div>'
+      +'<div id="taxPreview" style="font-size:12.5px;margin-top:4px"></div>'
       +'</div></div>';
     }
     var byDayHtml='<div style="margin:13px 0"><b style="font-size:12.5px">按日成本明细（请求范围逐日底账）</b>'+_auCostDayTable(r.byDay||[])+'</div>';
@@ -10831,6 +10862,12 @@ async function renderAdminCostByUser(){
         :'<div class="empty">该范围暂无按用户成本数据</div>')
       +(r.truncated?'<div class="hint" style="color:var(--warn);margin-top:8px">快照超封顶已截断。</div>':'')
       +'</div>';
+    try{
+      if(m&&!window._auPlatAutoTried){
+        var _rfT=mp.overageRefreshedAt?Date.parse(mp.overageRefreshedAt):NaN;
+        if(!_rfT||(Date.now()-_rfT>24*3600*1000)){ window._auPlatAutoTried=true; auRefreshPlatformCost(true); }
+      }
+    }catch(_e){}
   }catch(e){el.innerHTML='<div class="note err">加载失败：'+_auEsc(e.message||e)+'</div>';}
 }
 function _auWouldCell(would,real){ would=Math.ceil(would||0); real=Math.ceil(real||0);
