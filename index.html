@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v106.3-20261231003249',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v106.4-20261231020012',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v106.3-20261231003249';
+window.swVer = 'v106.4-20261231020012';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -44122,7 +44122,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v106.3-20261231003249"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v106.4-20261231020012"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -46343,7 +46343,7 @@ window.renderZhuan4=function(){
   var body=Z4_TAB==='words'?z4WordsHtml():Z4_TAB==='essays'?z4EssaysHtml():Z4_TAB==='book'?z4BookHtml():z4PapersHtml();
   var _bookMe=(Z4_TAB==='book'&&window.__z4FromMe);
   var _bookFrom=Z4_TAB==='book'?(window.__wbBookFrom||(_bookMe?'me':'zhuan4')):'';
-  var _bookBack={me:'← 返回我的',siele:'← 返回 SIELE',dele:'← 返回 DELE',zhuan4:'← 返回专四主页'}[_bookFrom]||'← 返回专四主页';
+  var _bookBack={me:'← 返回我的',siele:'← 返回 SIELE',dele:'← 返回 DELE',zhuan4:'← 返回专四主页','hub:practice':'← 返回练习','hub:learn':'← 返回学习','hub:exam':'← 返回备考','hub:mine':'← 返回我的'}[_bookFrom]||'← 返回专四主页';
   return '<div id="z4page"><div class="z4wrap">'+(Z4_TAB!=='book'?'<div style="font-size:11px;color:var(--soft,#888);margin:0 0 8px">专四听写/翻译为打字作答；听力音频在套卷内播放。</div>':'')
   +'<div class="z4head"><div><div class="z4h">'+(Z4_TAB==='book'?'生词本':'西语专四')+'</div><div class="z4sub">'+(Z4_TAB==='book'?'专四 / DELE / SIELE / 我的同一本 · 每词标来源':'2025 / 2019 两套套卷')+'</div></div>'+z4SyncHtml()+'</div>'
   +(Z4_TAB==='book'?'<div style="margin:0 0 12px"><button class="z4secbtn" onclick="__wbBookBack()">'+_bookBack+'</button></div>'
@@ -46864,8 +46864,12 @@ window.__z4GoBookFrom=function(from){
   Z4_TAB='book';
   /* v104.117 bug7：生词本独立 hash，刷新/分享不丢页签 */
   try{history.replaceState(null,'','#zhuan4-book');}catch(e){}
+  /* v106.4：包A 的 go('zhuan4') 拦截靠 __z4BookIntent 防重置，原 intent 只由点击监听置位（800ms 窗口），
+     异步委托/清理耗时超窗会误落套卷页；此处跳转前显式置位、跳转后即清，入口落点与时序无关。 */
+  window.__z4BookIntent=true;
   if(typeof currentPage!=='undefined'&&currentPage==='zhuan4'){if(typeof renderMain==='function')renderMain();}
   else if(typeof go==='function')go('zhuan4');
+  window.__z4BookIntent=false;
 };
 window.__z4GoBook=function(){window.__z4GoBookFrom('me');};
 /* v104.117 bug7：直达/刷新 #zhuan4-book 落生词本页签 */
@@ -46873,6 +46877,7 @@ window.__z4BookHashBoot=function(){ if(location.hash==='#zhuan4-book'){ Z4_TAB='
 try{ window.__z4BookHashBoot(); window.addEventListener('hashchange',window.__z4BookHashBoot); }catch(e){}
 window.__wbBookBack=function(){
   var f=window.__wbBookFrom||'zhuan4';
+  if(f.indexOf('hub:')===0){var hk=f.slice(4);window.__wbHubOrigin=null;if(typeof window.go==='function')window.go('dash');if(typeof window.r3SubOpen==='function')window.r3SubOpen(hk);return;}
   if(f==='me'){if(window.__mpBackToMe)window.__mpBackToMe();return;}
   if(f==='siele'){if(typeof go==='function')go('siele');return;}
   if(f==='dele'){if(typeof go==='function')go('dele'+(window._deleHubLevel||'A1'));return;}
@@ -49564,7 +49569,7 @@ window.__v11Tag = function () {
   if(stack&&side){side.remove();return;}
   if(stack) return;
   var grid=document.querySelector('.home-grid'), exam=document.querySelector('.home-b-exam');
-  if(!grid||!exam||grid.querySelector('.home-b-side')) return;
+  if(!grid||!exam||side) return; /* v106.4：侧卡被覆层借用时仍在文档中，不得再克隆（原仅查 grid 导致无限克隆卡死） */
   var d=document.createElement('div');
   d.className='card home-b-side';
   d.innerHTML='<h3>🏆 排行榜 · 学习计划</h3>'+
@@ -65689,24 +65694,46 @@ window.__dashSearchBuild = function () {
   function search() {
     var q = input.value.trim().toLowerCase();
     wrap.classList.toggle('has-q', !!q);
-    if (!q) { wrap.classList.remove('open'); current = []; return; }
+    if (!q) { wrap.classList.remove('open'); box.innerHTML = ''; window.__dashQ = ''; current = []; return; }
     var hit = items.filter(function (x) { return x.kw.indexOf(q) >= 0; });
     hit.sort(function (a, b) {
       return (b.label.toLowerCase().indexOf(q) === 0) - (a.label.toLowerCase().indexOf(q) === 0);
     });
     render(hit.slice(0, 9), input.value.trim());
   }
+  function resetSearch() {
+    /* v106.4：搜索态一次清净（输入/结果/类/__dashQ），防观察器恢复路径复活 */
+    window.__dashQ = '';
+    if (input) input.value = '';
+    wrap.classList.remove('open'); wrap.classList.remove('has-q');
+    box.innerHTML = ''; current = [];
+  }
+  function blockVisible(el) {
+    if (!el) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+  }
+  function routeBlock(x) {
+    /* v106.4：「仅仪表盘」块在竖屏被隐藏时，改开其原生覆层/页面，不再点了没反应 */
+    var open = function (kind) { return typeof window.r3SubOpenNative === 'function' && window.r3SubOpenNative(kind); };
+    if (x.sel === '.home-b-pomo' || x.sel === '.home-b-check') { if (open('tools')) return; }
+    if (x.sel === '#dashExamCard' || x.sel === '.home-b-side') { if (open('examinfo')) return; }
+    if (x.sel === '.home-b-data') { if (typeof window.r3SubOpen === 'function' && window.r3SubOpen('archive')) return; }
+    if (x.sel === '#frEntry') { go('frases'); return; }
+  }
   function pick(x) {
     if (!x) return;
-    wrap.classList.remove('open');
-    if (x.kind === 'page') { go(x.id); return; }
+    if (x.kind === 'page') { resetSearch(); go(x.id); return; }
     var el = x.sel ? document.querySelector('#main ' + x.sel) : null;
-    if (!el && x.label.indexOf('情景区') === 0) { go('scene'); return; }
-    if (el) {
+    if (!el && x.label.indexOf('情景区') === 0) { resetSearch(); go('scene'); return; }
+    resetSearch();
+    if (el && blockVisible(el)) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       el.classList.add('dash-flash');
       setTimeout(function () { el.classList.remove('dash-flash'); }, 1600);
+      return;
     }
+    routeBlock(x);
   }
   input.addEventListener('input', function(){window.__dashQ=input.value;search()});
   input.addEventListener('focus',function(){window.__dashFocus=true});
@@ -65714,14 +65741,14 @@ window.__dashSearchBuild = function () {
   input.addEventListener('focus', function () { if (input.value.trim()) search(); });
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { if (!current.length) search(); pick(current[0]); }
-    if (e.key === 'Escape') wrap.classList.remove('open');
+    if (e.key === 'Escape') resetSearch();
   });
   wrap.querySelector('.dash-search-go').addEventListener('click', function () {
     if (!input.value.trim()) { input.focus(); return; }
     search(); pick(current[0]);
   });
   wrap.querySelector('.dash-search-clear').addEventListener('click', function () {
-    input.value = ''; search(); input.focus();
+    resetSearch(); input.focus();
   });
   box.addEventListener('click', function (e) {
     var b = e.target.closest('.dash-result');
@@ -67386,7 +67413,7 @@ build();setInterval(function(){build();
    All skin/component CSS+JS scope on this marker instead of the dashboard-scoped data-dot, so
    navigation no longer tears the skin down; home.js keeps data-dot for dashboard orchestration only. */
 (function(){
- var SKIN=["assets/lazy/dotapp-home-e6d7a8a782.css", "assets/lazy/dotapp-home-f6c3e49e99.js", "assets/lazy/dotapp-sub-7f5d5c8803.css", "assets/lazy/dotapp-sub-07234a6ba6.js", "assets/lazy/dotapp-inner-r5-4a11f46719.css", "assets/lazy/dotapp-inner-r5-refine-d15ea6836d.css", "assets/lazy/dotapp-wheel-105ae1aead.css", "assets/lazy/dotapp-wheel-1a4a1257d7.js", "assets/lazy/dotapp-polish-r6-4731c08a52.css", "assets/lazy/dotapp-polish-r6-92cfdcfa7e.js", "assets/lazy/dotapp-learning-r7-db2c3bb4ac.css", "assets/lazy/dotapp-learning-r7-99e99cf816.js", "assets/lazy/dotapp-learning-r8-fc54e81d27.css", "assets/lazy/dotapp-learning-r8-bb71f48989.js", "assets/lazy/dotapp-practice-r9-5af3f791bf.css", "assets/lazy/dotapp-practice-r9-c4e6f3676e.js", "assets/lazy/dotapp-reconcile-r10-98d362c9ee.css", "assets/lazy/dotapp-reconcile-r10-061bfebe85.js", "assets/lazy/dotapp-cleanup-r11-3873b21803.css", "assets/lazy/dotapp-exams-r12-c37e93fe8c.css", "assets/lazy/dotapp-book-r12b-1a0003c74f.css", "assets/lazy/dotapp-exams-inner-r13-489abe4d82.css", "assets/lazy/dotapp-mine-inner-r14-dfdf6619ad.css", "assets/lazy/dotapp-personal-r15-bc32247e44.css", "assets/lazy/dotapp-personal-details-r16-6caef46633.css", "assets/lazy/dotapp-settings-fold-r16b-67c0a3ed3b.css", "assets/lazy/dotapp-settings-fold-r16b-690fe62038.js", "assets/lazy/dotapp-community-r17-075684cc5a.css"];
+ var SKIN=["assets/lazy/dotapp-home-e6d7a8a782.css", "assets/lazy/dotapp-home-93a7ac16ff.js", "assets/lazy/dotapp-sub-7f5d5c8803.css", "assets/lazy/dotapp-sub-b6b30011e6.js", "assets/lazy/dotapp-inner-r5-4a11f46719.css", "assets/lazy/dotapp-inner-r5-refine-d15ea6836d.css", "assets/lazy/dotapp-wheel-105ae1aead.css", "assets/lazy/dotapp-wheel-1a4a1257d7.js", "assets/lazy/dotapp-polish-r6-4731c08a52.css", "assets/lazy/dotapp-polish-r6-92cfdcfa7e.js", "assets/lazy/dotapp-learning-r7-db2c3bb4ac.css", "assets/lazy/dotapp-learning-r7-99e99cf816.js", "assets/lazy/dotapp-learning-r8-fc54e81d27.css", "assets/lazy/dotapp-learning-r8-bb71f48989.js", "assets/lazy/dotapp-practice-r9-5af3f791bf.css", "assets/lazy/dotapp-practice-r9-c4e6f3676e.js", "assets/lazy/dotapp-reconcile-r10-98d362c9ee.css", "assets/lazy/dotapp-reconcile-r10-061bfebe85.js", "assets/lazy/dotapp-cleanup-r11-3873b21803.css", "assets/lazy/dotapp-exams-r12-c37e93fe8c.css", "assets/lazy/dotapp-book-r12b-1a0003c74f.css", "assets/lazy/dotapp-exams-inner-r13-489abe4d82.css", "assets/lazy/dotapp-mine-inner-r14-dfdf6619ad.css", "assets/lazy/dotapp-personal-r15-bc32247e44.css", "assets/lazy/dotapp-personal-details-r16-6caef46633.css", "assets/lazy/dotapp-settings-fold-r16b-67c0a3ed3b.css", "assets/lazy/dotapp-settings-fold-r16b-690fe62038.js", "assets/lazy/dotapp-community-r17-075684cc5a.css"];
  var COMP=["assets/lazy/dotcomp-dock-76c6127bc1.css", "assets/lazy/dotcomp-dock-1cd1c38a1d.js", "assets/lazy/dotcomp-wheel-00df45a415.css", "assets/lazy/dotcomp-wheel-75398e82ab.js"];
  var mq=window.matchMedia('(max-width:600px) and (orientation:portrait)');
  var lastState='',lastChange=Date.now();
@@ -70198,5 +70225,85 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
 #main>.home-grid>*{min-width:0}
 </style>
 
+
+<script id="v1064-nav-origin">
+/* v106.4 来路栈（站长裁定 RC3 落地，2026-12-31）：子页返回＝回来源页。
+   枢纽（练习/学习/备考/我的/档案）打开的子页，返回时回仪表盘并重开原枢纽；
+   自「我的」枢纽进入的旧个人中心子页（账号设置/邮册/收藏/周报/云同步/隐私/会员等），
+   返回回「我的」枢纽而非旧个人中心主页；无来路时仍落仪表盘兜底。#payWin 不动。 */
+(function () {
+  'use strict';
+  if (window.__wbNavOriginV1064) return;
+  window.__wbNavOriginV1064 = true;
+  var HUBK = { practice: 'prac', prac: 'prac', learn: 'learn', exam: 'exam', examinfo: 'exam', mine: 'me', me: 'me', archive: 'archive', tools: 'learn' };
+  window.__wbHubOrigin = null;
+  window.__wbMpOrigin = null;
+  window.__wbSetHubOrigin = function (kind) {
+    var k = HUBK[kind];
+    if (k) { window.__wbHubOrigin = { kind: k, ts: Date.now() }; window.__wbMpOrigin = null; }
+  };
+  window.__wbSetMpOrigin = function (hub) {
+    window.__wbMpOrigin = { hub: HUBK[hub] || 'me', ts: Date.now() };
+    window.__wbHubOrigin = null;
+  };
+  function openHub(kind) { if (typeof window.r3SubOpen === 'function') window.r3SubOpen(kind); }
+  function exitMpToHub(kind) {
+    window.__wbMpOrigin = null;
+    try { window.__mpFromMe = ''; window.__z4FromMe = false; } catch (e) {}
+    if (typeof window.__mpCleanup === 'function') window.__mpCleanup();
+    if (typeof window.go === 'function') window.go('dash');
+    setTimeout(function () { openHub(kind); }, 40);
+  }
+  function copyMarks(from, to) { for (var k in from) { try { to[k] = from[k]; } catch (e) {} } }
+  function install() {
+    if (typeof window._wbGoBack === 'function' && !window._wbGoBack.__v1064) {
+      var prev = window._wbGoBack;
+      var wrapped = function () {
+        var mpO = window.__wbMpOrigin, hubO = window.__wbHubOrigin;
+        var cp = (typeof currentPage !== 'undefined') ? currentPage : '';
+        var st = window._wbViewStack || [];
+        var top = st.length ? st[st.length - 1] : null;
+        if (mpO && mpO.hub && (document.querySelector('.mp-sub') || document.body.classList.contains('mp-open') || document.querySelector('.mp'))) { exitMpToHub(mpO.hub); return; }
+        if (mpO && mpO.hub && cp && cp !== 'dash' && cp !== 'me' && (top === 'me' || top === 'dash')) { exitMpToHub(mpO.hub); return; }
+        if (cp === 'dash') window.__wbMpOrigin = null;
+        if (hubO && hubO.kind && cp && cp !== 'dash' && (!top || top === 'dash')) {
+          window.__wbHubOrigin = null;
+          var r = prev.apply(this, arguments);
+          try { if ((typeof currentPage !== 'undefined') && currentPage === 'dash') { var k2 = hubO.kind; setTimeout(function () { openHub(k2); }, 40); } } catch (e) {}
+          return r;
+        }
+        return prev.apply(this, arguments);
+      };
+      copyMarks(prev, wrapped);
+      wrapped.__v1064 = true;
+      window._wbGoBack = wrapped;
+    }
+    if (typeof window.__mpBackToMe === 'function' && !window.__mpBackToMe.__v1064) {
+      var pb = window.__mpBackToMe;
+      var wb = function () {
+        if (window.__wbMpOrigin && window.__wbMpOrigin.hub) { exitMpToHub(window.__wbMpOrigin.hub); return; }
+        return pb.apply(this, arguments);
+      };
+      wb.__v1064 = true;
+      window.__mpBackToMe = wb;
+    }
+    if (typeof window.go === 'function' && !window.go.__v1064) {
+      var pg = window.go;
+      var wg = function (p) {
+        if (p === 'dash' || p === 'prac' || p === 'learn' || p === 'exam' || p === 'me') window.__wbHubOrigin = null;
+        if (p && p !== 'me' && !document.querySelector('.mp-sub') && (typeof currentPage === 'undefined' || currentPage !== 'me')) window.__wbMpOrigin = null;
+        return pg.apply(this, arguments);
+      };
+      copyMarks(pg, wg);
+      wg.__v1064 = true;
+      window.go = wg;
+    }
+  }
+  install();
+  var iv = setInterval(install, 600);
+  setTimeout(function () { clearInterval(iv); }, 30000);
+  document.addEventListener('DOMContentLoaded', install);
+})();
+</script>
 </body>
 </html>
