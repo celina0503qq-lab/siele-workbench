@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.112-20261230191447',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.113-20261230194725',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.112-20261230191447';
+window.swVer = 'v105.113-20261230194725';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -44029,7 +44029,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v105.112-20261230191447"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v105.113-20261230194725"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -56049,12 +56049,19 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
     if (!loggedIn() || typeof window._deleCloudCall !== 'function') return Promise.resolve(false);
     if (pullInFlight) return pullInFlight;
     var who = (sess() || {}).username || '';
+    var _pendSnap = pendingAvatar; /* v105.113 拉取前快照待推头像,拉取成功后补推(见下) */
     pullInFlight = avatarCall('accountGetMyProfile', 'communityGetMyProfile', {}).then(function (r) {
       if (!r || !r.ok) return false;
       state.me = Object.assign({}, state.me || {}, r.me || {});
       state.profile = r.profile || state.profile;
       syncSessionPlan(state.me);
       applyCloudProfile(state.profile);
+      /* v105.113 失败推送兜底:换头像直推失败时 pendingAvatar 滞留,旧版无轮询
+         永不重试,且下次拉取会用云端旧值覆盖本机新头像(跨域不同步主因之一)。
+         拉取成功后若待推值仍是拉取前那份且与云端不一致,补推一次收敛。 */
+      if (_pendSnap !== null && pendingAvatar === _pendSnap && pendingAvatar !== lastPushed.avatar) {
+        try { doPushAvatar(pendingAvatar); } catch (e) {}
+      }
       renderProfileBits();
       pullOkFor = who;
       try { window.__animoAvatarPullAt = Date.now(); } catch (e) {}
