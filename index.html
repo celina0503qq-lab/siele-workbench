@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.113-20261230194725',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v106.0-20261230210321',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -5037,7 +5037,7 @@ button.btn.sm[onclick*="deleA"],button.btn.sm[onclick*="deleB"]{min-height:44px;
 </style>
 <link rel="stylesheet" href="assets/lazy/animo-view-8b14d54fb5.css">
 <link rel="stylesheet" href="assets/lazy/animo-studio-a8aa7e9bcd.css">
-<script src="assets/lazy/animo-view-journal-fe42236f11.js"></script>
+<script src="assets/lazy/animo-view-journal-9fd76cd152.js"></script>
 <style id="v105-104-ph-css">
 /* v105.104 三件占位（学习路径/连胜补签条/生涯图鉴）：dot 定版落位与形态；内容筹备中、零数据接入 */
 .phx-card{background:var(--paper,#FFFDF8);border:1px solid var(--line,#E9DFCC);border-radius:var(--r,16px);box-shadow:var(--sh,0 6px 22px rgba(120,60,40,.09));padding:16px 18px;box-sizing:border-box;min-width:0}
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.113-20261230194725';
+window.swVer = 'v106.0-20261230210321';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -6733,6 +6733,99 @@ window.swVer = 'v105.113-20261230194725';
     }
   })();
 })();
+
+/* ===== v106.0 site self-heal: appearance/layout local storage boot check =====
+   Cause: owner GitHub entry broken while dev entry fine and a fresh profile on
+   the same build healthy -- the poison is appearance/layout localStorage written
+   by old versions under this origin and read back by the new build. This block
+   sits before every appearance reader (font module / appearance module / dash
+   render): each whitelisted appearance/layout key is validated; illegal values
+   (outside the legal set / bad timestamp / corrupt JSON) reset to defaults with
+   a console marker [animo-heal]; legal user choices are kept untouched.
+   Red line: whitelist only. Learning-data keys and account/session keys are
+   never read, written or deleted here (local backup keys for the data-recovery
+   cases may live on the owner's machine; deleting one would be irreversible).
+   The storage panel "reset appearance & layout" row reuses the same whitelist
+   via window.__animoUiHeal.resetAll as a manual fallback next to the auto heal. */
+(function(){
+  'use strict';
+  if(window.__animoUiHeal) return;
+  var SCHEMA=1, STAMP='animo_ui_heal_v1';
+  var MODES={standard:1,focus:1,studio:1,journal:1};
+  var SCALES={'0.75':1,'1':1,'1.12':1,'1.25':1,'1.5':1,'1.75':1,'2':1};
+  var fixed=[];
+  function ls(){ try{ return window.localStorage; }catch(e){ return null; } }
+  function get(k){ var s=ls(); if(!s) return null; try{ return s.getItem(k); }catch(e){ return null; } }
+  function set(k,v){ var s=ls(); if(!s) return; try{ s.setItem(k,v); }catch(e){} }
+  function rm(k){ var s=ls(); if(!s) return; try{ if(s.getItem(k)!=null){ s.removeItem(k); fixed.push(k); } }catch(e){} }
+  function rawKeys(){ var s=ls(), out=[]; if(!s) return out; try{ for(var i=0;i<s.length;i++){ var k=s.key(i); if(k) out.push(k); } }catch(e){} return out; }
+  function parseObj(v){ try{ var o=JSON.parse(v); return (o&&typeof o==='object'&&!Array.isArray(o))?o:null; }catch(e){ return null; } }
+  function healAppearance(){
+    var m=get('animo_ui_appearance_v1'), t=get('animo_ui_appearance_ts_v1');
+    var tOk=t!=null && /^\d+(\.\d+)?$/.test(String(t).trim()) && isFinite(Number(t)) && Number(t)>=0;
+    if(m!=null && !MODES[m]){
+      /* illegal mode: back to standard, ts zeroed so any legal cloud pref (ts>0)
+         can still win on next sync; the poisoned value never gets a fresh stamp */
+      set('animo_ui_appearance_v1','standard'); fixed.push('animo_ui_appearance_v1');
+      set('animo_ui_appearance_ts_v1','0'); if(t!=null) fixed.push('animo_ui_appearance_ts_v1');
+    } else if(t!=null && !tOk){
+      set('animo_ui_appearance_ts_v1','0'); fixed.push('animo_ui_appearance_ts_v1');
+    }
+  }
+  function healScale(k){
+    var v=get(k); if(v==null) return;
+    if(!SCALES[String(parseFloat(v))]) rm(k);
+  }
+  function healPos(){
+    var v=get('swa_fs_pos'); if(v==null) return;
+    var o=parseObj(v), ok=false;
+    if(o){ ok=(isFinite(o.xr)&&isFinite(o.yr)&&o.xr>=0&&o.xr<=1&&o.yr>=0&&o.yr<=1)||(((o.side==='l'||o.side==='r'))&&isFinite(o.yr)); }
+    if(!ok) rm('swa_fs_pos');
+  }
+  function healSkinCfg(){
+    var v=get('wb_skin_cfg_v1'); if(v==null) return;
+    var o=parseObj(v);
+    if(!o||!o.cfg||typeof o.cfg!=='object'||Array.isArray(o.cfg)||!isFinite(Number(o.at))) rm('wb_skin_cfg_v1');
+  }
+  function healJsonKey(k,check){
+    var v=get(k); if(v==null) return;
+    var o=parseObj(v);
+    if(!o||!check(o)) rm(k);
+  }
+  function run(){
+    fixed.length=0;
+    if(!ls()) return fixed.slice();
+    healAppearance();
+    healScale('swa_font_scale');
+    rawKeys().forEach(function(k){
+      if(k.indexOf('swa_fs_page_')===0) healScale(k);
+      else if(k==='refine_cat_open_v1'||k.indexOf('refine_cat_open_v1__')===0){
+        if(!parseObj(get(k))) rm(k);
+      }
+    });
+    healPos(); healSkinCfg();
+    var enums=[['wb_siele_display_v1',{simple:1,standard:1}],['z4_nav_fold',{'0':1,'1':1}],['sc_stamp_size',{s:1,m:1,l:1}],['animo_chat_quick_open',{'0':1,'1':1}]];
+    enums.forEach(function(p){ var v=get(p[0]); if(v!=null && !p[1][v]) rm(p[0]); });
+    (function(){ var v=get('swa_portal_pref_v1'); if(v!=null && v!=='1') rm('swa_portal_pref_v1'); })();
+    healJsonKey('wbSyncChipPos',function(o){ return (o.left===undefined||isFinite(o.left))&&(o.top===undefined||isFinite(o.top)); });
+    healJsonKey('animo_mascot_pos',function(o){ return isFinite(o.x)&&isFinite(o.y); });
+    var st=get(STAMP);
+    if(st==null||!(Number(st)>=SCHEMA)) set(STAMP,String(SCHEMA));
+    if(fixed.length){ try{ console.info('[animo-heal] appearance/layout storage reset: '+fixed.join(', ')); }catch(e){} }
+    return fixed.slice();
+  }
+  function resetAll(){
+    var s=ls(); if(!s) return [];
+    var targets=['animo_ui_appearance_v1','animo_ui_appearance_ts_v1','swa_font_scale','swa_fs_pos','wb_skin_cfg_v1','wb_siele_display_v1','z4_nav_fold','sc_stamp_size','swa_portal_pref_v1','wbSyncChipPos','animo_mascot_pos','animo_chat_quick_open'];
+    rawKeys().forEach(function(k){ if(k.indexOf('swa_fs_page_')===0||k==='refine_cat_open_v1'||k.indexOf('refine_cat_open_v1__')===0) targets.push(k); });
+    var done=[]; targets.forEach(function(k){ try{ if(s.getItem(k)!=null){ s.removeItem(k); done.push(k); } }catch(e){} });
+    try{ s.setItem(STAMP,String(SCHEMA)); }catch(e){}
+    return done;
+  }
+  var healed=run();
+  window.__animoUiHeal={ schema:SCHEMA, run:run, resetAll:resetAll, lastFixed:healed };
+})();
+
 
 // ===== EXTENDED DATA (from Baidu Netdisk resources) =====
 
@@ -44029,7 +44122,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v105.113-20261230194725"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v106.0-20261230210321"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -51571,8 +51664,9 @@ setInterval(function(){
      +'</div>'
      +'<div class="mp-card mp-list">'
      +'<div class="row" data-act="storage-clear-cache"><span class="e" style="background:#F6E8DE;color:#B06A4E">🧹</span>清理页面缓存<span class="c">›</span></div>'
-     +'<div class="row" data-act="storage-slim"><span class="e" style="background:#E9EFE4;color:#6D8A5F">✨</span>一键安全瘦身<span class="v">'+fmtKB(slimKB)+'</span><span class="c">›</span></div></div>'
-     +'<p style="line-height:1.8;margin:0 4px;color:#A08B84;font-size:12.5px">清理只动可重新下载的缓存，不删学习数据。</p>';
+     +'<div class="row" data-act="storage-slim"><span class="e" style="background:#E9EFE4;color:#6D8A5F">✨</span>一键安全瘦身<span class="v">'+fmtKB(slimKB)+'</span><span class="c">›</span></div>'
+     +'<div class="row" data-act="storage-reset-ui"><span class="e" style="background:#EDE9F5;color:#7A6AA0">🎨</span>重置外观与布局<span class="v">界面错乱时用</span><span class="c">›</span></div></div>'
+     +'<p style="line-height:1.8;margin:0 4px;color:#A08B84;font-size:12.5px">清理只动可重新下载的缓存，不删学习数据；「重置外观与布局」另清皮肤、字号、界面位置等本机偏好并刷新，学习数据与登录状态同样不动。</p>';
    if(typeof window.__mpPanel==='function')window.__mpPanel('存储空间',body);
    if(window.__mpPageCacheBytes)window.__mpPageCacheBytes().then(function(b){var e=document.getElementById('mpStorageCacheSize');if(e)e.textContent=b==null?'不可用':'约 '+fmt(b);});
  }
@@ -51591,6 +51685,16 @@ setInterval(function(){
          try{localStorage.removeItem('wb_acct_cache_v1');if(window.__wbAcctInvalidate)window.__wbAcctInvalidate();}catch(e2){}
          if(window.toast)toast('页面缓存已清理，积分明细缓存已失效将重拉，学习数据与登录状态保留','ok');storagePanel();
        }catch(err){if(window.toast)toast('页面缓存清理失败，学习数据未动','err');}});
+     return;
+   }
+   if(el.dataset.act==='storage-reset-ui'){
+     e.stopPropagation();e.preventDefault();
+     var ask3=(typeof window._wbConfirm==='function')?window._wbConfirm('重置外观与布局？将清掉页面缓存，并把皮肤、字号、界面位置等本机偏好恢复默认，然后自动刷新。学习数据、登录状态、学习包都不动。继续吗？'):Promise.resolve(confirm('重置外观与布局？'));
+     ask3.then(async function(ok){if(!ok)return;
+       try{if(window.caches){var ks3=await caches.keys();await Promise.all(ks3.map(function(k){return caches.delete(k);}));}}catch(err){}
+       var done=[];try{if(window.__animoUiHeal&&window.__animoUiHeal.resetAll)done=window.__animoUiHeal.resetAll();}catch(err){}
+       if(window.toast)toast('外观与布局已重置（'+done.length+' 项偏好），正在刷新','ok');
+       setTimeout(function(){location.reload();},700);});
      return;
    }
    if(el.dataset.act==='storage-slim'){
@@ -56040,7 +56144,7 @@ setTimeout(function(){window.__packA_sweepNotes();},1500);
      后端未部署新 action 时回 UNKNOWN_ACTION，回退旧 community* 兼容。 */
   function avatarCall(newAction, oldAction, payload) {
     return call(newAction, payload).then(function (r) {
-      if (r && !r.ok && r.code === 'UNKNOWN_ACTION') return call(oldAction, payload);
+      if (r && !r.ok && (r.code === 'UNKNOWN_ACTION' || r.code === 'UNKNOWN_BRIDGE_ACTION')) return call(oldAction, payload);
       return r;
     });
   }
@@ -69991,6 +70095,30 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
 }
 </style>
 
+<style id="v105114-dash-authority-css">
+/* ===== v106.0 F2 dashboard template consolidation (forensic report sec.9) =====
+   .home-grid areas and columns are now given as one pair from this block only:
+   the full 21-name union (the report's 19 + weak + preview). Single 900px
+   breakpoint: >=901 two columns, <=900 one column; the 901-1080 dead zone is
+   gone. journal is exempt: its dashfix file carries its own self-consistent
+   table (12-col desktop + weak, journal-scoped); its only failure mode is
+   version mispairing, covered by the loader pairing self-heal (F3). The
+   journal preview entry card gets the named "preview" area so it can never
+   become an auto-placed orphan again (owner screenshot 2026-12-30 20:14). */
+#main>.home-grid>.journal-preview-entry{grid-area:preview}
+@media (min-width:901px){
+  html:not([data-animo-view="journal"]) body #main#main .home-grid{
+    grid-template-columns:minmax(0,1.66fr) minmax(300px,1fr)!important;
+    grid-template-areas:"greet greet" "set set" "hero todo" "quick quick" "member stats" "data data" "pomo pomo" "weak weak" "prog radar" "scene slentry" "path path" "streak streak" "check stack" "plan plan" "exam exam" "preview preview"!important;
+  }
+}
+@media (max-width:900px){
+  html:not([data-animo-view="journal"]) body #main#main .home-grid{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:"greet" "set" "pomo" "todo" "quick" "member" "hero" "stats" "data" "weak" "prog" "radar" "scene" "slentry" "path" "streak" "check" "plan" "exam" "stack" "preview"!important;
+  }
+}
+</style>
 <style id="v105112-dash-guard-css">
 /* ===== v105.112 桌面宽屏仪表盘防窄列兜底 =====
    站长电脑端 2560 宽三皮肤仪表盘同现窄列挤压；本地全矩阵复现证明出厂文件
@@ -69999,9 +70127,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
    min-width:0，末尾后置赢级联，封死「自动放置塞窄列」机制。 */
 @media (min-width:901px){
   #main:has(>.home-grid){margin-left:auto!important;margin-right:auto!important}
-  #main>.home-grid{grid-auto-flow:row!important;grid-auto-columns:minmax(0,1fr)!important}
+  #main>.home-grid{grid-auto-flow:row!important;grid-auto-columns:minmax(180px,1fr)!important}
   #main>.home-grid>*{min-width:0!important}
 }
+/* v106.0 F1 (forensic report sec.9): floor at every width -- the same
+   collapsed-track signature exists in portrait journal (<=900px). */
+#main>.home-grid{grid-auto-columns:minmax(180px,1fr)}
+#main>.home-grid>*{min-width:0}
 </style>
 
 </body>
