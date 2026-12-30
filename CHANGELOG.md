@@ -1,5 +1,9 @@
 # 更新记录
 
+## [v106.2] – 2026-12-30
+
+- 简洁竖屏 App 新皮转生产＋两组件扩围（v106.2-20261230234648；后端未动）：①focus 竖屏：dot 总交接的 28 件外链新皮经 staging 全量回归 50/50 后转生产，加载走站内原生 __loadLazy 顺序懒加载（与 cafe／mascot-kb 同模式），文件入 assets/lazy 并带内容哈希名防 SW 长缓存钉旧，激活三重锁（focus＋≤600px＋竖屏＋非 studio）不变；上线门禁缺口（旋转横屏后搜索框不还原）已按可逆生命周期修法在 staging 修毕并回归（搜索草稿双向不丢、设置按钮最终态为原生值）。②两组件扩围（仅竖屏、横屏零改动）：吉祥物折叠 dock＋扇形快捷（云同步／字号收纳、回顶／到底）以独立组件包落 studio（专注：仅落组件，配色与身份未动）与 standard（标准：底栏偏移按其内嵌药丸几何单独给值）；journal 本批不落（单独立项）。两组件功能严格分工：同步／字号只进扇形、不进折叠区。③dock 空白修复（推前必修、真缺陷）：sub.js 以文档相对 URL 写 CSS 变量、sub.css 在子目录内消费时相对 URL 按样式表目录二次拼接成 assets/dot-portrait-app/assets/app-r4/… 而 404，图未到只剩半透明白圆（选图逻辑无缺陷）；改为 JS 侧以 document.baseURI 解析为绝对 URL 再写入。同型隐患一并处理：learning-r7.css 在样式表内直写的相对 url() 改按样式表目录相对；28 件全量审计样式表内相对 url() 跨目录引用共 2 处、已全修，回归含皮肤资源零 404 断言。④自愈白名单新增 animo_app_mascot_fold_v1（吉祥物折叠偏好，合法值 open/closed）随 staging 裁定入生产。#payWin 保持原版未动；桥登记、自愈、F2 整表等 v106.0/v106.1 成果经回归核对无回归。
+
 ## [v106.1] – 2026-12-30
 
 - 桥白名单补登记 consumeEntitlement（v106.1-20261230220122；后端未动）：生态权益消耗 action 与 v106.0 修复的头像两件同类漏登记——前端 `_wbConsumeEntitlement` 经 admin.html 桥调用时在桥本地回 UNKNOWN_BRIDGE_ACTION、根本到不了云函数；云函数 siele-auth 侧 handler 真实存在且执法（session 守卫、kind 白名单、配额预占/结算事务）。本版照 v106.0 先例把 consumeEntitlement 补进桥透传名单（业务参数透传，权限与扣减仍全在云函数侧执法），前端该调用无旧路回退逻辑、无需双认改动。验收走真路径：真页面上下文经真桥以注定被业务校验拒绝的非法 kind 调用，回包为云端业务码 INVALID_ENTITLEMENT_KIND（校验在任何扣减之前），不再是 UNKNOWN_BRIDGE_ACTION；另以 API 探针直连云函数同参交叉核对一致，全程未扣测试号任何权益。腾讯入口待密钥补推（GitHub／Cloudflare 已同版）。

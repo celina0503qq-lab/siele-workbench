@@ -1,0 +1,229 @@
+(()=>{
+'use strict';
+const d=document, q=(s,r=d)=>r.querySelector(s);
+const portrait=()=>matchMedia('(max-width:600px) and (orientation:portrait)').matches&&d.documentElement.dataset.animoView==='focus'&&d.documentElement.dataset.animoStudio!=='1';
+let moved=[];
+function h(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function name(){
+ let n=q('.home-b-greet .hiname')?.textContent?.trim();
+ if(!n){try{const s=JSON.parse(localStorage.getItem('swa_cloud_session_v1')||'null');n=s?.username||'';}catch(_){}}
+ return n|| (window.__guestActive?'游客':'学习者');
+}
+function root(){let r=q('#r3sub');if(r)return r;r=d.createElement('section');r.id='r3sub';r.hidden=true;r.setAttribute('aria-live','polite');d.body.appendChild(r);return r;}
+function shell(kind,title,sub,html){
+ if(moved.length)restoreArchive();
+ const r=root();window.scrollTo(0,0);
+ d.querySelectorAll('#navBTab [data-sec]').forEach(el=>el.classList.toggle('on',el.dataset.sec===({practice:'prac',learn:'learn',tools:'learn',exam:'exam',examinfo:'exam',mine:'me',archive:'me',extras:'me'}[kind]||'main')));
+ r.dataset.kind=kind;
+ r.innerHTML='<div class="r3sub-scroll"><header class="r3sub-head"><button class="r3sub-back" type="button" data-r3-close aria-label="返回仪表盘"><span aria-hidden="true">‹</span><small>仪表盘</small></button><div class="r3sub-title"><h1>'+h(title)+'</h1><p>'+h(sub)+'</p></div><span class="r3sub-mark" aria-hidden="true">Á</span></header><div class="r3sub-content">'+html+'</div></div>';
+ r.hidden=false;d.body.dataset.r3sub=kind;
+ return r;
+}
+function route(p){close();if(typeof window.go==='function')window.go(p);}
+function openPractice(){
+ const r=shell('practice','练习','选一个方向，开始今天的训练。',
+ '<section class="r3-practice-feature"><div class="r3-practice-feature-top"><span class="r3-eyebrow">客观题训练</span><img class="r4-float-mascot r4-feature-mascot" src="assets/app-r4/nube.png" alt="" aria-hidden="true"></div><h2>题库测验</h2><p>选好题型，答完就能看反馈。</p><button type="button" class="r3-primary" data-r3-route="quiz">开始测验 <span aria-hidden="true">↗</span></button></section>'+
+ '<section class="r3-practice-group"><div class="r3-section-head"><div><span class="r3-overline">EXPRESIÓN</span><h2>表达练习</h2></div><span class="r3-section-note">写 · 说</span></div><button type="button" class="r3-action-row r3-writing" data-r3-route="writing"><span class="r3-action-icon" aria-hidden="true">'+iconColor('writing')+'</span><span class="r3-action-copy"><b>写作练习</b><small>练习书面表达</small></span><span class="r3-chevron">›</span></button><button type="button" class="r3-action-row r3-speaking" data-r3-route="speaking"><span class="r3-action-icon" aria-hidden="true">'+iconColor('speaking')+'</span><span class="r3-action-copy"><b>口语话题</b><small>按话题练习西语表达</small></span><span class="r3-chevron">›</span></button><button type="button" class="r3-action-row" data-r3-route="frases"><span class="r3-action-icon">'+iconColor('daily')+'</span><span class="r3-action-copy"><b>每日造句</b><small>每日句子与语序练习</small></span><span class="r3-chevron">›</span></button></section>'+
+ '<section class="r3-practice-group r3-review-group"><div class="r3-section-head"><div><span class="r3-overline">REPASO</span><h2>复习整理</h2></div><span class="r3-section-note">回看与巩固</span></div><button type="button" class="r3-action-row r3-wordbook" data-r3-route="wordbook"><span class="r3-action-icon" aria-hidden="true">'+iconColor('wordbook')+'</span><span class="r3-action-copy"><b>生词本</b><small>复习收藏的词汇</small></span><span class="r3-chevron">›</span></button><button type="button" class="r3-action-row r3-errors" data-r3-route="errors"><span class="r3-action-icon" aria-hidden="true">'+iconColor('errors')+'</span><span class="r3-action-copy"><b>错题集</b><small>按来源复习做错的题</small></span><span class="r3-chevron">›</span></button></section>'+
+ '');
+ return r;
+}
+
+/* R4D: separate semantic shapes, following the original v1/v2 icon setting. */
+const customArt={
+ archive:['#F3Bfe6','#AD7CC7','<path d="M9 20h20l6 6h20v26H9z" fill="P"/><path d="M17 27V9h29v33H17z" fill="#FFF8EA"/><path d="M23 17h17M23 23h12M23 30h17" fill="none" stroke="#AA83BB" stroke-width="3.5"/><path d="M8 34h48l-5 22H13z" fill="P"/><path d="M26 44h13" stroke="#FFF8EA" stroke-width="4"/>'],
+ fav:['#FFD1DC','#DF619A','<path d="M15 8h34v47L32 43 15 55z" fill="P"/><path d="M32 36 22 26a6 6 0 0 1 10-7 6 6 0 0 1 10 7z" fill="#FFF4F8"/>'],
+ week:['#FFD6A6','#EC9565','<path d="M12 9h34l7 7v39H12z" fill="#FFF8EA"/><path d="M12 9h34l7 7v11H12z" fill="P"/><path d="M21 35h6v12h-6z" fill="#79B6E8"/><path d="M30 31h6v16h-6z" fill="#B19BEB"/><path d="M39 39h6v8h-6z" fill="#EE84A8"/><path d="M18 50h30" fill="none" stroke="#A98972"/>'],
+ member:['#FFE3A3','#F0B442','<path d="M7 20l12 10 13-16 13 16 12-10-7 30H14z" fill="P"/><circle cx="7" cy="20" r="4" fill="#F49AB8"/><circle cx="32" cy="14" r="4" fill="#F49AB8"/><circle cx="57" cy="20" r="4" fill="#F49AB8"/><path d="M17 44h30" stroke="#FFF8EA" stroke-width="4" fill="none"/><path d="M30 35l2-5 3 5-3 5z" fill="#FFF8EA"/>'],
+ setting:['#BCD5FA','#7B9DE3','<rect x="9" y="11" width="46" height="43" rx="8" fill="#FFF8EA"/><path d="M17 22h30M17 32h30M17 42h30" stroke="#8C84B5" stroke-width="4" fill="none"/><circle cx="26" cy="22" r="5" fill="P"/><circle cx="39" cy="32" r="5" fill="#EFA0BF"/><circle cx="23" cy="42" r="5" fill="P"/>'],
+ privacy:['#C7C0FA','#8572D0','<path d="M32 6 53 15v20c0 13-11 21-21 25-10-4-21-12-21-25V15z" fill="P"/><rect x="23" y="29" width="18" height="17" rx="5" fill="#FFF8EA"/><path d="M27 29v-5a5 5 0 0 1 10 0v5M32 35v5" fill="none" stroke="#65528E" stroke-width="3.5"/>'],
+ appearance:['#F6C8F0','#C990DA','<path d="M12 36C5 17 24 7 40 12c13 4 18 15 12 24-4 6-12 0-14 7-2 7-3 12-11 11-9-1-13-7-15-18z" fill="P"/><circle cx="22" cy="25" r="4" fill="#F7C56A"/><circle cx="34" cy="21" r="4" fill="#8FB7E9"/><circle cx="44" cy="29" r="4" fill="#EF8FAF"/><circle cx="23" cy="40" r="5.5" fill="#FFF8EA"/>'],
+ extras:['#D6C5F6','#9373CE','<path d="M11 13h32a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9H28L15 56v-9h-4a8 8 0 0 1-8-8V21a8 8 0 0 1 8-8z" fill="#FFF8EA"/><path d="M15 35h25M15 27h16" stroke="#B397CF" stroke-width="3.5" fill="none"/><path d="M46 4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="P"/>'],
+ all:['#C9CEFA','#8F90D7','<rect x="10" y="10" width="44" height="44" rx="10" fill="#FFF8EA"/><rect x="17" y="17" width="12" height="12" rx="3" fill="P"/><rect x="35" y="17" width="12" height="12" rx="3" fill="#F4A1BE"/><rect x="17" y="35" width="12" height="12" rx="3" fill="#F7C25F"/><rect x="35" y="35" width="12" height="12" rx="3" fill="#91C2EE"/>'],
+ examplan:['#AED8FB','#648CD6','<path d="M13 10h35v45H13z" fill="#FFF8EA"/><path d="M13 10h35v13H13z" fill="P"/><path d="M20 7v10M41 7v10" stroke="#7D6BA0" stroke-width="5"/><circle cx="43" cy="43" r="15" fill="#F6D68A"/><path d="M43 34v10l7 4" stroke="#855F48" stroke-width="4" fill="none"/>'],
+ structure:['#DBCBF8','#9D78D4','<rect x="23" y="7" width="18" height="16" rx="4" fill="P"/><path d="M32 23v10M13 33h38M13 33v9M32 33v9M51 33v9" fill="none" stroke="#8A719D" stroke-width="3.5"/><rect x="5" y="42" width="16" height="14" rx="4" fill="#A6C7F1"/><rect x="24" y="42" width="16" height="14" rx="4" fill="#F4A1BE"/><rect x="43" y="42" width="16" height="14" rx="4" fill="#FFD18A"/>'],
+ tools:['#FAD1BD','#E69576','<path d="M24 16V10h16v6" stroke="#A16A66" stroke-width="4" fill="none"/><rect x="8" y="18" width="48" height="36" rx="8" fill="P"/><path d="M8 33h48" stroke="#BA7369" stroke-width="3.5"/><rect x="27" y="28" width="10" height="12" rx="3" fill="#FFF8EA"/>']
+};
+let customSeq=0;
+function customIcon(n){
+ const a=customArt[n],style=window.__baIconStyle?.get()==='v1'?'v1':'v2',id='r4g'+(++customSeq);
+ const fill=style==='v1'?'url(#'+id+')':a[1];
+ return '<svg class="ba-ic r4-custom-icon" data-r4-custom="'+n+'" data-ba-style="'+style+'" width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+a[0]+'"/><stop offset="1" stop-color="'+a[1]+'"/></linearGradient></defs><ellipse cx="32" cy="59" rx="19" ry="2.7" fill="#7a5a4a" opacity=".15"/><g stroke="'+(style==='v2'?'#5B3A32':'#A58C9A')+'" stroke-width="'+(style==='v2'?3:1.7)+'" stroke-linejoin="round" stroke-linecap="round">'+a[2].replaceAll('fill="P"','fill="'+fill+'"')+'</g><ellipse cx="21" cy="26" rx="5" ry="2.2" fill="#fff" opacity=".40" transform="rotate(-20 21 26)"/></svg>';
+}
+function repaintCustomIcons(){d.querySelectorAll('#r3sub [data-r4-custom]').forEach(el=>{el.outerHTML=customIcon(el.dataset.r4Custom);});}
+function iconColor(n){
+ if(customArt[n])return customIcon(n);
+ const map={cards:'flash',book:'vocab',grammar:'grammar',mic:'shadow',audio:'pron',news:'refine',map:'party',plan:'planner',target:'siele',cert:'dele',list:'zhuan4',writing:'writing',speaking:'speaking',errors:'errors',fav:'vocab',week:'overview',medal:'trophy',sync:'sync',setting:'dash',privacy:'overview',mail:'mail',about:'overview',timer:'tomato',daily:'frases_make',quiz:'quiz',wordbook:'z4wordbook',album:'mailbox',archive:'overview',all:'dash'};
+ const key=map[n]||n;
+ try{if(typeof window.__baIconSvg==='function'){const svg=window.__baIconSvg(key,30,true);if(svg)return svg;}}catch(_){}
+ return glyph(n);
+}
+function glyph(n){
+ const paths={cards:'M4 6H17V20H4Z M7 3H20V17 M8 11L11 7L14 11 M9 10H13',book:'M12 5Q7 3 3 5V20Q8 18 12 20Q16 18 21 20V5Q17 3 12 5V20 M6 9H9 M15 9H18',grammar:'M5 4H19V20H5Z M8 9H16 M8 13H16 M8 17H13',mic:'M9 6A3 3 0 0 1 15 6V12A3 3 0 0 1 9 12Z M5 11A7 7 0 0 0 19 11 M12 18V21 M9 21H15',audio:'M3 12H6L10 7V17L6 12 M14 9Q17 12 14 15 M17 6Q23 12 17 18',news:'M4 4H19V21H4Z M7 7H16 M7 11H16 M7 15H10 M13 15H16 M7 18H16',map:'M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21Z M9 3V18 M15 6V21',plan:'M4 5H20V21H4Z M8 3V7 M16 3V7 M4 10H20 M8 14H11 M14 14H17 M8 17H11',target:'M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7 M12 11A1 1 0 1 0 12 13A1 1 0 1 0 12 11',cert:'M7 3H17V15H7Z M10 7H14 M10 10H14 M9 15L7 21L12 18L17 21L15 15',list:'M4 5H20V20H4Z M7 9H17 M7 13H17 M7 17H13'};
+ return '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[n]||paths.book)+'"/></svg>';
+}
+function gate(id){const flag={refine:'refinePack',siele:'sieleSpecial',dele:'deleSpecial'}[id];return flag&&typeof window._wbFlagsAllowed==='function'&&!window._wbFlagsAllowed(flag);}
+function row(id,label,detail,icon,group=''){return '<button type="button" class="r4-row '+group+'" data-r3-route="'+id+'"><span class="r4-icon">'+iconColor(icon)+'</span><span class="r4-copy"><b>'+label+'</b><small>'+detail+'</small></span>'+(gate(id)?'<span class="r4-lock">受限</span>':'')+'<i aria-hidden="true">›</i></button>';}
+function head(es,cn,note){return '<div class="r4-grouphead"><div><span class="r3-overline">'+es+'</span><h2>'+cn+'</h2></div><small>'+note+'</small></div>';}
+function openLearn(){
+ return shell('learn','多元学习','词汇、语法、听说、精读与文化。',
+ '<section class="r4-learning-lead"><div class="r4-lead-copy"><span class="r3-overline">APRENDE · 西语学习</span><h2>从词句到真实语境</h2><p>选择今天想学习的方向。</p></div><img src="assets/app-r4/tomas.png" alt="Tomás · Ánimo 吉祥物" class="r4-float-mascot" /></section>'+
+ '<section class="r4-group">'+head('BASE','基础积累','词汇 · 语法')+'<div class="r4-bento"><button data-r3-route="flash" type="button" class="r4-bento-main"><span>'+iconColor('cards')+'</span><b>单词卡片</b><small>翻面、发音、例句</small><i>›</i></button><div class="r4-bento-side"><button data-r3-route="vocab" type="button">'+iconColor('book')+'<b>词汇库</b><i>›</i></button><button data-r3-route="grammar" type="button">'+iconColor('grammar')+'<b>语法库</b><i>›</i></button></div></div></section>'+
+ '<section class="r4-group">'+head('ESCUCHA Y LEE','听说与阅读','分项学习')+'<div class="r4-list">'+row('pron','发音训练','练习西语语音','audio','blue')+row('shadow','跟读训练','跟练与发音反馈','mic','blue')+row('refine','外刊精炼','阅读、理解与跟读','news','blue')+'</div></section>'+
+ '<section class="r4-group">'+head('EXPLORA','探索与规划','学以致用')+'<div class="r4-cultural"><button data-r3-route="scene" type="button"><img class="r4-map-mascot" src="assets/app-r4/paco.png" alt="" aria-hidden="true"><span><b>情景区 · 文化地图</b><small>阿根廷 · 西班牙 · 16座城市</small></span><i>›</i></button></div><div class="r4-list r4-tools-list">'+row('planner','学习计划','计划与每日学习安排','plan','rose')+'<button type="button" class="r4-row" data-r3-open-tools><span class="r4-icon">'+iconColor('tools')+'</span><span class="r4-copy"><b>学习工具</b><small>番茄钟、签到月历、复习计划</small></span><i>›</i></button></div></section>');
+}
+function openExam(){
+ const ss=gate('siele'),dd=gate('dele');
+ return shell('exam','备考','选定考试，进入对应的训练。',
+ '<section class="r4-feature r4-exam-feature"><div class="r4-feature-top"><span class="r3-overline">EXAMEN · SIELE</span><img class="r4-float-mascot r4-feature-mascot" src="assets/app-r4/bruno.png" alt="" aria-hidden="true"></div><h2>SIELE 专项</h2><p>阅读、听力、写作、口语与模考。</p><button class="r4-cta" data-r3-route="siele">'+(ss?'查看权限与训练':'进入专项')+' <span>↗</span></button></section>'+
+ '<section class="r4-group">'+head('OTROS EXÁMENES','其他考试','按考试方向')+'<div class="r4-exam-grid"><button type="button" data-r3-route="dele" class="r4-exam-tile"><span class="r4-icon">'+iconColor('cert')+'</span><b>DELE 专项</b><small>A1 – C2 等级'+(dd?' · 受限':'')+'</small><i>›</i></button><button type="button" data-r3-route="zhuan4" class="r4-exam-tile"><span class="r4-icon rose">'+iconColor('list')+'</span><b>西语专四</b><small>高校专业考试</small><i>›</i></button></div></section>'+
+ '<section class="r4-group">'+head('PLAN','备考安排','目标 · 结构')+'<div class="r4-list"><button type="button" class="r4-row" data-r3-native="examplan"><span class="r4-icon">'+iconColor('examplan')+'</span><span class="r4-copy"><b>设置考试计划</b><small>原站考试目标与日期</small></span><i>›</i></button><button type="button" class="r4-row" data-r3-native="examstructure"><span class="r4-icon">'+iconColor('structure')+'</span><span class="r4-copy"><b>考试结构</b><small>查看 DELE 与 SIELE 说明</small></span><i>›</i></button>'+row('planner','学习计划','查看既有学习安排','plan')+'</div></section>');
+}
+
+function openMine(){
+ const nm=name(),role=window.__guestActive?'游客模式':'学习账户';
+ function item(action,title,sub,ico){return '<button class="r4-row" type="button" data-r3-native="'+action+'"><span class="r4-icon">'+iconColor(ico)+'</span><span class="r4-copy"><b>'+title+'</b><small>'+sub+'</small></span><i>›</i></button>';}
+ return shell('mine','我的','个人资料与学习记录。',
+ '<section class="r4-profile"><div class="r3-avatar" aria-hidden="true">'+h((nm.trim()[0]||'Á').toUpperCase())+'</div><div class="r3-profile-copy"><span class="r3-overline">MI PERFIL</span><h2>'+h(nm)+'</h2><p>'+h(role)+'</p></div><button type="button" class="r3-profile-open" data-r3-native="account" aria-label="打开账号设置">›</button></section>'+
+ '<div class="r4-personal-pair"><button type="button" data-r3-open-archive><span>'+iconColor('archive')+'</span><b>学习档案</b><small>统计 · 学习路径</small><i>›</i></button><button type="button" data-r3-native="album"><span>'+iconColor('album')+'</span><b>我的邮册</b><small>邮票 · 成就 · 生涯图鉴</small><i>›</i></button></div>'+
+ '<section class="r4-group">'+head('MI ESTUDIO','个人学习','收藏 · 周报')+'<div class="r4-list">'+item('act:fav','我的收藏','收藏记录','fav')+item('act:week','学习周报','查看上一周记录','week')+item('membership','会员中心','当前权益与积分','member')+'</div></section>'+
+ '<section class="r4-group">'+head('AJUSTES','账户与偏好','数据 · 安全')+'<div class="r4-list">'+item('settings','学习设置','学习偏好与考试目标','setting')+item('act:sync','云同步','账号内同步状态','sync')+item('act:privacy','隐私设置','个人资料与数据管理','privacy')+'<div class="r4-icon-setting"><span class="r4-icon">'+iconColor('appearance')+'</span><span class="r4-copy"><b>图标风格</b><small>与全站图标同步</small></span><div class="r4-icon-segment"><button type="button" data-r4-icon-style="v1" aria-pressed="'+(window.__baIconStyle?.get()==='v1')+'">渐变</button><button type="button" data-r4-icon-style="v2" aria-pressed="'+(window.__baIconStyle?.get()==='v2')+'">贴纸</button></div></div>'+item('extras','外观预览与意见','试阅皮肤、反馈建议','extras')+item('all','全部个人功能','状态、学习模式、外观、字号、声音、账号、清理、更新等原有功能','all')+'</div></section>');
+}
+function restoreArchive(){
+ for(let i=moved.length-1;i>=0;i--){const x=moved[i];if(!x.node||!x.parent)continue;try{if(x.next&&x.next.parentNode===x.parent)x.parent.insertBefore(x.node,x.next);else x.parent.appendChild(x.node);}catch(_){}}
+ moved=[];
+}
+function ensureDash(){if(!q('#main .home-grid')&&typeof window.go==='function')window.go('dash');}
+function mountNative(r,selectors){
+ const target=q('.r4-native-slot',r);
+ for(const sel of selectors){const node=q(sel);if(!target||!node)continue;moved.push({node,parent:node.parentNode,next:node.nextSibling});node.classList.add('r4-moved');target.append(node);}
+}
+function openTools(){ensureDash();const r=shell('tools','学习工具','专注、签到、复习。','<div class="r4-native-slot"></div>');mountNative(r,['#dashQuickAnchor','.home-b-check','.home-b-plan']);return r;}
+function openExamInfo(){ensureDash();const r=shell('examinfo','考试结构与计划','按原站口径安排考试。','<div class="r4-native-slot"></div>');mountNative(r,['#dashExamCard','.home-b-side']);return r;}
+function openExtras(){ensureDash();const r=shell('extras','外观预览与反馈','原站皮肤试阅及建议入口。','<div class="r4-native-slot"></div>');mountNative(r,['.journal-preview-entry','#fbxCard']);return r;}
+function openArchive(){
+ restoreArchive();ensureDash();
+ const r=shell('archive','学习档案','回顾学习记录与路径。','<div class="r3-archive-body"><div class="r3-archive-slot" data-r3-stats></div><div class="r3-archive-slot" data-r3-path></div></div>');
+ const stats=q('#main .home-grid>.g.g4'), path=q('#main .home-b-path');
+ for(const [node,target] of [[stats,q('[data-r3-stats]',r)],[path,q('[data-r3-path]',r)]]){
+  if(!node||!target)continue;
+  moved.push({node,parent:node.parentNode,next:node.nextSibling});
+  node.classList.add('r3-archive-module');target.appendChild(node);
+ }
+ const archive=q('.r3-archive-body',r); for(const sel of ['.home-b-data','#phStreakBar']){const node=q('#main '+sel);if(!node||!archive)continue;moved.push({node,parent:node.parentNode,next:node.nextSibling});node.classList.add('r4-moved');archive.append(node);} return r;
+}
+function close(){
+ const r=q('#r3sub');if(!r)return;
+ if(moved.length)restoreArchive();
+ r.hidden=true;r.innerHTML='';delete d.body.dataset.r3sub;
+ d.querySelectorAll('#navBTab [data-sec]').forEach(el=>el.classList.toggle('on',el.dataset.sec==='main'));
+}
+function native(which){
+ close();
+ if(which==='extras'){openExtras();return;}
+ if(which==='all'){if(typeof window.__mpOpen==='function')window.__mpOpen();return;}
+ if(which.startsWith('act:')){
+  if(typeof window.__mpOpen==='function')window.__mpOpen();
+  const action=which.slice(4);let n=0;
+  const activate=()=>{const el=[...d.querySelectorAll('.mp [data-act]')].find(x=>x.dataset.act===action&&x.getClientRects().length);if(el)el.click();else if(n++<8)setTimeout(activate,120);};
+  setTimeout(activate,120);return;
+ }
+ if(which==='examstructure'){openExamInfo();return;}
+ if(which==='examplan'){
+  if(typeof window.go==='function')window.go('dash');
+  setTimeout(()=>{
+    if(which==='examplan'){q('#sidePlanBtn')?.click();return;}
+    const card=q('#dashExamCard');if(!card)return;
+    const summary=card.querySelector('summary')||card.querySelector('h3');
+    if(summary){const detail=summary.closest('details');if(detail)detail.open=true;else if(!card.classList.contains('open'))summary.click();}
+    card.scrollIntoView({block:'center',behavior:'auto'});
+  },180);return;
+ }
+ if(which==='settings'){
+  const b=q('.home-setbtn');if(b){b.click();return;}
+  if(typeof window.go==='function')window.go('dash');
+  setTimeout(()=>q('.home-setbtn')?.click(),350);return;
+ }
+ if(which==='membership'){
+  if(typeof window.openMyAccount==='function'){window.openMyAccount('member');return;}
+  if(typeof window.__mpOpen==='function')window.__mpOpen();
+  setTimeout(()=>{if(typeof window.openMyAccount==='function')window.openMyAccount('member');},180);return;
+ }
+ if(typeof window.__mpOpen==='function')window.__mpOpen();
+ const click=()=>{
+  const mp=q('.mp');let el=null;
+  if(which==='album')el=mp?.querySelector('[data-act="album"]');
+  if(which==='account')el=mp?.querySelector('[data-act="account"]')||mp?.querySelector('.mp-head');
+  if(el){el.click();return;}
+  if(which==='album'&&typeof window.__mpAlbumOpen==='function'){window.__mpAlbumOpen();return;}
+  if(window.toast)window.toast('请从「我的」页面打开这个入口','info');
+ };
+ setTimeout(click,100);
+}
+function onClick(e){
+ const styleBtn=e.target.closest?.('[data-r4-icon-style]');
+ if(styleBtn){e.preventDefault();if(window.__baIconStyle?.set){window.__baIconStyle.set(styleBtn.dataset.r4IconStyle);repaintCustomIcons();d.querySelectorAll('[data-r4-icon-style]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r4IconStyle===window.__baIconStyle.get())));}return;}
+ const t=e.target.closest?.('[data-r3-close],[data-r3-route],[data-r3-open-archive],[data-r3-native],[data-r3-open-tools]');if(!t)return;
+ if(t.hasAttribute('data-r3-close')){e.preventDefault();const k=q('#r3sub')?.dataset.kind;if(k==='tools'){openLearn();return;}if(k==='examinfo'){openExam();return;}if(k==='extras'||k==='archive'){openMine();return;}close();return;}
+ if(t.hasAttribute('data-r3-open-tools')){e.preventDefault();openTools();return;}
+ if(t.hasAttribute('data-r3-open-archive')){e.preventDefault();openArchive();return;}
+ if(t.hasAttribute('data-r3-route')){
+  e.preventDefault();const p=t.dataset.r3Route;
+  if(p==='wordbook'){
+   close();if(typeof window.__wbGoWordBook==='function')window.__wbGoWordBook('me');else if(typeof window.go==='function')window.go('zhuan4');
+  }else route(p);return;
+ }
+ if(t.hasAttribute('data-r3-native')){e.preventDefault();native(t.dataset.r3Native);}
+}
+function open(kind){
+ if(!portrait())return false;
+ if(kind==='prac'||kind==='practice')openPractice();else if(kind==='me'||kind==='mine')openMine();else if(kind==='archive')openArchive();else if(kind==='learn')openLearn();else if(kind==='exam')openExam();else return false;
+ return true;
+}
+function dock(){
+ const b=q('#mascotMini');if(!b)return;
+ let toggle=q('#r4-dock-fold');
+ if(!toggle){
+   toggle=d.createElement('button');toggle.id='r4-dock-fold';toggle.type='button';d.body.append(toggle);
+   toggle.addEventListener('click',()=>{
+     const close=d.body.dataset.r4Dock==='open';d.body.dataset.r4Dock=close?'closed':'open';
+     try{localStorage.setItem('animo_app_mascot_fold_v1',close?'closed':'open');}catch(_){}
+     dock();
+   });
+ }
+ if(!portrait()||!d.body.dataset.dot){delete d.body.dataset.r4Dock;return;}
+ if(!d.body.dataset.r4Dock){try{d.body.dataset.r4Dock=localStorage.getItem('animo_app_mascot_fold_v1')==='closed'?'closed':'open';}catch(_){d.body.dataset.r4Dock='open';}}
+ const closed=d.body.dataset.r4Dock==='closed';
+ toggle.textContent=closed?'›':'‹';toggle.setAttribute('aria-label',closed?'展开吉祥物召唤':'折叠吉祥物召唤');toggle.setAttribute('aria-expanded',String(!closed));toggle.title=toggle.getAttribute('aria-label');
+ const name=String(window.__mascotName||'Tomás').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ const map={tomas:'tomas',paco:'paco',nube:'nube',bruno:'bruno'};
+ let variant='toro';try{const cache=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');if(cache?.variant)variant=cache.variant;}catch(_){} const byVariant={toro:'tomas',toro2:'nube',toro3:'bruno',loro:'paco'}; const image=byVariant[variant]||map[name];if(image){b.dataset.r4Image=image;b.style.setProperty('--r4-mascot-image','url("'+new URL('assets/app-r4/'+image+'.png',document.baseURI).href+'")');}else{delete b.dataset.r4Image;b.style.removeProperty('--r4-mascot-image');}
+ b.setAttribute('data-mascot-chat','');
+}
+dock();
+setInterval(dock,1400);
+matchMedia('(max-width:600px) and (orientation:portrait)').addEventListener('change',dock);
+new MutationObserver(()=>requestAnimationFrame(dock)).observe(d.documentElement,{attributes:true,attributeFilter:['data-animo-view','data-animo-studio']});
+window.r3SubOpen=open;
+window.r3Archive=()=>portrait()?!!openArchive():false;
+function syncParent(){
+ if(!portrait()||d.body.dataset.r3sub)return;
+ const cp=d.body.dataset.page;
+ const book=cp==='zhuan4'&&q('#main')?.innerText.includes('生词总数');
+ const section=book?'prac':{flash:'learn',vocab:'learn',pron:'learn',pronLesson:'learn',scene:'learn',grammar:'learn',shadow:'learn',refine:'learn',planner:'learn',frases:'prac',quiz:'prac',writing:'prac',speaking:'prac',errors:'prac',siele:'exam',dele:'exam',zhuan4:'exam'}[cp]||(/^dele/.test(cp||'')?'exam':null);
+ if(section)d.querySelectorAll('#navBTab [data-sec]').forEach(e=>e.classList.toggle('on',e.dataset.sec===section));
+}
+new MutationObserver(()=>requestAnimationFrame(syncParent)).observe(d.body,{attributes:true,attributeFilter:['data-page','data-r3sub']});
+window.addEventListener('hashchange',()=>setTimeout(syncParent,180));
+d.addEventListener('click',onClick);
+// Route bottom-tab Practice / Me through these purpose-built portrait pages.
+d.addEventListener('click',e=>{
+ if(!portrait())return;
+ const b=e.target.closest?.('#navBTab button[data-sec]');if(!b)return;
+ const k=b.dataset.sec;if(k==='main'&&d.body.dataset.r3sub){e.preventDefault();e.stopImmediatePropagation();close();if(d.body.dataset.page!=='dash'&&typeof window.go==='function')window.go('dash');return;}if(!['prac','me','learn','exam'].includes(k)){if(d.body.dataset.r3sub)close();return;}
+ e.preventDefault();e.stopImmediatePropagation();open(k);
+},true);
+// Restore moved dashboard nodes if another native route replaces the dashboard.
+matchMedia('(max-width:600px) and (orientation:portrait)').addEventListener('change',()=>{if(!portrait())close()});
+window.addEventListener('hashchange',()=>{if(!q('#r3sub')?.hidden&&q('#r3sub')?.dataset.kind==='archive'&&location.hash!=='#dash')restoreArchive();});
+})();
