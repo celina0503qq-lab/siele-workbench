@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v105.108-20261229235101',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v105.109-20261230085807',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v105.108-20261229235101';
+window.swVer = 'v105.109-20261230085807';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -44029,7 +44029,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v105.108-20261229235101"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v105.109-20261230085807"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -49539,7 +49539,7 @@ window.__v11Tag = function () {
  function place(x,y){ax=clampX(x);ay=clampY(y);btn.dataset.side=ax+S/2<innerWidth/2?'l':'r';queueA();}
  function savePos(){try{localStorage.setItem('swa_fs_pos',JSON.stringify({xr:ax/innerWidth,yr:ay/innerHeight}))}catch(e){}}
  var pos=null;try{pos=JSON.parse(localStorage.getItem('swa_fs_pos'))}catch(e){}
- if(pos&&isFinite(pos.xr)&&isFinite(pos.yr))place(pos.xr*innerWidth,pos.yr*innerHeight);else if(pos&&(pos.side==='l'||pos.side==='r')&&isFinite(pos.yr))place(pos.side==='l'?10:innerWidth-52,pos.yr*innerHeight);else place(innerWidth-52,Math.max(118,innerHeight-176));
+ if(pos&&isFinite(pos.xr)&&isFinite(pos.yr))place(pos.xr*innerWidth,pos.yr*innerHeight);else if(pos&&(pos.side==='l'||pos.side==='r')&&isFinite(pos.yr))place(pos.side==='l'?10:innerWidth-52,pos.yr*innerHeight);else place(innerWidth-52,Math.max(118,innerHeight-124)); /* v105.109 默认位改右下(底栏上方),不再压内容中段右缘 */
  function layoutPop(){
    pop.style.top=Math.max(0,Math.min(innerHeight-44,ay+avoid))+'px';
    if(ax+S/2<innerWidth/2){pop.style.left=Math.min(innerWidth-150,ax+S+8)+'px';pop.style.right='auto';}
@@ -69933,6 +69933,42 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
   scan();
 })();
 </script>
+
+<style>
+/* ===== v105.109 响应式审计四类缺陷修复（台账1064）===== */
+/* D3 SIELE/模考页时长标签防截断：顶行可换行，标签胶囊内文可折行（宽屏不触发、零变化） */
+.s4-mod .s4-top{flex-wrap:wrap;row-gap:6px}
+.s4-mod .s4-time{white-space:normal;line-height:1.35;text-align:center}
+/* D1-A 横屏<=480：顶栏两行化——导航整行横滚，其余按钮图标化压缩，用户名隐藏 */
+@media (orientation:landscape) and (max-width:480px){
+  html body .topnav{flex-wrap:wrap!important;height:auto!important;min-height:46px}
+  html body #nav{order:99;flex:1 1 100%!important;min-width:0;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden;min-height:40px;align-items:center}
+  .topnav .animo-view-toggle>span{display:none!important}
+  #cmTopBtn>span{display:none!important}
+  .topnav .userbox>span:not(.sync-dot):not(.animo-top-ava){display:none!important}
+}
+/* D1-B 竖屏<=359：顶栏单行压缩（图标化＋隐藏用户名），消除出界 */
+@media (orientation:portrait) and (max-width:359px){
+  html body .topnav{padding:0 6px!important;gap:2px}
+  .topnav .animo-view-toggle>span{display:none!important}
+  #cmTopBtn>span{display:none!important}
+  .topnav .userbox>span:not(.sync-dot):not(.animo-top-ava){display:none!important}
+}
+/* D2 窄屏(<=380,两朝向)仪表盘吉祥物：缩到64并下移出标题/日期行，浮动词泡与台词泡本带隐藏（吉祥物本体与通话/换宠/聊天钮保留） */
+@media (max-width:380px){
+  html body #dashMascotDrag:not(.fixed){width:64px!important;height:64px!important;top:60px!important;right:8px!important}
+  html body #dashMascotDrag #glbMascot{width:64px!important;height:64px!important}
+  html body #dashMascotDrag animo-mascot .am-stage{height:64px!important}
+  html body #dashMascotDrag animo-mascot .am-sprite{height:56px!important}
+  html body #dashMascotDrag #dashCallBtn,html body #dashMascotDrag #dashVoiceBtn{width:28px!important;height:28px!important}
+  html body #dashMascotDrag #glbChatBtn{bottom:34px!important;width:26px!important;height:26px!important}
+  html body #dashMascotDrag .glb-bubbles,html body #dashMascotDrag animo-mascot .am-phrase{display:none!important}
+}
+/* D4b 专注皮肤竖屏600-920：吉祥物小窗移右下，避开左侧 s4 时长标签列 */
+@media (orientation:portrait) and (min-width:600px) and (max-width:920px){
+  html[data-animo-view="focus"] #mascotMini{left:auto!important;right:14px!important}
+}
+</style>
 
 </body>
 </html>
