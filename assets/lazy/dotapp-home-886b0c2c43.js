@@ -138,7 +138,7 @@ function refine(grid,g){
   }
   const mascot=g?$('#dashMascotDrag',g):null;
   if(mascot && !$('.dot-portrait',mascot)){
-    const img=d.createElement('img'); img.className='dot-portrait'; img.src='assets/mascot-call/toro.jpg'; img.alt='Ánimo 自有吉祥物肖像';
+    const img=d.createElement('img'); img.className='dot-portrait'; img.alt=''; img.style.visibility='hidden'; /* v106.8 (dot review): starts EMPTY+hidden — at rest only a READY real model frame may show; never flash the toro species photo then swap. P6 fills src when a frame lands; model failure falls back to the native same-variant mascot element. */
     mascot.prepend(img); jCreate(img);
     const tools=d.createElement('details'); tools.className='dot-mascot-tools'; tools.innerHTML='<summary aria-label="吉祥物更多设置">···</summary>';
     for(const id of ['dashMascotPick','glbMove','glbSize']){ const el=$('#'+id,mascot); if(el){ jMove(el); tools.append(el); } }
@@ -262,7 +262,57 @@ window.__dotHomeLifecycle={ activate, deactivate, get state(){ return state; }, 
 'use strict';
 var d=document;
 var drag=null,canvas=null,poster=null,mode='live',gesture=false,capT=0,alphaCtx=null,wired=false,capTries=0,posterUrl=null,capId=null,capDirty=true;
+var p6Obs=[]; /* v106.8: wire() observers — disconnected on scope exit so nothing accumulates across skin/page switches */
 var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* v106.8 scope guard: this controller belongs to the focus (simple) skin
+   only. The pack script stays loaded across skin switches, so without a
+   guard it kept enforcing poster mode in studio/standard — hiding the
+   canvas inline while the greet rebuild removed the poster node, which
+   made the mascot vanish there entirely. On scope exit it now restores
+   the native presentation synchronously (same mutation task, pre-paint). */
+var mq6=window.matchMedia&&matchMedia('(max-width: 600px) and (orientation:portrait)');
+function inScopeP6(){return !!(mq6&&mq6.matches&&d.documentElement.dataset.animoView==='focus'&&d.documentElement.dataset.animoStudio!=='1');}
+var selWaitSince=0;
+function p6Cleanup(){
+ clearTimeout(capT);gesture=false;selWaitSince=0;
+ p6Obs.forEach(function(o){try{o.disconnect();}catch(e){}});p6Obs=[];
+ if(canvas)canvas.__p6o=0; if(drag)drag.__p6w=0;
+ if(drag){drag.classList.remove('dot-poster');drag.classList.remove('dot-fallback');}
+ if(canvas&&mode==='poster')canvas.style.display='';
+ if(poster)poster.style.visibility='hidden';
+ mode='live';
+}
+/* The poster frame and the live canvas share ONE size: the user's saved
+   mascot size (animo_mascot_size_v1 — the same value the size module puts
+   on the canvas), falling back to the canvas's current rendered size.
+   v106.7 CSS hardcoded the poster to 96px while the canvas ran at up to
+   220px, so every poster<->live swap jumped ~2x; outside the focus CSS
+   the blob frame also rendered at natural size (280px splash). */
+function syncPosterSize(){
+ /* v106.8 (dot review): ONE size variable — the greet slot itself (the
+    drag box): 72x77 in the greet card, 64x64 under the <=380px rule, the
+    user's saved size when placed (.fixed). Poster follows the box in
+    both dimensions; the old saved-size-first chain let the poster drift
+    from the slot the canvas now follows (canvas CSS is 100% of the box). */
+ if(!poster||!poster.classList.contains('dot-poster-ready'))return;
+ if(drag){var r=drag.getBoundingClientRect();
+  if(r.width>0){poster.style.width=Math.round(r.width)+'px';poster.style.height=Math.round(r.height)+'px';drag.style.setProperty('--p6-px',Math.round(r.width)+'px');return;}}
+ if(canvas&&canvas.getClientRects().length){var r2=canvas.getBoundingClientRect();
+  if(r2.width>0){poster.style.width=Math.round(r2.width)+'px';poster.style.height=Math.round(r2.height)+'px';}}
+}
+/* Selected-first: the module loads the default mascot first, then the
+   server's claimed variant; capturing/postering the default frame made
+   the greet flash default-then-selected on every dashboard rebuild.
+   While a claimed variant is known locally and the canvas still shows
+   another model, defer the capture (bounded, so a stale cache cannot
+   stall the poster forever). */
+function selectedPending(){
+ try{
+  var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');
+  if(c&&c.claimed&&c.variant&&canvas&&canvas.dataset.model&&canvas.dataset.model!==c.variant)return c.variant;
+ }catch(e){}
+ return null;
+}
 function pickerOpen(){var p=d.getElementById('glbPicker'),o=d.getElementById('glbOnboard');return !!((p&&p.classList.contains('open'))||(o&&o.classList.contains('open')));}
 function buildAlpha(url,cb){
  var img=new Image();
@@ -288,6 +338,7 @@ function capture(){
     the canvas is hidden the module does not draw, so a hidden canvas is
     shown for one short beat first (preserveDrawingBuffer keeps the frame
     readable once hidden again). */
+ if(!inScopeP6())return false;
  if(!canvas||!canvas.dataset.model)return false;
  var node=canvas,id=canvas.dataset.model;
  if(capBusy)return true;
@@ -297,7 +348,7 @@ function capture(){
      so the module draws the current model, then capture while visible;
      toPoster() hides it again on success. The species photo is masked
      during the beat so the two never stack. */
-  poster.style.visibility='hidden';
+  if(!poster.classList.contains('dot-poster-ready'))poster.style.visibility='hidden'; /* v106.9: only the species photo is masked during the beat — a READY captured frame stays visible (re-capture beats under a stale claim cache otherwise kept the mascot invisible for seconds at a time) */
   node.style.display='block';
   setTimeout(function(){if(canvas===node&&canvas.dataset.model===id){capture();}},160);
   return true;
@@ -318,7 +369,7 @@ function capture(){
    }
    capRetries=0;
    if(posterUrl)try{URL.revokeObjectURL(posterUrl);}catch(e){}
-   posterUrl=url;capId=id;capDirty=false;poster.src=url;poster.classList.add('dot-poster-ready');poster.style.visibility='';toPoster();
+   posterUrl=url;capId=id;capDirty=false;poster.src=url;poster.classList.add('dot-poster-ready');poster.style.visibility='';syncPosterSize();toPoster();
   });
  };
  if(node.toBlob){
@@ -334,7 +385,9 @@ function captureSync(node,id,done){
  }catch(e){}
 }
 function toPoster(){
+ if(!inScopeP6())return;
  if(gesture||mode==='fallback')return;
+ syncPosterSize();
  if(!poster.classList.contains('dot-poster-ready'))return;
  drag.classList.add('dot-poster');mode='poster';
  poster.style.visibility='';
@@ -351,11 +404,17 @@ function toLive(){
  if(poster)poster.style.visibility='hidden';
 }
 function settle(ms){
+ if(!inScopeP6())return;
  clearTimeout(capT);
  capT=setTimeout(function(){
+  if(!inScopeP6())return;
   if(gesture||pickerOpen())return;
   var st=window.__glbState||{};
   if(st.fallback){fallbackNative();return;}
+  if(selectedPending()){
+   if(!selWaitSince)selWaitSince=Date.now();
+   if(Date.now()-selWaitSince<5000){settle(500);return;}
+  } else selWaitSince=0;
   if(canvas&&canvas.dataset.model){
    capTries=0;
    /* Already holding a frame for this exact model and no gesture since:
@@ -398,7 +457,8 @@ function wire(){
     a replaced canvas/drag gets wired when find() sees the new nodes. */
  if(!drag||!canvas||!poster)return;
  if(!drag.__p6w){drag.__p6w=1;drag.addEventListener('pointerdown',wake,true);}
- if(!canvas.__p6o){canvas.__p6o=1;new MutationObserver(function(){
+ if(!canvas.__p6o){canvas.__p6o=1;const o2=new MutationObserver(function(){
+   if(!inScopeP6())return; /* v106.8: never re-poster outside the focus skin (this branch undid p6Cleanup after skin switches) */
    /* The module re-shows the canvas when it (re)loads a model; while in
       poster mode re-hide inline at once (a no-change set fires no further
       mutation, so this cannot self-loop). A model change marks the held
@@ -413,41 +473,65 @@ function wire(){
     toPoster();
    }
    else{capTries=0;settle(700);}
-  }).observe(canvas,{attributes:true,attributeFilter:['data-model','style']});}
+  }); o2.observe(canvas,{attributes:true,attributeFilter:['data-model','style']}); p6Obs.push(o2);}
  if(!wired){wired=true;
   window.addEventListener('pointerup',function(){if(gesture){gesture=false;capDirty=true;settle(1200);}},true);
   window.addEventListener('pointercancel',function(){if(gesture){gesture=false;capDirty=true;settle(600);}},true);
   ['glbPicker','glbOnboard'].forEach(function(id){
    var el=d.getElementById(id);if(!el)return;
-   new MutationObserver(function(){if(!pickerOpen())settle(700);}).observe(el,{attributes:true,attributeFilter:['class']});
+   const op=new MutationObserver(function(){if(!pickerOpen())settle(700);});op.observe(el,{attributes:true,attributeFilter:['class']});p6Obs.push(op);
   });
  }
  settle(300);
 }
 function find(){
+ if(!inScopeP6()){p6Cleanup();return;}
  var nd=d.getElementById('dashMascotDrag');if(!nd)return;
  var nc=d.getElementById('glbMascot');
  var np=nd.querySelector('.dot-portrait');
- if(!nc||!np)return;
- if(nc!==canvas||nd!==drag){
+ if(!nc){
+  /* v106.8: WebGL unavailable — the module removed its canvas and set the
+     svg fallback state; the capture path never engages without a canvas,
+     so land .dot-fallback here or the greet mascot stays CSS-hidden
+     (dotapp-home hides #dashMascot12 until .dot-fallback arrives). */
+  if(window.__glbState&&window.__glbState.fallback==='svg'){nd.classList.add('dot-fallback');return;}
+  /* v106.9: canvas not created YET (greet rebuild mid-flight — the module
+     builds its canvas after the drag box). Put the held frame on the
+     fresh img at once so the mascot is present for the whole rebuild;
+     when the canvas lands, the swap branch hides it behind this frame. */
+  if(np&&capId&&posterUrl){
+   if(np.src!==posterUrl){np.src=posterUrl;np.classList.add('dot-poster-ready');buildAlpha(posterUrl);}
+   nd.classList.add('dot-poster');mode='poster';drag=nd;poster=np;
+  }
+  return;
+ }
+ if(!np)return;
+ if(nc!==canvas||nd!==drag||np!==poster){
   drag=nd;canvas=nc;poster=np;capTries=0;
-  /* Node swap alone is not a state change: if a frame is already held,
-     pre-hide the fresh canvas at once — the module loads its model fine
-     while hidden (the v106.6 discipline) and the canvas observer restores
-     the poster synchronously when the model lands. Leaving the fresh
-     canvas visible until a settle timer fired let the module draw for
-     seconds per dashboard rebuild (settle starvation under mutation
-     load), which was the chain long-task source. */
-  if(capId&&posterUrl){
+  /* Node swap alone is not a state change. v106.9: a held frame for the
+     standing selection goes onto the fresh img AT ONCE (model attr empty
+     or already matching) and only then is the canvas pre-hidden — the
+     mascot is never absent across a rebuild. v106.8 asserted poster mode
+     + pre-hid the canvas while the fresh img was still empty whenever
+     the model attr had not landed yet, so every dashboard rebuild and
+     skin re-entry opened an absence window as long as the model reload
+     (or the selected-pending defer) took — owner frames 2026-12-31
+     22:39 (tap -> jump -> mascot gone). If the fresh canvas already
+     carries a DIFFERENT model, stay live: the canvas observer marks the
+     held frame dirty and the capture path re-frames from the visible
+     canvas. No frame held yet: stay live (native first-load). */
+  if(capId&&posterUrl&&(!nc.dataset.model||nc.dataset.model===capId)){
    nc.style.display='none';
-   if(nc.dataset.model===capId){
-    np.src=posterUrl;np.classList.add('dot-poster-ready');buildAlpha(posterUrl);
-    nd.classList.add('dot-poster');mode='poster';
-   } else { mode='poster'; }
+   if(np.src!==posterUrl){np.src=posterUrl;np.classList.add('dot-poster-ready');buildAlpha(posterUrl);}
+   nd.classList.add('dot-poster');mode='poster';
   } else { mode='live'; }
  }
+ if(poster&&drag&&drag.classList.contains('dot-poster')&&poster.classList.contains('dot-poster-ready')&&poster.style.visibility==='hidden')poster.style.visibility=''; /* v106.9: only un-hide while poster mode is asserted on the box — the old mode!=='poster' condition also undid toLive()'s hide, leaving the 53px portrait ghost visible next to the live canvas after every wake */
+ syncPosterSize();
  wire();
 }
 new MutationObserver(find).observe(d.documentElement,{childList:true,subtree:true});
+new MutationObserver(function(){if(inScopeP6())find();else p6Cleanup();}).observe(d.documentElement,{attributes:true,attributeFilter:['data-animo-view','data-animo-studio']});
+if(mq6&&mq6.addEventListener)mq6.addEventListener('change',function(){if(inScopeP6())find();else p6Cleanup();});
 find();
 })();

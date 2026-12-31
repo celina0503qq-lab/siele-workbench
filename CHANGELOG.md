@@ -3734,3 +3734,18 @@
 - v102.05-20261218211052 意见信箱未读角标显示修复。
 
 - 界面排版与配色统一，答题页铺满，口语陪练入口整理。
+
+## v106.9-20261231223618 — 主批第一程：组2 吉祥物统一控制器（未发版，组3 底栏下一程续）
+
+- P6 控制器按皮肤设防：仅简洁（focus 竖屏）作用域内工作；切皮肤/出作用域同步清理——断开全部观察器、摘除海报态类名、还原画布 inline 显示，海报节点隐藏；专注/标准回归原生呈现（活画布、无海报），不再出现画布被藏死＋海报被问候重建移除的吉祥物消失。
+- 海报与活画布共用一个尺寸变量：以问候槽位（拖盒）为准（槽内 72×77、≤380px 槽规、.fixed 时用存档尺寸），海报跟随拖盒双维、画布 CSS 改 100% 跟槽；删除 96px 写死口径，交接不再约 2 倍跳变，专注切入不再有 280px 海报泼屏。
+- 问候肖像不再硬插 toro.jpg 占位先行：起始为空＋隐藏，静置只展示已就绪的真帧；默认款与已选款先后到达的闪换由「已选优先」等待（有界 5 秒）消除。
+- GLB 加载代次校验：迟到的旧选择异步完成不得覆盖新选择（含失败路径）；画布脱离 DOM 后 rAF 链真正停止（1 秒看门狗仅在节点回归时复活），不再空转排队。
+- WebGL 不可用时 .dot-fallback 在控制器侧落地，原生同款 SVG 吉祥物呈现，不留空问候区。
+- 存档位置避让搜索卡（index）：.fixed 拖盒恢复/重建后若与 #dashSearch 相交，自动移到搜索卡上方（放不下改下方、再不行回问候槽）；横向按盒子真实宽度钳制进视口；只调呈现、不改写存档坐标，窗口缩放时重新避让。
+
+## v106.9-20270101005602 — 主批第二程：组3 底栏统一状态（未发版）
+
+- 底栏几何收归单一状态键 body[data-skinroot]：animo-view 的 focus 全宽平铺规则加 body:not([data-skinroot]) 门（只在无 dotapp 根标记时生效，横屏/无标记态与旧版逐值一致）；dotcomp-dock 与 dotapp-sub/home 的底栏与 dock 组件规则（#navBTab／#mascotMini／#r4-dock-fold／#dashChatPanel）去掉 html view/studio 复合键，只认 skinroot（＋data-r4-dock 子状态）。
+- dock 双实现去轮询＋单一写者：dotapp-sub（focus）与 dotcomp-dock（studio/standard）两份 dock() 删除 1400ms setInterval，改事件驱动（body/html 属性 MutationObserver、竖屏 matchMedia change、animo-profile-synced、折叠钮点击）；data-r4-dock 只由当前 skinroot 的属主包写，非属主永不写（无 skinroot 时任一包可清），断根两轮询器在切皮肤后相位错开抢写属性、底栏在药丸/停靠两态间稳态横跳。
+- 折叠钮点击处理改共享绑定守卫（__r4DockBound），两包同载时只绑一次；#mascotMini 晚到时 childList 观察兜底同步一次。

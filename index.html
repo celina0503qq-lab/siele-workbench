@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v106.8-20261231214307',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v106.9-20270101005602',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -5035,7 +5035,7 @@ button.btn.sm[onclick*="deleA"],button.btn.sm[onclick*="deleB"]{min-height:44px;
  #wbLanding .ln-nav .in{padding-left:clamp(36px,3vw,56px);padding-right:clamp(36px,3vw,56px)}
 }
 </style>
-<link rel="stylesheet" href="assets/lazy/animo-view-8b14d54fb5.css">
+<link rel="stylesheet" href="assets/lazy/animo-view-8cbe7623a0.css">
 <link rel="stylesheet" href="assets/lazy/animo-studio-a8aa7e9bcd.css">
 <script src="assets/lazy/animo-view-journal-9fd76cd152.js"></script>
 <style id="v105-104-ph-css">
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v106.8-20261231214307';
+window.swVer = 'v106.9-20270101005602';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -44122,7 +44122,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v106.8-20261231214307"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v106.9-20270101005602"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -65586,6 +65586,49 @@ window.__dashSearchBuild = function () {
         drag.style.right = 'auto';
       }
     } catch (e) {}
+    /* v106.9 组2：存档位置避让搜索卡。恢复/重建后若 .fixed 拖盒与 #dashSearch
+       相交，把盒子整体移到搜索卡上方（上方放不下改下方，再放不下回问候槽）；
+       只调呈现位置，不改写 localStorage 里的存档坐标（每次重建重新避让）。
+       横向同时按盒子真实宽度钳制（旧恢复钳制按 90px 估宽，200px 大尺寸档会溢出右缘）。 */
+    var avKey=null,avKeyT=0,avBirth=Date.now();
+    function avoidSearch(){
+      if(!drag.classList.contains('fixed'))return;
+      if(innerHeight<=innerWidth)return; /* 只在竖屏锚定（横屏自有布局） */
+      if(window.scrollY>2)return; /* 只在页面停在顶部时锚定：.fixed 盒与文档流搜索卡的相对位置随滚动变化，半途读数会把盒子钉错地方 */
+      var s=document.getElementById('dashSearch');if(!s)return;
+      var sr=s.getBoundingClientRect();if(!sr.width||!sr.height)return;
+      /* 布局沉降确认（验收三轮定版）：问候重建分波次落（同步回包逐个到），
+         搜索卡位置会在数秒内多次跳变（实测 166→274→166→217）；读到新位置先只
+         记指纹，同一指纹间隔 ≥450ms 复现才算落定并执行放置。未落定不挪盒子——
+         宁可短暂压卡，也不追着未定版式跳位（站长点名「点一下他跳了」）。 */
+      var key=Math.round(sr.left)+','+Math.round(sr.top)+','+Math.round(sr.width);
+      var now=Date.now();
+      if(avKey===null&&now-avBirth<350){setTimeout(avoidSearch,360);return;/* 本次构建刚落：问候还在分波次拼装，搜索卡位置多为临时值（验收五轮实测临时 286 把盒子钉到 y=78）——先等一拍再首次放置；期间盒子在存档位、海报帧在位（F-D） */}
+      if(avKey===null){avKey=key;avKeyT=now;/* 首次放置立即执行（不等沉降确认），否则盒子会在存档原位压卡约 1 秒（验收四轮 S0 实测） */}
+      else if(key!==avKey){avKey=key;avKeyT=now;setTimeout(avoidSearch,500);return;}
+      else if(now-avKeyT<450){setTimeout(avoidSearch,500);return;}
+      var r=drag.getBoundingClientRect();if(!r.width)return;
+      var w=drag.offsetWidth||r.width,h=drag.offsetHeight||r.height;
+      var curL=parseFloat(drag.style.left);
+      if(!isFinite(curL))curL=r.left;
+      var left=Math.max(0,Math.min(curL,innerWidth-w));
+      if(Math.round(left)!==Math.round(curL))drag.style.left=left+'px';
+      r=drag.getBoundingClientRect();
+      if(r.bottom<=sr.top||r.top>=sr.bottom||r.right<=sr.left||r.left>=sr.right)return;
+      var top=sr.top-h-8;
+      if(top<4)top=sr.bottom+8;
+      if(top+h>innerHeight-4){drag.classList.remove('fixed');drag.style.left='';drag.style.top='';drag.style.right='';return;}
+      drag.style.top=top+'px';
+    }
+    window.__mascotAvoidSearch=avoidSearch;
+    requestAnimationFrame(function(){setTimeout(avoidSearch,80);setTimeout(avoidSearch,700);setTimeout(avoidSearch,1800);});
+    /* 皮肤切换/切页只改布局不重建问候（搜索卡换位、旧避让失效），且重建收尾
+       的 DOM 变动晚于上面的重试窗——两路都补触发（防抖 250ms、幂等、无重叠不写）。 */
+    if(typeof greet!=='undefined'&&greet){var avGT=0;new MutationObserver(function(){clearTimeout(avGT);avGT=setTimeout(avoidSearch,250);}).observe(greet,{childList:true,subtree:true});}
+    if(!window.__mascotAvoidObs){window.__mascotAvoidObs=1;var avOT=0;var avRe=function(){clearTimeout(avOT);avOT=setTimeout(function(){if(window.__mascotAvoidSearch)window.__mascotAvoidSearch();},250);};
+      new MutationObserver(avRe).observe(document.documentElement,{attributes:true,attributeFilter:['data-animo-view','data-animo-studio']});
+      if(document.body)new MutationObserver(avRe).observe(document.body,{attributes:true,attributeFilter:['data-page']});}
+    if(!window.__mascotAvoidBound){window.__mascotAvoidBound=1;var avT=0;window.addEventListener('resize',function(){clearTimeout(avT);avT=setTimeout(function(){if(window.__mascotAvoidSearch)window.__mascotAvoidSearch();},200);});}
     var down = null, moved = false;
     drag.addEventListener('pointerdown', function (e) {
       if (e.target.closest('#dashMascotPick') || e.target.closest('.am-controls')) return;
@@ -67127,12 +67170,17 @@ function build(){
  gl.attachShader(prog,shader(gl.VERTEX_SHADER,'attribute vec3 pos,nor,color;attribute float rough;uniform float yaw,tilt,jump;varying vec3 N,C;varying float R;void main(){vec3 p=pos;p.y+=jump;float c=cos(yaw),s=sin(yaw);p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);N=vec3(c*nor.x+s*nor.z,nor.y,-s*nor.x+c*nor.z);float ct=cos(tilt),st=sin(tilt);p=vec3(p.x,ct*p.y-st*p.z,st*p.y+ct*p.z);N=vec3(N.x,ct*N.y-st*N.z,st*N.y+ct*N.z);C=color;R=rough;gl_Position=vec4(p.x*.62,(p.y-1.32)*.62,p.z*.3,1.);}'));
  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,'precision highp float;varying vec3 N,C;varying float R;void main(){vec3 n=normalize(N);float d=max(dot(n,normalize(vec3(-.45,.75,.65))),0.);float f=max(dot(n,normalize(vec3(.8,.2,.55))),0.);float spec=pow(max(dot(n,normalize(vec3(-.2,.55,.85))),0.),42.)*(1.-R)*.28;vec3 col=C*(.52+.62*d+.22*f)+spec;gl_FragColor=vec4(pow(col,vec3(.82)),1.);}'));
  gl.linkProgram(prog);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
- var buf=gl.createBuffer(),model=null,yaw=Math.PI+.12,tilt=.1,jumpStart=-1,jumps=0,loadedBytes=0;
+ var buf=gl.createBuffer(),model=null,yaw=Math.PI+.12,tilt=.1,jumpStart=-1,jumps=0,loadedBytes=0,loadGen=0,drawAlive=true;
  var attrs={pos:[3,0],nor:[3,12],color:[3,24],rough:[1,36]};
  Object.keys(attrs).forEach(function(k){var loc=gl.getAttribLocation(prog,k);gl.enableVertexAttribArray(loc);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(loc,attrs[k][0],gl.FLOAT,false,40,attrs[k][1])});
  var _fhSkip=0,_fhHidden=false;
  function draw(t){
-   requestAnimationFrame(draw);if(!model||document.hidden||!canvas.isConnected)return;
+   /* v106.8 (dot review): the rAF chain must DIE when the canvas is
+      detached — v106.7 re-queued the frame before the isConnected check,
+      so a disconnected canvas kept scheduling forever. A slow watchdog
+      revives the loop if the node comes back (greet rebuilds re-use it). */
+   if(!canvas.isConnected){drawAlive=false;setTimeout(function(){if(canvas.isConnected&&!drawAlive){drawAlive=true;requestAnimationFrame(draw);}},1000);return;}
+   requestAnimationFrame(draw);if(!model||document.hidden)return;
    /* freeze-hunt 2026-12-27: 画布不可见（他页 display:none）或通话页打开（CSS visibility 隐藏吉祥物）时跳过 WebGL 绘制，只保留 rAF 心跳；每 30 帧复查一次 */
    if((_fhSkip++%30)===0){ try{ _fhHidden=!canvas.getClientRects().length||!!document.querySelector('.dc-wrap.on'); }catch(e){ _fhHidden=false; } }
    if(_fhHidden)return;
@@ -67144,17 +67192,20 @@ function build(){
  }
  requestAnimationFrame(draw);
  async function load(id){
-   candidate=id;name.textContent=(claim()&&claim().customName&&claim().variant===id)?claim().customName:NAMES[id];
+   candidate=id;var myGen=++loadGen; /* v106.8: generation stamp — a stale async completion must never overwrite a newer selection */
+   name.textContent=(claim()&&claim().customName&&claim().variant===id)?claim().customName:NAMES[id];
    /* v104.117 bug8：未领取（含稍后再选）不把默认Tomás当专属名 */
    window.__mascotSetName(claim()?name.textContent:'伙伴');
    picker.querySelectorAll('button[data-id]').forEach(function(b){b.classList.toggle('sel',b.dataset.id===id)});
    onboard.querySelectorAll('button[data-id]').forEach(function(b){b.classList.toggle('sel',b.dataset.id===id)});
    var t0=performance.now();
    try{model=await loadModel(id)}catch(err){
+     if(myGen!==loadGen)return;
      /* GLB 拉不到：降级原 SVG 吉祥物，明示不假装 */
      canvas.style.display='none';var am=drag.querySelector('animo-mascot');if(am)am.style.display='block';
      window.__glbState={model:null,fallback:'svg',error:String(err&&err.message||err)};refresh();return;
    }
+   if(myGen!==loadGen)return;
    canvas.style.display='';loadedBytes=model.vertices.byteLength;
    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,model.vertices,gl.STATIC_DRAW);
    canvas.dataset.model=id;canvas.dataset.tris=String(model.vertices.length/30);
@@ -67403,8 +67454,8 @@ build();setInterval(function(){build();
    All skin/component CSS+JS scope on this marker instead of the dashboard-scoped data-dot, so
    navigation no longer tears the skin down; home.js keeps data-dot for dashboard orchestration only. */
 (function(){
- var SKIN=["assets/lazy/dotapp-home-c64cffa8b7.css", "assets/lazy/dotapp-home-8baabd2cb0.js", "assets/lazy/dotapp-sub-df9973aaf0.css", "assets/lazy/dotapp-sub-9e746b2084.js", "assets/lazy/dotapp-inner-r5-4a11f46719.css", "assets/lazy/dotapp-inner-r5-refine-d15ea6836d.css", "assets/lazy/dotapp-wheel-12a4628a68.css", "assets/lazy/dotwheel-25d570915d.js", "assets/lazy/dotapp-polish-r6-4731c08a52.css", "assets/lazy/dotapp-polish-r6-f13d930ae7.js", "assets/lazy/dotapp-learning-r7-db2c3bb4ac.css", "assets/lazy/dotapp-learning-r7-18c5522724.js", "assets/lazy/dotapp-learning-r8-fc54e81d27.css", "assets/lazy/dotapp-learning-r8-7cd7cea4e6.js", "assets/lazy/dotapp-practice-r9-5af3f791bf.css", "assets/lazy/dotapp-practice-r9-f9580d7393.js", "assets/lazy/dotapp-reconcile-r10-7ad12c5e1e.css", "assets/lazy/dotapp-cleanup-r11-3873b21803.css", "assets/lazy/dotapp-exams-r12-c37e93fe8c.css", "assets/lazy/dotapp-book-r12b-1a0003c74f.css", "assets/lazy/dotapp-exams-inner-r13-489abe4d82.css", "assets/lazy/dotapp-mine-inner-r14-dfdf6619ad.css", "assets/lazy/dotapp-personal-r15-bc32247e44.css", "assets/lazy/dotapp-personal-details-r16-6caef46633.css", "assets/lazy/dotapp-settings-fold-r16b-67c0a3ed3b.css", "assets/lazy/dotapp-settings-fold-r16b-690fe62038.js", "assets/lazy/dotapp-community-r17-075684cc5a.css"];
- var COMP=["assets/lazy/dotcomp-dock-76c6127bc1.css", "assets/lazy/dotcomp-dock-1cd1c38a1d.js", "assets/lazy/dotcomp-wheel-62c2b22a5f.css", "assets/lazy/dotwheel-25d570915d.js"];
+ var SKIN=["assets/lazy/dotapp-home-4afa94ff8f.css", "assets/lazy/dotapp-home-886b0c2c43.js", "assets/lazy/dotapp-sub-f0c81fd76e.css", "assets/lazy/dotapp-sub-ff916832e6.js", "assets/lazy/dotapp-inner-r5-4a11f46719.css", "assets/lazy/dotapp-inner-r5-refine-d15ea6836d.css", "assets/lazy/dotapp-wheel-12a4628a68.css", "assets/lazy/dotwheel-25d570915d.js", "assets/lazy/dotapp-polish-r6-4731c08a52.css", "assets/lazy/dotapp-polish-r6-f13d930ae7.js", "assets/lazy/dotapp-learning-r7-db2c3bb4ac.css", "assets/lazy/dotapp-learning-r7-18c5522724.js", "assets/lazy/dotapp-learning-r8-fc54e81d27.css", "assets/lazy/dotapp-learning-r8-7cd7cea4e6.js", "assets/lazy/dotapp-practice-r9-5af3f791bf.css", "assets/lazy/dotapp-practice-r9-f9580d7393.js", "assets/lazy/dotapp-reconcile-r10-7ad12c5e1e.css", "assets/lazy/dotapp-cleanup-r11-3873b21803.css", "assets/lazy/dotapp-exams-r12-c37e93fe8c.css", "assets/lazy/dotapp-book-r12b-1a0003c74f.css", "assets/lazy/dotapp-exams-inner-r13-489abe4d82.css", "assets/lazy/dotapp-mine-inner-r14-dfdf6619ad.css", "assets/lazy/dotapp-personal-r15-bc32247e44.css", "assets/lazy/dotapp-personal-details-r16-6caef46633.css", "assets/lazy/dotapp-settings-fold-r16b-67c0a3ed3b.css", "assets/lazy/dotapp-settings-fold-r16b-690fe62038.js", "assets/lazy/dotapp-community-r17-075684cc5a.css"];
+ var COMP=["assets/lazy/dotcomp-dock-a1675939a3.css", "assets/lazy/dotcomp-dock-30c53a58e2.js", "assets/lazy/dotcomp-wheel-62c2b22a5f.css", "assets/lazy/dotwheel-25d570915d.js"];
  var WHEELAPP=["assets/lazy/dotapp-wheel-12a4628a68.css","assets/lazy/dotwheel-25d570915d.js","assets/lazy/dotapp-wide-1843ef86b3.css"];
  var WHEELCOMP=["assets/lazy/dotcomp-wheel-62c2b22a5f.css","assets/lazy/dotwheel-25d570915d.js"];
  var mq=window.matchMedia('(max-width:600px) and (orientation:portrait)');
