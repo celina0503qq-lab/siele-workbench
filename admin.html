@@ -893,6 +893,7 @@ button.lo .icn{width:15px;height:15px;vertical-align:-2px}
     <button class="tabbtn on" data-view="user" onclick="W.view='user';W.page=1;renderWords()">用户词 <span class="bdg" id="wTabUser">0</span></button>
     <button class="tabbtn" data-view="all" onclick="W.view='all';W.page=1;renderWords()">全部词 <span class="bdg" id="wTabAll">0</span></button>
     <button class="tabbtn" data-view="lvl" onclick="W.view='lvl';W.page=1;renderWords()">按等级</button>
+    <button class="tabbtn" onclick="_seedRefresh()">↻ 刷新词表</button>
   </div>
   <div class="toolbar">
     <div class="sinput"><input id="wSearch" placeholder="搜索单词 / 释义 / 例句…" oninput="W.kw=this.value;W.page=1;renderWords()"></div>
@@ -2453,6 +2454,7 @@ function saveDB(opts){
   if(!DB.meta||typeof DB.meta!=='object')DB.meta={rev:0,lastSync:0,lastPushTs:0,lastBackup:0}; /* v94.13 防御 */
   DB.meta.rev=(DB.meta.rev||0)+1;
   lsSet(dataKey(CUR),DB);
+  try{ localStorage.removeItem('animo_seed_cache_v1'); }catch(_){} /* v106.6: 写后主动失效种子持久缓存（本会话内存副本继续用，下次进站重拉） */
   refreshBadges();
   if(!(opts&&opts.noSync))scheduleSync();
 }
@@ -3857,7 +3859,7 @@ function go(p){
   var _sub=$('usersSubmenu');if(_sub)_sub.style.display=(p==='users')?'':'none';
   toggleDrawer(false);
   if(p==='dash')renderDash();
-  if(p==='words')renderWords();
+  if(p==='words'){ _ensureSeedWords(); renderWords(); } /* v106.6: 进词表页才触发加载（单飞+缓存，通常零调用） */
   if(p==='quiz')renderQuiz();
   if(p==='reviews')renderRevs();
   if(p==='plans')renderPlans();
@@ -4375,6 +4377,12 @@ const CATNAMES={basico:'基础',intermedio:'进阶',avanzado:'高级',general:'�
    拉不到或校验不过 → 单词页出错误＋重试，不静默回落仓内文件片（回退走发版回滚）。 */
 var _seedState='idle'; /* idle|loading|ready|error */
 var _seedErr='';
+var _seedErrAt=0; /* v106.6 熔断：种子词加载失败时间戳 */
+var _seedPromise=null; /* v106.6 单飞：在途加载 Promise */
+var _SEED_CACHE_KEY='animo_seed_cache_v1'; /* v106.6 持久缓存键（带数据哈希版本号） */
+function _seedFnv(s){ var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=(h*0x01000193)>>>0; } return h.toString(36); }
+function _seedCacheWrite(items){ try{ var sig=''; for(var i=0;i<items.length;i++){ sig+=items[i].es+'|'+(items[i].zh||'')+';'; if(sig.length>200000) break; } localStorage.setItem(_SEED_CACHE_KEY, JSON.stringify({ver:_seedFnv(sig), n:items.length, at:Date.now(), items:items})); }catch(_){} }
+function _seedHydrate(){ try{ var raw=localStorage.getItem(_SEED_CACHE_KEY); if(!raw) return false; var c=JSON.parse(raw); if(!c||!Array.isArray(c.items)||!c.items.length||c.n!==c.items.length) return false; var sig=''; for(var i=0;i<c.items.length;i++){ sig+=c.items[i].es+'|'+(c.items[i].zh||'')+';'; if(sig.length>200000) break; } if(c.ver!==_seedFnv(sig)) return false; /* v106.6: 版本号（数据哈希）比对，不符弃缓存 */ VDATA.length=0; c.items.forEach(function(v){ VDATA.push(v); }); return true; }catch(_){ return false; } }
 function _seedFnv1a(s){ var h=0x811c9dc5; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return ('0000000'+h.toString(16)).slice(-8); }
 function _seedValidateVocab(p,lvl,count){
   if(!p||typeof p!=='object'||Array.isArray(p)) return false;
@@ -4405,10 +4413,21 @@ function _seedValidateManifest(p){
   }
   return true;
 }
-async function _ensureSeedWords(){
+async function _ensureSeedWords(force){
+  if(_seedState==='ready') return;
+  if(_seedPromise) return _seedPromise;
+  _seedPromise=_seedLoadInner(force);
+  _seedPromise.then(function(){ _seedPromise=null; },function(){ _seedPromise=null; });
+  return _seedPromise;
+}
+async function _seedLoadInner(force){
   if(_seedState==='loading'||_seedState==='ready') return;
   var ses=(typeof cloudSession==='function')?cloudSession():null;
   if(!ses||!ses.sessionToken) return; /* 未登录不拉，登录后进单词页再触发 */
+  if(_seedState==='error'&&Date.now()-_seedErrAt<120000&&!force) return; /* v106.6 熔断保险丝：失败后 120 秒内不重试 */
+  var _embedded=window.__sieleEmbeddedSyncOff&&window.__sieleEmbeddedSyncOff();
+  if(_embedded&&!force){ if(_seedHydrate()){ _seedState='ready'; if(typeof renderWords==='function'){ try{renderWords();}catch(_){} } } return; } /* v106.6: 内嵌（桥/面板）永不自动拉取，只许缓存注水——桥与主站同线程，这是用户页卡死的源头环境 */
+  if(!force&&_seedHydrate()){ _seedState='ready'; if(typeof renderWords==='function'){ try{renderWords();}catch(_){} } return; } /* v106.6: 持久缓存命中，零调用 */
   _seedState='loading'; _seedErr='';
   try{
     var specs=[['vocab_a1','A1',[608,595]],['vocab_a2','A2',[1315,1220]],['vocab_b1','B1',[1980,1797]],['vocab_b2','B2',[1620,1197]]]; /* 批3 过渡双计数：新总数+批2旧数 */
@@ -4439,14 +4458,16 @@ async function _ensureSeedWords(){
     VDATA.length=0;
     out.forEach(function(v){ VDATA.push(v); });
     _seedState='ready';
+    _seedCacheWrite(out); /* v106.6: 拉一次落持久缓存 */
   }catch(e){
-    _seedState='error';
+    _seedState='error'; _seedErrAt=Date.now();
     _seedErr=(e&&e.message)||String(e||'种子词加载失败');
     try{console.warn('[admin] 种子词加载失败：',_seedErr);}catch(_){}
   }
   if(typeof renderWords==='function'){ try{renderWords();}catch(_){} }
 }
-window._seedRetry=function(){ if(_seedState==='error'){ _seedState='idle'; _ensureSeedWords(); } };
+window._seedRetry=function(){ if(_seedState==='error'){ _seedState='idle'; _seedErrAt=0; _ensureSeedWords(true); } };
+window._seedRefresh=function(){ try{ localStorage.removeItem(_SEED_CACHE_KEY); }catch(_){} if(_seedState!=='loading'){ _seedState='idle'; _seedErrAt=0; _ensureSeedWords(true); } };
 // 虚拟合并：把用户词（DB.words，可编辑）和种子词（VDATA，只读 + 可标记掌握度）合并到一个统一列表
 function wMergedSource(){
   var out = [];
@@ -4514,7 +4535,7 @@ function renderWords(){
   var tabs=document.querySelectorAll('#wTabs .tabbtn');
   tabs.forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view')===(W.view||'user')); });
   var view=W.view||'user';
-  _ensureSeedWords(); /* 词统一批1：种子词按需拉取（幂等，未登录自动跳过） */
+  /* v106.6: 渲染永不触发拉取（与 _ensureSeedWords 的互调已切断，断无限递归）；加载只由进词表页 showPage 与手动刷新触发。 */
   // 在「按等级」视图下隐藏「全部等级」下拉（按 lvl 排序分组）
   var lvlSel=document.getElementById('wLvlSel');
   if(lvlSel) lvlSel.style.display = (view==='lvl') ? 'none' : '';
