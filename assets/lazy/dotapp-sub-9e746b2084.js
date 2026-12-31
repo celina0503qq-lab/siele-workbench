@@ -91,7 +91,7 @@ function openMine(){
  return shell('mine','我的','个人资料与学习记录。',
  '<section class="r4-profile"><div class="r3-avatar" aria-hidden="true">'+h((nm.trim()[0]||'Á').toUpperCase())+'</div><div class="r3-profile-copy"><span class="r3-overline">MI PERFIL</span><h2>'+h(nm)+'</h2><p>'+h(role)+'</p></div><button type="button" class="r3-profile-open" data-r3-native="account" aria-label="打开账号设置">›</button></section>'+
  '<div class="r4-personal-pair"><button type="button" data-r3-open-archive><span>'+iconColor('archive')+'</span><b>学习档案</b><small>统计 · 学习路径</small><i>›</i></button><button type="button" data-r3-native="album"><span>'+iconColor('album')+'</span><b>我的邮册</b><small>邮票 · 成就 · 生涯图鉴</small><i>›</i></button></div>'+
- '<section class="r4-group">'+head('MI ESTUDIO','个人学习','收藏 · 周报 · 成就')+'<div class="r4-list">'+item('act:fav','我的收藏','收藏记录','fav')+item('act:week','学习周报','查看上一周记录','week')+item('act:medal','勋章馆','已获得的勋章与成就','medal')+'<button class=\"r4-row\" type=\"button\" data-r3-open-archive><span class=\"r4-icon\">'+iconColor('week')+'</span><span class=\"r4-copy\"><b>学习详情</b><small>学习进度与统计详情</small></span><i>›</i></button>'+item('act:leaderboard','排行榜','日榜 · 周榜 · 月榜','leaderboard')+'<button class=\"r4-row\" type=\"button\" data-r3-route=\"vocab\"><span class=\"r4-icon\">'+iconColor('fav')+'</span><span class=\"r4-copy\"><b>我的词汇量</b><small>词汇量测试与历史记录</small></span><i>›</i></button>'+'<button class=\"r4-row\" type=\"button\" data-animo-community-entry=\"1\"><span class=\"r4-icon\">'+iconColor('mail')+'</span><span class=\"r4-copy\"><b>学苑讨论</b><small>与学友交流讨论</small></span><i>›</i></button>'+item('membership','会员中心','当前权益与积分','member')+'</div></section>'+
+ '<section class="r4-group">'+head('MI ESTUDIO','个人学习','收藏 · 周报 · 成就')+'<div class="r4-list">'+item('act:fav','我的收藏','收藏记录','fav')+item('act:week','学习周报','查看上一周记录','week')+item('act:medal','勋章馆','已获得的勋章与成就','medal')+'<button class=\"r4-row\" type=\"button\" data-r3-open-archive><span class=\"r4-icon\">'+iconColor('week')+'</span><span class=\"r4-copy\"><b>学习详情</b><small>学习进度与统计详情</small></span><i>›</i></button>'+item('act:leaderboard','排行榜','日榜 · 周榜 · 月榜','leaderboard')+'<button class=\"r4-row\" type=\"button\" data-r3-native=\"act:vocab\"><span class=\"r4-icon\">'+iconColor('fav')+'</span><span class=\"r4-copy\"><b>我的词汇量</b><small>已学 · 掌握 · 待复习</small></span><i>›</i></button>'+'<button class=\"r4-row\" type=\"button\" data-animo-community-entry=\"1\"><span class=\"r4-icon\">'+iconColor('mail')+'</span><span class=\"r4-copy\"><b>学苑讨论</b><small>与学友交流讨论</small></span><i>›</i></button>'+item('membership','会员中心','当前权益与积分','member')+'</div></section>'+
  '<section class="r4-group">'+head('AJUSTES','账户与偏好','数据 · 安全')+'<div class="r4-list">'+item('settings','学习设置','学习偏好与考试目标','setting')+item('act:sync','云同步','账号内同步状态','sync')+item('act:privacy','隐私设置','个人资料与数据管理','privacy')+'<div class="r4-icon-setting"><span class="r4-icon">'+iconColor('appearance')+'</span><span class="r4-copy"><b>图标风格</b><small>与全站图标同步</small></span><div class="r4-icon-segment"><button type="button" data-r4-icon-style="v1" aria-pressed="'+(window.__baIconStyle?.get()==='v1')+'">渐变</button><button type="button" data-r4-icon-style="v2" aria-pressed="'+(window.__baIconStyle?.get()==='v2')+'">贴纸</button></div></div>'+item('act:sound','声音设置','朗读声音与识别引擎','audio')+item('status','我的状态','<span class=\"r3-status-cur\">'+statusZh+'</span>','status')+'<div class=\"r4-icon-setting\"><span class=\"r4-icon\">'+iconColor('setting')+'</span><span class=\"r4-copy\"><b>学习模式</b><small>与原个人中心同一设置</small></span><div class=\"r4-icon-segment\"><button type=\"button\" data-r3-mode=\"general\" aria-pressed=\"'+(modeOn==='general')+'\">通用</button><button type=\"button\" data-r3-mode=\"listen\" aria-pressed=\"'+(modeOn==='listen')+'\">听辨</button></div></div>'+'<div class=\"r3-font-block\"><div class=\"r3-font-head\"><span class=\"r4-icon\">'+iconColor('type')+'</span><span class=\"r4-copy\"><b>全站字号</b><small>当前 <span class=\"r3-font-cur\">'+fontPct+'%</span> · 与全站同步</small></span></div><input class=\"r3-font-range\" type=\"range\" min=\"75\" max=\"200\" step=\"1\" value=\"'+fontPct+'\" aria-label=\"全站字号\"><div class=\"r3-font-ticks\"><span>75%</span><span>100%</span><span>125%</span><span>150%</span><span>200%</span></div></div>'+item('extras','外观预览与意见','试阅皮肤、反馈建议','extras')+item('act:about','关于我们','平台说明与版本','about')+item('act:feedback','意见与建议','问题反馈与联系客服','mail')+item('hubcache','清理缓存','<span class=\"r3-cache-cur\">页面缓存，不动学习数据</span>','cache')+item('hubupdate','检查更新','<span class=\"r3-update-cur\">当前 '+(window.swVer||'')+'</span>','sync')+(isAdmin?item('adminroute','后台管理','站长后台入口','setting')+item('adminusers','用户管理','账号与权益管理','member'):'')+item('logout','退出登录','退出当前学习账号','logout')+'</div></section>');
 }
 /* v106.6 N3: 借用守卫——借出期间仪表盘整页重渲染会在 #main 重建同名节点（重复 id），守卫即时移除重建副本，保借出节点全站唯一 */
@@ -117,7 +117,53 @@ function mountNative(r,selectors){
 }
 function openTools(){ensureDash();const r=shell('tools','学习工具','专注、签到、复习。','<div class="r4-native-slot"></div>');mountNative(r,['#dashQuickAnchor','.home-b-check','.home-b-plan']);return r;}
 function openExamInfo(){ensureDash();const r=shell('examinfo','考试结构与计划','按原站口径安排考试。','<div class="r4-native-slot"></div>');mountNative(r,['#dashExamCard','.home-b-side']);return r;}
-function openExtras(){ensureDash();const r=shell('extras','外观预览与反馈','原站皮肤试阅及建议入口。','<div class="r4-native-slot"></div>');mountNative(r,['.journal-preview-entry','#fbxCard']);return r;}
+/* v106.7 F5: extras page rebuilt — current skin header, four real-capture
+   samples with page/orientation switch, and two separate actions below
+   (apply via the canonical __animoAppearance.set, feedback via the native
+   mp feedback panel). Preview selection writes nothing and syncs nothing.
+   The old borrow targets are gone: #fbxCard exists nowhere in the app. */
+const XP={skin:'standard',page:'dash',orient:'port'};
+function xpName(k){return {focus:'简洁',studio:'专注',standard:'标准',journal:'手账风'}[k]||k;}
+function xpCur(){try{return (window.__animoAppearance&&window.__animoAppearance.get())||localStorage.getItem('animo_ui_appearance_v1')||'standard';}catch(_){return 'standard';}}
+function xpImg(){return 'assets/skin-preview/'+XP.skin+'-'+XP.page+'-'+XP.orient+'.jpg';}
+function xpSync(){
+ const r=q('#r3sub');if(!r)return;
+ const img=q('.xp-img',r);if(img&&img.getAttribute('src')!==xpImg())img.src=xpImg();
+ r.querySelectorAll('[data-xp-skin]').forEach(b=>b.classList.toggle('on',b.dataset.xpSkin===XP.skin));
+ r.querySelectorAll('[data-xp-page]').forEach(b=>b.classList.toggle('on',b.dataset.xpPage===XP.page));
+ r.querySelectorAll('[data-xp-orient]').forEach(b=>b.classList.toggle('on',b.dataset.xpOrient===XP.orient));
+ const cur=q('.xp-cur b',r);if(cur)cur.textContent=xpName(xpCur());
+ const ap=q('[data-xp-apply]',r);if(ap)ap.textContent=XP.skin===xpCur()?'已是当前外观':'应用「'+xpName(XP.skin)+'」';
+}
+function openExtras(){
+ XP.skin=xpCur();XP.page='dash';XP.orient=(window.innerWidth>window.innerHeight)?'land':'port';
+ const skins=['standard','focus','studio','journal'].map(k=>'<button type="button" class="xp-chip" data-xp-skin="'+k+'">'+xpName(k)+(k==='journal'?'<em>Lite+</em>':'')+'</button>').join('');
+ const html='<style>'
+ +'.xp-cur{font-size:13.5px;color:#6f6879;margin:2px 0 12px}.xp-cur b{color:#3d3547;font-size:15px}'
+ +'.xp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}'
+ +'.xp-chip{border:1px solid #e4dcf0;background:#fff;border-radius:999px;padding:8px 14px;font-size:13.5px;color:#574f68;cursor:pointer}'
+ +'.xp-chip.on{background:#f3eafd;border-color:#b9a3e5;color:#4c3280;font-weight:700}'
+ +'.xp-chip em{font-style:normal;font-size:10.5px;background:#f9e8ef;color:#ac4269;border-radius:999px;padding:2px 6px;margin-left:6px}'
+ +'.xp-tabs{display:flex;gap:8px;margin-bottom:10px;align-items:center}'
+ +'.xp-tab{border:1px solid #e7e2ef;background:#faf9fc;border-radius:10px;padding:6px 12px;font-size:12.5px;color:#6f6879;cursor:pointer}'
+ +'.xp-tab.on{background:#25252e;color:#fff;border-color:#25252e}'
+ +'.xp-view{background:#f1eef7;border-radius:16px;overflow:hidden;border:1px solid #e7e0f2}'
+ +'.xp-img{display:block;width:100%;height:auto}'
+ +'.xp-note{font-size:12px;color:#8a8496;line-height:1.6;margin:10px 2px 14px}'
+ +'.xp-actions{display:flex;gap:10px}'
+ +'.xp-apply{flex:1;border:0;border-radius:14px;background:#ac4269;color:#fff;padding:13px;font-size:14.5px;font-weight:700;cursor:pointer}'
+ +'.xp-fb{border:1px solid #ddd5ea;border-radius:14px;background:#fff;color:#574f68;padding:13px 18px;font-size:14px;cursor:pointer}'
+ +'</style>'
+ +'<div class="xp-cur">当前外观：<b>'+xpName(XP.skin)+'</b></div>'
+ +'<div class="xp-chips">'+skins+'</div>'
+ +'<div class="xp-tabs"><button type="button" class="xp-tab" data-xp-page="dash">仪表盘</button><button type="button" class="xp-tab" data-xp-page="prac">练习</button><button type="button" class="xp-tab" data-xp-page="mine">我的</button><span style="flex:1"></span><button type="button" class="xp-tab" data-xp-orient="port">竖屏</button><button type="button" class="xp-tab" data-xp-orient="land">横屏</button></div>'
+ +'<div class="xp-view"><img class="xp-img" alt="皮肤效果预览"></div>'
+ +'<p class="xp-note">预览图为真实页面截取，只试阅：不改设置、不触发云同步。四款皮肤功能、数据、计分完全互通；手账风为 Lite 及以上档位。</p>'
+ +'<div class="xp-actions"><button type="button" class="xp-apply" data-xp-apply>应用外观</button><button type="button" class="xp-fb" data-xp-feedback>提交反馈</button></div>';
+ const r=shell('extras','外观预览与反馈','上方试阅四款皮肤，满意再应用；反馈走下方按钮。',html);
+ xpSync();
+ return r;
+}
 function openArchive(){
  restoreArchive();ensureDash();
  const r=shell('archive','学习档案','回顾学习记录与路径。','<div class="r3-archive-body"><div class="r3-archive-slot" data-r3-stats></div><div class="r3-archive-slot" data-r3-path></div></div>');
@@ -181,7 +227,7 @@ function native(which){
  if(which==='hubcache'){hubCacheClear();return;}
  if(which==='hubupdate'){hubCheckUpdate();return;}
  close();
- const MP_PANEL={'account':1,'album':1,'membership':1,'act:fav':1,'act:week':1,'act:sync':1,'act:privacy':1,'act:detail':1,'act:book':1,'act:medal':1,'act:leaderboard':1,'act:sound':1,'act:about':1,'act:feedback':1};
+ const MP_PANEL={'account':1,'album':1,'membership':1,'act:fav':1,'act:week':1,'act:sync':1,'act:privacy':1,'act:detail':1,'act:book':1,'act:medal':1,'act:leaderboard':1,'act:sound':1,'act:about':1,'act:feedback':1,'act:vocab':1};
  if(MP_PANEL[which]){if(typeof window.__wbSetMpOrigin==='function')window.__wbSetMpOrigin('mine');}
  else{window.__wbMpOrigin=null;}
  if(which==='extras'){openExtras();return;}
@@ -228,6 +274,14 @@ function native(which){
  setTimeout(click,100);
 }
 function onClick(e){
+ const xp=e.target.closest?.('[data-xp-skin],[data-xp-page],[data-xp-orient],[data-xp-apply],[data-xp-feedback]');
+ if(xp){e.preventDefault();
+  if(xp.hasAttribute('data-xp-skin')){XP.skin=xp.dataset.xpSkin;xpSync();}
+  else if(xp.hasAttribute('data-xp-page')){XP.page=xp.dataset.xpPage;xpSync();}
+  else if(xp.hasAttribute('data-xp-orient')){XP.orient=xp.dataset.xpOrient;xpSync();}
+  else if(xp.hasAttribute('data-xp-apply')){if(window.__animoAppearance)window.__animoAppearance.set(XP.skin);setTimeout(xpSync,350);}
+  else if(xp.hasAttribute('data-xp-feedback')){native('act:feedback');}
+  return;}
  const modeBtn=e.target.closest?.('[data-r3-mode]');
  if(modeBtn){e.preventDefault();const v=modeBtn.dataset.r3Mode;try{localStorage.setItem('mp_learn_mode',v);}catch(_){}d.querySelectorAll('#r3sub [data-r3-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r3Mode===v)));if(window.toast)window.toast(v==='listen'?'已切换为听辨模式':'已切换为通用模式','ok');return;}
  const styleBtn=e.target.closest?.('[data-r4-icon-style]');
@@ -279,7 +333,7 @@ window.r3Archive=()=>portrait()?!!openArchive():false;
 function syncParent(){
  if(!portrait()||d.body.dataset.r3sub)return;
  const cp=d.body.dataset.page;
- const book=cp==='zhuan4'&&q('#main')?.innerText.includes('生词总数');
+ const book=cp==='zhuan4'&&(location.hash==='#zhuan4-book'||q('#main')?.innerText.includes('生词总数'));
  const section=book?'prac':{flash:'learn',vocab:'learn',pron:'learn',pronLesson:'learn',scene:'learn',grammar:'learn',shadow:'learn',refine:'learn',planner:'learn',frases:'prac',quiz:'prac',writing:'prac',speaking:'prac',errors:'prac',siele:'exam',dele:'exam',zhuan4:'exam'}[cp]||(/^dele/.test(cp||'')?'exam':null);
  if(section)d.querySelectorAll('#navBTab [data-sec]').forEach(e=>e.classList.toggle('on',e.dataset.sec===section));
 }
