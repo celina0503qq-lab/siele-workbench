@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v106.9-20270101005602',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v106.10-20270101125314',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v106.9-20270101005602';
+window.swVer = 'v106.10-20270101125314';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -8855,6 +8855,15 @@ window._wbGoBack = function(){
 /* v105.30 专注返回不循环回仪表盘:仪表盘是根页,在根页按返回不再弹回上一页
    (旧逻辑 dash->上一页->dash 无限循环);返回途中清掉目标页/当前页的重复栈项,
    落到仪表盘即清空栈,连续返回只向后走、到仪表盘终止。 */
+/* r202 A批乙-3：返回先认覆层——r3sub 开着时先走覆层自己的返回语义（等价点覆层
+   返回钮：关覆层、归还借用、落点按覆层来路），覆层关闭后才轮到原生来路栈。 */
+try{
+  var _r3ov = document.getElementById('r3sub');
+  if(_r3ov && !_r3ov.hidden && document.body && document.body.dataset.r3sub){
+    var _r3back = _r3ov.querySelector('.r3sub-back');
+    if(_r3back){ _r3back.click(); return; }
+  }
+}catch(e){}
 var _cp = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
 var _inMe = false;
 try{ _inMe = !!document.querySelector('.mp-sub') || !!(document.body && document.body.classList.contains('mp-open')); }catch(e){}
@@ -9796,7 +9805,7 @@ function renderWeakTop5(){
     return '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px"><span style="color:var(--soft);width:16px">'+(i+1)+'.</span><b style="font-family:var(--serif)">'+esc(w.es)+'</b><span style="color:var(--soft);font-size:11.5px">'+esc(w.zh||'')+'</span>'+_weakSrcBadge(w.sources)+'</div>';
   }).join('');
   return '<div class="card home-fold home-data-weak"><h3>弱点词 Top 5 <span class="sub" style="font-size:10.5px;color:var(--soft)">练习/默写/变位三池归集 · 按弱点排序</span></h3>'+rows
-    +'<button class="btn sm ol" style="margin-top:6px" onclick="ST.errorMainTab=\'weak\';save();go(\'errors\')">去错题集看弱点总览 →</button></div>';
+    +'<button class="btn sm ol" style="margin-top:6px" data-r3-route="errors" onclick="ST.errorMainTab=\'weak\';save();go(\'errors\')">去错题集看弱点总览 →</button></div>'; /* r202 A批乙-2：借入覆层时由 dotapp-sub 委托处理器走 route()（先 close 归还借用再 go 并登记 hubOrigin）；仪表盘本体上内联 onclick 口径不变 */
 }
 /* 错题集「弱点总览」视图（只排序不显分；孤儿键底部单列只读，站长裁定⑤） */
 function renderWeakList(){
@@ -44122,7 +44131,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v106.9-20270101005602"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v106.10-20270101125314"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -44515,6 +44524,28 @@ var need = id==='refine'?'refinePack':id==='siele'?'sieleSpecial':id==='writing'
 if(!need) return false;
 return !(typeof window._wbFlagsAllowed==='function' && window._wbFlagsAllowed(need));
 }
+/* r202 A批乙-1：底栏高亮单一写者。#navBTab 的 .on 只许本函数写——依据＝当前
+   实际可见页面所属一级栏目：r3sub 覆层开着时按覆层 kind 归属（乙-0 总则4），
+   否则按 currentPage 经 secOf() 归属；来路栈不参与高亮（乙-0 总则1/2）。
+   其余写者（__navBRefresh、dotapp-sub 的 shell/close/syncParent）一律改道调本函数。 */
+window.__navCommit = function(){
+try{
+var sec = null;
+var r3 = document.getElementById('r3sub');
+var kind = (r3 && !r3.hidden && document.body && document.body.dataset.r3sub) ? document.body.dataset.r3sub : null;
+if(kind){
+  sec = ({practice:'prac', learn:'learn', tools:'learn', exam:'exam', examinfo:'exam', mine:'me', archive:'me', extras:'me'})[kind] || 'main';
+} else {
+  var cp = (typeof currentPage !== 'undefined') ? currentPage : 'dash';
+  sec = secOf(cp);
+  if(cp === 'zhuan4'){ /* 沿 dotapp-sub syncParent 既有口径：生词本子页归练习栏 */
+    try{ var _mn = document.getElementById('main'); if(location.hash === '#zhuan4-book' || (_mn && _mn.innerText && _mn.innerText.indexOf('生词总数') >= 0)) sec = 'prac'; }catch(e){}
+  }
+}
+document.querySelectorAll('#navBTab [data-sec]').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-sec') === sec); });
+return sec;
+}catch(e){ return null; }
+};
 window.__navBRefresh = function(){
 try{
 var main = document.getElementById('main'); if(!main) return;
@@ -44557,7 +44588,7 @@ if(Math.abs(delta) > 0.5) ex.style.marginTop = Math.max(-32, Math.min(24, curMt 
 alignNavBSub();
 if(window.requestAnimationFrame) requestAnimationFrame(alignNavBSub);
 setTimeout(alignNavBSub, 350);
-document.querySelectorAll('#navBTab button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-sec') === sec); });
+if(typeof window.__navCommit === 'function') window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者（原此处按 sec 直写 .on 已摘除） */
 var s = sess(), show = !!((s && s.username) || window.__guestActive);
 ['navBLogout'].forEach(function(id){ var el = document.getElementById(id); if(el) el.style.display = show ? '' : 'none'; });
 }catch(e){}
@@ -49577,8 +49608,8 @@ window.__v11Tag = function () {
    '<p style="margin:8px 0 4px;font-size:13.5px;line-height:1.6">周榜为主、月榜为副，默认不参加；开启后按学习事件计分上榜，日封顶 100 分。</p>'+
    '<p style="margin:0 0 12px;font-size:13.5px;line-height:1.6">还没设置考试日期与目标等级，设置后英雄卡会显示倒计时与备考进度。</p>'+
    '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
-   '<button type="button" class="btn" id="sideLbBtn">查看排行榜</button>'+
-   '<button type="button" class="btn" id="sidePlanBtn">设置考试计划</button></div>';
+   '<button type="button" class="btn" id="sideLbBtn" data-r3-native-overlay="act:leaderboard">查看排行榜</button>'+
+   '<button type="button" class="btn" id="sidePlanBtn" data-r3-native-overlay="examplan">设置考试计划</button></div>'; /* r202 A批乙-2：本钮会被借进 examinfo 覆层，覆层内由 dotapp-sub 改走 native('examplan')（先关覆层再落仪表盘面板）；本体点击仍走下方 onclick */
   exam.after(d);
   d.querySelector('#sideLbBtn').onclick=function(){
     var b=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('排行榜')&&x.id!=='sideLbBtn');
@@ -50838,7 +50869,7 @@ setInterval(function(){
     <div class="mp-card mp-list">${list1}</div>
     <div class="mp-card mp-list">${list2}</div>
   </div>`;
-  document.querySelectorAll('#navBTab button').forEach(b=>b.classList.toggle('on',b.dataset.sec==='me'));
+  if(typeof window.__navCommit==='function')window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者（currentPage 已为 me、secOf 归属 me） */
   window.scrollTo(0,0);
   return {h:document.documentElement.scrollHeight, overflow:document.documentElement.scrollWidth-innerWidth};
 };
@@ -51223,7 +51254,7 @@ setInterval(function(){
    INJECT(); ENHANCE(CFG); transforms();
    var old=window.__mpRender;
    window.__mpRender=function(){ document.body.classList.add('mp-open'); old(); transforms(); };
-   document.querySelectorAll('#navBTab button').forEach(function(b){b.classList.toggle('on',b.dataset.sec==='me');});
+   if(typeof window.__navCommit==='function')window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者 */
    /* v103.191: 根页此前从不调 _wbBackSync,从仪表盘进我的时左上角返回钮保持隐藏回不去;与子页 __mpPanel 同口径同步并强制显示 */
    if(typeof window._wbBackSync==='function')window._wbBackSync();
    var bb=document.getElementById('wbBackBtn'); if(bb)bb.style.display='inline-flex';
@@ -57469,8 +57500,7 @@ function fixZhuan4(){
     ex.setAttribute('data-sec','exam');
     grid.style.gridTemplateColumns='repeat('+items.length+',1fr)';
     grid.innerHTML=items.map(function(it){return navBtn(it[0],it[1],it[0]==='zhuan4');}).join('');
-    document.querySelectorAll('#navBTab button').forEach(function(b){
-      b.classList.toggle('on',b.getAttribute('data-sec')==='exam');});
+    if(typeof window.__navCommit==='function')window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者（zhuan4 经 secOf 归属 exam） */
     return;
   }
   var sec=ex.getAttribute('data-sec');
@@ -60266,7 +60296,7 @@ window.__md0ClCaFail={};
     }catch(e){}
   }
   peek('cl'); peek('ca');
-  function flush(which,okd){ var ws=waiters[which]; waiters[which]=[]; for(var i=0;i<ws.length;i++){ try{ ws[i](okd); }catch(e){} } }
+  function flush(which,okd){ var ws=waiters[which]; waiters[which]=[]; for(var i=0;i<ws.length;i++){ try{ ws[i](okd); }catch(e){} } try{ if(window.__md0GateSettled)window.__md0GateSettled(which,okd); }catch(e){} /* r202 A批甲-3：拉包结算后刷新入口预拉提示 */ }
   window.__md0ClCaEnsure=function(which,cb){
     if(window.__md0ClCaReady[which]){ if(cb) cb(true); return; }
     if(cb) waiters[which].push(cb);
@@ -61344,19 +61374,62 @@ window.__caMockDetailOf=detailOf;
 (function(){
   function ready(w){ return !!window.__md0ClCaReady[w]; }
   function hasSession(){ try{ return !!(window._deleGetSessionToken&&window._deleGetSessionToken()); }catch(e){ return false; } }
+  /* r202 A批甲-2：数据门失败提示按错误码分文案——闸门/数据侧问题不得再误报「网络」，
+     仅真断网码（NETWORK＝_deleCloudCall 拒绝、NET_CLIENT_ERROR）可用「检查网络」。 */
+  window.__md0FailMsg=function(code){
+    code=String(code||'');
+    if(code==='SIELE_NOT_ENABLED') return '模考暂未开通：当前账号未开通 SIELE 专项，开通后再试';
+    if(code==='BUNDLE_GATE_LIMIT') return '今日题面拉取次数已达上限，请稍后再试';
+    if(code==='BUNDLE_NOT_FOUND') return '题面数据暂未就绪，请稍后再试';
+    if(code==='SIELE_NOT_ENABLED') return '模考暂未开通：当前账号未开通 SIELE 专项，开通后再试'; /* 维持现行专属文案 */
+    if(code==='NETWORK'||code==='NET_CLIENT_ERROR') return '网络连接失败，请检查网络后重试';
+    return '模考数据加载失败，请稍后重试';
+  };
+  var _wrapPending={};
   function wrap(name, which){
     var orig=window[name]; if(typeof orig!=='function') return;
     window[name]=function(){
       var args=arguments, self=this;
       if(ready(which)||!hasSession()) return orig.apply(self,args);
+      if(_wrapPending[which]) return undefined; /* r202 A批：数据门在途时连点不重复进门（防重复开考） */
+      _wrapPending[which]=true;
       try{ toast('模考数据加载中…'); }catch(e){}
       window.__md0ClCaEnsure(which,function(okd){
+        _wrapPending[which]=false;
         if(okd){ orig.apply(self,args); }
-        else{ try{ var fc=window.__md0ClCaFail&&window.__md0ClCaFail[which]; toast(fc==='SIELE_NOT_ENABLED'?'模考暂未开通：当前账号未开通 SIELE 专项，开通后再试':'模考数据加载失败，请检查网络后重试','err'); }catch(e){} }
+        else{ try{ var fc=window.__md0ClCaFail&&window.__md0ClCaFail[which]; toast(window.__md0FailMsg(fc),'err'); }catch(e){} }
       });
       return undefined;
     };
   }
+  /* r202 A批甲-3：预拉失败在模考入口提前明示——入口渲染/拉包结算时把失败状态
+     画到 CL/CA 模考行之前，用户点开考前即知进不去及原因；不新增轮询、不额外拉包。 */
+  var _noticeKey='';
+  function _failCodeNow(){
+    var f=window.__md0ClCaFail||{};
+    if(!ready('cl')&&f.cl) return f.cl;
+    if(!ready('ca')&&f.ca) return f.ca;
+    return '';
+  }
+  function paintGateNotice(){
+    try{
+      var code=_failCodeNow();
+      var el=document.getElementById('md0GateNotice');
+      if(!code){ if(el)el.remove(); _noticeKey=''; return; }
+      var key='f:'+code;
+      if(el&&_noticeKey===key&&el.isConnected) return;
+      var anchor=null;
+      document.querySelectorAll('.sm-bigrow,.s4-mode').forEach(function(r){ if(!anchor&&/CL 阅读模考|CA 听力模考/.test(r.textContent))anchor=r; });
+      if(!anchor){ _noticeKey=''; return; }
+      if(!el){ el=document.createElement('div'); el.id='md0GateNotice'; }
+      el.setAttribute('style','margin:0 0 10px;padding:10px 14px;border-radius:14px;background:#FDF0F0;color:#A34A4A;font-size:13px;line-height:1.6');
+      el.textContent='⚠ '+window.__md0FailMsg(code)+'（CL / CA 模考题面暂不可用，点开始模考可重试）';
+      if(el.parentNode!==anchor.parentNode||el.nextSibling!==anchor) anchor.parentNode.insertBefore(el,anchor);
+      _noticeKey=key;
+    }catch(e){}
+  }
+  window.__md0GateSettled=function(){ paintGateNotice(); };
+  try{ new MutationObserver(function(){ paintGateNotice(); }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   wrap('__clMockStart','cl'); wrap('__caMockStart','ca');
   wrap('__clMockHist','cl'); wrap('__caMockHist','ca');
   function wrapHtml(name, which){
@@ -62251,8 +62324,35 @@ section:has(.hist-whole){min-width:0!important}
      if(m.id==='eio'&&!(h.tag==='eio'||h.total250!=null))continue;
      if(Number(h.created||0)>=since-60000) return h; }
    return null; }
+ var _gateErr=''; /* r202 A批甲-4：数据门失败文案（分码），就地显示在过渡页 */
+ var _gatePending=false; /* r202 A批甲-4：数据门在途标记，连点不重复进门 */
+ function _fmHasSession(){ try{ return !!(window._deleGetSessionToken&&window._deleGetSessionToken()); }catch(e){ return false; } }
  function startModule(m){
    var f=fm(); if(!f)return;
+   /* r202 A批甲-4（W-2 时序倒置）：CL/CA 先走数据门拉包，数据就绪后才落「进行中」；
+      失败时过渡页保留、状态不落 doing、不生成编号、不留假续考入口。 */
+   var _which=(m.id==='cl'||m.id==='ca')?m.id:null;
+   if(_which&&_fmHasSession()&&!(window.__md0ClCaReady&&window.__md0ClCaReady[_which])&&typeof window.__md0ClCaEnsure==='function'){
+     if(_gatePending) return; /* 连点防重：上一发数据门未结算时不重复进门 */
+     _gatePending=true;
+     try{ toast('模考数据加载中…'); }catch(e){}
+     window.__md0ClCaEnsure(_which,function(okd){
+       _gatePending=false;
+       var f2=fm(); if(!f2||!f2.on) return;
+       if(okd){ _gateErr=''; beginModule(m); }
+       else{
+         var fc=window.__md0ClCaFail&&window.__md0ClCaFail[_which];
+         _gateErr=(typeof window.__md0FailMsg==='function')?window.__md0FailMsg(fc):'模考数据加载失败，请稍后重试';
+         showTransition();
+       }
+     });
+     return;
+   }
+   beginModule(m);
+ }
+ function beginModule(m){
+   var f=fm(); if(!f)return;
+   _gateErr='';
    if(!f.attemptId)f.attemptId='fm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
    if(!f.globalAttemptId)f.globalAttemptId=f.attemptId;
    f.moduleAttemptIds=f.moduleAttemptIds||{};
@@ -62272,6 +62372,7 @@ section:has(.hist-whole){min-width:0!important}
    }catch(e){ try{toast('本模块启动失败，可从下方单科入口进入，联动进度已保留','err');}catch(_e){} }
  }
  window.__fullMockStart=function(){
+   _gateErr=''; /* r202 A批甲-4：新开全考不清旧失败文案会串场 */
    var s=st(); if(!s){try{toast('请先登录再开始全考联动','err');}catch(e){} return;}
    var f=fm();
    if(f&&f.on&&f.phase!=='done'){
@@ -62325,6 +62426,7 @@ section:has(.hist-whole){min-width:0!important}
      +'<h2 style="margin:6px 0 4px;font-size:22px">'+head+'</h2><p style="color:#7A6A5E;line-height:1.7;margin:6px 0 14px">'+sub+'</p>'
      +'<div style="display:grid;gap:8px;margin-bottom:16px">'+stepsHtml(f)+'</div>'
      +'<div style="text-align:center;padding:18px 14px;border-radius:22px;background:rgba(255,255,255,.55);border:0;margin-bottom:16px"><div style="font-size:12px;color:#96857A">下一科 · 第 '+(f.step+1)+' / 4 科</div><div style="font-size:20px;font-weight:800;margin:4px 0">'+m.code+' '+m.name+'</div><div style="color:#96857A;font-size:13px">'+m.es+' · '+m.mins+'</div></div>'
+     +(_gateErr?'<div data-fm-gate-err="1" style="margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#FDF0F0;color:#A34A4A;font-size:13px;line-height:1.6">⚠ '+_gateErr+' 尚未开始本场考试，可稍后重试。</div>':'')
      +'<button onclick="window.__fullMockNext()" style="width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(150deg,#B7A6C9,#8A7A96);color:#fff;font-weight:800;font-size:15px;cursor:pointer">进入 '+m.code+' '+m.name+' ›</button>'
      +'<div style="display:flex;gap:10px;margin-top:10px"><button onclick="window.__fullMockHide()" style="flex:1;padding:10px;border:0;border-radius:999px;background:rgba(255,255,255,.55);color:#8A7A96;cursor:pointer">先看本页 / 报告</button>'
      +'<button onclick="window.__fullMockQuit()" style="flex:1;padding:10px;border:0;border-radius:999px;background:rgba(255,255,255,.55);color:#B08A8A;cursor:pointer">退出全考</button></div>');
@@ -70328,6 +70430,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=root.MascotDotCall
     if (typeof window._wbGoBack === 'function' && !window._wbGoBack.__v1064) {
       var prev = window._wbGoBack;
       var wrapped = function () {
+        /* r202 A批乙-3（附表 S3 补强）：r3sub 覆层开着时先走覆层返回语义，
+           先于 mp/hub 来路判断——覆层是当前实际可见页，来路栈只管底层。 */
+        try {
+          var _r3w = document.getElementById('r3sub');
+          if (_r3w && !_r3w.hidden && document.body && document.body.dataset.r3sub) {
+            var _r3bw = _r3w.querySelector('.r3sub-back');
+            if (_r3bw) { _r3bw.click(); return; }
+          }
+        } catch (e) {}
         var mpO = window.__wbMpOrigin, hubO = window.__wbHubOrigin;
         var cp = (typeof currentPage !== 'undefined') ? currentPage : '';
         var st = window._wbViewStack || [];

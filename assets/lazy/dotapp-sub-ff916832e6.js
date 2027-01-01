@@ -13,10 +13,15 @@ function root(){let r=q('#r3sub');if(r)return r;r=d.createElement('section');r.i
 function shell(kind,title,sub,html){
  if(moved.length)restoreArchive();
  const r=root();window.scrollTo(0,0);
- d.querySelectorAll('#navBTab [data-sec]').forEach(el=>el.classList.toggle('on',el.dataset.sec===({practice:'prac',learn:'learn',tools:'learn',exam:'exam',examinfo:'exam',mine:'me',archive:'me',extras:'me'}[kind]||'main')));
  r.dataset.kind=kind;
- r.innerHTML='<div class="r3sub-scroll"><header class="r3sub-head"><button class="r3sub-back" type="button" data-r3-close aria-label="返回仪表盘"><span aria-hidden="true">‹</span><small>仪表盘</small></button><div class="r3sub-title"><h1>'+h(title)+'</h1><p>'+h(sub)+'</p></div><span class="r3sub-mark" aria-hidden="true">Á</span></header><div class="r3sub-content">'+html+'</div></div>';
+ /* r202 A批乙-4：胶囊文案按 kind 的真实落点生成（落点分流是既定设计、本次只改贴标）；
+    表外 kind 默认「返回」。 */
+ const backMap={archive:'我的',extras:'我的',tools:'学习',examinfo:'备考',practice:'练习',mine:'仪表盘',learn:'仪表盘',exam:'仪表盘'};
+ const backLabel=backMap[kind]||'返回';
+ const backAria=backMap[kind]?('返回'+backLabel):'返回';
+ r.innerHTML='<div class="r3sub-scroll"><header class="r3sub-head"><button class="r3sub-back" type="button" data-r3-close aria-label="'+backAria+'"><span aria-hidden="true">‹</span><small>'+backLabel+'</small></button><div class="r3sub-title"><h1>'+h(title)+'</h1><p>'+h(sub)+'</p></div><span class="r3sub-mark" aria-hidden="true">Á</span></header><div class="r3sub-content">'+html+'</div></div>';
  r.hidden=false;d.body.dataset.r3sub=kind;
+ if(typeof window.__navCommit==='function')window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者（原此处按 kind 直写 .on 已摘除） */
  return r;
 }
 function route(p){const k=q('#r3sub')?.dataset.kind;close();if(typeof window.go==='function')window.go(p);if(k&&typeof window.__wbSetHubOrigin==='function')window.__wbSetHubOrigin(k);}
@@ -179,7 +184,7 @@ function close(){
  const r=q('#r3sub');if(!r)return;
  if(moved.length)restoreArchive();
  r.hidden=true;r.innerHTML='';delete d.body.dataset.r3sub;
- d.querySelectorAll('#navBTab [data-sec]').forEach(el=>el.classList.toggle('on',el.dataset.sec==='main'));
+ if(typeof window.__navCommit==='function')window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者（原此处写死 main 已摘除——关覆层后按底层实际页面归属） */
 }
 function fmtBytes(b){if(!isFinite(b)||b<0)return '—';if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';if(b<1073741824)return (b/1048576).toFixed(1)+' MB';return (b/1073741824).toFixed(2)+' GB';}
 function cacheBytes(){if(!window.caches)return Promise.resolve(0);return caches.keys().then(function(names){let total=0;return names.reduce(function(p,name){return p.then(function(){return caches.open(name).then(function(c){return c.keys().then(function(reqs){return reqs.reduce(function(p2,req){return p2.then(function(){return c.match(req).then(function(res){if(!res)return;const len=Number(res.headers&&res.headers.get('content-length'));if(Number.isFinite(len)&&len>0){total+=len;return;}return res.clone().blob().then(function(bl){total+=bl.size;}).catch(function(){});}).catch(function(){});});},Promise.resolve());});}).catch(function(){});});},Promise.resolve()).then(function(){return total;});}).catch(function(){return 0;});}
@@ -286,7 +291,10 @@ function onClick(e){
  if(modeBtn){e.preventDefault();const v=modeBtn.dataset.r3Mode;try{localStorage.setItem('mp_learn_mode',v);}catch(_){}d.querySelectorAll('#r3sub [data-r3-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r3Mode===v)));if(window.toast)window.toast(v==='listen'?'已切换为听辨模式':'已切换为通用模式','ok');return;}
  const styleBtn=e.target.closest?.('[data-r4-icon-style]');
  if(styleBtn){e.preventDefault();if(window.__baIconStyle?.set){window.__baIconStyle.set(styleBtn.dataset.r4IconStyle);repaintCustomIcons();d.querySelectorAll('[data-r4-icon-style]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r4IconStyle===window.__baIconStyle.get())));}return;}
- const t=e.target.closest?.('[data-r3-close],[data-r3-route],[data-r3-open-archive],[data-r3-native],[data-r3-open-tools]');if(!t)return;
+ const t=e.target.closest?.('[data-r3-close],[data-r3-route],[data-r3-open-archive],[data-r3-native],[data-r3-open-tools],[data-r3-native-overlay]');if(!t)return;
+ if(t.hasAttribute('data-r3-native-overlay')){ /* r202 A批乙-2 借用契约：被借进覆层的原生钮在覆层内改走 native() 正路（先关覆层再执行）；在仪表盘本体上不拦截、走其内联原逻辑 */
+  if(t.closest('#r3sub')){e.preventDefault();native(t.dataset.r3NativeOverlay);}
+  return;}
  if(t.hasAttribute('data-r3-close')){e.preventDefault();const k=q('#r3sub')?.dataset.kind;if(k==='tools'){openLearn();return;}if(k==='examinfo'){openExam();return;}if(k==='extras'||k==='archive'){openMine();return;}close();return;}
  if(t.hasAttribute('data-r3-open-tools')){e.preventDefault();openTools();return;}
  if(t.hasAttribute('data-r3-open-archive')){e.preventDefault();openArchive();return;}
@@ -352,7 +360,7 @@ function syncParent(){
  const cp=d.body.dataset.page;
  const book=cp==='zhuan4'&&(location.hash==='#zhuan4-book'||q('#main')?.innerText.includes('生词总数'));
  const section=book?'prac':{flash:'learn',vocab:'learn',pron:'learn',pronLesson:'learn',scene:'learn',grammar:'learn',shadow:'learn',refine:'learn',planner:'learn',frases:'prac',quiz:'prac',writing:'prac',speaking:'prac',errors:'prac',siele:'exam',dele:'exam',zhuan4:'exam'}[cp]||(/^dele/.test(cp||'')?'exam':null);
- if(section)d.querySelectorAll('#navBTab [data-sec]').forEach(e=>e.classList.toggle('on',e.dataset.sec===section));
+ if(section&&typeof window.__navCommit==='function')window.__navCommit(); /* r202 A批乙-1：高亮改道单一写者（栏目判定与生词本特例已并入 __navCommit） */
 }
 new MutationObserver(()=>requestAnimationFrame(syncParent)).observe(d.body,{attributes:true,attributeFilter:['data-page','data-r3sub']});
 window.addEventListener('hashchange',()=>setTimeout(syncParent,180));
