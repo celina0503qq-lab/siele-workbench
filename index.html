@@ -162,7 +162,7 @@
  /* 白名单裁剪：只留进度语义字段，notes/snap/题面一律不进影子 */
  function extract(mod,m){
    if(!m||typeof m!=='object')return null;
-   var o={schemaVer:SCHEMA,clientVer:'v106.10-20270101125314',mod:mod,
+   var o={schemaVer:SCHEMA,clientVer:'v106.11-20270101140022',mod:mod,
      attemptId:String(m.created||''),created:Number(m.created)||0,
      page:(m.page!=null?m.page:(m.stage!=null?m.stage:null)),
      stage:(m.stage!=null?m.stage:null),active:m.active||0,sub:m.sub||0,
@@ -6708,7 +6708,7 @@ window.__idxGateHtml = function(key, page){
 <script>
 /* ===== 版本单一真源（v71 起）：window.swVer 为全站唯一版本号，页脚/版本自检/SW 注册均引用它；
    发版时只改此处 + sw2.js CACHE 两处（页脚为动态注入无需再改）===== */
-window.swVer = 'v106.10-20270101125314';
+window.swVer = 'v106.11-20270101140022';
 /* ===== 自清理模式：URL 带 ?reset=1 时卸载全部 Service Worker + 清缓存 + 刷新
    用途：PWA/Edge 中 F12 不可用或页面卡在旧版时，访问 ?reset=1 一键修复（无需 DevTools）===== */
 (function(){
@@ -44131,7 +44131,7 @@ window._wbStorageSlim = function(force){
   else window.addEventListener('load', function(){ setTimeout(run, 3000); });
 })();
 </script>
-<script src="guest-mode.js?v=v106.10-20270101125314"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
+<script src="guest-mode.js?v=v106.11-20270101140022"></script><script src="feedback.js?v=v103.133-20261222232000"></script><script id="lbScript">
 /* ===== 排行榜（公开版 · fnbatch-r22 配套） =====
    入口：落地页气泡条（游客可围观）＋站内顶栏钮（仅登录显示，信箱钮左侧）。
    数据走全站统一桥 window._deleCloudCall：getPublicBoard 只回名次＋展示名
@@ -49622,6 +49622,18 @@ window.__v11Tag = function () {
 })();
 
 </script>
+<style id="bbatchERetire">
+/* B批e项收编(逐件独立规则, 逐件验过替代入口才生效): 扇形在场(body[data-r5-wheel], 简洁/专注/标准竖屏)时
+   收起三件旧浮钮的界面呈现。统一用 visibility 隐藏——保 DOM/布局/程序点击/扇形镜像读取;
+   扇形不在场(手账皮肤/横屏/扇形未加载)时属性消失, 三件自动恢复, 不藏手账。 */
+/* e-1 字号拖拽钮 #fsDrag: 扇形「字号」直开同一 #fsPop 面板, 拖拽钮本体收起(面板不藏) */
+body[data-r5-wheel] #fsDrag{visibility:hidden!important}
+/* e-2 云同步 chip #wbSyncChip: 扇形「云同步」镜像其文案/状态并以程序点击触发同一手动同步, chip 本体收起;
+   visibility 保 getClientRects 与 inline display 语义, 扇形可用性判定不受影响 */
+body[data-r5-wheel] #wbSyncChip{visibility:hidden!important}
+/* e-3 跳转钮组 #wbJumpBtns: 扇形「回顶部/到底部」为自带滚动实现, 钮组本体收起 */
+body[data-r5-wheel] #wbJumpBtns{visibility:hidden!important}
+</style>
 <script>
 
 (function(){
@@ -52659,9 +52671,34 @@ run(); setTimeout(run,800); setTimeout(run,2000);
     };
     return pk;
   }
+  function applyHub(){
+    /* B批状态行小项: 枢纽第二宿主——旧页 .mp 不在场时, 把角标/胶囊注入「我的」枢纽账号卡; 与旧页宿主互斥判存, 防双份 */
+    if(document.querySelector('.mp:not(.mp-sub)'))return;
+    var hub=document.querySelector('.r4-profile');
+    if(!hub)return;
+    var it=curItem();
+    var ava=hub.querySelector('.r3-avatar');
+    if(ava){
+      var badge=ava.querySelector('.st-badge');
+      if(!badge){badge=document.createElement('img');badge.className='st-badge';badge.alt='';badge.onerror=function(){badge.remove();};ava.appendChild(badge);}
+      if(badge.getAttribute('src')!==src(it[0]))badge.src=src(it[0]);
+    }
+    var copy=hub.querySelector('.r3-profile-copy');
+    var cap=hub.querySelector('.st-cap');
+    if(copy&&!cap){
+      cap=document.createElement('button');cap.className='st-cap';cap.type='button';
+      cap.onclick=function(e){e.stopPropagation();e.preventDefault();ensurePicker()._open();};
+      var roleP=copy.querySelector('p');
+      if(roleP)roleP.after(cap);else copy.appendChild(cap);
+    }
+    if(cap){var _capHtml='<img src="'+src(it[0])+'" alt="" onerror="this.remove()"><span>'+it[1]+'</span><small>'+it[2]+'</small><span>›</span>';
+      if(cap.dataset.stHtml!==_capHtml){cap.innerHTML=_capHtml;cap.dataset.stHtml=_capHtml;}}
+  }
   function apply(){
     var mp=document.querySelector('.mp:not(.mp-sub)');
-    if(!mp)return;
+    if(!mp){applyHub();return;}
+    var hubOld=document.querySelector('.r4-profile');
+    if(hubOld){hubOld.querySelectorAll('.st-badge,.st-cap').forEach(function(n){try{n.remove();}catch(e){}});} /* 双宿主互斥: 旧页在场时清枢纽侧副本 */
     var want=['错题集','收藏','生词本','勋章','学习详情','学习设置'];
     mp.querySelectorAll('.mp-grid > *').forEach(function(cell){
       var lb=cell.querySelector('.lb');if(!lb)return;
@@ -58727,17 +58764,20 @@ document.addEventListener('DOMContentLoaded',tick);tick();
 /* __LAZY_LOADER_V1__ 外围模块懒加载:内容哈希命名+SW长缓存,失败重试1次不白屏;模考引擎不拆 */
 (function(){
  if(window.__loadLazy)return;
- var P={},DONE={},OK={}; /* v106.6: 单文件成功登记，整组重试只补失败文件，杜绝已成功脚本重复执行 */
+ var P={},DONE={},OK={},FLY={}; /* v106.6: 单文件成功登记，整组重试只补失败文件，杜绝已成功脚本重复执行 */
  function loadOne(url){
   if(OK[url])return Promise.resolve(url);
-  return new Promise(function(res,rej){
+  if(FLY[url])return FLY[url]; /* B批f-2: URL级在途单飞，在途时返回同一Promise，不重复建元素 */
+  var pr=new Promise(function(res,rej){
    var el;
    if(/\.css$/.test(url)){el=document.createElement('link');el.rel='stylesheet';el.href=url;}
    else{el=document.createElement('script');el.src=url;el.async=true;}
-   el.onload=function(){OK[url]=1;res(url);};
-   el.onerror=function(){el.remove();rej(new Error('lazy '+url));};
+   el.onload=function(){OK[url]=1;delete FLY[url];res(url);};
+   el.onerror=function(){el.remove();delete FLY[url];rej(new Error('lazy '+url));};
    document.head.appendChild(el);
   });
+  FLY[url]=pr;
+  return pr;
  }
  window.__loadLazy=function(name,urls){
   if(DONE[name])return Promise.resolve(true);
@@ -60311,6 +60351,13 @@ window.__md0ClCaFail={};
           known[which]=r.updatedAt||known[which];
           try{ if(window.__bundleStore) window.__bundleStore.setEntry('siele_bundle_v1_'+key,{updatedAt:r.updatedAt||'',data:r.data}); }catch(e){}
           flush(which,true); return;
+        }
+      }catch(e){}
+      try{
+        if(r&&r.ok&&r.code==='BUNDLE_NOT_MODIFIED'){
+          /* B批g-B(仅分类判断): 包未变更是正常回包——重取本地缓存灌入按成功论, 不记失败; 无缓存/灌入失败维持原落穿 */
+          var _st=window.__bundleStore, _ent=_st?_st.peekEntry('siele_bundle_v1_'+key):null;
+          if(_ent&&typeof _ent.data==='string'&&applyParsed(which,JSON.parse(_ent.data))){ flush(which,true); return; }
         }
       }catch(e){}
       window.__md0ClCaFail[which]=(r&&r.code)||'LOAD_FAILED';
@@ -67077,6 +67124,7 @@ function isGuestNow(){if(window.__guestActive)return true;var s=sess();return !(
 function claim(){return (serverState&&serverState.claimed)?serverState:null}
 function cachedVariant(){try{var c=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');return c&&c.variant}catch(e){return null}}
 var cur=cachedVariant()||'toro', candidate=cur;
+var pickTx=null; /* B批f-1: 在途选款事务(末选胜出); 切皮只换呈现, 不得取消在途选款 */
 try{var _cc=JSON.parse(localStorage.getItem('animo_mascot_state_cache_v1')||'null');if(_cc&&_cc.claimed&&_cc.customName)window.__mascotName=_cc.customName}catch(e){}
 var mclient=null;
 function getClient(){
@@ -67093,7 +67141,7 @@ async function refreshState(){
   if(serverGuest){serverState=null;stateLoaded=true;
     /* v105.37 游客无专属款:清掉被旧通话选款写脏的缓存款,回默认,不让试看落盘 */
     try{localStorage.removeItem('animo_mascot_state_cache_v1')}catch(e){}
-    if(cur!=='toro'||candidate!=='toro'){cur='toro';candidate='toro';if(loadFn)loadFn(cur)}
+    if(!pickTx&&(cur!=='toro'||candidate!=='toro')){cur='toro';candidate='toro';if(loadFn)loadFn(cur)}
     if(refreshFn)refreshFn();return null}
   var c=getClient();if(!c){stateLoaded=true;if(refreshFn)refreshFn();return null}
   try{
@@ -67102,7 +67150,7 @@ async function refreshState(){
       /* v105.37 服务端状态为唯一真相(站长同规,无特权):已领取恒回专属款,
          试看/脏缓存一律被覆盖;未领取回默认款 */
       var target=(st.claimed&&st.variant)?st.variant:'toro';
-      if(cur!==target||candidate!==target){cur=target;candidate=target;if(loadFn)loadFn(cur)}
+      if(!pickTx&&(cur!==target||candidate!==target)){cur=target;candidate=target;if(loadFn)loadFn(cur)} /* B批f-1: 在途选款时服务端状态只更新不覆盖 candidate */
       if(st.claimed&&st.customName&&window.__mascotSetName)window.__mascotSetName(st.customName);
     }
   }catch(e){}
@@ -67356,6 +67404,7 @@ function build(){
    return cachedVariant()||'toro';
  }
  function revertPreview(){
+   pickTx=null; /* 显式取消(关面板/空白/Escape/领取失败)才清事务 */
    var target=authoritativeVariant();
    if(candidate!==target||cur!==target){cur=target;candidate=target;load(target)}
    else refresh();
@@ -67373,7 +67422,7 @@ function build(){
    try{r=await c.claim(sess().sessionToken,candidate,custom||'')}catch(e){r={ok:false,message:String(e&&e.message||e)}}
    if(r&&r.state){serverState=r.state;serverGuest=!!r.state.guest}
    if(r&&r.ok){
-     cur=candidate;picker.classList.remove('open');onboard.classList.remove('open');
+     cur=candidate;pickTx=null;picker.classList.remove('open');onboard.classList.remove('open');
      if(serverState&&serverState.customName&&window.__mascotSetName)window.__mascotSetName(serverState.customName);
      else if(custom&&window.__mascotSetName)window.__mascotSetName(custom);
      load(candidate);refresh();return true;
@@ -67384,8 +67433,8 @@ function build(){
    if(note&&(r&&r.message))note.textContent=r.message;
    return false;
  }
- picker.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(e){if(e)e.stopPropagation();load(b.dataset.id)}}); /* v105.35 点选不被空白关闭吞掉 */
- onboard.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(){load(b.dataset.id)}});
+ picker.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(e){if(e)e.stopPropagation();pickTx={id:b.dataset.id,ts:Date.now()};load(b.dataset.id)}}); /* v105.35 点选不被空白关闭吞掉 */
+ onboard.querySelectorAll('button[data-id]').forEach(function(b){b.onclick=function(){pickTx={id:b.dataset.id,ts:Date.now()};load(b.dataset.id)}});
  document.getElementById('glbConfirm').onclick=function(){confirm(document.getElementById('glbCustomName2').value.trim().slice(0,12))};
  document.getElementById('glbConfirm2').onclick=function(){confirm(document.getElementById('glbCustomName').value.trim().slice(0,12))};
  document.getElementById('glbLater').onclick=function(){onboard.classList.remove('open');revertPreview();
@@ -67465,7 +67514,7 @@ function build(){
     换款保留已有自定义名。 */
  window.__mascotClaimVariant=async function(v){
    if(!NAMES[v])return false;
-   candidate=v;load(v);
+   candidate=v;pickTx={id:v,ts:Date.now()};load(v);
    var c=claim();
    return confirm(c&&c.customName?c.customName:'');
  };
